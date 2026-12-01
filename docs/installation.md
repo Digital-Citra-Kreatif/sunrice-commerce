@@ -155,17 +155,17 @@ available. Set `APP_DEBUG=false` on public deployments.
 
 ## Mail
 
-Customers get order emails and sign-in codes by email, and nobody can check out without signing
-in, so configure a real mailer in `.env` (`MAIL_MAILER`, `MAIL_HOST`…). With the `log` mailer the
+Customers get order emails, verification links, password reset links and any enabled sign-in codes
+by email. Configure a real mailer in `.env` (`MAIL_MAILER`, `MAIL_HOST`…). With the `log` mailer the
 dashboard shows a warning. See [emails.md](emails.md).
 
 ## Customer accounts
 
-Sign-in, registration, the emailed code, Google and the account emails are set up in **Settings →
-Accounts**, which belongs to the Accounts plugin. The emailed code is on by default: a visitor
-who opens checkout enters their email, types the code back, and is signed in (a new address gets
-an account). `php artisan account:check` checks the setup. See [accounts.md](accounts.md) and the
-[account package's documentation](https://github.com/Digital-Citra-Kreatif/sunrice-account/blob/main/docs/index.md).
+For a new site that uses Accounts only for its storefront, use the
+[password-first setup](accounts.md#password-first-setup) for one explicit **Daftar** (Register)
+path and email-and-password **Masuk** (Sign in). Apply it under **Settings → Accounts** before
+opening the store. The Accounts plugin starts with emailed codes enabled and Google disabled.
+`php artisan account:check` checks the setup.
 
 ## Set up the store
 

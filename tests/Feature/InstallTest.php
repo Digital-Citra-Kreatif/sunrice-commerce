@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Artisan;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Role;
+use Sunrice\Account\Facades\Account;
 use Sunrice\Admin\Panel;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -82,4 +83,19 @@ it('installs the basic demo when the region import is skipped on a fresh store',
     expect(app(StoreSettings::class)->get('general.address.region.country'))->toBe('ID')
         ->and(app(StoreSettings::class)->get('general.address.region.city_code'))->toBeNull()
         ->and(Order::query()->sole()->shipping_address['country'] ?? null)->toBe('ID');
+});
+
+it('retains the Accounts defaults on install and keeps saved choices on reinstall', function () {
+    $options = ['--no-regions' => true, '--no-interaction' => true];
+
+    $this->artisan('commerce:install', $options)->assertSuccessful();
+    expect(Account::settings())->toMatchObject([
+        'registration' => true, 'verifyEmail' => true, 'loginCode' => true, 'googleLogin' => false,
+    ]);
+
+    $saved = ['registration' => false, 'verifyEmail' => false, 'loginCode' => false, 'googleLogin' => true];
+    Account::settings()->fill($saved)->save();
+    $this->artisan('commerce:install', $options)->assertSuccessful();
+    app()->forgetScopedInstances();
+    expect(Account::settings())->toMatchObject($saved);
 });

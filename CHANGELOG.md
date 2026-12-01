@@ -6,6 +6,8 @@
 - Install the basic demo store when region import is skipped on a fresh app.
 - Carry existing Commerce profile data into Accounts, honor recorded marketing opt-outs, and keep
   Shop → Customers edits and store email unsubscribes in sync with the account profile.
+- Document the password-first setup for new storefront-only sites and the recovery path for
+  customers who signed up with an emailed code or Google.
 
 - **Breaking: customer accounts are built on `sunrice/account`, and guest checkout is gone.**
   Set up the Accounts settings after updating. The upgrade carries forward customer profile data

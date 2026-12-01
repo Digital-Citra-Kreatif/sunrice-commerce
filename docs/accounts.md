@@ -14,6 +14,7 @@ required by checkout); see [features.md](features.md).
 ## Contents
 
 - [Customers and accounts](#customers-and-accounts)
+- [Password-first setup](#password-first-setup)
 - [The signed-in customer](#the-signed-in-customer)
 - [Signing in: carts, wishlists and earlier orders](#signing-in-carts-wishlists-and-earlier-orders)
 - [My Account](#my-account)
@@ -57,6 +58,42 @@ $customer->addresses;                    // the address book
 Sunrice's **Users** screen lists staff only once your panel provider uses the account package's
 `AccountUserResource` ([installation.md](installation.md#install)). Customers are managed in
 **Shop → Customers**, and every site account in Administration → Accounts.
+
+## Password-first setup
+
+For a fresh site where the storefront is the only portal using this Accounts instance, open
+**Settings → Accounts** and set:
+
+| Section | Setting | Value |
+| --- | --- | --- |
+| General | Visitors can create an account | On |
+| General | New accounts confirm their email address | On |
+| Sign-in | Sign in with a code sent by email | Off |
+| Sign-in | Sign in with Google | Off |
+
+**Daftar** (Register) opens the signup form. **Masuk** (Sign in) uses email and password, with
+links for password recovery and resending the email verification link. Customers who start from
+checkout can verify in the same browser and return to checkout with their cart. Configure
+[mail delivery](installation.md#mail) before opening the store.
+
+Accounts 0.2.1 applies these settings to the whole Laravel application. Its defaults are public
+registration and email verification on, emailed codes on, and Google off. Installing or upgrading
+Commerce leaves the site's Accounts settings in effect. Keep any enabled methods that existing
+customers or other portals rely on. Customers who signed up with a code or Google and have no
+password can set one from their signed-in profile or use the emailed password reset link. If you
+plan to switch an existing site to password-first, test that recovery works and tell customers how
+to set a password before retiring a sign-in method.
+
+With public registration enabled, an emailed code or a configured Google sign-in can create an
+account. Turning off public registration lets enabled methods continue signing in existing
+accounts and also closes the signup form. To keep the form open while limiting either method to
+existing accounts, Accounts would need independent controls for form registration and account
+creation via emailed codes and via Google. Accounts would apply those controls when sending and
+consuming codes and at Google's callback. A storefront-specific preset on a shared site would
+also need an Accounts-owned policy selected by the portal. The same policy would drive rendering
+and submission and carry the portal through code and Google redirects, while preserving recovery,
+verification and the return to checkout. Other portals and existing installs would inherit their
+saved Accounts settings unless the operator opts in.
 
 ## The signed-in customer
 
