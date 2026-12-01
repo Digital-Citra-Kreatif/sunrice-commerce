@@ -32,16 +32,19 @@ class AcceptQuote
     public function handle(Order $quote, ?Actor $actor = null): Order
     {
         $actor ??= Actor::customer();
-        if (! $quote->isQuote() || $quote->status !== OrderStatus::QUOTED) {
-            throw new DomainException(__('commerce::checkout.quote.not_open'));
-        }
-        if ($quote->quote_valid_until !== null && $quote->quote_valid_until->isPast()) {
-            throw new DomainException(__('commerce::checkout.quote.expired'));
-        }
 
-        DB::transaction(function () use ($quote, $actor): void {
+        $accepted = DB::transaction(function () use ($quote, $actor): Order {
+            /** @var Order $locked */
+            $locked = Order::withTrashed()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->isQuote() || $locked->trashed() || $locked->status !== OrderStatus::QUOTED) {
+                throw new DomainException(__('commerce::checkout.quote.not_open'));
+            }
+            if ($locked->quote_valid_until !== null && $locked->quote_valid_until->isPast()) {
+                throw new DomainException(__('commerce::checkout.quote.expired'));
+            }
+
             $lines = [];
-            foreach ($quote->items()->whereNull('parent_id')->get() as $item) {
+            foreach ($locked->items()->whereNull('parent_id')->get() as $item) {
                 $variant = $item->variant_id === null ? null : Variant::query()->with('product')->find($item->variant_id);
                 if ($variant === null || $variant->product->removed_at !== null || ! $variant->active) {
                     throw new DomainException(__('commerce::checkout.quote.unavailable', ['product' => $item->title()]));
@@ -49,28 +52,32 @@ class AcceptQuote
                 $lines[] = [$variant, $item->quantity];
             }
             try {
-                app(Inventory::class)->reserve($lines, $quote, 'order');
+                app(Inventory::class)->reserve($lines, $locked, 'order');
             } catch (OutOfStock $e) {
                 throw new DomainException($e->customerMessage(), previous: $e);
             }
-            $this->states->transition($quote, OrderStatus::ACCEPTED, $actor);
-            $free = $quote->total === 0;
-            $quote->forceFill([
+            $this->states->transition($locked, OrderStatus::ACCEPTED, $actor);
+            $free = $locked->total === 0;
+            $locked->forceFill([
                 'type' => 'order',
-                'number' => $this->numbering->next('order', $quote),
+                'number' => $this->numbering->next('order', $locked),
                 'status' => $free ? OrderStatus::PROCESSING : OrderStatus::PENDING,
                 'payment_status' => $free ? OrderStatus::PAID : OrderStatus::UNPAID,
                 'paid_at' => $free ? now() : null,
                 'placed_at' => now(),
-                'version' => $quote->version + 1,
+                'version' => $locked->version + 1,
             ])->setMeta('reserved.stock', true)->save();
-            $this->timeline->record($quote, 'status', Timeline::text('commerce::orders.timeline.quote_accepted'), ['to' => $quote->status], $actor);
+            $this->timeline->record($locked, 'status', Timeline::text('commerce::orders.timeline.quote_accepted'), ['to' => $locked->status], $actor);
+
+            return $locked;
         });
-        DB::afterCommit(function () use ($quote): void {
-            QuoteAccepted::dispatch($quote);
-            OrderPlaced::dispatch($quote);
-            if ($quote->payment_status === OrderStatus::PAID) {
-                OrderPaid::dispatch($quote);
+
+        $quote->setRawAttributes($accepted->getAttributes(), true);
+        DB::afterCommit(function () use ($accepted): void {
+            QuoteAccepted::dispatch($accepted);
+            OrderPlaced::dispatch($accepted);
+            if ($accepted->payment_status === OrderStatus::PAID) {
+                OrderPaid::dispatch($accepted);
             }
         });
 

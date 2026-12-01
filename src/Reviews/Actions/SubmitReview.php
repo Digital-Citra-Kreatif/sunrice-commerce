@@ -82,6 +82,10 @@ class SubmitReview
     /** The customer's latest order with this product that went through (verified purchase). */
     public function purchase(Product $product, Customer $customer): ?Order
     {
+        if (! $customer->exists) {
+            return null;
+        }
+
         return ReviewablePurchase::forProduct($product)->where('customer_id', $customer->id)
             ->latest('id')->first();
     }

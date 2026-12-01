@@ -15,6 +15,8 @@ use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Orders\Actor;
+use Sunrice\Commerce\Orders\AdminOrderScopes;
+use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Returns\Actions\UpdateReturn;
 use Sunrice\Commerce\Returns\Models\ReturnItem;
 use Sunrice\Commerce\Returns\Models\ReturnRequest;
@@ -25,7 +27,8 @@ class ReturnsController extends Controller
     public function index(Request $request): Response
     {
         $this->guard();
-        $table = TableQuery::for(ReturnRequest::query()->with('order'))
+        $table = TableQuery::for(ReturnRequest::query()->with('order')
+            ->whereIn('order_id', app(AdminOrderScopes::class)->apply(Order::query(), $request->user())->select('id')))
             ->searchUsing(fn (Builder $q, string $term) => $q->whereHas('order', fn ($o) => $o->whereLike('number', "%{$term}%")->orWhereLike('email', "%{$term}%")->orWhereLike('customer_name', "%{$term}%")))
             ->filter('status', fn (Builder $q, string $v) => $q->where('status', $v))
             ->filter('reason', fn (Builder $q, string $v) => $q->where('reason', $v))

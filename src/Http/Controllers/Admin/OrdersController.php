@@ -318,11 +318,24 @@ class OrdersController extends Controller
         }
         $shipping = $request->input('shipping');
         $discount = $request->input('discount');
+        $shippingOverride = is_array($shipping) && ($shipping['label'] ?? '') !== '' ? ['label' => (string) $shipping['label'], 'cost' => (int) ($shipping['cost'] ?? 0)] : null;
+        $discountOverride = is_array($discount) && (int) ($discount['amount'] ?? 0) > 0 ? ['label' => (string) ($discount['label'] ?? ''), 'amount' => (int) $discount['amount']] : null;
+        $orderOverridesAllowed = false;
+        if ($order !== null) {
+            $existingShipping = $order->shipping_method !== null ? ['label' => (string) ($order->shipping_method['label'] ?? ''), 'cost' => $order->shipping_total] : null;
+            $existingDiscount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount');
+            $shippingMatches = $shippingOverride === null || $shippingOverride === $existingShipping;
+            $discountMatches = $discountOverride === null || (
+                $discountOverride['amount'] === $existingDiscount
+                && in_array($discountOverride['label'], ['', (string) __('commerce::checkout.manual_discount')], true)
+            );
+            $orderOverridesAllowed = $shippingMatches && $discountMatches;
+        }
         try {
             $state = $pricing->calculate($lines, $order?->customer?->user(), ($order !== null ? $order->shipping_address : null) ?? ((array) $request->input('shipping_address') ?: null), array_filter([
-                'shipping' => is_array($shipping) && ($shipping['label'] ?? '') !== '' ? ['label' => (string) $shipping['label'], 'cost' => (int) ($shipping['cost'] ?? 0)] : null,
-                'discount' => is_array($discount) && (int) ($discount['amount'] ?? 0) > 0 ? ['label' => (string) ($discount['label'] ?? ''), 'amount' => (int) $discount['amount']] : null,
-            ]), $request->user(), channel: $request->boolean('quote') ? 'quote' : 'admin', pricesAllowed: $request->boolean('quote') && $request->user()->can('commerce.quotes.respond'));
+                'shipping' => $shippingOverride,
+                'discount' => $discountOverride,
+            ]), $request->user(), channel: $request->boolean('quote') ? 'quote' : 'admin', pricesAllowed: $request->boolean('quote') && $request->user()->can('commerce.quotes.respond'), orderOverridesAllowed: $orderOverridesAllowed);
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
         }

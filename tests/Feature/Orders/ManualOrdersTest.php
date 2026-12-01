@@ -18,7 +18,7 @@ $address = ['name' => 'Rina', 'phone' => '0812', 'country' => 'ID', 'province_co
 
 it('creates unpaid and paid manual orders', function () use ($address) {
     Event::fake([PaymentLinkRequested::class]);
-    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create']);
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create', 'commerce.orders.override-prices']);
 
     $this->post('/admin/commerce/orders', [
         'email' => 'Rina@Example.com', 'name' => 'Rina', 'phone' => '0812 3456 7890',
@@ -64,9 +64,10 @@ it('refuses price overrides without the permission', function () use ($address) 
 });
 
 it('edits unpaid orders with frozen prices and the stock difference', function () use ($address) {
-    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create', 'commerce.orders.edit']);
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create', 'commerce.orders.override-prices']);
     $this->post('/admin/commerce/orders', ['email' => 'rina@example.com', 'lines' => [['variant_id' => $this->mug->id, 'quantity' => 2]], 'shipping_address' => $address,
         'shipping' => ['label' => 'Kurir', 'cost' => 10000], 'payment_status' => 'unpaid', 'payment_method' => 'test_transfer']);
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.edit'], 'editor@example.com');
     $order = Order::query()->sole();
     $mugItem = $order->items->sole();
     Variant::query()->whereKey($this->mug->id)->update(['price' => 60000]); // a later price change doesn't touch the order
@@ -94,7 +95,7 @@ it('edits unpaid orders with frozen prices and the stock difference', function (
 });
 
 it('previews totals for the editor', function () {
-    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create']);
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create', 'commerce.orders.override-prices']);
     $json = $this->postJson('/admin/commerce/orders/preview', ['lines' => [['variant_id' => $this->mug->id, 'quantity' => 2]], 'shipping' => ['label' => 'X', 'cost' => 5000]])->assertOk()->json();
     expect($json['totals']['total'])->toBe('Rp105.000')->and($json['lines'][0]['unit_price_formatted'])->toBe('Rp50.000');
 });

@@ -30,10 +30,12 @@ class WishlistManager
         $user = commerce_customer();
         if ($user !== null) {
             $customer = Customer::forUser($user);
-            $this->wishlist = Wishlist::query()->where('customer_id', $customer->id)->first()
-                ?? ($create ? Wishlist::query()->create(['customer_id' => $customer->id, 'share_token' => Str::random(40)]) : null);
+            if ($customer->exists) {
+                $this->wishlist = Wishlist::query()->where('customer_id', $customer->id)->first()
+                    ?? ($create ? Wishlist::query()->create(['customer_id' => $customer->id, 'share_token' => Str::random(40)]) : null);
 
-            return $this->wishlist;
+                return $this->wishlist;
+            }
         }
         $token = request()->cookie(self::COOKIE);
         if (is_string($token) && strlen($token) === 64) {

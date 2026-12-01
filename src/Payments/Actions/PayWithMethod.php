@@ -64,81 +64,126 @@ class PayWithMethod
     /** @throws DomainException */
     public function handle(Order $order, string $key): PaymentStart
     {
-        if (! $this->payable($order)) {
-            throw new DomainException(__('commerce::payments.not_payable'));
-        }
-        $available = $this->payments->available(PaymentContext::fromOrder($order));
-        $method = $available[$key] ?? null;
-        if ($method === null) {
-            throw new DomainException(__('commerce::checkout.errors.payment'));
-        }
+        /** @var array{0: Order, 1: Payment} $result */
+        $result = DB::transaction(function () use ($order, $key): array {
+            // Payments first, then the order: matches RecordPaymentResult and RecordRefund lock order.
+            Payment::query()->where('order_id', $order->id)->orderBy('id')->lockForUpdate()->get();
+            /** @var Order $locked */
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-        $payment = $this->balancePayment($order) ? $this->balance($order, $key, $method) : DB::transaction(function () use ($order, $key, $method): Payment {
-            $open = $order->payments()->whereIn('status', ['pending', 'failed'])->reorder('id', 'desc')->first();
+            if (! $this->payable($locked)) {
+                throw new DomainException(__('commerce::payments.not_payable'));
+            }
+
+            if ($this->balancePayment($locked)) {
+                $method = $this->payments->available(PaymentContext::fromOrder($locked))[$key] ?? null;
+                if ($method === null) {
+                    throw new DomainException(__('commerce::checkout.errors.payment'));
+                }
+
+                return [$locked, $this->balanceLocked($locked, $key, $method)];
+            }
+
+            ['base' => $baseTotal, 'fee' => $nonPaymentFee] = $this->baseTotals($locked);
+            $baseOrder = (clone $locked)->forceFill(['total' => $baseTotal, 'fee_total' => $nonPaymentFee]);
+            $method = $this->payments->available(PaymentContext::fromOrder($baseOrder))[$key] ?? null;
+            if ($method === null) {
+                throw new DomainException(__('commerce::checkout.errors.payment'));
+            }
+
+            $open = $locked->payments()->whereIn('status', ['pending', 'failed'])->reorder('id', 'desc')->first();
             if ($open !== null && $open->method === $key && $open->status === 'pending') {
-                return $open;
+                return [$locked, $open];
             }
             if ($open !== null) {
                 app(RecordPaymentResult::class)->handle($open, PaymentResult::cancelled(), Actor::customer());
             }
-            // The fee follows the method: the old method's fee comes out of the totals, the new one's goes in.
-            $oldFee = (int) $order->adjustments()->where('source_type', 'payment_fee')->sum('amount');
-            $order->adjustments()->where('source_type', 'payment_fee')->delete();
-            $order->forceFill(['total' => $order->total - $oldFee, 'fee_total' => $order->fee_total - $oldFee]);
-            $fee = $method->fee(PaymentContext::fromOrder($order));
+
+            // Recompute from immutable order components so concurrent method switches cannot compound deltas.
+            $oldCode = (int) $locked->adjustments()->where('source_type', 'unique_code')->sum('amount');
+            $locked->adjustments()->whereIn('source_type', ['payment_fee', 'unique_code'])->delete();
+
+            $fee = $method->fee(PaymentContext::fromOrder($baseOrder));
             $newFee = $fee !== null ? max(0, $fee->amount) : 0;
             if ($fee !== null && $newFee > 0) {
-                $order->adjustments()->create(['kind' => 'fee', 'source_type' => 'payment_fee', 'source_id' => $key, 'label' => $fee->label, 'amount' => $newFee, 'created_at' => now()]);
+                $locked->adjustments()->create([
+                    'kind' => 'fee', 'source_type' => 'payment_fee', 'source_id' => $key,
+                    'label' => $fee->label, 'amount' => $newFee, 'created_at' => now(),
+                ]);
             }
-            // So does the unique transfer code (kept when staying with the same method).
-            $oldCode = (int) $order->adjustments()->where('source_type', 'unique_code')->sum('amount');
-            $order->adjustments()->where('source_type', 'unique_code')->delete();
-            $base = $order->total - $oldCode + $newFee;
+
+            // Unique transfer code follows the method (kept when staying with the same method).
+            $withFee = $baseTotal + $newFee;
             $code = $method instanceof AddsUniqueCode && ($range = $method->uniqueCodeRange()) !== null
-                ? ($key === $order->payment_method && $oldCode !== 0 ? $oldCode : app(UniqueCodes::class)->pick($base, $range, $key)) : 0;
+                ? ($key === $locked->payment_method && $oldCode !== 0 ? $oldCode : app(UniqueCodes::class)->pick($withFee, $range, $key))
+                : 0;
             if ($code !== 0) {
-                $order->adjustments()->create(['kind' => 'unique_code', 'source_type' => 'unique_code', 'label' => __('commerce::payments.unique_code'),
-                    'amount' => $code, 'created_at' => now()]);
+                $locked->adjustments()->create([
+                    'kind' => 'unique_code', 'source_type' => 'unique_code',
+                    'label' => __('commerce::payments.unique_code'), 'amount' => $code, 'created_at' => now(),
+                ]);
             }
-            $order->forceFill([
-                'fee_total' => $order->fee_total + $newFee,
-                'total' => $base + $code,
+
+            $deadline = $method->deadline($locked);
+            $locked->forceFill([
+                'fee_total' => $nonPaymentFee + $newFee,
+                'total' => max(0, $withFee + $code),
                 'payment_method' => $key,
                 'payment_method_title' => PaymentManager::titleOf($method),
-                'version' => $order->version + 1,
-            ]);
-            $deadline = $method->deadline($order);
-            $order->forceFill(['expires_at' => $deadline])->save();
-            $this->timeline->record($order, 'payment', Timeline::text('commerce::payments.method_chosen', ['method' => $order->payment_method_title]), ['method' => $key], Actor::customer());
+                'expires_at' => $deadline,
+                'version' => $locked->version + 1,
+            ])->save();
 
-            return Payment::query()->create([
-                'order_id' => $order->id, 'method' => $key, 'method_title' => $order->payment_method_title, 'amount' => $order->total,
-                'currency' => $order->currency, 'status' => 'pending', 'expires_at' => $deadline,
+            $this->timeline->record($locked, 'payment', Timeline::text('commerce::payments.method_chosen', ['method' => $locked->payment_method_title]), ['method' => $key], Actor::customer());
+
+            $payment = Payment::query()->create([
+                'order_id' => $locked->id, 'method' => $key, 'method_title' => $locked->payment_method_title, 'amount' => $locked->total,
+                'currency' => $locked->currency, 'status' => 'pending', 'expires_at' => $deadline,
             ]);
+
+            return [$locked, $payment];
         });
 
-        return app(StartPayment::class)->handle($order, $payment) ?? PaymentStart::instructions();
+        [$locked, $payment] = $result;
+        $order->setRawAttributes($locked->getAttributes(), true);
+
+        return app(StartPayment::class)->handle($locked, $payment) ?? PaymentStart::instructions();
     }
 
-    /** A payment for the balance; an open one with the same method is kept. */
-    protected function balance(Order $order, string $key, PaymentMethod $method): Payment
+    /** A payment for the balance on an already-locked order; an open one with the same method is kept. */
+    protected function balanceLocked(Order $locked, string $key, PaymentMethod $method): Payment
     {
-        return DB::transaction(function () use ($order, $key, $method): Payment {
-            $open = $order->payments()->whereIn('status', ['pending', 'failed'])->reorder('id', 'desc')->first();
-            if ($open !== null && $open->method === $key && $open->status === 'pending' && $open->amount === $order->balanceDue()) {
-                return $open;
-            }
-            if ($open !== null) {
-                app(RecordPaymentResult::class)->handle($open, PaymentResult::cancelled(), Actor::customer());
-            }
-            $title = PaymentManager::titleOf($method);
-            $this->timeline->record($order, 'payment', Timeline::text('commerce::payments.method_chosen', ['method' => $title]), ['method' => $key, 'part' => 'balance'], Actor::customer());
+        $open = $locked->payments()->whereIn('status', ['pending', 'failed'])->reorder('id', 'desc')->first();
+        if ($open !== null && $open->method === $key && $open->status === 'pending' && $open->amount === $locked->balanceDue()) {
+            return $open;
+        }
+        if ($open !== null) {
+            app(RecordPaymentResult::class)->handle($open, PaymentResult::cancelled(), Actor::customer());
+        }
+        $title = PaymentManager::titleOf($method);
+        $this->timeline->record($locked, 'payment', Timeline::text('commerce::payments.method_chosen', ['method' => $title]), ['method' => $key, 'part' => 'balance'], Actor::customer());
 
-            return Payment::query()->create([
-                'order_id' => $order->id, 'method' => $key, 'method_title' => $title, 'amount' => $order->balanceDue(),
-                'currency' => $order->currency, 'status' => 'pending', 'expires_at' => $method->deadline($order), 'meta' => ['part' => 'balance'],
-            ]);
-        });
+        return Payment::query()->create([
+            'order_id' => $locked->id, 'method' => $key, 'method_title' => $title, 'amount' => $locked->balanceDue(),
+            'currency' => $locked->currency, 'status' => 'pending', 'expires_at' => $method->deadline($locked), 'meta' => ['part' => 'balance'],
+        ]);
+    }
+
+    /**
+     * Recompute the order total before payment fees and unique transfer codes.
+     *
+     * @return array{base: int, fee: int}
+     */
+    protected function baseTotals(Order $order): array
+    {
+        $nonPaymentFee = (int) $order->adjustments()->where('kind', 'fee')
+            ->where(fn ($q) => $q->whereNull('source_type')->orWhere('source_type', '!=', 'payment_fee'))
+            ->sum('amount');
+        $points = (int) $order->adjustments()->where('kind', 'points')->sum('amount');
+        $addedTax = $order->prices_include_tax ? 0 : (int) $order->tax_total;
+        $base = max(0, $order->subtotal - $order->discount_total + $order->shipping_total + $nonPaymentFee + $addedTax + $points);
+
+        return ['base' => $base, 'fee' => $nonPaymentFee];
     }
 
     /**
@@ -149,8 +194,8 @@ class PayWithMethod
     public function options(Order $order): array
     {
         // Offer methods by the amount before any payment fee.
-        $fees = (int) $order->adjustments()->where('source_type', 'payment_fee')->sum('amount');
-        $baseOrder = (clone $order)->forceFill(['total' => $order->total - $fees, 'fee_total' => $order->fee_total - $fees]);
+        ['base' => $base, 'fee' => $fee] = $this->baseTotals($order);
+        $baseOrder = (clone $order)->forceFill(['total' => $base, 'fee_total' => $fee]);
 
         return $this->payments->displayOptions($this->payments->available(PaymentContext::fromOrder($baseOrder)));
     }

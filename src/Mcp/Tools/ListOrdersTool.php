@@ -13,6 +13,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Sunrice\Commerce\Analytics\Day;
 use Sunrice\Commerce\Mcp\CommerceTool;
 use Sunrice\Commerce\Mcp\OrderData;
+use Sunrice\Commerce\Orders\AdminOrderScopes;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderStatus;
 
@@ -35,7 +36,8 @@ class ListOrdersTool extends CommerceTool
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string', 'max:120'], 'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $query = Order::query()->where('type', $args['type'] ?? 'order')->latest('id');
+        $query = app(AdminOrderScopes::class)->apply(Order::query(), self::panelUser())
+            ->where('type', $args['type'] ?? 'order')->latest('id');
         foreach (['status', 'payment_status', 'fulfillment_status'] as $column) {
             if (! empty($args[$column])) {
                 $query->where($column, $args[$column]);

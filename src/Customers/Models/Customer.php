@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Sunrice\Account\Auth\Verification;
 use Sunrice\Commerce\Support\Staff;
 
 /**
@@ -62,14 +63,35 @@ class Customer extends Model
     public static function forUser(Authenticatable $user): self
     {
         $id = (int) $user->getAuthIdentifier();
-        $email = mb_strtolower((string) $user->getAttribute('email'));
+        if ($existing = static::query()->where('user_id', $id)->first()) {
+            return $existing;
+        }
 
-        return static::query()->where('user_id', $id)->first()
-            ?? tap(static::query()->firstOrNew(['email' => $email]), function (Customer $c) use ($id, $user): void {
-                $c->user_id ??= $id;
-                $c->name ??= (string) $user->getAttribute('name');
-                $c->save();
-            });
+        $email = mb_strtolower(trim((string) $user->getAttribute('email')));
+        $byEmail = static::query()->where('email', $email)->first();
+        if ($byEmail !== null) {
+            if ($byEmail->user_id === null && Verification::verified($user)) {
+                $byEmail->forceFill([
+                    'user_id' => $id,
+                    'name' => $byEmail->name ?: (string) $user->getAttribute('name'),
+                ])->save();
+
+                return $byEmail;
+            }
+
+            // Unverified accounts (or conflicting user ids) cannot claim or overwrite an existing customer record.
+            return (new self)->forceFill([
+                'user_id' => $id,
+                'email' => $email,
+                'name' => (string) $user->getAttribute('name'),
+            ]);
+        }
+
+        return static::query()->create([
+            'user_id' => $id,
+            'email' => $email,
+            'name' => (string) $user->getAttribute('name'),
+        ]);
     }
 
     /** @return HasMany<Address, $this> */

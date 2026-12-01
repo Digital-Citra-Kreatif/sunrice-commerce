@@ -23,6 +23,7 @@ use Sunrice\Account\Events\DeletionRequested;
 use Sunrice\Account\Events\ProfileUpdated;
 use Sunrice\Account\Events\Registered;
 use Sunrice\Account\Events\SignedIn;
+use Sunrice\Account\Events\Verified;
 use Sunrice\Cms\Content;
 use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Events\EntryDeleted;
@@ -184,6 +185,10 @@ class CommerceServiceProvider extends PackageServiceProvider
         // An account is a customer from the start, and its record follows the account's profile.
         Event::listen([Registered::class, ProfileUpdated::class,
             SignedIn::class, DeletionRequested::class], Customers\Listeners\SyncCustomerFromAccount::class);
+        Event::listen(Verified::class, function (Verified $event): void {
+            $customer = Customers\Listeners\SyncCustomerFromAccount::sync($event->user);
+            Customers\Listeners\MergeOnSignIn::claimVerifiedOrders($event->user, $customer);
+        });
 
         // Staff removed an account's personal data (Administration → Accounts, or Shop → Customers): the store's records follow.
         Event::listen(Anonymized::class, function (Anonymized $event): void {

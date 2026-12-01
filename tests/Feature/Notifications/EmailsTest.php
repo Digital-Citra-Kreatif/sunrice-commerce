@@ -144,7 +144,10 @@ it('previews and sends a test from Settings → Emails', function () {
     placeOrderFor($this->mug);
     actingAsUserWith(['commerce.settings.emails']);
     $this->get('/admin/commerce/settings/emails')->assertOk()->assertInertia(fn ($p) => $p->component('Commerce/Settings/Emails'));
-    $this->get('/admin/commerce/settings/emails/order_received/preview')->assertOk()->assertSee('Terima kasih atas pesanan Anda')->assertSee('Mug');
+    $this->get('/admin/commerce/settings/emails/order_received/preview')->assertOk()
+        ->assertSee('Terima kasih atas pesanan Anda')
+        ->assertSee('ORD-SAMPLE-0001')
+        ->assertDontSee('Mug');
     $this->put('/admin/commerce/settings/emails/order_received', ['values' => ['enabled' => true, 'subject' => ['id' => 'Pesanan :number diterima']]])->assertRedirect();
     app()->forgetScopedInstances();
     expect(app(StoreSettings::class)->get('emails.order_received.subject.id'))->toBe('Pesanan :number diterima');

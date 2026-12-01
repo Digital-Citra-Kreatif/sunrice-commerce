@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Customers\Listeners;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Sunrice\Account\Auth\Verification;
 use Sunrice\Account\Events\SignedIn;
 use Sunrice\Commerce\Cart\Actions\MergeCarts;
@@ -20,10 +21,11 @@ class MergeOnSignIn
     public function handle(SignedIn $event): void
     {
         $customer = Customer::forUser($event->user);
-        // Orders staff made for this address before it had an account (Orders → New) are theirs once the address is proven.
-        if (Verification::verified($event->user)) {
-            Order::query()->where('customer_id', $customer->id)->whereNull('user_id')->update(['user_id' => $event->user->getAuthIdentifier()]);
+        if (! $customer->exists) {
+            return;
         }
+        // Orders staff made for this address before it had an account (Orders → New) are theirs once the address is proven.
+        self::claimVerifiedOrders($event->user, $customer);
         if ($customer->locale === null) {
             $customer->forceFill(['locale' => app()->getLocale()])->save();
         }
@@ -49,5 +51,18 @@ class MergeOnSignIn
                 app(WishlistManager::class)->merge($guest, $customer);
             }
         }
+    }
+
+    public static function claimVerifiedOrders(Authenticatable $user, Customer $customer): void
+    {
+        if (! $customer->exists || ! Verification::verified($user)) {
+            return;
+        }
+        $verifiedEmail = mb_strtolower(trim((string) $user->getAttribute('email')));
+        Order::query()
+            ->where('customer_id', $customer->id)
+            ->whereNull('user_id')
+            ->whereRaw('LOWER(email) = ?', [$verifiedEmail])
+            ->update(['user_id' => $user->getAuthIdentifier()]);
     }
 }

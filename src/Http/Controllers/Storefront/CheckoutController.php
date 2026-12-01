@@ -139,7 +139,8 @@ class CheckoutController
         $data = $this->postedData($request, $cart, fullForm: true);
         if ($request->input('action') === 'use_saved_address') {
             $user = commerce_customer();
-            $address = $user !== null ? Customer::forUser($user)->addresses()->find($request->integer('address_id')) : null;
+            $customer = $user !== null ? Customer::forUser($user) : null;
+            $address = $customer !== null && $customer->exists ? $customer->addresses()->find($request->integer('address_id')) : null;
             if ($address === null) {
                 return redirect(StorefrontRoutes::url('commerce.checkout').'#shipping')
                     ->with('commerce.error', __('commerce::checkout.address_picker.choose_saved'));
@@ -199,9 +200,10 @@ class CheckoutController
         $address = null;
         if ($request->input('action') === 'apply_address' && $request->boolean('save_address')) {
             $user = commerce_customer();
-            abort_if($user === null, 403);
+            $customer = $user !== null ? Customer::forUser($user) : null;
+            abort_if($customer === null || ! $customer->exists, 403);
 
-            $address = app(SaveAddress::class)->fromCheckout(Customer::forUser($user), $data);
+            $address = app(SaveAddress::class)->fromCheckout($customer, $data);
             $data = $data->merge([
                 'address_id' => $address->id,
                 'shipping_address' => $address->toAddress(),
@@ -309,6 +311,9 @@ class CheckoutController
             return $data;
         }
         $customer = Customer::forUser($user);
+        if (! $customer->exists) {
+            return $data->merge(['email' => mb_strtolower(trim((string) $user->getAttribute('email')))]);
+        }
         $defaults = $data->get('name') === null ? ['name' => $customer->name, 'phone' => $customer->phone] : [];
         if ($data->shippingAddress() === null) {
             $address = $customer->addresses()->orderByDesc('default_shipping')->orderBy('id')->first();
@@ -367,6 +372,9 @@ class CheckoutController
         $state = $view->state;
         $user = commerce_customer();
         $customer = $user !== null ? Customer::forUser($user) : null;
+        if ($customer !== null && ! $customer->exists) {
+            $customer = null;
+        }
         $validator = app(CheckoutValidator::class);
 
         return [

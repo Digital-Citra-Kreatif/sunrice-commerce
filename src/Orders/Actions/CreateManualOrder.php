@@ -45,7 +45,7 @@ class CreateManualOrder
      *
      * @throws ValidationException
      */
-    public function handle(array $input, Actor $actor, mixed $staff): Order
+    public function handle(array $input, Actor $actor, mixed $staff, bool $pricesAllowed = false): Order
     {
         $data = Validator::make($input, [
             'customer_id' => ['nullable', 'integer'],
@@ -85,9 +85,13 @@ class CreateManualOrder
                 ? ['label' => (string) ($data['shipping']['label'] ?? __('commerce::checkout.sections.shipping_method')), 'cost' => (int) ($data['shipping']['cost'] ?? 0)] : null,
             'discount' => ($data['discount']['amount'] ?? 0) > 0 ? ['label' => (string) ($data['discount']['label'] ?? ''), 'amount' => (int) $data['discount']['amount']] : null,
         ]);
-        $state = $this->pricing->calculate($data['lines'], $user, $shippingAddress, $overrides, $staff, email: $customer->email, billing: $billingAddress);
+        $state = $this->pricing->calculate($data['lines'], $user, $shippingAddress, $overrides, $staff, email: $customer->email, pricesAllowed: $pricesAllowed, billing: $billingAddress);
         if ($state->isEmpty()) {
             throw ValidationException::withMessages(['lines' => 'Add at least one product.']);
+        }
+        if ($state->totals['subtotal'] > 0 && $state->totals['total'] === 0 && isset($overrides['discount'])
+            && ! $pricesAllowed && ! (is_object($staff) && method_exists($staff, 'can') && $staff->can('commerce.orders.override-prices'))) {
+            throw ValidationException::withMessages(['discount' => 'You may not discount an order to zero without permission.']);
         }
         $method = ! empty($data['payment_method']) ? app(PaymentManager::class)->get($data['payment_method']) : null;
         $paid = $data['payment_status'] === 'paid';

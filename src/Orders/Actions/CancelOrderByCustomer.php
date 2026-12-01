@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Orders\Actions;
 
+use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\InvalidTransition;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Orders\OrderStatus;
+use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Settings\StoreSettings;
 
 /** A customer cancels their own order: only with the setting on, and only before paying. */
@@ -28,10 +30,20 @@ class CancelOrderByCustomer
     /** @throws InvalidTransition */
     public function handle(Order $order, ?string $reason = null): Order
     {
-        if (! $this->allowed($order)) {
-            throw new InvalidTransition($order->status, OrderStatus::CANCELLED, __('commerce::checkout.order.cannot_cancel'));
-        }
+        $saved = DB::transaction(function () use ($order, $reason): Order {
+            Payment::query()->where('order_id', $order->id)->orderBy('id')->lockForUpdate()->get();
+            /** @var Order $locked */
+            $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-        return $this->states->transition($order, OrderStatus::CANCELLED, Actor::customer(), $reason ?: __('commerce::orders.timeline.customer_cancelled'));
+            if (! $this->allowed($locked)) {
+                throw new InvalidTransition($locked->status, OrderStatus::CANCELLED, __('commerce::checkout.order.cannot_cancel'));
+            }
+
+            return $this->states->transition($locked, OrderStatus::CANCELLED, Actor::customer(), $reason ?: __('commerce::orders.timeline.customer_cancelled'));
+        });
+
+        $order->setRawAttributes($saved->getAttributes(), true);
+
+        return $order;
     }
 }

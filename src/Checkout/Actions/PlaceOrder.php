@@ -204,6 +204,9 @@ class PlaceOrder
     {
         $user = commerce_customer() ?? throw new CheckoutRefused(__('commerce::checkout.errors.sign_in'));
         $customer = Customer::forUser($user);
+        if (! $customer->exists) {
+            throw new CheckoutRefused(__('commerce::checkout.errors.sign_in'));
+        }
         $country = (string) ($data->shippingAddress()['country'] ?? 'ID');
         $customer->forceFill([
             'name' => $customer->name ?: $data->get('name'),

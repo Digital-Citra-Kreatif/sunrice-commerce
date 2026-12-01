@@ -10,6 +10,8 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Sunrice\Commerce\Mcp\CommerceTool;
 use Sunrice\Commerce\Mcp\OrderData;
+use Sunrice\Commerce\Orders\AdminOrderScopes;
+use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Payments\Actions\ReviewPaymentConfirmation;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 
@@ -28,7 +30,9 @@ class ReviewPaymentConfirmationTool extends CommerceTool
             'id' => ['required', 'integer'], 'decision' => ['required', 'in:approve,reject'],
             'reason' => ['required_if:decision,reject', 'nullable', 'string', 'max:500'], 'anyway' => ['boolean'], 'confirm' => ['boolean'],
         ]);
-        $confirmation = PaymentConfirmation::query()->with('order')->find($args['id']);
+        $confirmation = PaymentConfirmation::query()->with('order')
+            ->whereIn('order_id', app(AdminOrderScopes::class)->apply(Order::query(), self::panelUser())->select('id'))
+            ->find($args['id']);
         if ($confirmation === null) {
             return $this->notFound('Payment confirmation');
         }

@@ -27,7 +27,7 @@ class StaffPricing
      *
      * @throws ValidationException
      */
-    public function calculate(array $lines, ?Authenticatable $customer, ?array $destination, array $overrides, mixed $staff, string $channel = 'admin', ?string $email = null, bool $pricesAllowed = false, ?array $billing = null): CalculationState
+    public function calculate(array $lines, ?Authenticatable $customer, ?array $destination, array $overrides, mixed $staff, string $channel = 'admin', ?string $email = null, bool $pricesAllowed = false, ?array $billing = null, bool $orderOverridesAllowed = false): CalculationState
     {
         $calc = [];
         $variants = Variant::withTrashed()->with('product')->whereIn('id', array_column($lines, 'variant_id'))->get()->keyBy('id');
@@ -52,9 +52,18 @@ class StaffPricing
         ], fn ($v) => $v !== null && $v !== []));
         $state = app(Calculator::class)->calculate($calc, $ctx);
 
+        $canOverride = $pricesAllowed || (is_object($staff) && method_exists($staff, 'can') && $staff->can('commerce.orders.override-prices'));
+        $hasDiscountOverride = ((int) ($overrides['discount']['amount'] ?? 0)) > 0;
+        $hasShippingOverride = isset($overrides['shipping']);
+        if (($hasDiscountOverride || $hasShippingOverride) && ! $canOverride && ! $orderOverridesAllowed) {
+            throw ValidationException::withMessages([
+                $hasDiscountOverride ? 'discount' : 'shipping' => 'You may not override shipping or apply manual discounts without permission.',
+            ]);
+        }
+
         // Overrides that change a price need the permission.
         $overridden = array_filter($state->lines, fn ($l) => ($l->meta['override'] ?? false));
-        if ($overridden !== [] && ! $pricesAllowed && ! ($staff?->can('commerce.orders.override-prices') ?? false)) {
+        if ($overridden !== [] && ! $canOverride) {
             $plain = app(Calculator::class)->calculate(array_map(fn ($row) => [$row[0], $row[1], array_diff_key($row[2], array_flip(['unit_price', 'price_source', 'override']))], $calc), $ctx);
             foreach ($overridden as $key => $line) {
                 if (($plain->lines[$key]->unitPrice ?? null) !== $line->unitPrice) {

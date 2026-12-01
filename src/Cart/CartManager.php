@@ -34,8 +34,12 @@ class CartManager
     public function customer(): ?Customer
     {
         $user = commerce_customer();
+        if ($user === null) {
+            return null;
+        }
+        $customer = Customer::forUser($user);
 
-        return $user === null ? null : Customer::forUser($user);
+        return $customer->exists ? $customer : null;
     }
 
     protected function find(): ?Cart

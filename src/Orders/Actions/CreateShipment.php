@@ -32,21 +32,26 @@ class CreateShipment
      */
     public function handle(Order $order, array $details, array $items, Actor $actor): Shipment
     {
-        if ($order->isQuote() || ! $order->needsShipping() || ! in_array($order->status, [OrderStatus::PROCESSING, OrderStatus::COMPLETED, OrderStatus::ON_HOLD], true)) {
-            throw ValidationException::withMessages(['items' => 'Only processing orders with something to ship can get a shipment.']);
-        }
         $shipment = DB::transaction(function () use ($order, $details, $items, $actor): Shipment {
             /** @var Order $locked */
-            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isQuote() || $locked->trashed() || ! $locked->needsShipping() || ! in_array($locked->status, [OrderStatus::PROCESSING, OrderStatus::COMPLETED, OrderStatus::ON_HOLD], true)) {
+                throw ValidationException::withMessages(['items' => 'Only processing orders with something to ship can get a shipment.']);
+            }
             $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
-            $rows = [];
+            $requestedQty = [];
             foreach ($items as $row) {
                 $qty = (int) $row['quantity'];
                 if ($qty <= 0) {
                     continue;
                 }
+                $id = (int) $row['order_item_id'];
+                $requestedQty[$id] = ($requestedQty[$id] ?? 0) + $qty;
+            }
+            $rows = [];
+            foreach ($requestedQty as $id => $qty) {
                 /** @var OrderItem|null $item */
-                $item = $lines->get((int) $row['order_item_id']);
+                $item = $lines->get($id);
                 if ($item === null || $qty > $item->unfulfilled()) {
                     throw ValidationException::withMessages(['items' => 'A quantity is more than is left to ship.']);
                 }
