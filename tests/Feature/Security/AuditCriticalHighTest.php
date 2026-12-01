@@ -106,6 +106,8 @@ class AuditSplitGatewayB extends FakeGateway implements StartsCheckoutSession
 
     public static bool $shouldFailRefund = true;
 
+    public static bool $returnNullRef = false;
+
     public static int $sessionCancelledCalls = 0;
 
     public static function key(): string
@@ -127,7 +129,7 @@ class AuditSplitGatewayB extends FakeGateway implements StartsCheckoutSession
             return new RefundResult(false, null, 'Gateway B failed');
         }
 
-        return new RefundResult(true, 'REF-B-'.$payment->id);
+        return new RefundResult(true, static::$returnNullRef ? null : 'REF-B-'.$payment->id);
     }
 
     public function checkoutStatus(Payment $payment): ?PaymentResult
@@ -151,6 +153,7 @@ afterEach(function () {
     AuditSplitGatewayA::$shouldFailRefund = false;
     AuditSplitGatewayB::$lastRefundAmount = 0;
     AuditSplitGatewayB::$shouldFailRefund = true;
+    AuditSplitGatewayB::$returnNullRef = false;
     AuditSplitGatewayB::$sessionCancelledCalls = 0;
 });
 
@@ -412,6 +415,23 @@ it('COM-005: blocks manual discount and shipping overrides without commerce.orde
     ])->assertSessionHasErrors('discount');
 
     expect($initialTotal)->toBeGreaterThan(0)->and($order->fresh()->total)->toBe($initialTotal);
+
+    // Staff without override-prices previewing an edit that omits shipping/discount still preserves existing order overrides.
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.create', 'commerce.orders.override-prices'], 'boss2@example.com');
+    $this->post('/admin/commerce/orders', [
+        'email' => 'rina2@example.com', 'lines' => [['variant_id' => $mug->id, 'quantity' => 1]],
+        'shipping_address' => $address, 'shipping' => ['label' => 'Express', 'cost' => 15000],
+        'discount' => ['label' => 'VIP', 'amount' => 5000], 'payment_status' => 'unpaid',
+    ])->assertRedirect();
+    $overridden = Order::query()->latest('id')->firstOrFail();
+    $overriddenItem = $overridden->items->sole();
+
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.edit'], 'editor2@example.com');
+    $preview = $this->postJson('/admin/commerce/orders/preview', [
+        'order' => $overridden->id,
+        'lines' => [['item_id' => $overriddenItem->id, 'variant_id' => $mug->id, 'quantity' => 1]],
+    ])->assertOk()->json();
+    expect($preview['totals']['total'])->toBe('Rp60.000');
 });
 
 /*
@@ -449,8 +469,9 @@ it('COM-006: aggregates duplicate refund items, caps multi-payment gateway refun
     Payment::query()->create(['order_id' => $order->id, 'method' => 'audit_gateway_a', 'amount' => 60000, 'currency' => 'IDR', 'status' => 'paid', 'paid_at' => now()]);
     Payment::query()->create(['order_id' => $order->id, 'method' => 'audit_gateway_b', 'amount' => 40000, 'currency' => 'IDR', 'status' => 'paid', 'paid_at' => now()]);
 
-    // Partial gateway failure: Gateway B succeeds ($40k), Gateway A fails -> records $40k cleanly and throws.
+    // Partial gateway failure (even when succeeded refund returns null reference): Gateway B succeeds ($40k), Gateway A fails -> records $40k cleanly and throws.
     AuditSplitGatewayB::$shouldFailRefund = false;
+    AuditSplitGatewayB::$returnNullRef = true;
     AuditSplitGatewayA::$shouldFailRefund = true;
 
     $baseTxLevel = DB::transactionLevel();

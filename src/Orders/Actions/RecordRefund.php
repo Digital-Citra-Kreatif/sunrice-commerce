@@ -168,13 +168,14 @@ class RecordRefund
             }
 
             $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
-            $firstRef = $succeededGateway !== [] ? reset($succeededGateway) : null;
+            $nonNullRefs = array_values(array_filter($succeededGateway, fn (?string $r): bool => $r !== null && $r !== ''));
+            $firstRef = $nonNullRefs[0] ?? null;
 
             if ($gatewayError !== null) {
                 // Partial failure across multiple gateway payments: record only the gateway refunds that succeeded.
                 $succeededAllocations = array_values(array_filter(
                     $plan['allocations'],
-                    fn (array $alloc): bool => isset($succeededGateway[$alloc['payment_id']]),
+                    fn (array $alloc): bool => array_key_exists($alloc['payment_id'], $succeededGateway),
                 ));
                 $actualAmount = array_sum(array_column($succeededAllocations, 'amount'));
                 $refund->forceFill([

@@ -323,13 +323,20 @@ class OrdersController extends Controller
         $orderOverridesAllowed = false;
         if ($order !== null) {
             $existingShipping = $order->shipping_method !== null ? ['label' => (string) ($order->shipping_method['label'] ?? ''), 'cost' => $order->shipping_total] : null;
-            $existingDiscount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount');
+            $existingDiscountAmount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount');
+            $existingDiscount = $existingDiscountAmount > 0 ? ['label' => (string) __('commerce::checkout.manual_discount'), 'amount' => $existingDiscountAmount] : null;
             $shippingMatches = $shippingOverride === null || $shippingOverride === $existingShipping;
             $discountMatches = $discountOverride === null || (
-                $discountOverride['amount'] === $existingDiscount
+                $discountOverride['amount'] === $existingDiscountAmount
                 && in_array($discountOverride['label'], ['', (string) __('commerce::checkout.manual_discount')], true)
             );
             $orderOverridesAllowed = $shippingMatches && $discountMatches;
+            if (! $request->has('shipping')) {
+                $shippingOverride = $existingShipping;
+            }
+            if (! $request->has('discount')) {
+                $discountOverride = $existingDiscount;
+            }
         }
         try {
             $state = $pricing->calculate($lines, $order?->customer?->user(), ($order !== null ? $order->shipping_address : null) ?? ((array) $request->input('shipping_address') ?: null), array_filter([

@@ -37,6 +37,10 @@ class UnitPrices implements CalculationStage
             $line->priceSource = $best->source;
             $line->priceMeta = $best->meta;
             $line->onSale = $best->source['type'] === 'flash_sale' || $line->unitPrice < (int) $line->variant->compare_at_price;
+            if ($line->priceSource['type'] === 'flash_sale' && isset($line->priceSource['id'])) {
+                $itemId = (int) $line->priceSource['id'];
+                $state->data['flash_sale_qty'][$itemId] = (int) ($state->data['flash_sale_qty'][$itemId] ?? 0) + $line->quantity;
+            }
         }
     }
 }

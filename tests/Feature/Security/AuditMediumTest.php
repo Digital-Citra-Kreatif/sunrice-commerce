@@ -136,6 +136,17 @@ it('COM-009: aggregates per-customer and stock flash-sale limits across lines an
         ->and($state->lines['l2']->unitPrice)->toBe(50000)
         ->and($state->lines['l2']->priceSource['type'])->not->toBe('flash_sale');
 
+    // A cheaper variant keeping its base price (10k < 20k sale) must NOT consume the shared per-customer flash-sale quota.
+    $cheap = Variant::factory()->create(['product_id' => $product->id, 'sku' => 'MUG-MINI', 'price' => 10000, 'uid' => 'mug-mini', 'track_stock' => true, 'stock_quantity' => 20]);
+    $cheapState = app(Calculator::class)->calculate([
+        'c1' => [$cheap, 1, []],
+        'c2' => [$v2, 1, []],
+    ], $ctx);
+    expect($cheapState->lines['c1']->unitPrice)->toBe(10000)
+        ->and($cheapState->lines['c1']->priceSource['type'])->toBe('base')
+        ->and($cheapState->lines['c2']->unitPrice)->toBe(20000)
+        ->and($cheapState->lines['c2']->priceSource['type'])->toBe('flash_sale');
+
     // Capture a stale cart calculation before order 1 finishes: PlaceOrder::reserve() must still refuse under lock.
     $staleFlashState = app(Calculator::class)->calculate(['l1' => [$v2, 1, []]], PricingContext::guest());
     expect($staleFlashState->lines['l1']->priceSource['type'])->toBe('flash_sale');

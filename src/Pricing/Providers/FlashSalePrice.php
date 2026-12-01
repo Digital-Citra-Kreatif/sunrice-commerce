@@ -41,7 +41,6 @@ class FlashSalePrice implements PriceCandidateProvider
 
             return;
         }
-        $state->data['flash_sale_qty'][$item->id] = $needed;
 
         yield new PriceCandidate($item->priceFor($line->basePrice()), ['type' => 'flash_sale', 'id' => $item->id, 'label' => $label],
             ['flash_sale_id' => $item->flash_sale_id, 'ends_at' => $item->sale->ends_at->toIso8601String()]);
