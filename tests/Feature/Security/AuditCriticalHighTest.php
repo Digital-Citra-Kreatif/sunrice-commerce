@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Sunrice\Account\Events\Registered;
 use Sunrice\Account\Events\SignedIn;
@@ -355,7 +356,7 @@ it('COM-004: blocks IPv4-mapped IPv6, CGNAT, trailing dots, non-443 ports, pins 
     EndpointUrl::resolveUsing(fn (string $host) => ['93.184.216.34']);
     app(ScaffoldStore::class)->handle();
     $webhook = Webhook::query()->create(['name' => 'Pinned', 'url' => 'https://hooks.example.com/events', 'events' => ['order.placed'], 'secret' => 'sec', 'active' => true]);
-    $delivery = WebhookDelivery::query()->create(['webhook_id' => $webhook->id, 'uuid' => 'uuid-1', 'event' => 'order.placed', 'payload' => ['a' => 1], 'status' => 'pending', 'attempts' => 0]);
+    $delivery = WebhookDelivery::query()->create(['webhook_id' => $webhook->id, 'uuid' => (string) Str::uuid(), 'event' => 'order.placed', 'payload' => ['a' => 1], 'status' => 'pending', 'attempts' => 0]);
 
     Http::fake(function (Request $request) {
         throw new ConnectionException('cURL error 28: internal detail 10.0.0.2');

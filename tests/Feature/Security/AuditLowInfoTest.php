@@ -107,9 +107,11 @@ it('COM-015: allowlists checkout fields and rejects unsafe digital upload disks/
         ],
     ]);
     $order = app(PlaceOrder::class)->handle($cart, CheckoutData::fromCart($cart)->merge($input), null)->order;
-    expect($order->fields)->toBe([
-        'delivery_note' => 'Leave at gate',
+    $fields = $order->fields;
+    ksort($fields);
+    expect($fields)->toBe([
         'company' => 'PT Uji',
+        'delivery_note' => 'Leave at gate',
         'tax_id' => '01.234',
     ]);
 

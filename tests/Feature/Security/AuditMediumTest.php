@@ -208,21 +208,34 @@ it('COM-010: blocks currency mismatch, prevents duplicate OrderPaid, and disable
 |--------------------------------------------------------------------------
 */
 
-it('COM-011: distinguishes user_id vs customer_id in VoucherUsage and thoroughly scrubs PII in AnonymizeCustomer', function () {
+it('COM-011: distinguishes user_id vs customer_id in VoucherUsage::hasOrdered', function () {
     checkoutStore();
-    Storage::fake('local');
 
-    // Ensure user_id (1) and customer_id (1) belong to DIFFERENT accounts to test ID-confusion bugs cleanly.
+    // Force user_id and customer_id to collide numerically across different accounts to catch ID-confusion bugs on all DB engines.
     $userWithIdOne = User::query()->create(['name' => 'User One', 'email' => 'userone@example.com', 'password' => bcrypt('pw')]);
     $otherUser = User::query()->create(['name' => 'Other', 'email' => 'other@example.com', 'password' => bcrypt('pw')]);
-    $customerOne = Customer::query()->create(['user_id' => $otherUser->id, 'email' => 'other@example.com', 'name' => 'Other']);
+    DB::table('commerce_customers')->insert([
+        'id' => $userWithIdOne->id,
+        'user_id' => $otherUser->id,
+        'email' => 'other@example.com',
+        'name' => 'Other',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $customerOne = Customer::query()->findOrFail($userWithIdOne->id);
     makeOrder(['customer_id' => $customerOne->id, 'user_id' => $otherUser->id, 'email' => 'other@example.com']);
 
     $usage = app(VoucherUsage::class);
-    // Regression check: user's auth id (1) must NOT match customer_id (1) owned by another user!
+    // Regression check: user's auth id must NOT match customer_id owned by another user!
     expect($userWithIdOne->id)->toBe($customerOne->id)
         ->and($userWithIdOne->id)->not->toBe($otherUser->id)
-        ->and($usage->hasOrdered(PricingContext::for($userWithIdOne)))->toBeFalse();
+        ->and($usage->hasOrdered(PricingContext::for($userWithIdOne)))->toBeFalse()
+        ->and($usage->hasOrdered(PricingContext::for($otherUser)))->toBeTrue();
+});
+
+it('COM-011: thoroughly scrubs PII in AnonymizeCustomer', function () {
+    checkoutStore();
+    Storage::fake('local');
 
     // Now test AnonymizeCustomer cleans voucher_customers (by user_id), proof files, carts, gift cards, and download logs.
     $targetUser = User::query()->create(['name' => 'Anon', 'email' => 'anon@example.com', 'password' => bcrypt('pw'), 'email_verified_at' => now()]);
