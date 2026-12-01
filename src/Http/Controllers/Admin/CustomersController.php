@@ -24,6 +24,7 @@ use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Customers\Actions\AnonymizeCustomer;
+use Sunrice\Commerce\Customers\Actions\UpdateCustomer;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\AdminOrderScopes;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -33,7 +34,6 @@ use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\Address;
 use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\MoneyFormatter;
-use Sunrice\Commerce\Support\Phone;
 use Sunrice\Commerce\Support\Staff;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -218,7 +218,7 @@ class CustomersController extends Controller
         ]);
     }
 
-    public function update(Request $request, Customer $customer): RedirectResponse
+    public function update(Request $request, Customer $customer, UpdateCustomer $update): RedirectResponse
     {
         $this->authorize('commerce.customers.edit');
         $data = $request->validate([
@@ -229,10 +229,7 @@ class CustomersController extends Controller
             'roles' => ['array'],
             'roles.*' => ['string', Rule::exists('roles', 'name')],
         ]);
-        $customer->forceFill([
-            'name' => $data['name'] ?? $customer->name, 'phone' => filled($data['phone'] ?? null) ? Phone::normalize($data['phone']) : null,
-            'note' => $data['note'] ?? null, 'accepts_marketing' => (bool) ($data['accepts_marketing'] ?? false),
-        ])->save();
+        $update->handle($customer, $data);
         $user = $customer->user();
         if ($user !== null && array_key_exists('roles', $data) && method_exists($user, 'syncRoles')) {
             // Only roles without admin access, and with less access than yours, are given or taken
@@ -263,8 +260,9 @@ class CustomersController extends Controller
     public function sendPasswordReset(Customer $customer): RedirectResponse
     {
         $this->authorize('commerce.customers.edit');
-        abort_if($customer->user_id === null, 404);
-        app(SendPasswordResetLink::class)->handle($customer->email, $customer->locale ?? Locales::default());
+        $user = $customer->user();
+        abort_if($user === null, 404);
+        app(SendPasswordResetLink::class)->handle((string) $user->getAttribute('email'), $customer->locale ?? Locales::default());
 
         return back()->with('success', 'Password reset link sent.');
     }

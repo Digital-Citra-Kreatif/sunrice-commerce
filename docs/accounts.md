@@ -36,7 +36,9 @@ or on first need. Emails are stored in lowercase and are unique per customer rec
 The customer record follows the account's profile (`Customers\Listeners\SyncCustomerFromAccount`,
 on the account package's `Registered`, `ProfileUpdated`, `SignedIn` and `DeletionRequested`): name,
 email, phone, language, marketing consent and a request to be deleted change on the profile page
-and are copied here, where orders, audiences and Shop → Customers read them.
+and are copied here, where orders, audiences and Shop → Customers read them. Unsubscribing from a
+store email also withdraws marketing consent in Accounts. A customer can opt in again from their
+profile.
 
 Every order placed at checkout belongs to an account. A customer record without an account
 (`user_id` is null) exists only when staff create a manual order for an email that has none
@@ -101,8 +103,9 @@ The customer's language is also remembered at the first sign-in, for their email
 
 The account package draws My Account: its layout, menu, Overview, Profile and sign-out. Commerce
 registers the store's pages under its prefix (`/account` by default) with `Account::routes()` and
-`Account::page()`, for signed-in accounts. `/account` opens Orders while the `orders` feature is
-on (`Account::landingUsing()`). Extensions add pages the same way, or with
+`Account::page()`, for signed-in accounts. `/account` opens Orders while the `accounts` and
+`orders` features are on (`Account::landingUsing()`). With Commerce accounts off, the Accounts
+overview and profile are still available. Extensions add pages the same way, or with
 `Commerce::registerAccountPage()` (see [extending.md](extending.md#my-account-pages)).
 
 | Page | Route | Shows |
@@ -180,6 +183,9 @@ Only roles without admin access, and with less access than your own (Sunrice's
 can be given or taken away here; the account's other roles, including staff roles, are kept. Staff
 accounts can't be anonymized here: they are managed in Users. Edits, verifications and
 anonymizations are recorded in Sunrice's activity log (type `customer`).
+
+For a customer with a site account, edits to name, phone and consent are saved on that account as
+well. Staff profiles are kept in Users and their own site account. Notes are stored in Commerce.
 
 AI agents can read customers too, with `commerce_list_customers` and `commerce_get_customer`
 ([ai-agents.md](ai-agents.md)).

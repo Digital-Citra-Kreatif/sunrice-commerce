@@ -80,7 +80,10 @@ Prepare the app before updating:
    the account sign-in templates are gone, account pages fill `@section('commerce-account')`, and
    the checkout partials lost their guest variables.
 
-There is no data migration. See [accounts.md](accounts.md) and [checkout.md](checkout.md#accounts-at-checkout).
+The migration copies phone, language, marketing consent and deletion requests from existing linked
+Commerce customers into Accounts where they have no profile yet. A recorded Commerce unsubscribe
+also clears an older Accounts opt-in. Existing customer IDs, addresses, orders and user credentials
+stay in their original records. See [accounts.md](accounts.md) and [checkout.md](checkout.md#accounts-at-checkout).
 
 ## Breaking changes
 

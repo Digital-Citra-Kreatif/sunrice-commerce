@@ -289,6 +289,8 @@ it('sends a visitor from checkout to sign in, and back with the cart', function 
         return true;
     });
     $this->post('/account/login/code/check', ['code' => $code])->assertRedirect('/checkout');
+    $this->assertAuthenticated('account');
+    $this->assertGuest('web');
 
     $this->get('/checkout')->assertOk()->assertSee('new.buyer@example.com');
     expect($cart->fresh()->customer_id)->toBe(Customer::query()->where('email', 'new.buyer@example.com')->value('id'))

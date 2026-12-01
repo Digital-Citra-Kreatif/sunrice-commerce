@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
+use Sunrice\Account\Events\SignedIn;
+use Sunrice\Account\Profiles\Models\Profile;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
@@ -24,6 +26,7 @@ use Sunrice\Commerce\Marketing\Models\Campaign;
 use Sunrice\Commerce\Marketing\Models\CampaignLink;
 use Sunrice\Commerce\Marketing\Models\CampaignSend;
 use Sunrice\Commerce\Marketing\SmartTags;
+use Workbench\App\Models\User;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
@@ -186,6 +189,25 @@ it('skips someone who unsubscribed after the email was queued', function () {
     expect(CampaignSend::query()->first()->status)->toBe('skipped')
         ->and($campaign->fresh()->status)->toBe('sent');
     Mail::assertNothingSent();
+});
+
+it('keeps a signed-in account unsubscribed until it opts in again', function () {
+    $user = User::query()->create(['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'secret-pass']);
+    Profile::forUser($user)->update(['accepts_marketing' => true, 'marketing_consent_at' => now()->subDay()]);
+    event(new SignedIn($user, 'password'));
+    app(LaunchCampaign::class)->handle(marketingCampaign());
+    $send = CampaignSend::query()->where('email', $user->email)->firstOrFail();
+
+    post("/mail/u/{$send->token}")->assertOk();
+    event(new SignedIn($user, 'password'));
+    expect(Profile::forUser($user)->accepts_marketing)->toBeFalse()
+        ->and(Customer::forUser($user)->accepts_marketing)->toBeFalse()
+        ->and(app(Audience::class)->query([])->exists())->toBeFalse();
+
+    $this->actingAs($user, 'account')->put('/account/profile', [
+        'name' => $user->name, 'email' => $user->email, 'accepts_marketing' => true,
+    ])->assertSessionHasNoErrors();
+    expect(Customer::forUser($user)->accepts_marketing)->toBeTrue();
 });
 
 it('sends scheduled campaigns when they are due', function () {

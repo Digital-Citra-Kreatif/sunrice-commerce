@@ -10,6 +10,7 @@ use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Facades\Commerce;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Regions\RegionImporter;
+use Sunrice\Commerce\Settings\StoreSettings;
 use Workbench\App\Models\User;
 
 beforeEach(function () {
@@ -106,6 +107,15 @@ it('opens orders by default and links from a detail to all orders', function () 
         ->assertSee('aria-current="page"', false);
 });
 
+it('keeps the Accounts overview and profile available when Commerce accounts are off', function () {
+    app(StoreSettings::class)->saveSection('general', ['selling_mode' => 'catalog']);
+    app(ToggleFeature::class)->handle('accounts', false);
+
+    $this->get('/account')->assertOk()->assertDontSee('/account/orders', false)->assertDontSee('/account/addresses', false);
+    $this->get('/account/profile')->assertOk();
+    $this->get('/account/addresses')->assertNotFound();
+});
+
 it('shows a points summary and history', function () {
     app(ToggleFeature::class)->handle('loyalty', true);
     $this->customer->update(['loyalty_points' => 12500]);
@@ -200,8 +210,10 @@ it('keeps the customer record in step with the account\'s profile', function () 
     expect([$customer->name, $customer->phone, $customer->accepts_marketing])->toBe(['Ana Putri', '+62811111111', true])
         ->and($customer->marketing_consent_at)->not->toBeNull();
 
-    $this->put('/account/profile', ['name' => 'Ana Putri', 'email' => 'ana@example.com', 'phone' => '0811111111'])->assertSessionHasNoErrors();
-    expect($this->customer->fresh()->accepts_marketing)->toBeFalse()->and($this->customer->fresh()->marketing_consent_at)->toBeNull();
+    $this->put('/account/profile', ['name' => 'Ana Putri', 'email' => 'ana@example.com', 'phone' => null])->assertSessionHasNoErrors();
+    expect($this->customer->fresh()->accepts_marketing)->toBeFalse()
+        ->and($this->customer->fresh()->marketing_consent_at)->toBeNull()
+        ->and($this->customer->fresh()->phone)->toBeNull();
 
     // Asking to be deleted shows in Shop → Customers.
     app(RequestDeletion::class)->handle($this->user);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Marketing;
 
+use Illuminate\Support\Facades\DB;
+use Sunrice\Account\Profiles\Models\Profile;
 use Sunrice\Commerce\Customers\Models\Customer;
 
 /**
@@ -28,13 +30,18 @@ final class Consent
     /** Stop marketing email to an address (creating a customer record to remember it for a guest). */
     public static function withdraw(?Customer $customer, string $email): Customer
     {
-        $customer ??= Customer::query()->firstOrCreate(['email' => mb_strtolower($email)]);
-        $customer->forceFill([
-            'accepts_marketing' => false,
-            'marketing_consent_at' => null,
-            'meta' => [...(array) $customer->meta, 'marketing_unsubscribed_at' => now()->toIso8601String()],
-        ])->save();
+        return DB::transaction(function () use ($customer, $email): Customer {
+            $customer ??= Customer::query()->firstOrCreate(['email' => mb_strtolower($email)]);
+            $consent = ['accepts_marketing' => false, 'marketing_consent_at' => null];
+            if ($customer->anonymized_at === null && ($user = $customer->user()) !== null) {
+                Profile::forUser($user)->forceFill($consent)->save();
+            }
+            $customer->forceFill([
+                ...$consent,
+                'meta' => [...(array) $customer->meta, 'marketing_unsubscribed_at' => now()->toIso8601String()],
+            ])->save();
 
-        return $customer;
+            return $customer;
+        });
     }
 }

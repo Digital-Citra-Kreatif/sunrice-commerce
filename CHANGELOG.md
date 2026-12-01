@@ -4,10 +4,12 @@
 
 - Keep the `BooksShipments` and `BookingResult` shipping APIs used by Biteship 0.3.
 - Install the basic demo store when region import is skipped on a fresh app.
+- Carry existing Commerce profile data into Accounts, honor recorded marketing opt-outs, and keep
+  Shop → Customers edits and store email unsubscribes in sync with the account profile.
 
 - **Breaking: customer accounts are built on `sunrice/account`, and guest checkout is gone.**
-  This project is not in production use, so there is no data migration: set accounts up again
-  after updating.
+  Set up the Accounts settings after updating. The upgrade carries forward customer profile data
+  as described in [Upgrading](docs/upgrading.md#customer-accounts-on-sunriceaccount).
 
   **What an app must do**
 
