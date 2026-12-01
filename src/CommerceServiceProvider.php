@@ -197,9 +197,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         $account->routes(function (string $suffix): void {
             require __DIR__.'/../routes/account.php';
         });
-        $account->landingUsing(fn (): ?string => commerce_feature('orders') ? commerce_url('commerce.account.orders') : null);
+        $account->landingUsing(fn (): ?string => commerce_feature('accounts') && commerce_feature('orders') ? commerce_url('commerce.account.orders') : null);
         $page = fn (string $key, \Closure $label, string $route, string|\Closure|null $feature, int $position) => $account->page($key, $label, $route,
-            $feature === null ? null : ($feature instanceof \Closure ? $feature : fn (): bool => commerce_feature($feature)), $position);
+            fn (): bool => commerce_feature('accounts') && match (true) {
+                $feature instanceof \Closure => $feature(),
+                $feature === null => true,
+                default => commerce_feature($feature),
+            }, $position);
         $page('orders', fn () => __('commerce::account.orders.title'), 'commerce.account.orders', 'orders', 20);
         $page('quotes', fn () => __('commerce::account.orders.quotes'), 'commerce.account.quotes',
             fn (): bool => commerce_feature('orders') && $this->app->make(Checkout\CheckoutMode::class)->quotesPossible(), 25);

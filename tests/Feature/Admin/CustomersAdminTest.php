@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Sunrice\Account\Events\SignedIn;
+use Sunrice\Account\Profiles\Models\Profile;
 use Sunrice\Commerce\Customers\Models\Address;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Workbench\App\Models\User;
@@ -34,7 +36,12 @@ it('lists, filters, edits and anonymizes customers', function () {
     Role::findOrCreate('Reseller', 'web');
     $this->put("/admin/commerce/customers/{$registered->id}", ['name' => 'Budi S', 'phone' => '0812 1111 2222', 'accepts_marketing' => true, 'roles' => ['Customer', 'Reseller']])
         ->assertSessionHasNoErrors();
-    expect($registered->fresh()->phone)->toBe('+6281211112222')->and($user->fresh()->getRoleNames()->sort()->values()->all())->toBe(['Customer', 'Reseller']);
+    event(new SignedIn($user->fresh(), 'password'));
+    expect($registered->fresh()->phone)->toBe('+6281211112222')
+        ->and($registered->fresh()->name)->toBe('Budi S')
+        ->and($registered->fresh()->accepts_marketing)->toBeTrue()
+        ->and(Profile::forUser($user)->marketing_consent_at)->not->toBeNull()
+        ->and($user->fresh()->getRoleNames()->sort()->values()->all())->toBe(['Customer', 'Reseller']);
 
     // A role with access the staff member lacks is neither offered, given nor taken away.
     $super = auth()->user();
@@ -43,7 +50,9 @@ it('lists, filters, edits and anonymizes customers', function () {
     $this->get("/admin/commerce/customers/{$registered->id}")->assertInertia(fn (AssertableInertia $page) => $page
         ->where('roleOptions', fn ($options) => ! collect($options)->contains('Agent') && collect($options)->contains('Reseller')));
     $this->put("/admin/commerce/customers/{$registered->id}", ['roles' => ['Customer', 'Agent']])->assertSessionHasNoErrors();
-    expect($user->fresh()->hasRole('Agent'))->toBeFalse();
+    expect($user->fresh()->hasRole('Agent'))->toBeFalse()
+        ->and(Profile::forUser($user)->accepts_marketing)->toBeTrue()
+        ->and($registered->fresh()->phone)->toBe('+6281211112222');
     $user->assignRole('Agent');
     $this->put("/admin/commerce/customers/{$registered->id}", ['roles' => ['Customer']])->assertSessionHasNoErrors();
     expect($user->fresh()->getRoleNames()->sort()->values()->all())->toBe(['Agent', 'Customer']);

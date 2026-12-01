@@ -26,10 +26,10 @@ class SyncCustomerFromAccount
 {
     public function handle(Registered|ProfileUpdated|SignedIn|DeletionRequested $event): void
     {
-        self::sync($event->user);
+        self::sync($event->user, $event instanceof ProfileUpdated && in_array('phone', $event->changed, true));
     }
 
-    public static function sync(Authenticatable $user): Customer
+    public static function sync(Authenticatable $user, bool $phoneChanged = false): Customer
     {
         $customer = Customer::forUser($user);
         if ($customer->anonymized_at !== null) {
@@ -45,8 +45,8 @@ class SyncCustomerFromAccount
         $customer->forceFill([
             'name' => is_string($name) && $name !== '' ? $name : $customer->name,
             'email' => $taken ? $customer->email : $email,
-            // A phone given at checkout stays until the profile has one.
-            'phone' => $profile->phone !== null && trim($profile->phone) !== '' ? Phone::normalize($profile->phone) : $customer->phone,
+            // A checkout phone stays until the customer sets or clears the profile phone.
+            'phone' => $phoneChanged || filled($profile->phone) ? Phone::normalize($profile->phone) : $customer->phone,
             'locale' => $profile->locale ?? $customer->locale,
             'accepts_marketing' => $profile->accepts_marketing,
             'marketing_consent_at' => $profile->accepts_marketing ? ($profile->marketing_consent_at ?? $customer->marketing_consent_at ?? now()) : null,
