@@ -7,6 +7,7 @@ SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
 ## Contents
 
 - [Install](#install)
+- [Optional starter packages](#optional-starter-packages)
 - [What the installer does](#what-the-installer-does)
 - [Run the scheduler and a queue worker](#run-the-scheduler-and-a-queue-worker)
 - [Mail](#mail)
@@ -64,6 +65,12 @@ To change the storefront's markup, publish the templates as well:
 ```bash
 php artisan commerce:install --templates
 ```
+
+### Optional starter packages
+
+Use `php artisan commerce:starter --list` to discover registered starter packages.
+Install the package with Composer in your app before running its importer.
+See [commerce:starter](commands.md#commercestarter) for import commands and package registration.
 
 ### The starter store
 
