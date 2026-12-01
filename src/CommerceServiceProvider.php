@@ -47,6 +47,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Commerce::class);
         $this->app->singleton(Features\FeatureRegistry::class);
         $this->app->singleton(Settings\SettingsRegistry::class);
+        $this->app->singleton(Starters\StarterRegistry::class);
         // Per request (and per queued job): settings and module states.
         $this->app->scoped(Settings\StoreSettings::class);
         $this->app->scoped(Features\Features::class);
@@ -451,6 +452,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Console\ScaffoldCommand::class,
             Console\StatsCommand::class,
             Console\InstallCommand::class,
+            Console\StarterCommand::class,
         ]);
     }
 
