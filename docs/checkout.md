@@ -136,8 +136,9 @@ Every order belongs to an account; there is no guest checkout. Browsing, the car
 and comparing work without one.
 
 - A visitor who opens `/checkout` is sent to the account package's sign-in page and comes back to
-  checkout with their cart. With the emailed code (on by default in Settings → Accounts), one
-  email field signs in or creates the account.
+  checkout with their cart. The [password-first setup](accounts.md#password-first-setup) gives
+  new shoppers an explicit registration form. If emailed codes and public registration are both
+  enabled in Settings → Accounts, entering a code can also create the account.
 - An account whose email isn't verified yet is sent the verification link first, while Settings →
   Accounts requires verified emails.
 - The order goes to the signed-in account's email, whatever the form posts. Placing without being
