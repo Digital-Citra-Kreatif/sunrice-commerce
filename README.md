@@ -26,7 +26,7 @@ Then run the scheduler and a queue worker, set up mail, and open the admin → *
 a checklist leads you through the rest. Details in [docs/installation.md](docs/installation.md).
 
 Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
-`sunrice/account` 0.2.1+ and SQLite, MySQL or PostgreSQL. The admin bundle is prebuilt.
+`sunrice/account` 0.2.2+ and SQLite, MySQL or PostgreSQL. The admin bundle is prebuilt.
 
 ## Documentation
 

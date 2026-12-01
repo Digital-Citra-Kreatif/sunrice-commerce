@@ -116,11 +116,8 @@ update their auth links to use `Account::signInUrl(portal: 'store')` and
 Accounts login template, use the `$codeRegistration` flag for the emailed-code signup hint and
 `$registration` for the form link.
 
-This integration requires the first tagged `sunrice/account` release containing the
-[Accounts portal policy](https://github.com/Digital-Citra-Kreatif/sunrice-account/pull/21),
-including the `portal:` URL parameter and the portal-aware auth middleware. Accounts 0.2.1 lacks
-those APIs. Set the Commerce Composer minimum to that compatible tag and rerun checks against it
-before releasing the integration.
+Commerce requires `sunrice/account` 0.2.2 or newer in the 0.2 series. Version 0.2.2 introduced the
+[`portal:` URL parameter and portal-aware auth middleware](https://github.com/Digital-Citra-Kreatif/sunrice-account/blob/v0.2.2/docs/index.md#portal-signup-policy).
 
 ## Signing in: carts, wishlists and earlier orders
 
