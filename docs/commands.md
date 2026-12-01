@@ -3,6 +3,7 @@
 | Command | What it does | Scheduled |
 | --- | --- | --- |
 | [`commerce:install`](#commerceinstall) | Sets up the store | — |
+| [`commerce:starter`](#commercestarter) | Lists installed starter packages or runs their importers | — |
 | [`commerce:doctor`](#commercedoctor) | Checks the setup | — |
 | [`commerce:tick`](#commercetick) | Every-minute work | every minute |
 | [`commerce:prune`](#commerceprune) | Clean-up | daily |
@@ -34,6 +35,50 @@ app's Sunrice panel (`php artisan sunrice:install --plugins`) and stops with ins
 | `--no-regions` | Don't import regions (it asks otherwise; non-interactive runs import) |
 | `--regions=` | How deep: `province`, `city`, `district` (default) or `village` |
 | `--force` | Overwrite the published config and templates |
+
+## commerce:starter
+
+```bash
+php artisan commerce:starter --list
+php artisan commerce:starter sela --dry-run
+php artisan commerce:starter sela
+```
+
+`commerce:starter` with no arguments also lists the slugs registered by installed packages.
+`sunrice-commerce:starter` is an alias. Install a compatible starter package with Composer in
+the host app first, following its own installation and package discovery instructions. For Sela,
+see the [Sela Composer install guide](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter).
+The listing can show an installation hint for Sela separately from the registered slugs.
+
+The command runs the registered importer and returns its exit code. An unknown slug or unavailable
+importer exits with an error. Pass `--dry-run` to preview and `--demo` to opt in to demo data
+when the package's prerequisites are met. For Sela, follow its separate activation steps and
+use a disposable local or testing app for demo data. To preview that demo, run
+`php artisan commerce:starter sela --demo --dry-run` after meeting the demo prerequisites.
+
+### Register a starter package
+
+In the package's Laravel service provider, register the importer command and map its exact Artisan
+name to a slug. Laravel package discovery can load the service provider.
+
+```php
+use Sunrice\Commerce\Starters\StarterRegistry;
+
+public function boot(): void
+{
+    if ($this->app->runningInConsole()) {
+        $this->commands([ImportStarterCommand::class]);
+
+        $this->app->make(StarterRegistry::class)->register('sample-shop', 'sample-shop:import');
+    }
+}
+```
+
+Slugs start with a lowercase ASCII letter and use lowercase ASCII letters, digits and single
+hyphens between segments. Register each slug once. Invalid or duplicate slugs throw
+`InvalidArgumentException`. The importer must run with no required arguments and accept boolean
+`--dry-run` and `--demo` options. Commerce forwards those flags when supplied. The importer
+owns the preview, demo checks, and any activation steps.
 
 ## commerce:doctor
 
