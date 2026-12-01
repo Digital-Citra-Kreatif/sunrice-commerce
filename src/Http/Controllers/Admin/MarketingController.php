@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -299,9 +300,25 @@ class MarketingController extends Controller
     protected function draft(Request $request): array
     {
         $locale = in_array($request->input('locale'), Locales::all(), true) ? (string) $request->input('locale') : Locales::default();
+        $rawContent = (array) $request->input('content', []);
+        $content = [];
+        foreach (Locales::all() as $code) {
+            $part = is_array($rawContent[$code] ?? null) ? $rawContent[$code] : [];
+            $buttonUrl = trim((string) ($part['button_url'] ?? ''));
+            if ($buttonUrl !== '' && preg_match('#^(https?://|/(?!/)|\{[a-z_]+\})#i', $buttonUrl) !== 1) {
+                $buttonUrl = '';
+            }
+            $content[$code] = [
+                'subject' => trim((string) ($part['subject'] ?? '')),
+                'preheader' => trim((string) ($part['preheader'] ?? '')),
+                'body' => (string) HtmlSanitizer::sanitize((string) ($part['body'] ?? '')),
+                'button_label' => trim((string) ($part['button_label'] ?? '')),
+                'button_url' => $buttonUrl,
+            ];
+        }
         $campaign = new Campaign([
             'type' => Campaign::CAMPAIGN,
-            'content' => (array) $request->input('content', []),
+            'content' => $content,
             'trigger_config' => ['voucher_code' => (string) $request->input('voucher_code', '')],
         ]);
         $campaign->id = 0;

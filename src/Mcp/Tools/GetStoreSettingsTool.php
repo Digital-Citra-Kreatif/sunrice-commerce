@@ -29,7 +29,7 @@ class GetStoreSettingsTool extends CommerceTool
     public static function sections(): array
     {
         $out = [];
-        foreach (app(SettingsRegistry::class)->visibleTo(auth()->user()) as $section) {
+        foreach (app(SettingsRegistry::class)->visibleTo(self::panelUser()) as $section) {
             if ($section->page === null && $section->key !== 'features') {
                 $out[$section->key] = $section;
             }

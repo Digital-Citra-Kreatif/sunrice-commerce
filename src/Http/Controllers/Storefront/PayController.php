@@ -99,7 +99,7 @@ class PayController
         // Not signed in (another browser, an e-wallet app): sign in, then on to the order. Nothing about it is shown until then.
         if (commerce_customer() === null) {
             return app(Account::class)->redirectToSignIn($order->url())
-                ->with('account.status', __('commerce::payments.return_verify', ['number' => $order->displayNumber()]));
+                ->with('account.status', __('commerce::payments.return_verify'));
         }
         // Signed in as someone else: the order isn't theirs to see.
         abort(404);

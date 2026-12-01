@@ -55,6 +55,8 @@ return [
         'paid_on_cancelled_payment' => 'Pembayaran :amount diterima melalui :method, pada pembayaran yang sudah dikesampingkan (metode lain dipilih): dihitung untuk pesanan ini',
         'paid_after_cancel' => 'Pembayaran :amount diterima setelah pesanan dibatalkan: kembalikan dana atau aktifkan kembali pesanan',
         'amount_mismatch' => ':method melaporkan pembayaran :amount, bukan :expected yang harus dibayar: tidak dicatat sebagai lunas. Periksa pembayaran di dashboard gateway',
+        'currency_mismatch' => ':method melaporkan pembayaran dalam :currency, bukan :expected: tidak dicatat sebagai lunas',
+        'duplicate_payment' => 'Pembayaran tambahan sebesar :amount diterima melalui :method setelah pesanan diselesaikan: periksa dan kembalikan dana bila ganda',
         'underpaid' => ':method melaporkan pembayaran :amount, kurang dari :expected yang harus dibayar: tidak dicatat sebagai lunas',
         'deposit_asked' => 'DP :amount diminta; pelunasan :balance jatuh tempo :date',
         'balance_overdue' => 'Pelunasan :amount jatuh tempo :date dan belum dibayar',

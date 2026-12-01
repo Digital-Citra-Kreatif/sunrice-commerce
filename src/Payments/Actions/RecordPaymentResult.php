@@ -17,6 +17,7 @@ use Sunrice\Commerce\Orders\TimelineText;
 use Sunrice\Commerce\Payments\Events\PaymentAfterCancellation;
 use Sunrice\Commerce\Payments\Events\PaymentExpired;
 use Sunrice\Commerce\Payments\Events\PaymentFailed;
+use Sunrice\Commerce\Payments\Events\PaymentOverpaid;
 use Sunrice\Commerce\Payments\Events\PaymentRecorded;
 use Sunrice\Commerce\Payments\Events\PaymentSucceeded;
 use Sunrice\Commerce\Payments\Models\Payment;
@@ -66,6 +67,13 @@ class RecordPaymentResult
             if ($result->status === 'refunded' && ($result->amount ?? 0) <= 0) {
                 return false;
             }
+            if ($result->status === 'paid' && $result->currency !== null && strtoupper($result->currency) !== strtoupper($locked->currency)) {
+                $this->timeline->record($order, 'note', Timeline::text('commerce::orders.timeline.currency_mismatch', [
+                    'method' => $locked->method_title ?? $locked->method, 'currency' => strtoupper($result->currency), 'expected' => strtoupper($locked->currency),
+                ]), array_filter(['payment_id' => $locked->id, 'reference' => $result->reference, 'currency' => $result->currency]), $actor);
+
+                return false;
+            }
             // A gateway reporting less than was due doesn't settle the payment: staff can mark it paid.
             if ($result->status === 'paid' && $result->amount !== null && $result->amount < $locked->amount) {
                 $money = app(MoneyFormatter::class);
@@ -76,11 +84,17 @@ class RecordPaymentResult
                 return false;
             }
             $afterCancellation = $result->status === 'paid' && $order->status === OrderStatus::CANCELLED;
+            $wasRefunded = $result->status === 'paid' && in_array($order->payment_status, [OrderStatus::PARTIALLY_REFUNDED, OrderStatus::PAYMENT_REFUNDED], true);
+            $previousPaymentStatus = $order->payment_status;
+            $wasFullyPaid = $result->status === 'paid' && ! $afterCancellation && ($order->isPaid() || ($order->total > 0 && $order->paid_total >= $order->total));
             // Paid on a payment set aside here (the customer chose another method, or the order was cancelled).
             $revived = $result->status === 'paid' && $locked->status === 'cancelled';
 
             $this->apply($locked, $order, $result);
             $this->partly($order, $result);
+            if ($wasRefunded) {
+                $order->payment_status = $previousPaymentStatus;
+            }
             $locked->save();
             $order->version++;
             $order->save();
@@ -91,7 +105,11 @@ class RecordPaymentResult
                 'amount' => $money->format($result->status === 'refunded' ? (int) $result->amount : ($result->amount ?? $locked->amount)),
             ]), array_filter(['payment_id' => $locked->id, 'method' => $locked->method, 'status' => $result->status, 'reference' => $result->reference]), $actor);
 
-            if ($revived && ! $afterCancellation) {
+            if ($wasFullyPaid || $wasRefunded) {
+                $this->timeline->record($order, 'note', Timeline::text('commerce::orders.timeline.duplicate_payment', [
+                    'method' => $locked->method_title ?? $locked->method, 'amount' => $money->format($result->amount ?? $locked->amount),
+                ]), array_filter(['payment_id' => $locked->id, 'reference' => $result->reference]), $actor);
+            } elseif ($revived && ! $afterCancellation) {
                 // The order is still open: the money counts. What the newer payment was waiting for is no longer due.
                 $this->timeline->record($order, 'note', Timeline::text('commerce::orders.timeline.paid_on_cancelled_payment', [
                     'method' => $locked->method_title ?? $locked->method, 'amount' => $money->format($result->amount ?? $locked->amount),
@@ -107,11 +125,16 @@ class RecordPaymentResult
                     'amount' => $money->format($result->amount ?? $locked->amount),
                 ]), ['payment_id' => $locked->id], $actor);
             }
-            $this->moveOrder($order, $result->status, $actor);
+            if (! ($wasFullyPaid || $wasRefunded)) {
+                $this->moveOrder($order, $result->status, $actor);
+            }
             $payment->setRawAttributes($locked->getAttributes(), true);
 
             if ($afterCancellation) {
                 return 'after_cancellation';
+            }
+            if ($wasFullyPaid || $wasRefunded) {
+                return 'overpaid';
             }
 
             return $result->status === 'paid' && $order->payment_status === OrderStatus::PARTIALLY_PAID ? 'partly' : true;
@@ -124,6 +147,7 @@ class RecordPaymentResult
                 match ($result->status) {
                     'paid' => match ($changed) {
                         'after_cancellation' => [PaymentSucceeded::dispatch($payment, $result), PaymentAfterCancellation::dispatch($payment, $result, $order)],
+                        'overpaid' => [PaymentSucceeded::dispatch($payment, $result), PaymentOverpaid::dispatch($payment, $result, $order)],
                         'partly' => [PaymentSucceeded::dispatch($payment, $result), DepositPaid::dispatch($order, $payment)],
                         default => [PaymentSucceeded::dispatch($payment, $result), OrderPaid::dispatch($order)],
                     },

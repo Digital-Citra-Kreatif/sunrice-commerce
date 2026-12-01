@@ -7,6 +7,8 @@ namespace Sunrice\Commerce\Http\Controllers;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -31,17 +33,27 @@ class WebhookController
     {
         $gateway = $payments->get($method);
         abort_unless($gateway instanceof HandlesWebhooks, 404);
-        $call = WebhookCall::query()->create([
-            'method' => $method, 'payload_hash' => hash('sha256', (string) $request->getContent()), 'status' => 'received', 'received_at' => now(),
-        ]);
 
         try {
             $event = $gateway->parseWebhook($request);
         } catch (InvalidWebhook $e) {
-            $call->forceFill(['status' => 'failed', 'error' => $e->getMessage()])->save();
+            $recorded = RateLimiter::attempt('commerce-webhook-invalid:'.$method.':'.$request->ip(), 10, fn () => WebhookCall::query()->create([
+                'method' => $method,
+                'payload_hash' => hash('sha256', (string) $request->getContent()),
+                'status' => 'failed',
+                'error' => Str::limit($e->getMessage(), 500),
+                'received_at' => now(),
+            ]), 60);
+            if ($recorded === false) {
+                logger()->warning('Throttled failed webhook logging', ['method' => $method, 'ip' => $request->ip()]);
+            }
 
             return response()->json(['ok' => false, 'error' => 'invalid'], 400);
         }
+
+        $call = WebhookCall::query()->create([
+            'method' => $method, 'payload_hash' => hash('sha256', (string) $request->getContent()), 'status' => 'received', 'received_at' => now(),
+        ]);
 
         $duplicate = WebhookCall::query()->where('method', $method)->where('event_id', $event->eventId)->exists();
         if (! $duplicate) {

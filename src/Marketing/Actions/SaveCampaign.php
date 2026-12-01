@@ -45,7 +45,7 @@ class SaveCampaign
             'content.*.preheader' => ['nullable', 'string', 'max:200'],
             'content.*.body' => ['nullable', 'string', 'max:100000'],
             'content.*.button_label' => ['nullable', 'string', 'max:80'],
-            'content.*.button_url' => ['nullable', 'string', 'max:500', 'regex:#^(https?://|/|\{[a-z_]+\})#i'],
+            'content.*.button_url' => ['nullable', 'string', 'max:500', 'regex:#^(https?://|/(?!/)|\{[a-z_]+\})#i'],
         ], [
             "content.{$main}.subject.required" => 'Write a subject (in '.Locales::name($main).').',
             "content.{$main}.body.required" => 'Write the email (in '.Locales::name($main).').',

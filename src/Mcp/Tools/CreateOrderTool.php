@@ -23,7 +23,7 @@ class CreateOrderTool extends CommerceTool
 
     protected function run(Request $request): Response
     {
-        $order = app(CreateManualOrder::class)->handle([...$request->all(), 'payment_status' => $request->get('payment_status', 'unpaid')], $this->actor(), auth()->user());
+        $order = app(CreateManualOrder::class)->handle([...$request->all(), 'payment_status' => $request->get('payment_status', 'unpaid')], $this->actor(), self::panelUser());
 
         return $this->json(['created' => true, 'order' => OrderData::detail($order)]);
     }

@@ -55,6 +55,8 @@ return [
         'paid_on_cancelled_payment' => 'Payment of :amount received with :method, on a payment that had been set aside (another method was chosen): it counts towards the order',
         'paid_after_cancel' => 'Payment of :amount received after the order was cancelled: refund it or reinstate the order',
         'amount_mismatch' => ':method reported :amount paid, not the :expected due: not recorded as paid. Check the payment in the gateway\'s dashboard',
+        'currency_mismatch' => ':method reported :currency paid, not :expected: not recorded as paid',
+        'duplicate_payment' => 'Extra payment of :amount received with :method after the order was already settled: review and refund if duplicated',
         'underpaid' => ':method reported :amount paid, less than the :expected due: not recorded as paid',
         'deposit_asked' => 'Deposit of :amount asked; the balance of :balance is due by :date',
         'balance_overdue' => 'The balance of :amount was due by :date and is not paid',

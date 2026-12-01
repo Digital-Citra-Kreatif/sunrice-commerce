@@ -23,7 +23,7 @@ abstract class ProductTool extends CommerceTool
     /** @return Support<int, Collection> the product collections the user may see */
     protected function collections(): Support
     {
-        $user = auth()->user();
+        $user = self::panelUser();
 
         return Collection::query()->whereIn('handle', (array) config('commerce.catalog.collections', ['products']))->get()
             ->filter(fn (Collection $c) => $user instanceof Authorizable && Access::entries($user, 'view', $c))->values();

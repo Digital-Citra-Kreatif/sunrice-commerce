@@ -24,27 +24,27 @@ Route::get(StorefrontRoutes::path('flash_sale').'/{sale}', [Storefront\FlashSale
 
 Route::middleware(['commerce.feature:cart', 'commerce.noindex'])->prefix(StorefrontRoutes::path('cart'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CartController::class, 'show'])->name('commerce.cart'.$suffix);
-    Route::post('items', [Storefront\CartController::class, 'add'])->middleware(ProtectAgainstSpam::class)->name('commerce.cart.add'.$suffix);
-    Route::patch('items/{item}', [Storefront\CartController::class, 'update'])->whereNumber('item')->name('commerce.cart.update'.$suffix);
-    Route::delete('items/{item}', [Storefront\CartController::class, 'remove'])->whereNumber('item')->name('commerce.cart.remove'.$suffix);
-    Route::post('points', [Storefront\CartController::class, 'usePoints'])->middleware(['commerce.feature:loyalty', 'sunrice.account.auth', 'sunrice.account.verified'])->name('commerce.cart.points'.$suffix);
+    Route::post('items', [Storefront\CartController::class, 'add'])->middleware([ProtectAgainstSpam::class, 'throttle:commerce-cart'])->name('commerce.cart.add'.$suffix);
+    Route::patch('items/{item}', [Storefront\CartController::class, 'update'])->whereNumber('item')->middleware('throttle:commerce-cart')->name('commerce.cart.update'.$suffix);
+    Route::delete('items/{item}', [Storefront\CartController::class, 'remove'])->whereNumber('item')->middleware('throttle:commerce-cart')->name('commerce.cart.remove'.$suffix);
+    Route::post('points', [Storefront\CartController::class, 'usePoints'])->middleware(['commerce.feature:loyalty', 'sunrice.account.auth', 'sunrice.account.verified', 'throttle:commerce-cart'])->name('commerce.cart.points'.$suffix);
     Route::post('vouchers', [Storefront\CartController::class, 'applyVoucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.cart.voucher'.$suffix);
-    Route::delete('vouchers/{code}', [Storefront\CartController::class, 'removeVoucher'])->name('commerce.cart.voucher.remove'.$suffix);
+    Route::delete('vouchers/{code}', [Storefront\CartController::class, 'removeVoucher'])->middleware('throttle:commerce-cart')->name('commerce.cart.voucher.remove'.$suffix);
     Route::get('restore/{token}', Storefront\CartRestoreController::class)->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:commerce-cart')->name('commerce.cart.restore'.$suffix);
 });
 
 Route::middleware(['commerce.feature:wishlist', 'commerce.noindex'])->prefix(StorefrontRoutes::path('wishlist'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\WishlistController::class, 'show'])->name('commerce.wishlist'.$suffix);
     Route::post('items', [Storefront\WishlistController::class, 'add'])->middleware('throttle:commerce-cart')->name('commerce.wishlist.add'.$suffix);
-    Route::delete('items/{product}', [Storefront\WishlistController::class, 'remove'])->whereNumber('product')->name('commerce.wishlist.remove'.$suffix);
-    Route::post('share', [Storefront\WishlistController::class, 'share'])->name('commerce.wishlist.share'.$suffix);
+    Route::delete('items/{product}', [Storefront\WishlistController::class, 'remove'])->whereNumber('product')->middleware('throttle:commerce-cart')->name('commerce.wishlist.remove'.$suffix);
+    Route::post('share', [Storefront\WishlistController::class, 'share'])->middleware('throttle:commerce-cart')->name('commerce.wishlist.share'.$suffix);
     Route::get('shared/{token}', [Storefront\WishlistController::class, 'shared'])->name('commerce.wishlist.shared'.$suffix);
 });
 
 Route::middleware(['commerce.feature:compare', 'commerce.noindex'])->prefix(StorefrontRoutes::path('compare'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CompareController::class, 'show'])->name('commerce.compare'.$suffix);
-    Route::post('items', [Storefront\CompareController::class, 'add'])->name('commerce.compare.add'.$suffix);
-    Route::delete('items/{product}', [Storefront\CompareController::class, 'remove'])->whereNumber('product')->name('commerce.compare.remove'.$suffix);
+    Route::post('items', [Storefront\CompareController::class, 'add'])->middleware('throttle:commerce-cart')->name('commerce.compare.add'.$suffix);
+    Route::delete('items/{product}', [Storefront\CompareController::class, 'remove'])->whereNumber('product')->middleware('throttle:commerce-cart')->name('commerce.compare.remove'.$suffix);
 });
 
 // Checkout is for signed-in accounts: a visitor is sent to sign in (one email field) and comes back here, cart intact.
@@ -57,7 +57,7 @@ Route::middleware(['commerce.feature:checkout', 'commerce.noindex', 'sunrice.acc
 
 // Back from a payment gateway, perhaps in another browser (an e-wallet app): the payment is checked for anyone,
 // and the order is shown to its account only (a visitor signs in first and lands on it).
-Route::get(StorefrontRoutes::path('order').'/{key}/payment/return', [Storefront\PayController::class, 'return'])->middleware(['commerce.feature:orders', 'commerce.feature:payments', 'commerce.noindex'])->name('commerce.order.payment-return'.$suffix);
+Route::get(StorefrontRoutes::path('order').'/{key}/payment/return', [Storefront\PayController::class, 'return'])->middleware(['commerce.feature:orders', 'commerce.feature:payments', 'commerce.noindex', 'throttle:commerce-cart'])->name('commerce.order.payment-return'.$suffix);
 // An order's pages are its account's.
 Route::middleware(['commerce.feature:orders', 'commerce.noindex', 'sunrice.account.auth'])->group(function () use ($suffix): void {
     Route::get(StorefrontRoutes::path('order').'/{key}', [Storefront\OrderController::class, 'show'])->name('commerce.order'.$suffix);

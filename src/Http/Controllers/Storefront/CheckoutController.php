@@ -295,7 +295,11 @@ class CheckoutController
         if ($fullForm) {
             $input['_form'] = 'checkout';
         }
-        if (commerce_customer() === null || ! commerce_feature('loyalty')) {
+        $account = commerce_customer();
+        if ($account !== null) {
+            $input['email'] = mb_strtolower(trim((string) $account->getAttribute('email')));
+        }
+        if ($account === null || ! commerce_feature('loyalty')) {
             $input['use_points'] = false;
         }
 

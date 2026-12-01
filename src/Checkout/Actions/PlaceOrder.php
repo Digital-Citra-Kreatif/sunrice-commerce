@@ -50,6 +50,8 @@ use Sunrice\Commerce\Pricing\CalcLine;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Contracts\ReservesDiscounts;
 use Sunrice\Commerce\Pricing\PriceProviders;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleItem;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleLimits;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleReservations;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherRedemptions;
@@ -431,9 +433,25 @@ class PlaceOrder
             }
         }
         ksort($flash);
-        foreach ($flash as $itemId => $qty) {
-            if (! app(FlashSaleReservations::class)->reserve($itemId, $qty)) {
-                throw new CheckoutRefused(__('commerce::checkout.errors.flash_sale'));
+        if ($flash !== []) {
+            if ($order->customer_id !== null) {
+                Customer::query()->whereKey($order->customer_id)->lockForUpdate()->first();
+            }
+            $flashItems = FlashSaleItem::query()->whereIn('id', array_keys($flash))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $limits = app(FlashSaleLimits::class);
+            $reservations = app(FlashSaleReservations::class);
+            foreach ($flash as $itemId => $qty) {
+                /** @var FlashSaleItem|null $flashItem */
+                $flashItem = $flashItems->get($itemId);
+                if ($flashItem !== null) {
+                    $customerRemaining = $limits->customerRemaining($flashItem, $state->ctx, excludeOrderId: $order->id);
+                    if ($customerRemaining !== null && $customerRemaining < $qty) {
+                        throw new CheckoutRefused(__('commerce::checkout.errors.flash_sale'));
+                    }
+                }
+                if (! $reservations->reserve($itemId, $qty)) {
+                    throw new CheckoutRefused(__('commerce::checkout.errors.flash_sale'));
+                }
             }
         }
         $order->setMeta('reserved.flash', $flash ?: null);

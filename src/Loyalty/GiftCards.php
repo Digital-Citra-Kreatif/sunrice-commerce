@@ -124,6 +124,19 @@ class GiftCards
         return GiftCard::query()->where('order_id', $order->id)->where('status', GiftCard::ACTIVE)->update(['status' => GiftCard::DISABLED]);
     }
 
+    /** An order line was refunded: its active gift cards stop working (up to the refunded quantity). */
+    public function disableForItem(int $orderItemId, ?int $limit = null): int
+    {
+        $query = GiftCard::query()->where('order_item_id', $orderItemId)->where('status', GiftCard::ACTIVE)->orderBy('id');
+        if ($limit !== null) {
+            $ids = $query->limit(max(0, $limit))->pluck('id');
+
+            return $ids->isEmpty() ? 0 : GiftCard::query()->whereKey($ids)->update(['status' => GiftCard::DISABLED]);
+        }
+
+        return $query->update(['status' => GiftCard::DISABLED]);
+    }
+
     /**
      * Redeem a code for a customer: its value as points, once.
      *

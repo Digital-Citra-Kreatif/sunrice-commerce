@@ -244,7 +244,15 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->make(Commerce::class)->onTick('confirmation reminders', fn () => commerce_feature('manual_payments') ? (new Payments\ConfirmationReminders)() : 0);
         $this->app->make(Commerce::class)->onTick('balances', fn () => commerce_feature('payments') ? (new Orders\Balances)() : 0);
         $this->app->make(Commerce::class)->onTick('shipment tracking', fn () => $this->app->make(Shipping\ShipmentTracker::class)());
-        RateLimiter::for('commerce-confirm', fn (Request $request) => Limit::perHour(10)->by((string) $request->input('order').'|'.$request->ip()));
+        RateLimiter::for('commerce-confirm', function (Request $request): array {
+            $order = $request->input('order');
+            $orderKey = is_scalar($order) ? (string) $order : '';
+
+            return [
+                Limit::perHour(10)->by($orderKey.'|'.$request->ip()),
+                Limit::perHour(30)->by('ip:'.$request->ip()),
+            ];
+        });
         // Personal data with a shelf life: IP addresses (and user agents) on orders, downloads and confirmations.
         $commerce->onPrune('ip addresses', function (): int {
             $before = now()->subDays((int) config('commerce.privacy.ip_retention_days', 365));
@@ -260,6 +268,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         $commerce->onPrune('loyalty points', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\Wallet::class)->expireDue() : 0);
         $commerce->onPrune('webhook deliveries', fn (): int => Webhooks\Models\WebhookDelivery::query()
             ->where('created_at', '<', now()->subDays(max(1, (int) config('commerce.webhooks.keep_days', 30))))->delete());
+        $commerce->onPrune('payment webhook calls', function (): int {
+            $days = max(1, (int) config('commerce.webhooks.keep_calls_days', 90));
+
+            return Payments\Models\WebhookCall::query()
+                ->where('received_at', '<', now()->subDays($days))
+                ->orWhere(fn ($q) => $q->where('status', 'failed')->whereNull('event_id')->whereNull('payment_id')->where('received_at', '<', now()->subDay()))
+                ->delete();
+        });
         $commerce->onPrune('stock alerts', fn (): int => StockAlerts\Models\StockAlert::query()
             ->where(fn ($q) => $q->where('notified_at', '<', now()->subDays(30))->orWhere(fn ($q) => $q->whereNull('notified_at')->where('created_at', '<', now()->subDays(180))))
             ->delete());
@@ -372,9 +388,16 @@ class CommerceServiceProvider extends PackageServiceProvider
         $commerce->registerDiscountProvider(Promotions\Vouchers\VoucherDiscountProvider::class);
         $commerce->registerShippingDiscountProvider(Promotions\Vouchers\FreeShippingProvider::class);
         RateLimiter::for('commerce-cart', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
-        // Voucher code attempts: 10 a minute per cart and IP address.
-        RateLimiter::for('commerce-voucher', fn (Request $request) => Limit::perMinute(10)
-            ->by((string) $request->cookie((string) config('commerce.cart.cookie', 'commerce_cart')).'|'.$request->ip()));
+        // Voucher code attempts: 10 a minute per cart and IP address, capped globally at 20/min per IP.
+        RateLimiter::for('commerce-voucher', function (Request $request): array {
+            $cookie = $request->cookie((string) config('commerce.cart.cookie', 'commerce_cart'));
+            $cartKey = is_scalar($cookie) ? (string) $cookie : '';
+
+            return [
+                Limit::perMinute(10)->by($cartKey.'|'.$request->ip()),
+                Limit::perMinute(20)->by('ip:'.$request->ip()),
+            ];
+        });
         $commerce->onTick('flash sales', fn () => (new Promotions\FlashSales\FlashSaleBoundaries)());
         $commerce->onTick('stock alerts', fn (): int => commerce_feature('stock_alerts') ? $this->app->make(StockAlerts\Actions\SendStockAlerts::class)->handle() : 0);
     }
