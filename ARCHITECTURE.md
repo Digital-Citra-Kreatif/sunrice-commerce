@@ -1313,8 +1313,10 @@ interface TracksShipments { public function track(Shipment $shipment): TrackingI
   default roles.
 - `CurrentCustomer` resolves the guard's user to a `Customer`, creating the customer row on first
   use. Visitors resolve to `null`.
-- Customer pages use the account package's middleware: `sunrice.account.auth` (and
-  `sunrice.account.verified` for checkout).
+- Customer pages use the account package's auth middleware. When `sunrice-account.portals.store`
+  is configured, Commerce uses `sunrice.account.auth:store` and the corresponding account URLs.
+  On a fresh install the published Commerce policy supplies that config unless the app defines
+  its own. Checkout also uses `sunrice.account.verified`.
 
 ### 16.2 What commerce hangs on the account package
 
@@ -1325,7 +1327,7 @@ interface TracksShipments { public function track(Shipment $shipment): TrackingI
 - **`Anonymized`**: `AnonymizeCustomer` clears the store's records.
 - **My Account**: `Account::routes()` registers `routes/account.php` under the account prefix,
   `Account::page()` adds the menu entries, and `Account::landingUsing()` opens Orders.
-- **Every order belongs to an account**: checkout is behind `sunrice.account.auth` and
+- **Every order belongs to an account**: checkout is behind the account auth middleware and
   `sunrice.account.verified`, and `Orders\OrderAccess` opens an order's pages for its signed-in
   account only. There are no guest orders, no order lookup and no checkout codes.
 

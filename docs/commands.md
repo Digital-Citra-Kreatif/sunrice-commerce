@@ -25,6 +25,7 @@ php artisan commerce:install [--templates] [--starter] [--demo] [--no-regions] [
 Publishes the config and assets, migrates, scaffolds the store, syncs permissions and roles,
 imports regions and prints the next steps. Safe to run again. It needs `CommercePlugin` on the
 app's Sunrice panel (`php artisan sunrice:install --plugins`) and stops with instructions without it.
+On a fresh store it also publishes the [storefront signup policy](accounts.md#storefront-signup).
 
 | Option | |
 | --- | --- |

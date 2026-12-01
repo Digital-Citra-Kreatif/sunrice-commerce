@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Sunrice\Commerce\Http\Controllers\Storefront;
+use Sunrice\Commerce\Storefront\StoreAccount;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 
 /** @var string $suffix */
@@ -47,8 +48,8 @@ Route::middleware(['commerce.feature:compare', 'commerce.noindex'])->prefix(Stor
     Route::delete('items/{product}', [Storefront\CompareController::class, 'remove'])->whereNumber('product')->name('commerce.compare.remove'.$suffix);
 });
 
-// Checkout is for signed-in accounts: a visitor is sent to sign in (one email field) and comes back here, cart intact.
-Route::middleware(['commerce.feature:checkout', 'commerce.noindex', 'sunrice.account.auth', 'sunrice.account.verified'])->prefix(StorefrontRoutes::path('checkout'))->group(function () use ($suffix): void {
+// Visitors sign in and come back to checkout with their cart.
+Route::middleware(['commerce.feature:checkout', 'commerce.noindex', StoreAccount::middleware(), 'sunrice.account.verified'])->prefix(StorefrontRoutes::path('checkout'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CheckoutController::class, 'show'])->name('commerce.checkout'.$suffix);
     Route::post('/', [Storefront\CheckoutController::class, 'submit'])->middleware('throttle:commerce-checkout')->name('commerce.checkout.submit'.$suffix);
     Route::post('refresh', [Storefront\CheckoutController::class, 'refresh'])->middleware('throttle:commerce-cart')->name('commerce.checkout.refresh'.$suffix);
@@ -59,7 +60,7 @@ Route::middleware(['commerce.feature:checkout', 'commerce.noindex', 'sunrice.acc
 // and the order is shown to its account only (a visitor signs in first and lands on it).
 Route::get(StorefrontRoutes::path('order').'/{key}/payment/return', [Storefront\PayController::class, 'return'])->middleware(['commerce.feature:orders', 'commerce.feature:payments', 'commerce.noindex'])->name('commerce.order.payment-return'.$suffix);
 // An order's pages are its account's.
-Route::middleware(['commerce.feature:orders', 'commerce.noindex', 'sunrice.account.auth'])->group(function () use ($suffix): void {
+Route::middleware(['commerce.feature:orders', 'commerce.noindex', StoreAccount::middleware()])->group(function () use ($suffix): void {
     Route::get(StorefrontRoutes::path('order').'/{key}', [Storefront\OrderController::class, 'show'])->name('commerce.order'.$suffix);
     Route::get(StorefrontRoutes::path('order').'/{key}/pay', [Storefront\PayController::class, 'show'])->middleware('commerce.feature:payments')->name('commerce.order.pay'.$suffix);
     Route::post(StorefrontRoutes::path('order').'/{key}/pay', [Storefront\PayController::class, 'pay'])->middleware(['commerce.feature:payments', 'throttle:commerce-checkout'])->name('commerce.order.pay.submit'.$suffix);
@@ -70,7 +71,7 @@ Route::middleware(['commerce.feature:orders', 'commerce.noindex', 'sunrice.accou
     Route::post(StorefrontRoutes::path('quote').'/{key}/decline', [Storefront\QuoteController::class, 'decline'])->middleware('throttle:commerce-cart')->name('commerce.quote.decline'.$suffix);
 });
 
-Route::middleware(['commerce.feature:manual_payments', 'commerce.noindex', 'sunrice.account.auth'])->prefix(StorefrontRoutes::path('confirm_payment'))->group(function () use ($suffix): void {
+Route::middleware(['commerce.feature:manual_payments', 'commerce.noindex', StoreAccount::middleware()])->prefix(StorefrontRoutes::path('confirm_payment'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\ConfirmPaymentController::class, 'show'])->name('commerce.confirm-payment'.$suffix);
     Route::post('/', [Storefront\ConfirmPaymentController::class, 'submit'])->middleware([ProtectAgainstSpam::class, 'throttle:commerce-confirm'])->name('commerce.confirm-payment.submit'.$suffix);
 });

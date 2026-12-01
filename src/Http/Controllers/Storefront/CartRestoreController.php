@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Http\Controllers\Storefront;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Sunrice\Account\Account;
+use Sunrice\Commerce\Storefront\StoreAccount;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 
 /**
@@ -21,6 +22,6 @@ class CartRestoreController extends Controller
     {
         $cart = StorefrontRoutes::url('commerce.cart');
 
-        return commerce_customer() === null ? app(Account::class)->redirectToSignIn($cart) : redirect()->to($cart);
+        return commerce_customer() === null ? app(Account::class)->redirectToSignIn($cart, portal: StoreAccount::portal()) : redirect()->to($cart);
     }
 }

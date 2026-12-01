@@ -18,8 +18,9 @@ $panel->userResource(AccountUserResource::class)
     ->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(CommercePlugin::make());
 ```
 
-Every order belongs to a customer account: visitors browse and fill a cart freely, and sign in
-(one email field, with an emailed code) when they check out.
+Every order belongs to a customer account. Visitors can browse and fill a cart freely, then sign
+in or use the explicit signup form when they check out on a fresh store. See the
+[storefront signup policy and its release prerequisite](docs/accounts.md#storefront-signup).
 
 Then run the scheduler and a queue worker, set up mail, and open the admin → **Shop → Dashboard**:
 a checklist leads you through the rest. Details in [docs/installation.md](docs/installation.md).

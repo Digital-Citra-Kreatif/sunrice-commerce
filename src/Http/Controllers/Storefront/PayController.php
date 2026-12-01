@@ -19,6 +19,7 @@ use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
 use Sunrice\Commerce\Payments\Contracts\HandlesReturn;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Storefront\Layout;
+use Sunrice\Commerce\Storefront\StoreAccount;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\DomainException;
 use Throwable;
@@ -98,7 +99,7 @@ class PayController
         }
         // Not signed in (another browser, an e-wallet app): sign in, then on to the order. Nothing about it is shown until then.
         if (commerce_customer() === null) {
-            return app(Account::class)->redirectToSignIn($order->url())
+            return app(Account::class)->redirectToSignIn($order->url(), portal: StoreAccount::portal())
                 ->with('account.status', __('commerce::payments.return_verify', ['number' => $order->displayNumber()]));
         }
         // Signed in as someone else: the order isn't theirs to see.

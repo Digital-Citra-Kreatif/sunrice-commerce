@@ -15,6 +15,7 @@ required by checkout); see [features.md](features.md).
 
 - [Customers and accounts](#customers-and-accounts)
 - [The signed-in customer](#the-signed-in-customer)
+- [Storefront signup](#storefront-signup)
 - [Signing in: carts, wishlists and earlier orders](#signing-in-carts-wishlists-and-earlier-orders)
 - [My Account](#my-account)
 - [Shop → Customers](#shop--customers)
@@ -75,6 +76,51 @@ which returns to the page it is on.
 New accounts get the account package's default roles (Settings → Accounts, `member` unless you
 change it). Add roles such as "Reseller" for pricing rules and price visibility
 ([pricing.md](pricing.md)).
+
+## Storefront signup
+
+A fresh `commerce:install` publishes `config/commerce/store-portal.php`. Commerce uses its policy
+as the default for `sunrice-account.portals.store`. The storefront sends visitors to the localized
+store sign-in, such as `/en/account/portal/store/login`, and offers the signup form from the cart
+and sign-in page. Shoppers who start at checkout return there with their cart after signing in
+or verifying a new account. Password reset and verification use the store portal, with the site's
+account paths and languages.
+
+The default lets new shoppers register with the form. Existing customers can still sign in with
+an emailed code or Google when enabled in **Settings → Accounts**. Google uses the site's
+existing callback and credentials. The site's registration switch controls all account creation,
+and its verification, CAPTCHA, roles and other Accounts settings continue to apply. The site's
+ordinary account links (such as `/account/login`) and other named portals keep their own policies.
+
+Existing stores keep using their current sign-in and signup flow until you configure the
+`store` portal. Running the installer again preserves the policy file and any explicit Account
+config, and skips publishing the default if it finds an existing product collection, variants,
+orders or saved Commerce settings. To opt in on an existing or manually provisioned store, run
+`php artisan vendor:publish --tag=commerce-store-portal`, or add the following entry to the
+`portals` array in your application's `config/sunrice-account.php`:
+
+```php
+'store' => [
+    'registrationForm' => true,
+    'registrationByCode' => false,
+    'registrationByGoogle' => false,
+],
+```
+
+An explicit `portals.store` entry takes precedence over the published Commerce policy as a whole.
+Omitted rules in that entry inherit the site's registration setting. Set `'store' => null` to
+use the site's ordinary entry points. Rebuild your config, route and storefront page caches
+after adding, removing or changing the policy. If you override the Commerce storefront templates,
+update their auth links to use `Account::signInUrl(portal: 'store')` and
+`Account::registerUrl(portal: 'store')` when you have configured the portal. If you override the
+Accounts login template, use the `$codeRegistration` flag for the emailed-code signup hint and
+`$registration` for the form link.
+
+This integration requires the first tagged `sunrice/account` release containing the
+[Accounts portal policy](https://github.com/Digital-Citra-Kreatif/sunrice-account/pull/21),
+including the `portal:` URL parameter and the portal-aware auth middleware. Accounts 0.2.1 lacks
+those APIs. Set the Commerce Composer minimum to that compatible tag and rerun checks against it
+before releasing the integration.
 
 ## Signing in: carts, wishlists and earlier orders
 

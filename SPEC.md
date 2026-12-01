@@ -482,8 +482,9 @@ One page, in sections:
   and comparing work without an account.
 - Checkout is for signed-in accounts with a verified email (while the Accounts plugin requires
   verification). A visitor who opens checkout is sent to the sign-in page and comes back to
-  checkout with their cart. With the emailed code (on by default), one email field signs in or
-  creates the account.
+  checkout with their cart. Fresh stores use an Accounts store portal whose registration form
+  is its only account creation method. Existing customers can still use any merchant-enabled
+  sign-in method. Existing stores keep their signup behavior until they configure the portal.
 - The order goes to the signed-in account's email, whatever the form posts.
 
 **Settings**

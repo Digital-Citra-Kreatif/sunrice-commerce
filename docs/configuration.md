@@ -42,6 +42,17 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 
+### store-portal
+
+A fresh install publishes these values to `config/commerce/store-portal.php`. Application
+`sunrice-account.portals.store` config takes precedence. See [Storefront signup](accounts.md#storefront-signup).
+
+| Key | Fresh store | |
+| --- | --- | --- |
+| `store-portal.registrationForm` | `true` | Allow signup through the registration form. |
+| `store-portal.registrationByCode` | `false` | Allow an emailed code to create an account. |
+| `store-portal.registrationByGoogle` | `false` | Allow Google sign-in to create an account. |
+
 ### cart
 
 | Key | Default | |

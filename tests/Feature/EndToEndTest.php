@@ -15,6 +15,7 @@ use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 use Sunrice\Commerce\Regions\RegionImporter;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Tests\TestCase;
 use Workbench\App\Models\User;
 
 /*
@@ -24,6 +25,9 @@ use Workbench\App\Models\User;
  * Indonesian address, confirm the transfer, approve it, ship, complete,
  * refund, and download the digital product.
  */
+
+beforeAll(fn () => TestCase::isolateAppFolder());
+afterAll(fn () => TestCase::removeIsolatedAppFolder());
 
 beforeEach(function () {
     Storage::fake('local');
@@ -36,7 +40,7 @@ beforeEach(function () {
     $this->product = fn (string $sku) => Variant::query()->where('sku', $sku)->firstOrFail();
 });
 
-afterEach(fn () => @unlink(config_path('commerce.php')));
+afterEach(fn () => app('files')->delete(config_path('commerce.php'), config_path('commerce/store-portal.php')));
 
 function sellingMode(string $mode): void
 {
