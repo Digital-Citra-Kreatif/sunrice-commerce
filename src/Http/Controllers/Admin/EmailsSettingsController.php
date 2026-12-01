@@ -121,7 +121,10 @@ class EmailsSettingsController extends Controller
         $this->email($emails, $key);
         $locale = in_array($request->query('lang'), Locales::all(), true) ? (string) $request->query('lang') : Locales::default();
 
-        return response($this->render($key, $locale), 200, ['Content-Type' => 'text/html; charset=utf-8']);
+        return response($this->render($key, $locale), 200, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Content-Security-Policy' => 'sandbox',
+        ]);
     }
 
     public function test(Request $request, string $key, Emails $emails): RedirectResponse

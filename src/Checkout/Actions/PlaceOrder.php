@@ -275,7 +275,7 @@ class PlaceOrder
             'weight' => $this->weight($state),
             'customer_note' => $this->settings->get('checkout.order_notes', true) ? $data->get('notes') : null,
             'dropship' => $this->settings->get('checkout.dropshipper', false) && $data->dropship()['enabled'] ? $data->dropship() : null,
-            'fields' => $data->fields() ?: null,
+            'fields' => $data->allowedFields($state) ?: null,
             'meta' => [...array_filter(['checkout_cart_id' => $draft ? $cart->id : null, 'codes' => $state->appliedCodes ?: null, 'pickup' => $data->isPickup() ? ($rate['meta']['location'] ?? null) : null,
                 // Shipped from somewhere else than the store (an extension's origin): carriers book it from there.
                 'shipping_origin' => $state->shipping['needed'] && ! $data->isPickup() ? app(ShippingOrigins::class)->custom($state)?->toArray() : null])],

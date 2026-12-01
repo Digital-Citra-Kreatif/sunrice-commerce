@@ -4,6 +4,7 @@
 
 - Add `commerce:starter` to list and run importers registered by installed starter packages.
   See [Starter packages](docs/commands.md#commercestarter) for the CLI and registration API.
+- Harden security across payments, account claims, admin/MCP scoping, webhooks, flash sales, vouchers, digital downloads, privacy anonymization, and CI workflows (`COM-001`–`COM-017`), including dispatching `PaymentOverpaid` instead of duplicate `OrderPaid` on settled/refunded orders.
 - Keep the `BooksShipments` and `BookingResult` shipping APIs used by Biteship 0.3.
 - Install the basic demo store when region import is skipped on a fresh app.
 - Carry existing Commerce profile data into Accounts, honor recorded marketing opt-outs, and keep

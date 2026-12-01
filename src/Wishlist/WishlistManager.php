@@ -43,7 +43,8 @@ class WishlistManager
         }
         if ($this->wishlist === null && $create) {
             $this->wishlist = Wishlist::query()->create(['token' => Str::random(64), 'share_token' => Str::random(40)]);
-            Cookie::queue(Cookie::make(self::COOKIE, (string) $this->wishlist->token, 60 * 24 * 365, httpOnly: true, sameSite: 'lax'));
+            $secure = is_bool($configured = config('session.secure')) ? $configured : request()->isSecure();
+            Cookie::queue(Cookie::make(self::COOKIE, (string) $this->wishlist->token, 60 * 24 * 365, secure: $secure, httpOnly: true, sameSite: 'lax'));
         }
 
         return $this->wishlist;

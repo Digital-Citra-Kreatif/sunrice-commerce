@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Checkout;
 
 use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Pricing\CalculationState;
+use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\AddressRules;
 
 /**
@@ -46,7 +48,8 @@ final class CheckoutData
                 'billing_address' => is_array($value) ? AddressRules::normalize($value)->toArray() : null,
                 'billing_same', 'terms', 'save_address', 'use_points' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
                 'email' => is_string($value) ? mb_strtolower(trim($value)) : null,
-                'dropship', 'fields' => is_array($value) ? $value : [],
+                'dropship' => is_array($value) ? $value : [],
+                'fields' => self::sanitizeFields($value),
                 'address_id' => is_numeric($value) ? (int) $value : null,
                 default => is_scalar($value) ? trim((string) $value) : null,
             };
@@ -151,7 +154,50 @@ final class CheckoutData
     /** @return array<string, mixed> */
     public function fields(): array
     {
-        return (array) $this->get('fields', []);
+        return self::sanitizeFields($this->get('fields', []));
+    }
+
+    /**
+     * Only declared checkout extension field handles (and optional company fields) are persisted on placed orders.
+     *
+     * @return array<string, mixed>
+     */
+    public function allowedFields(CalculationState $state): array
+    {
+        $allowed = array_map(
+            fn (array $field): string => (string) $field['handle'],
+            app(CheckoutFields::class)->for($this, $state),
+        );
+        if ((bool) app(StoreSettings::class)->get('checkout.company_fields', false)) {
+            $allowed[] = 'company';
+            $allowed[] = 'tax_id';
+        }
+
+        return array_intersect_key($this->fields(), array_flip(array_unique($allowed)));
+    }
+
+    /** @return array<string, string|int|float|bool|null> */
+    private static function sanitizeFields(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+        $clean = [];
+        foreach ($raw as $key => $value) {
+            if (! is_string($key) || preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $key) !== 1) {
+                continue;
+            }
+            if (is_bool($value) || is_int($value) || is_float($value) || $value === null) {
+                $clean[$key] = $value;
+            } elseif (is_string($value)) {
+                $clean[$key] = mb_substr(trim($value), 0, 2000);
+            }
+            if (count($clean) >= 50) {
+                break;
+            }
+        }
+
+        return $clean;
     }
 
     /**
