@@ -84,10 +84,10 @@ class RecordPaymentResult
                 return false;
             }
             $afterCancellation = $result->status === 'paid' && $order->status === OrderStatus::CANCELLED;
-            // Paid in full before, then refunded (some or all): more money is a duplicate. A deposit refunded in part, with
-            // the balance still due, isn't: the balance settles the order as usual.
-            $wasRefunded = $result->status === 'paid' && in_array($order->payment_status, [OrderStatus::PARTIALLY_REFUNDED, OrderStatus::PAYMENT_REFUNDED], true)
-                && $order->total > 0 && $order->paid_total >= $order->total;
+            // Paid in full before, then refunded (some or all), or an order refunded and closed: more money is for staff to
+            // review. A deposit refunded in part, with the balance still due, isn't: the balance settles the order as usual.
+            $wasRefunded = $result->status === 'paid' && ($order->status === OrderStatus::REFUNDED
+                || (in_array($order->payment_status, [OrderStatus::PARTIALLY_REFUNDED, OrderStatus::PAYMENT_REFUNDED], true) && $order->total > 0 && $order->paid_total >= $order->total));
             $previousPaymentStatus = $order->payment_status;
             // Paid (a refunded order only when the whole total was paid before: a deposit order's balance is still due).
             $wasFullyPaid = $result->status === 'paid' && ! $afterCancellation
@@ -214,12 +214,19 @@ class RecordPaymentResult
      */
     protected function partly(Order $order, PaymentResult $result): void
     {
-        if ($result->status === 'refunded' || $order->refunded_total > 0) {
+        if ($result->status === 'refunded') {
             return;
         }
+        // Less than the total paid (refunds aside, which come off what was paid, not what's due): the rest is due.
         if ($order->paid_total > 0 && $order->paid_total < $order->total) {
             $order->payment_status = OrderStatus::PARTIALLY_PAID;
             $order->paid_at = null; // set when the total is paid
+
+            return;
+        }
+        // Paid in full, with some of it refunded before: it says so.
+        if ($result->status === 'paid' && $order->refunded_total > 0) {
+            $order->payment_status = $order->refunded_total >= $order->paid_total ? OrderStatus::PAYMENT_REFUNDED : OrderStatus::PARTIALLY_REFUNDED;
         }
     }
 

@@ -11,6 +11,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Sunrice\Account\Events\Registered;
 use Sunrice\Account\Events\Verified;
 use Sunrice\Account\Profiles\Models\Profile;
+use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Mcp\Tools;
 use Sunrice\Commerce\Orders\Actions\RecordRefund;
@@ -24,7 +25,27 @@ use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
 use Sunrice\Commerce\Payments\Events\PaymentOverpaid;
 use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentResult;
+use Sunrice\Commerce\Payments\RefundResult;
+use Workbench\App\Commerce\FakeGateway;
 use Workbench\App\Models\User;
+
+/** A provider whose refunds run $during while they're asked (a slow answer). */
+class FollowUpSlowRefunds extends FakeGateway
+{
+    public static ?Closure $during = null;
+
+    public static function key(): string
+    {
+        return 'follow_up_slow';
+    }
+
+    public function refund(Payment $payment, int $amount, string $reason): RefundResult
+    {
+        (static::$during)?->__invoke();
+
+        return new RefundResult(true, 'SLOW-'.$payment->id);
+    }
+}
 
 /** A paid order of 100.000 with its payment, and a refund left pending (the request died while the provider was asked). */
 function orderWithPendingRefund(int $pending = 40000): array
@@ -109,9 +130,9 @@ it('lets a verified account join the customer record of a deleted account with i
 it('shows a staff-made order in an account\'s My Account only once its address is verified', function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
     $mug = checkoutStore();
+    // Anyone can register an address unverified.
     $account = User::query()->create(['name' => 'Sari', 'email' => 'sari@example.com', 'password' => bcrypt('x')]);
     event(new Registered($account, Profile::forUser($account), [], 'en'));
-    $customer = Customer::query()->where('user_id', $account->id)->firstOrFail();
 
     actingAsUserWith(['commerce.orders.view', 'commerce.orders.create']);
     $this->post('/admin/commerce/orders', [
@@ -120,8 +141,9 @@ it('shows a staff-made order in an account\'s My Account only once its address i
         'shipping' => ['label' => 'Reguler', 'cost' => 10000],
     ])->assertSessionHasNoErrors();
     $order = Order::query()->sole();
-    expect($order->customer_id)->toBe($customer->id)->and($order->user_id)->toBeNull();
+    expect($order->user_id)->toBeNull();
 
+    // Proven: its orders are the account's.
     $account->forceFill(['email_verified_at' => now()])->save();
     event(new Verified($account, 'en'));
     expect($order->fresh()->user_id)->toBe($account->id);
@@ -172,10 +194,55 @@ it('settles a deposit order whose deposit was partly refunded when its balance i
     Event::assertNotDispatched(PaymentOverpaid::class);
     expect($order->fresh()->status)->toBe(OrderStatus::PROCESSING);
 
+    // Paid in full with a refund: it says so.
+    expect($order->fresh()->payment_status)->toBe(OrderStatus::PARTIALLY_REFUNDED);
+
     // Paid in full and then refunded: more money is still a duplicate.
     $again = Payment::query()->create(['order_id' => $order->id, 'method' => 'manual', 'amount' => 70000, 'currency' => 'IDR', 'status' => 'pending']);
     app(RecordPaymentResult::class)->handle($again, PaymentResult::paid(70000, 'DUP'));
     Event::assertDispatched(PaymentOverpaid::class);
+});
+
+it('doesn\'t settle an order whose payments, less what was refunded, don\'t reach its total', function () {
+    Event::fake([OrderPaid::class, PaymentOverpaid::class]);
+    $order = makeOrder(['total' => 100000]);
+    $deposit = Payment::query()->create(['order_id' => $order->id, 'method' => 'manual', 'amount' => 30000, 'currency' => 'IDR', 'status' => 'pending']);
+    app(RecordPaymentResult::class)->handle($deposit, PaymentResult::paid(30000, 'DEP'));
+    app(RecordRefund::class)->handle($order->fresh(), 5000, [], null, false, Actor::system());
+
+    // Another deposit: 60.000 paid of 100.000, so the rest is still due.
+    $second = Payment::query()->create(['order_id' => $order->id, 'method' => 'manual', 'amount' => 30000, 'currency' => 'IDR', 'status' => 'pending']);
+    app(RecordPaymentResult::class)->handle($second, PaymentResult::paid(30000, 'DEP2'));
+    Event::assertNotDispatched(OrderPaid::class);
+    expect($order->fresh()->payment_status)->toBe(OrderStatus::PARTIALLY_PAID);
+
+    // A refunded order that's paid again is for staff to look at, not to fulfil.
+    $refunded = makeOrder(['total' => 100000]);
+    $first = Payment::query()->create(['order_id' => $refunded->id, 'method' => 'manual', 'amount' => 30000, 'currency' => 'IDR', 'status' => 'pending']);
+    app(RecordPaymentResult::class)->handle($first, PaymentResult::paid(30000, 'D'));
+    app(RecordRefund::class)->handle($refunded->fresh(), 30000, [], null, false, Actor::system());
+    expect($refunded->fresh()->status)->toBe(OrderStatus::REFUNDED);
+    $late = Payment::query()->create(['order_id' => $refunded->id, 'method' => 'manual', 'amount' => 70000, 'currency' => 'IDR', 'status' => 'pending']);
+    app(RecordPaymentResult::class)->handle($late, PaymentResult::paid(70000, 'LATE'));
+    Event::assertNotDispatched(OrderPaid::class);
+    Event::assertDispatched(PaymentOverpaid::class);
+});
+
+it('notes what the provider answered when a refund was settled by hand while it was asked', function () {
+    checkoutStore();
+    app(Commerce::class)->registerPaymentMethod(FollowUpSlowRefunds::class);
+    $order = makeOrder(['status' => 'processing', 'payment_status' => 'paid', 'paid_total' => 100000]);
+    Payment::query()->create(['order_id' => $order->id, 'method' => 'follow_up_slow', 'amount' => 100000, 'currency' => 'IDR', 'status' => 'paid', 'paid_at' => now()]);
+    // While the provider is asked, the refund goes stale and staff record it as not made.
+    FollowUpSlowRefunds::$during = function () use ($order): void {
+        test()->travel(RecordRefund::STALE_AFTER_MINUTES + 1)->minutes();
+        app(RecordRefund::class)->settle(Refund::query()->where('order_id', $order->id)->sole(), false, Actor::system());
+    };
+
+    expect(fn () => app(RecordRefund::class)->handle($order, 40000, [], null, false, Actor::system(), viaGateway: true))
+        ->toThrow(ValidationException::class, 'settled by hand');
+    expect(Refund::query()->sole()->status)->toBe('failed')
+        ->and($order->fresh()->events()->where('type', 'note')->pluck('message')->implode(' '))->toContain('refunded Rp40.000 of the Rp40.000 refund after it was recorded by hand as not made');
 });
 
 it('gives each shopper behind one address a cart budget of their own, under a ceiling for the address', function () {

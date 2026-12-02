@@ -169,8 +169,14 @@ class RecordRefund
             /** @var Refund $refund */
             $refund = Refund::query()->whereKey($plan['refund']->id)->lockForUpdate()->firstOrFail();
 
-            // Settled by staff meanwhile (settle()): what they recorded stands.
+            // Settled by staff meanwhile (settle()): what they recorded stands, and what the provider answered is noted for them to check.
             if ($refund->status !== 'pending') {
+                $money = app(MoneyFormatter::class);
+                $this->timeline->record($locked, 'note', Timeline::text($succeededGateway !== [] ? 'commerce::orders.timeline.refund_late_success' : 'commerce::orders.timeline.refund_late_failure', [
+                    'amount' => $money->format($refund->amount), 'status' => $refund->status === 'completed' ? 'made' : 'not made',
+                    'refunded' => $money->format(array_sum(array_column(array_filter($plan['allocations'], fn (array $alloc): bool => array_key_exists($alloc['payment_id'], $succeededGateway)), 'amount'))),
+                ]), array_filter(['refund_id' => $refund->id, 'references' => array_values(array_filter($succeededGateway)), 'error' => $gatewayError]), $actor);
+
                 return ['status' => 'settled', 'refund' => $refund];
             }
 

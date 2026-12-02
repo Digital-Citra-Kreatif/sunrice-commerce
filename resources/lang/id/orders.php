@@ -50,6 +50,8 @@ return [
         'delivered' => 'Paket diterima',
         'refund' => 'Dana dikembalikan :amount',
         'refund_failed' => 'Refund :amount ditandai tidak terjadi: penyedia pembayaran tidak mengembalikannya',
+        'refund_late_success' => 'Penyedia pembayaran mengembalikan :refunded dari refund :amount setelah dicatat manual sebagai :status: periksa refund',
+        'refund_late_failure' => 'Penyedia pembayaran tidak melakukan refund :amount setelah dicatat manual sebagai :status: periksa refund',
         'edited' => 'Pesanan diubah',
         'addresses' => 'Alamat diperbarui',
         'expired' => 'Batas waktu pembayaran lewat',

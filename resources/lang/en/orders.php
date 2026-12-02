@@ -50,6 +50,8 @@ return [
         'delivered' => 'Shipment delivered',
         'refund' => 'Refunded :amount',
         'refund_failed' => 'Refund of :amount marked as not made: the payment provider didn\'t refund it',
+        'refund_late_success' => 'The payment provider refunded :refunded of the :amount refund after it was recorded by hand as :status: check the refunds',
+        'refund_late_failure' => 'The payment provider didn\'t make the :amount refund after it was recorded by hand as :status: check the refunds',
         'edited' => 'Order edited',
         'addresses' => 'Addresses updated',
         'expired' => 'Payment deadline passed',
