@@ -125,8 +125,13 @@ it('COM-015: allowlists checkout fields and rejects unsafe digital upload disks/
     ])->assertStatus(422);
 
     $this->postJson('/admin/commerce/api/downloads', [
-        'file' => UploadedFile::fake()->createWithContent('bad.svg', '<svg onload=alert(1)></svg>'),
+        'file' => UploadedFile::fake()->createWithContent('shell.phtml', 'x'),
     ])->assertStatus(422);
+
+    // What stores sell (icons, templates, scripts, installers): kept, and only ever sent as attachments.
+    foreach (['icons.svg' => '<svg xmlns="http://www.w3.org/2000/svg"/>', 'template.html' => '<!doctype html><p>x</p>', 'widget.js' => 'console.log(1)', 'tool.py' => 'print(1)', 'setup.exe' => "MZ\x90\x00"] as $name => $content) {
+        $this->postJson('/admin/commerce/api/downloads', ['file' => UploadedFile::fake()->createWithContent($name, $content)])->assertCreated();
+    }
 
     $ok = $this->postJson('/admin/commerce/api/downloads', [
         'file' => UploadedFile::fake()->create("guide\"\r\n;x.pdf", 10, 'application/pdf'),
@@ -136,7 +141,7 @@ it('COM-015: allowlists checkout fields and rejects unsafe digital upload disks/
     config(['commerce.downloads.disk' => 'public']);
     $this->postJson('/admin/commerce/api/downloads', [
         'file' => UploadedFile::fake()->create('guide.pdf', 10, 'application/pdf'),
-    ])->assertStatus(500);
+    ])->assertStatus(422)->assertJsonPath('errors.file.0', 'Digital downloads need a private disk: set commerce.downloads.disk to one that isn\'t public.');
     config(['commerce.downloads.disk' => 'local']);
 
     // Download header sanitization strips quotes/CRLF.

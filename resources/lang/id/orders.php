@@ -49,6 +49,7 @@ return [
         'shipment_updated' => 'Pengiriman diperbarui',
         'delivered' => 'Paket diterima',
         'refund' => 'Dana dikembalikan :amount',
+        'refund_failed' => 'Refund :amount ditandai tidak terjadi: penyedia pembayaran tidak mengembalikannya',
         'edited' => 'Pesanan diubah',
         'addresses' => 'Alamat diperbarui',
         'expired' => 'Batas waktu pembayaran lewat',

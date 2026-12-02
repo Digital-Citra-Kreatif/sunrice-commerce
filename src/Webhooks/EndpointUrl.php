@@ -81,8 +81,9 @@ final class EndpointUrl
         if ($private) {
             return ['problem' => null, 'host' => $host, 'port' => $port, 'ips' => []];
         }
-        if ($port !== null && $port !== 443) {
-            return $fail('Use standard HTTPS port 443.');
+        // 443, or an unprivileged port (8443…): not another well-known service's (SMTP, SSH…).
+        if ($port !== null && $port !== 443 && $port < 1024) {
+            return $fail('Use port 443, or a port from 1024 up.');
         }
         if ($host === '' || str_ends_with($host, '.') || $host === 'localhost' || str_ends_with($host, '.localhost')
             || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {

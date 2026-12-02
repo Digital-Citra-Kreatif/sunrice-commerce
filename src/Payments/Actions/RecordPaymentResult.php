@@ -84,9 +84,14 @@ class RecordPaymentResult
                 return false;
             }
             $afterCancellation = $result->status === 'paid' && $order->status === OrderStatus::CANCELLED;
-            $wasRefunded = $result->status === 'paid' && in_array($order->payment_status, [OrderStatus::PARTIALLY_REFUNDED, OrderStatus::PAYMENT_REFUNDED], true);
+            // Paid in full before, then refunded (some or all): more money is a duplicate. A deposit refunded in part, with
+            // the balance still due, isn't: the balance settles the order as usual.
+            $wasRefunded = $result->status === 'paid' && in_array($order->payment_status, [OrderStatus::PARTIALLY_REFUNDED, OrderStatus::PAYMENT_REFUNDED], true)
+                && $order->total > 0 && $order->paid_total >= $order->total;
             $previousPaymentStatus = $order->payment_status;
-            $wasFullyPaid = $result->status === 'paid' && ! $afterCancellation && ($order->isPaid() || ($order->total > 0 && $order->paid_total >= $order->total));
+            // Paid (a refunded order only when the whole total was paid before: a deposit order's balance is still due).
+            $wasFullyPaid = $result->status === 'paid' && ! $afterCancellation
+                && ($order->payment_status === OrderStatus::PAID || ($order->total > 0 && $order->paid_total >= $order->total));
             // Paid on a payment set aside here (the customer chose another method, or the order was cancelled).
             $revived = $result->status === 'paid' && $locked->status === 'cancelled';
 

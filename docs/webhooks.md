@@ -106,10 +106,11 @@ for `commerce.webhooks.keep_days` (30) days; `commerce:prune` removes older ones
 
 ## Security
 
-- Endpoints must be public `https://` URLs. Local, private, loopback, link-local and reserved
-  addresses are refused when the endpoint is saved and again before each delivery, after the host
-  is resolved, so an endpoint can't reach the server's own network. `commerce.webhooks.allow_private`
-  lifts this for development only.
+- Endpoints must be public `https://` URLs, on port 443 or a port from 1024 up. Local, private,
+  loopback, link-local, carrier-grade NAT and reserved addresses (IPv4-mapped IPv6 ones too) are
+  refused when the endpoint is saved and again before each delivery, after the host is resolved;
+  the delivery then connects to the address that was checked, so an endpoint can't reach the
+  server's own network. `commerce.webhooks.allow_private` lifts this for development only.
 - The signing secret is stored encrypted and shown only to staff with `commerce.settings.webhooks`.
 - Bodies hold customers' names, emails, phone numbers and addresses: send them only to systems you
   trust with that data.

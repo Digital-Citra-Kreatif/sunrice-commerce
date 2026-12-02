@@ -33,9 +33,17 @@ use Throwable;
  * refunds reach the amount paid the order becomes Refunded. A gateway
  * method that supports refunds is asked first when $viaGateway, outside
  * database row locks.
+ *
+ * While the provider is asked the refund is kept as pending, and another
+ * refund of the order waits for it. One left pending (the request died
+ * before the answer was recorded) is settled by staff once it's
+ * STALE_AFTER_MINUTES old, after checking with the provider: settle().
  */
 class RecordRefund
 {
+    /** How long a pending refund may wait for the provider's answer before staff may settle it. */
+    public const STALE_AFTER_MINUTES = 15;
+
     public function __construct(protected RecordPaymentResult $payments, protected OrderStateMachine $states, protected Timeline $timeline) {}
 
     /**
@@ -54,7 +62,7 @@ class RecordRefund
             $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if (Refund::query()->where('order_id', $locked->id)->where('status', 'pending')->exists()) {
-                throw ValidationException::withMessages(['amount' => 'Another refund is currently being processed for this order.']);
+                throw ValidationException::withMessages(['amount' => 'Another refund of this order is waiting for the payment provider. If it\'s been more than '.self::STALE_AFTER_MINUTES.' minutes, check with the provider and settle it under Refunds.']);
             }
 
             // Money paid first, then the points the order paid with (back onto the wallet).
@@ -161,6 +169,11 @@ class RecordRefund
             /** @var Refund $refund */
             $refund = Refund::query()->whereKey($plan['refund']->id)->lockForUpdate()->firstOrFail();
 
+            // Settled by staff meanwhile (settle()): what they recorded stands.
+            if ($refund->status !== 'pending') {
+                return ['status' => 'settled', 'refund' => $refund];
+            }
+
             if ($gatewayError !== null && $succeededGateway === []) {
                 $refund->forceFill(['status' => 'failed'])->save();
 
@@ -206,6 +219,9 @@ class RecordRefund
         });
 
         $refund = $outcome['refund'];
+        if ($outcome['status'] === 'settled') {
+            throw ValidationException::withMessages(['amount' => 'This refund was settled by hand while the payment provider was asked: check the provider\'s answer against what was recorded.']);
+        }
         if ($outcome['status'] === 'failed') {
             throw ValidationException::withMessages(['amount' => $gatewayError ?? 'The payment provider refused the refund.']);
         }
@@ -215,6 +231,74 @@ class RecordRefund
         }
 
         DB::afterCommit(fn () => OrderRefunded::dispatch($order->fresh() ?? $order, $refund));
+
+        return $refund;
+    }
+
+    /**
+     * Settles a refund left pending (the request asking the provider died
+     * before its answer was recorded), once it's STALE_AFTER_MINUTES old:
+     * staff check with the provider, then record it as $refunded (counted
+     * as any refund: payments, quantities, restock, the order's status) or
+     * as failed (nothing changes but the refund's status). Either way the
+     * order's other refunds can go ahead.
+     *
+     * @throws ValidationException
+     */
+    public function settle(Refund $refund, bool $refunded, Actor $actor): Refund
+    {
+        $refund = DB::transaction(function () use ($refund, $refunded, $actor): Refund {
+            Payment::query()->where('order_id', $refund->order_id)->orderBy('id')->lockForUpdate()->get();
+            /** @var Order $locked */
+            $locked = Order::withTrashed()->whereKey($refund->order_id)->lockForUpdate()->firstOrFail();
+            /** @var Refund $pending */
+            $pending = Refund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            if (! $pending->isStale()) {
+                throw ValidationException::withMessages(['refund' => $pending->status === 'pending'
+                    ? 'This refund is still waiting for the payment provider. Try again in a few minutes.'
+                    : 'This refund is already settled.']);
+            }
+            if (! $refunded) {
+                $pending->forceFill(['status' => 'failed'])->save();
+                $this->timeline->record($locked, 'refund_failed', Timeline::text('commerce::orders.timeline.refund_failed', ['amount' => app(MoneyFormatter::class)->format($pending->amount)]), ['refund_id' => $pending->id], $actor);
+
+                return $pending;
+            }
+
+            // As it would have been recorded: within what's still refundable, money first, then points.
+            $money = max(0, $locked->paid_total - $locked->refunded_total);
+            if ($pending->amount > $money + app(Loyalty::class)->refundable($locked)) {
+                throw ValidationException::withMessages(['refund' => 'This refund is more than is left to refund on the order: mark it as failed and record what was refunded.']);
+            }
+            $toMoney = min($pending->amount, $money);
+            $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
+            // Its lines, as far as they can still be refunded.
+            $rows = [];
+            foreach ($pending->items ?? [] as $row) {
+                $item = $lines->get($row['order_item_id']);
+                if ($item instanceof OrderItem && $row['quantity'] > 0 && $row['quantity'] <= $item->quantity - $item->refunded_quantity) {
+                    $rows[] = ['order_item_id' => $item->id, 'quantity' => $row['quantity']];
+                }
+            }
+            $left = $toMoney;
+            $allocations = [];
+            foreach ($locked->payments()->whereIn('status', ['paid', 'partially_refunded'])->reorder('id', 'desc')->get() as $payment) {
+                /** @var Payment $payment */
+                $part = min($left, max(0, $payment->amount - $payment->refunded_amount));
+                if ($part > 0) {
+                    $allocations[] = ['payment_id' => $payment->id, 'amount' => $part, 'gateway' => true];
+                    $left -= $part;
+                }
+            }
+            $pending->forceFill(['status' => 'completed', 'items' => $rows ?: null])->save();
+            $this->applyCompleted($locked, $lines, $pending, $rows, (bool) $pending->restock, $pending->amount, $toMoney, $allocations, [], $pending->reason, $actor);
+
+            return $pending;
+        });
+
+        if ($refund->status === 'completed') {
+            DB::afterCommit(fn () => OrderRefunded::dispatch($refund->order()->withTrashed()->firstOrFail(), $refund));
+        }
 
         return $refund;
     }

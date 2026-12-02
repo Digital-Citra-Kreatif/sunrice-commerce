@@ -104,7 +104,8 @@ class EditOrder
                 $staff,
                 email: $locked->email,
                 billing: $locked->billing_address,
-                orderOverridesAllowed: ! $shippingChanged && ! $discountChanged,
+                keptShipping: ! $shippingChanged,
+                keptDiscount: ! $discountChanged,
             );
             if ($state->isEmpty()) {
                 throw ValidationException::withMessages(['lines' => 'An order needs at least one product.']);

@@ -70,7 +70,8 @@ class Customer extends Model
         $email = mb_strtolower(trim((string) $user->getAttribute('email')));
         $byEmail = static::query()->where('email', $email)->first();
         if ($byEmail !== null) {
-            if ($byEmail->user_id === null && Verification::verified($user)) {
+            // Theirs to join once the address is proven: one staff made for an order (no account), or one whose account was deleted.
+            if (Verification::verified($user) && ($byEmail->user_id === null || ! Staff::userModel()::query()->whereKey($byEmail->user_id)->exists())) {
                 $byEmail->forceFill([
                     'user_id' => $id,
                     'name' => $byEmail->name ?: (string) $user->getAttribute('name'),
@@ -79,7 +80,7 @@ class Customer extends Model
                 return $byEmail;
             }
 
-            // Unverified accounts (or conflicting user ids) cannot claim or overwrite an existing customer record.
+            // Unverified accounts, and another live account's record: never claimed or overwritten.
             return (new self)->forceFill([
                 'user_id' => $id,
                 'email' => $email,

@@ -272,10 +272,18 @@ customer-visible line, and `ShipmentCreated` emails "order shipped" with the tra
 - a reason.
 
 It is a manual refund by default. With "via gateway", a payment method that implements
-`SupportsRefunds` is asked first; a refusal stops the refund. The amount is spread over the paid
-payments (newest first) through `RecordPaymentResult`. Once refunds reach the amount paid, the
-order becomes Refunded. `OrderRefunded` emails "order refunded" and takes the units back from the
-products' sales counts.
+`SupportsRefunds` is asked first, outside database locks; a refusal stops the refund. The amount is
+spread over the paid payments (newest first, each at most what it took) through
+`RecordPaymentResult`. Once refunds reach the amount paid, the order becomes Refunded.
+`OrderRefunded` emails "order refunded" and takes the units back from the products' sales counts.
+
+While the provider is asked, the refund is kept as `pending`, and another refund of the order waits
+for it. If the request dies before the answer is recorded, the order page shows the refund as
+**Not confirmed** after `RecordRefund::STALE_AFTER_MINUTES` (15) minutes: check it in the provider's
+dashboard, then choose **It went through** (it's recorded as any refund) or **It didn't** (marked
+`failed`, nothing else changes). That's `RecordRefund::settle()`, needing `commerce.orders.refund`.
+The order page and `commerce_get_order` show each refund's `status`: `completed`, `pending` or
+`failed`.
 
 ## Returns
 

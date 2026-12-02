@@ -42,6 +42,7 @@ use Sunrice\Commerce\Orders\InvalidTransition;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\OrderEvent;
 use Sunrice\Commerce\Orders\Models\OrderItem;
+use Sunrice\Commerce\Orders\Models\Refund;
 use Sunrice\Commerce\Orders\Models\Shipment;
 use Sunrice\Commerce\Orders\OrderPanels;
 use Sunrice\Commerce\Orders\OrderStateMachine;
@@ -320,7 +321,7 @@ class OrdersController extends Controller
         $discount = $request->input('discount');
         $shippingOverride = is_array($shipping) && ($shipping['label'] ?? '') !== '' ? ['label' => (string) $shipping['label'], 'cost' => (int) ($shipping['cost'] ?? 0)] : null;
         $discountOverride = is_array($discount) && (int) ($discount['amount'] ?? 0) > 0 ? ['label' => (string) ($discount['label'] ?? ''), 'amount' => (int) $discount['amount']] : null;
-        $orderOverridesAllowed = false;
+        $keptShipping = $keptDiscount = false;
         if ($order !== null) {
             $existingShipping = $order->shipping_method !== null ? ['label' => (string) ($order->shipping_method['label'] ?? ''), 'cost' => $order->shipping_total] : null;
             $existingDiscountAmount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount');
@@ -330,7 +331,7 @@ class OrdersController extends Controller
                 $discountOverride['amount'] === $existingDiscountAmount
                 && in_array($discountOverride['label'], ['', (string) __('commerce::checkout.manual_discount')], true)
             );
-            $orderOverridesAllowed = $shippingMatches && $discountMatches;
+            [$keptShipping, $keptDiscount] = [$shippingMatches, $discountMatches];
             if (! $request->has('shipping')) {
                 $shippingOverride = $existingShipping;
             }
@@ -342,7 +343,7 @@ class OrdersController extends Controller
             $state = $pricing->calculate($lines, $order?->customer?->user(), ($order !== null ? $order->shipping_address : null) ?? ((array) $request->input('shipping_address') ?: null), array_filter([
                 'shipping' => $shippingOverride,
                 'discount' => $discountOverride,
-            ]), $request->user(), channel: $request->boolean('quote') ? 'quote' : 'admin', pricesAllowed: $request->boolean('quote') && $request->user()->can('commerce.quotes.respond'), orderOverridesAllowed: $orderOverridesAllowed);
+            ]), $request->user(), channel: $request->boolean('quote') ? 'quote' : 'admin', pricesAllowed: $request->boolean('quote') && $request->user()->can('commerce.quotes.respond'), keptShipping: $keptShipping, keptDiscount: $keptDiscount);
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
         }
@@ -444,6 +445,8 @@ class OrdersController extends Controller
                     'shipped_at' => $s->shipped_at?->toIso8601String(), 'delivered_at' => $s->delivered_at?->toIso8601String(),
                     'items' => collect((array) $s->items)->map(fn ($row) => ['name' => $order->items->firstWhere('id', $row['order_item_id'])?->title(), 'quantity' => $row['quantity']])->all()])->values()->all(),
                 'refunds' => $order->refunds->map(fn ($r) => ['id' => $r->id, 'amount' => $f($r->amount), 'reason' => $r->reason, 'restock' => $r->restock,
+                    // pending: waiting for the payment provider (stale: settle it by hand); failed: no money went back.
+                    'status' => $r->status, 'stale' => $r->isStale(),
                     'created_at' => $r->created_at?->toIso8601String()])->values()->all(),
                 'downloads' => DownloadGrant::query()->with('file')->where('order_id', $order->id)->get()->map(fn ($g) => [
                     'id' => $g->id, 'name' => $g->file->name, 'count' => $g->download_count, 'remaining' => $g->downloads_remaining,
@@ -636,6 +639,18 @@ class OrdersController extends Controller
         $refunds->handle($order, (int) $data['amount'], $data['items'] ?? [], $data['reason'] ?? null, (bool) ($data['restock'] ?? false), Actor::admin($request->user()), (bool) ($data['gateway'] ?? false));
 
         return back()->with('success', 'Refund recorded.');
+    }
+
+    /** A refund left waiting for the payment provider: recorded as made, or as failed, once staff have checked (RecordRefund::settle()). */
+    public function settleRefund(Request $request, Order $order, Refund $refund, RecordRefund $refunds): RedirectResponse
+    {
+        $this->guard();
+        $this->authorize('commerce.orders.refund');
+        abort_unless($refund->order_id === $order->id, 404);
+        $data = $request->validate(['refunded' => ['required', 'boolean']]);
+        $refunds->settle($refund, (bool) $data['refunded'], Actor::admin($request->user()));
+
+        return back()->with('success', $data['refunded'] ? 'Refund recorded.' : 'Refund marked as not made.');
     }
 
     /** A document of the order, shown in the browser. */

@@ -207,7 +207,8 @@ class PlaceOrder
         $user = commerce_customer() ?? throw new CheckoutRefused(__('commerce::checkout.errors.sign_in'));
         $customer = Customer::forUser($user);
         if (! $customer->exists) {
-            throw new CheckoutRefused(__('commerce::checkout.errors.sign_in'));
+            // The address is a customer's already (one staff made for an order): the account joins it once the address is proven.
+            throw new CheckoutRefused(__('commerce::checkout.errors.verify_email'));
         }
         $country = (string) ($data->shippingAddress()['country'] ?? 'ID');
         $customer->forceFill([

@@ -10,12 +10,15 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Calculator;
 use Sunrice\Commerce\Pricing\PricingContext;
+use Sunrice\Commerce\Support\MoneyFormatter;
 
 /**
  * The calculation behind manual orders, edits and quotes: staff lines
  * (with optional unit prices), a hand-set shipping cost and discount, in
- * the admin channel. Price overrides need commerce.orders.override-prices
- * (quotes are priced by whoever may respond to them).
+ * the admin channel. Price overrides and a discount by hand need
+ * commerce.orders.override-prices (quotes are priced by whoever may
+ * respond to them); without it, shipping set by hand may not be less than
+ * the cheapest rate the store quotes for the address.
  */
 class StaffPricing
 {
@@ -27,7 +30,7 @@ class StaffPricing
      *
      * @throws ValidationException
      */
-    public function calculate(array $lines, ?Authenticatable $customer, ?array $destination, array $overrides, mixed $staff, string $channel = 'admin', ?string $email = null, bool $pricesAllowed = false, ?array $billing = null, bool $orderOverridesAllowed = false): CalculationState
+    public function calculate(array $lines, ?Authenticatable $customer, ?array $destination, array $overrides, mixed $staff, string $channel = 'admin', ?string $email = null, bool $pricesAllowed = false, ?array $billing = null, bool $keptShipping = false, bool $keptDiscount = false): CalculationState
     {
         $calc = [];
         $variants = Variant::withTrashed()->with('product')->whereIn('id', array_column($lines, 'variant_id'))->get()->keyBy('id');
@@ -53,12 +56,20 @@ class StaffPricing
         $state = app(Calculator::class)->calculate($calc, $ctx);
 
         $canOverride = $pricesAllowed || (is_object($staff) && method_exists($staff, 'can') && $staff->can('commerce.orders.override-prices'));
-        $hasDiscountOverride = ((int) ($overrides['discount']['amount'] ?? 0)) > 0;
-        $hasShippingOverride = isset($overrides['shipping']);
-        if (($hasDiscountOverride || $hasShippingOverride) && ! $canOverride && ! $orderOverridesAllowed) {
-            throw ValidationException::withMessages([
-                $hasDiscountOverride ? 'discount' : 'shipping' => 'You may not override shipping or apply manual discounts without permission.',
-            ]);
+        // $keptShipping, $keptDiscount: the order's own, unchanged (an edit of its lines keeps what someone allowed to set them set).
+        if (! $canOverride) {
+            // A discount by hand needs the permission.
+            if (! $keptDiscount && ((int) ($overrides['discount']['amount'] ?? 0)) > 0) {
+                throw ValidationException::withMessages(['discount' => 'You may not apply manual discounts without permission.']);
+            }
+            // Shipping by hand (an order from a chat has no chosen rate) may not be less than the cheapest rate the store quotes there.
+            if (! $keptShipping && isset($overrides['shipping']) && $state->shipping['needed']) {
+                $quoted = array_map(fn (array $rate): int => max(0, (int) $rate['cost']), $state->shipping['rates']);
+                $least = $quoted === [] ? 0 : min($quoted);
+                if ($overrides['shipping']['cost'] < $least) {
+                    throw ValidationException::withMessages(['shipping' => 'Shipping may not be less than the store\'s cheapest rate here ('.app(MoneyFormatter::class)->format($least).') without permission.']);
+                }
+            }
         }
 
         // Overrides that change a price need the permission.

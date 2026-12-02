@@ -49,6 +49,7 @@ return [
         'shipment_updated' => 'Shipment updated',
         'delivered' => 'Shipment delivered',
         'refund' => 'Refunded :amount',
+        'refund_failed' => 'Refund of :amount marked as not made: the payment provider didn\'t refund it',
         'edited' => 'Order edited',
         'addresses' => 'Addresses updated',
         'expired' => 'Payment deadline passed',

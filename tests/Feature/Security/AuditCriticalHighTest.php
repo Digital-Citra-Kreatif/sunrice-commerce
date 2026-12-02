@@ -341,13 +341,17 @@ it('COM-003: fails closed on null admin user, scopes Returns and MCP tools, and 
 |--------------------------------------------------------------------------
 */
 
-it('COM-004: blocks IPv4-mapped IPv6, CGNAT, trailing dots, non-443 ports, pins IPs via CURLOPT_RESOLVE, and sanitizes transport errors', function () {
+it('COM-004: blocks IPv4-mapped IPv6, CGNAT, trailing dots, well-known ports other than 443, pins IPs via CURLOPT_RESOLVE, and sanitizes transport errors', function () {
     expect(EndpointUrl::problem('https://[::ffff:127.0.0.1]/hook', false))->not->toBeNull()
         ->and(EndpointUrl::problem('https://[::ffff:169.254.169.254]/latest', false))->not->toBeNull()
         ->and(EndpointUrl::problem('https://100.64.0.1/hook', false))->not->toBeNull()
         ->and(EndpointUrl::problem('https://0.0.0.1/hook', false))->not->toBeNull()
         ->and(EndpointUrl::problem('https://example.com./hook', false))->not->toBeNull()
-        ->and(EndpointUrl::problem('https://example.com:8443/hook', false))->not->toBeNull();
+        ->and(EndpointUrl::problem('https://example.com:22/hook', false))->toBe('Use port 443, or a port from 1024 up.')
+        ->and(EndpointUrl::problem('https://example.com:80/hook', false))->not->toBeNull()
+        // Endpoints on an unprivileged port keep working.
+        ->and(EndpointUrl::problem('https://example.com:8443/hook', false))->toBeNull()
+        ->and(EndpointUrl::problem('https://example.com:443/hook', false))->toBeNull();
 
     EndpointUrl::resolveUsing(fn (string $host) => ['::ffff:10.0.0.5']);
     expect(EndpointUrl::problem('https://rebind.example/hook'))->not->toBeNull();

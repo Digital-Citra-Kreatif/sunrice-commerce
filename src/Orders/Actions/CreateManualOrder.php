@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Sunrice\Account\Auth\Verification;
 use Sunrice\Commerce\Checkout\Actions\PlaceOrder;
 use Sunrice\Commerce\Checkout\CheckoutRefused;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -109,7 +110,8 @@ class CreateManualOrder
                 'channel' => 'admin',
                 'selling_mode' => (string) $this->settings->get('general.selling_mode', 'shop'),
                 'customer_id' => $customer->id,
-                'user_id' => $user?->getAuthIdentifier(),
+                // In that account's My Account only once its address is proven: anyone can register an address unverified.
+                'user_id' => $user !== null && Verification::verified($user) ? $user->getAuthIdentifier() : null,
                 'email' => $customer->email,
                 'phone' => Phone::normalize($data['phone'] ?? $customer->phone, $country) ?? ($data['phone'] ?? $customer->phone),
                 'customer_name' => $data['name'] ?? $customer->name,

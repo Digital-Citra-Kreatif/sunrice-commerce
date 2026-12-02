@@ -387,7 +387,17 @@ class CommerceServiceProvider extends PackageServiceProvider
         $commerce->registerDiscountProvider(Promotions\Vouchers\AutomaticDiscountProvider::class);
         $commerce->registerDiscountProvider(Promotions\Vouchers\VoucherDiscountProvider::class);
         $commerce->registerShippingDiscountProvider(Promotions\Vouchers\FreeShippingProvider::class);
-        RateLimiter::for('commerce-cart', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        // Cart, wishlist, compare and account writes: 120 a minute per shopper (their account, else their session), so
+        // shoppers behind one address (a mobile carrier's, an office's) don't share a budget; 600 a minute per IP address.
+        RateLimiter::for('commerce-cart', function (Request $request): array {
+            $user = $request->user(Customers\CurrentCustomer::guard())?->getAuthIdentifier();
+            $shopper = is_scalar($user) ? 'u:'.$user : ($request->hasSession() ? 's:'.$request->session()->getId() : 'ip:'.$request->ip());
+
+            return [
+                Limit::perMinute(120)->by('cart:'.$shopper.'|'.$request->ip()),
+                Limit::perMinute(600)->by('cart-ip:'.$request->ip()),
+            ];
+        });
         // Voucher code attempts: 10 a minute per cart and IP address, capped globally at 20/min per IP.
         RateLimiter::for('commerce-voucher', function (Request $request): array {
             $cookie = $request->cookie((string) config('commerce.cart.cookie', 'commerce_cart'));

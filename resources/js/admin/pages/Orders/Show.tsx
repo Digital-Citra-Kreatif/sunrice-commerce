@@ -196,7 +196,26 @@ export default function OrderShow(props: OrderPageProps) {
                         <Card>
                             <CardHeader><CardTitle>Refunds</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-1 cm:text-sm">
-                                {order.refunds.map((r) => <p key={r.id}>{r.amount} · {dateTime(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{r.restock ? ' · restocked' : ''}</p>)}
+                                {order.refunds.map((r) => (
+                                    <div key={r.id} className="cm:grid cm:gap-1">
+                                        <p className="cm:flex cm:flex-wrap cm:items-center cm:gap-1">
+                                            <span>{r.amount} · {dateTime(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{r.restock ? ' · restocked' : ''}</span>
+                                            {r.status === 'pending' && <StatusBadge tone="warning">{r.stale ? 'Not confirmed' : 'Waiting for the provider'}</StatusBadge>}
+                                            {r.status === 'failed' && <StatusBadge tone="error">Not made</StatusBadge>}
+                                        </p>
+                                        {r.status === 'pending' && r.stale && (
+                                            <div className="cm:grid cm:gap-1 cm:text-muted-foreground">
+                                                <p>The payment provider's answer was never recorded. Check the refund in the provider's dashboard, then record what happened.</p>
+                                                {can.refund && (
+                                                    <span className="cm:flex cm:gap-2">
+                                                        <Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`${base}/refunds/${r.id}/settle`), { refunded: true }, { preserveScroll: true })}>It went through</Button>
+                                                        <Button size="sm" variant="ghost" onClick={() => router.post(adminUrl(`${base}/refunds/${r.id}/settle`), { refunded: false }, { preserveScroll: true })}>It didn't</Button>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
                             </CardContent>
                         </Card>
                     )}

@@ -1,13 +1,13 @@
-import { d as A, u as B, a as f, i as H, R as _, l as P, j as i, b as a, P as L, c as M, M as k, o as V, F as G } from "./main-Bo2klcrK.js";
-function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: R = !1, variantsUrl: j, previewUrl: I, submitUrl: F }) {
-  const { Card: p, CardContent: u, CardHeader: g, CardTitle: v, Button: q, Input: d, Label: l, Checkbox: C, Textarea: J } = M;
-  A(), B([
+import { d as H, u as L, a as f, i as M, R as b, l as P, j as i, b as a, P as O, c as V, M as k, o as G, F as R } from "./main-DGzhCpgl.js";
+function W({ mode: s, order: m, paymentMethods: y, canOverride: _, canMarkPaid: j = !1, variantsUrl: I, previewUrl: J, submitUrl: F }) {
+  const { Card: p, CardContent: u, CardHeader: g, CardTitle: v, Button: q, Input: d, Label: l, Checkbox: C, Textarea: Q } = V;
+  H(), L([
     { label: "Shop", href: f("commerce") },
     { label: "Orders", href: f("commerce/orders") },
     ...m ? [{ label: m.number, href: f(`commerce/orders/${m.id}`) }] : [],
     { label: s === "create" ? "New order" : s === "quote" ? "Quote" : "Edit items" }
   ]);
-  const t = H.useForm({
+  const t = M.useForm({
     email: "",
     name: "",
     phone: "",
@@ -23,40 +23,41 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
     notify: !1,
     valid_until: m?.valid_until ?? "",
     send: !0
-  }), r = t.errors, [N, T] = _.useState(""), [$, x] = _.useState([]), [h, S] = _.useState(null);
-  _.useEffect(() => {
+  }), r = t.errors, [N, T] = b.useState(""), [$, x] = b.useState([]), [h, S] = b.useState(null);
+  b.useEffect(() => {
     if (N.trim().length < 2) {
       x([]);
       return;
     }
-    const e = setTimeout(() => P(`${f(j)}&q=${encodeURIComponent(N)}`).then((c) => x(c.data)).catch(() => x([])), 250);
+    const e = setTimeout(() => P(`${f(I)}&q=${encodeURIComponent(N)}`).then((c) => x(c.data)).catch(() => x([])), 250);
     return () => clearTimeout(e);
-  }, [N]), _.useEffect(() => {
+  }, [N]), b.useEffect(() => {
     if (t.data.lines.length === 0) {
       S(null);
       return;
     }
     const e = setTimeout(() => {
-      P(f(I), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      P(f(J), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         lines: t.data.lines.map(({ item_id: c, variant_id: n, quantity: o, unit_price: w }) => ({ item_id: c, variant_id: n, quantity: o, unit_price: w })),
-        ...b ? { shipping: t.data.shipping, discount: t.data.discount } : {},
+        shipping: t.data.shipping,
+        ..._ ? { discount: t.data.discount } : {},
         shipping_address: s === "create" ? t.data.shipping_address : void 0
       }) }).then(S).catch(() => S(null));
     }, 300);
     return () => clearTimeout(e);
   }, [JSON.stringify([t.data.lines, t.data.shipping, t.data.discount, t.data.shipping_address])]);
-  const Q = (e) => {
+  const U = (e) => {
     const c = t.data.lines.findIndex((n) => n.variant_id === e.id && !n.item_id);
     t.setData("lines", c >= 0 ? t.data.lines.map((n, o) => o === c ? { ...n, quantity: n.quantity + 1 } : n) : [...t.data.lines, { variant_id: e.id, label: e.label, sku: e.sku, quantity: 1, price: e.price, unit_price: null }]), T(""), x([]);
-  }, E = (e, c) => t.setData("lines", t.data.lines.map((n, o) => o === e ? { ...n, ...c } : n)), O = (e) => {
+  }, E = (e, c) => t.setData("lines", t.data.lines.map((n, o) => o === e ? { ...n, ...c } : n)), z = (e) => {
     e.preventDefault(), t.transform((c) => {
-      const n = { ...c, lines: c.lines.map(({ item_id: o, variant_id: w, quantity: U, unit_price: z }) => ({ item_id: o, variant_id: w, quantity: U, unit_price: z })) };
-      return b || (delete n.shipping, delete n.discount), n;
+      const n = { ...c, lines: c.lines.map(({ item_id: o, variant_id: w, quantity: A, unit_price: B }) => ({ item_id: o, variant_id: w, quantity: A, unit_price: B })) };
+      return _ || delete n.discount, n;
     }), s === "create" ? t.post(f(F)) : t.put(f(F));
   }, D = (e) => h?.lines.find((c) => c.variant_id === e);
-  return /* @__PURE__ */ i("form", { onSubmit: O, className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl", children: [
+  return /* @__PURE__ */ i("form", { onSubmit: z, className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl", children: [
     /* @__PURE__ */ a(
-      L,
+      O,
       {
         title: s === "create" ? "New order" : s === "quote" ? `Quote ${m?.number}` : `Edit ${m?.number}`,
         description: s === "edit" ? "Existing lines keep their price; new lines use today's price. The stock difference is reserved or given back." : s === "quote" ? `For ${m?.customer}. Set the prices, shipping and discount, then send it.` : "An order for a customer, from a chat or a call."
@@ -69,7 +70,7 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
           /* @__PURE__ */ i(u, { className: "cm:grid cm:gap-3", children: [
             /* @__PURE__ */ i("div", { className: "cm:relative", children: [
               /* @__PURE__ */ a(d, { placeholder: "Search products by name or SKU…", value: N, onChange: (e) => T(e.target.value), "aria-label": "Search products" }),
-              $.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: $.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => Q(e), children: /* @__PURE__ */ i("span", { children: [
+              $.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: $.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => U(e), children: /* @__PURE__ */ i("span", { children: [
                 e.label,
                 e.sku ? /* @__PURE__ */ i("span", { className: "cm:text-muted-foreground", children: [
                   " · ",
@@ -84,7 +85,7 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
                 e.sku && /* @__PURE__ */ a("p", { className: "cm:text-xs cm:text-muted-foreground", children: e.sku })
               ] }),
               /* @__PURE__ */ a(d, { type: "number", min: 1, "aria-label": "Quantity", value: e.quantity, onChange: (n) => E(c, { quantity: Math.max(1, Number(n.target.value)) }) }),
-              b ? /* @__PURE__ */ a(
+              _ ? /* @__PURE__ */ a(
                 k,
                 {
                   value: e.unit_price,
@@ -125,7 +126,7 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
               /* @__PURE__ */ a(d, { id: `a-${e}`, value: String(t.data.shipping_address[e] ?? ""), onChange: (c) => t.setData("shipping_address", { ...t.data.shipping_address, [e]: c.target.value }) })
             ] }, e)) }),
             /* @__PURE__ */ a(
-              V,
+              G,
               {
                 field: { handle: "region", type: "commerce_region", label: "Region", config: { depth: "village" } },
                 id: "shipping_address",
@@ -145,8 +146,8 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
         ] })
       ] }),
       /* @__PURE__ */ i("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
-        b && /* @__PURE__ */ i(p, { children: [
-          /* @__PURE__ */ a(g, { children: /* @__PURE__ */ a(v, { children: "Shipping and discount" }) }),
+        /* @__PURE__ */ i(p, { children: [
+          /* @__PURE__ */ a(g, { children: /* @__PURE__ */ a(v, { children: _ ? "Shipping and discount" : "Shipping" }) }),
           /* @__PURE__ */ i(u, { className: "cm:grid cm:gap-3", children: [
             /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-1", children: [
               /* @__PURE__ */ a(l, { htmlFor: "s-label", children: "Shipping method" }),
@@ -157,20 +158,22 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
               /* @__PURE__ */ a(k, { id: "s-cost", allowNull: !1, value: t.data.shipping.cost, onChange: (e) => t.setData("shipping", { ...t.data.shipping, cost: e ?? 0 }) }),
               r.shipping && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: r.shipping })
             ] }),
-            /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-1", children: [
-              /* @__PURE__ */ a(l, { htmlFor: "d-label", children: "Discount label" }),
-              /* @__PURE__ */ a(d, { id: "d-label", value: t.data.discount.label, onChange: (e) => t.setData("discount", { ...t.data.discount, label: e.target.value }) })
-            ] }),
-            /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-1", children: [
-              /* @__PURE__ */ a(l, { htmlFor: "d-amount", children: "Discount" }),
-              /* @__PURE__ */ a(k, { id: "d-amount", allowNull: !1, value: t.data.discount.amount, onChange: (e) => t.setData("discount", { ...t.data.discount, amount: e ?? 0 }) }),
-              r.discount && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: r.discount })
+            _ && /* @__PURE__ */ i(R, { children: [
+              /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-1", children: [
+                /* @__PURE__ */ a(l, { htmlFor: "d-label", children: "Discount label" }),
+                /* @__PURE__ */ a(d, { id: "d-label", value: t.data.discount.label, onChange: (e) => t.setData("discount", { ...t.data.discount, label: e.target.value }) })
+              ] }),
+              /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-1", children: [
+                /* @__PURE__ */ a(l, { htmlFor: "d-amount", children: "Discount" }),
+                /* @__PURE__ */ a(k, { id: "d-amount", allowNull: !1, value: t.data.discount.amount, onChange: (e) => t.setData("discount", { ...t.data.discount, amount: e ?? 0 }) }),
+                r.discount && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: r.discount })
+              ] })
             ] })
           ] })
         ] }),
         /* @__PURE__ */ i(p, { children: [
           /* @__PURE__ */ a(g, { children: /* @__PURE__ */ a(v, { children: "Total" }) }),
-          /* @__PURE__ */ a(u, { className: "cm:grid cm:gap-1 cm:text-sm", children: h ? /* @__PURE__ */ i(G, { children: [
+          /* @__PURE__ */ a(u, { className: "cm:grid cm:gap-1 cm:text-sm", children: h ? /* @__PURE__ */ i(R, { children: [
             /* @__PURE__ */ i("p", { className: "cm:flex cm:justify-between", children: [
               /* @__PURE__ */ a("span", { children: "Subtotal" }),
               /* @__PURE__ */ a("span", { children: h.totals.subtotal })
@@ -195,7 +198,7 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
         s === "create" && /* @__PURE__ */ i(p, { children: [
           /* @__PURE__ */ a(g, { children: /* @__PURE__ */ a(v, { children: "Payment" }) }),
           /* @__PURE__ */ i(u, { className: "cm:grid cm:gap-3 cm:text-sm", children: [
-            ["unpaid", "paid"].filter((e) => e === "unpaid" || R).map((e) => /* @__PURE__ */ i("label", { className: "cm:flex cm:items-center cm:gap-2", children: [
+            ["unpaid", "paid"].filter((e) => e === "unpaid" || j).map((e) => /* @__PURE__ */ i("label", { className: "cm:flex cm:items-center cm:gap-2", children: [
               /* @__PURE__ */ a("input", { type: "radio", name: "payment_status", checked: t.data.payment_status === e, onChange: () => t.setData("payment_status", e) }),
               e === "unpaid" ? "Unpaid: the customer pays later" : "Paid already"
             ] }, e)),
@@ -216,7 +219,7 @@ function W({ mode: s, order: m, paymentMethods: y, canOverride: b, canMarkPaid: 
             ] }),
             /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-1", children: [
               /* @__PURE__ */ a(l, { htmlFor: "m-note", children: "Internal note" }),
-              /* @__PURE__ */ a(J, { id: "m-note", value: t.data.note, onChange: (e) => t.setData("note", e.target.value) })
+              /* @__PURE__ */ a(Q, { id: "m-note", value: t.data.note, onChange: (e) => t.setData("note", e.target.value) })
             ] })
           ] })
         ] }),

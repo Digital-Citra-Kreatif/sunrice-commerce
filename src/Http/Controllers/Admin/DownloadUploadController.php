@@ -17,19 +17,20 @@ use Sunrice\Commerce\Catalog\Models\DownloadFile;
  */
 class DownloadUploadController extends Controller
 {
-    /** @var list<string> */
+    /**
+     * What a web server might run. Downloads are kept on a private disk and only ever sent as
+     * attachments (DownloadController, with nosniff), so other files (an SVG icon set, an HTML
+     * template, a script or an installer a store sells) are safe to keep.
+     *
+     * @var list<string>
+     */
     private const BLOCKED_EXTENSIONS = [
-        'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8',
-        'html', 'htm', 'xhtml', 'svg', 'svgz', 'js', 'mjs', 'cjs',
-        'exe', 'dll', 'sh', 'bash', 'bat', 'cmd', 'ps1', 'jsp', 'asp', 'aspx', 'cgi', 'pl', 'py', 'rb',
+        'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps', 'pht',
+        'jsp', 'jspx', 'asp', 'aspx', 'ashx', 'asmx', 'cgi', 'shtml', 'htaccess',
     ];
 
     /** @var list<string> */
-    private const BLOCKED_MIMES = [
-        'text/html', 'application/xhtml+xml', 'image/svg+xml',
-        'application/x-php', 'text/x-php', 'application/x-httpd-php',
-        'application/javascript', 'text/javascript',
-    ];
+    private const BLOCKED_MIMES = ['application/x-php', 'text/x-php', 'application/x-httpd-php'];
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -39,7 +40,9 @@ class DownloadUploadController extends Controller
 
         $file = $request->file('file');
         $disk = (string) config('commerce.downloads.disk', 'local');
-        abort_if($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public', 500, 'Digital downloads require a private filesystem disk.');
+        if ($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public') {
+            throw ValidationException::withMessages(['file' => 'Digital downloads need a private disk: set commerce.downloads.disk to one that isn\'t public.']);
+        }
 
         $clientExt = strtolower((string) pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
         $guessedExt = strtolower((string) ($file->guessExtension() ?? ''));
