@@ -396,7 +396,7 @@ layout directly.
 | `partials.product-extras` | `$product`: a bundle's contents, a digital product's delivery, shipping notes. |
 | `partials.product-gallery` | `$entry`, `$gallery`, `$variantImages`, `$content`. Carousel, lightbox and video. |
 | `partials.product-summary`, `product.heading` | Product information and purchase section. The heading uses `$entry`, `$product`, `$brand` and `$locale`. |
-| `partials.product-details`, `product.description`, `product.specifications`, `product.questions`, `product.size-guide` | The detail group and its individual panels. Description uses `$entry`. The other panels use the product's resolved `$content`. |
+| `partials.product-details`, `product.description`, `product.specifications`, `product.questions`, `product.size-guide`, `product.information`, `product.information-block` | The detail group and its individual panels. Description uses `$entry`. The other panels use the product's resolved `$content`. |
 | `product.buy-controls`, `product.actions` | Quantity and add-to-cart controls use `$product`, `$default` and `$action`. Wishlist and Compare controls use `$entry` and `$projectedProduct`. |
 | `partials.reviews`, `product.review-form` | Reviews use `$product`, `$reviews`, `$breakdown`, `$blocked` and `$ownReview`. The latter contains the signed-in buyer's own review and drives the private moderation status and edit form. |
 | `product.upsells`, `product.related`, `partials.recommendations` | Each product list takes `$entry`. The shared renderer receives `$items`, `$kind` and `$heading`. Cards use `partials.product-card`. |
@@ -419,6 +419,38 @@ within that branch, while filters selected in separate branches remain applied.
 
 The checkout partials are also rendered by `POST /checkout/refresh`, so keep their outer elements
 (`data-commerce-rates`, `data-commerce-payments`, `data-commerce-summary`) when you edit them.
+
+### Product information and size guide
+
+`Sunrice\Commerce\Catalog\ProductContent::forEntry($entry)` returns the resolved `size_guide`
+HTML (or `null` when hidden or empty), its `size_guide_presentation`, and the ordered
+`information` list of `title`, `content` (hydrated CMS rich text), and `presentation`.
+Both presentation values use `accordion` or `popup`. A theme can set
+`commerce.catalog.size_guide_presentation` to `popup` for products whose size guide uses the
+storefront default. An explicit choice in the product editor takes priority.
+
+Register a view on `product.after_summary` for a shortcut above the product options. The slot
+receives `$entry`. Render the link only when the guide is available.
+
+```blade
+@if (filled(app(\Sunrice\Commerce\Catalog\ProductContent::class)->forEntry($entry)['size_guide']))
+    <a href="#size-guide" data-commerce-dialog-open="size-guide-dialog">
+        {{ __('commerce::storefront.product.size_guide') }}
+    </a>
+@endif
+```
+
+Keep `product.size-guide` in the details group once. `#size-guide` is the fragment for both modes,
+including pages without JavaScript. With the Commerce script and a popup, the link opens the
+dialog in place and focus returns to that link on close. With an accordion, or when the browser
+cannot open a modal, the link goes to the guide's disclosure. The guide HTML is rendered once.
+
+For another dialog, use `<x-commerce::dialog :id="$id" :title="$title">…</x-commerce::dialog>`
+with a unique ID. Put that same ID in `data-commerce-dialog-open` on its trigger. Give links a
+working `href` fallback, or render buttons with `hidden` so the script reveals them when the
+dialog can open. The component offers a labeled native modal, close button and scrollable body.
+Style `.commerce-dialog`, `.commerce-dialog__header`, `.commerce-dialog__body`, and
+`.commerce-information__trigger` in the theme. Keep the updated Commerce JS and CSS loaded.
 
 ### Payment partials
 

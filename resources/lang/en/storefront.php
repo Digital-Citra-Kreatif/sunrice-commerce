@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'dialog' => ['close' => 'Close'],
     'whatsapp' => [
         'product_message' => "Hello, I'm interested in {product} {variant}\n{url}",
         'order_message' => "Hello, I'd like to order (#{order_number}):\n{items}\nTotal: {total}\n\nName: {name}\nPhone: {phone}\nAddress: {address}\nShipping: {shipping}\nNotes: {notes}\n{url}",

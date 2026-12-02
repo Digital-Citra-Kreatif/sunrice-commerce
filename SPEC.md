@@ -79,6 +79,7 @@ disagree, follow this file and record the conflict in the pull request.
     | `faq` | repeater of question/answer |
     | `related_products`, `upsells`, `cross_sells` | entries, limited to products |
     | `size_guide` | rich text |
+    | `commerce_information` | ordered repeater of title, rich text and accordion or popup presentation |
   - Taxonomies:
     | Handle | Kind | Term pages | Blueprint fields |
     | --- | --- | --- | --- |

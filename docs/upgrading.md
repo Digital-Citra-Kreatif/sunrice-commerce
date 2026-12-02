@@ -35,6 +35,17 @@ php artisan vendor:publish --tag=commerce-templates --force   # overwrites; comm
 If you also published translations, merge any new keys into your language files. See
 [Storefront templates and translations](templates.md#translations).
 
+## Product information and size guide
+
+`php artisan migrate` adds the information repeater and size guide presentation selector to
+existing Commerce product blueprints. Previously saved descriptions, specifications, and size
+guides keep their data and visibility. The default size guide presentation is Accordion.
+
+If you published product templates or storefront assets, merge the updated
+`partials/product-details.blade.php`, `product/size-guide.blade.php`, the new `product/information*.blade.php`
+partials, and the dialog changes in `commerce.js` and `commerce.css` into your copies. See
+[the trigger contract](templates.md#product-information-and-size-guide) for existing shortcuts.
+
 ## Statistics
 
 When a release changes how sales are counted, the changelog says so; recompute history with:

@@ -3,5 +3,6 @@
     @include(\Sunrice\Commerce\Storefront\Layout::view('product.description'))
     @include(\Sunrice\Commerce\Storefront\Layout::view('product.specifications'))
     @include(\Sunrice\Commerce\Storefront\Layout::view('product.size-guide'))
+    @include(\Sunrice\Commerce\Storefront\Layout::view('product.information'))
     @include(\Sunrice\Commerce\Storefront\Layout::view('product.questions'))
 </div>

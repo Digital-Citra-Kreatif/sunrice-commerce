@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add ordered product information blocks and let merchants present the existing size guide as a
+  popup. See [the editor and storefront integration](docs/catalog.md#product-information).
 - Give fresh stores an explicit signup form through the Accounts store portal while preserving
   merchant-enabled sign-in methods. Existing stores can opt in through
   [the storefront signup policy](docs/accounts.md#storefront-signup).

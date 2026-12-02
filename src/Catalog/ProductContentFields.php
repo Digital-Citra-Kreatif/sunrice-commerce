@@ -34,6 +34,7 @@ final class ProductContentFields
                 self::visibility('specifications_visibility', 'Specifications', 'Show available specifications', false),
                 self::visibility('faq_visibility', 'Questions and answers', 'Show available questions', false),
                 self::visibility('size_guide_visibility', 'Size guide', 'Inherit visibility'),
+                self::sizeGuidePresentation(),
                 ['handle' => 'video_source', 'type' => 'select', 'label' => 'Product video', 'width' => 50, 'config' => ['default' => 'none', 'options' => [
                     ['value' => 'none', 'label' => 'No video'],
                     ['value' => 'local', 'label' => 'Media library'],
@@ -47,6 +48,39 @@ final class ProductContentFields
                     'condition' => ['field' => 'video_source', 'operator' => 'equals', 'value' => 'external']],
             ],
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function sizeGuidePresentation(): array
+    {
+        return self::display('size_guide_presentation', 'Size guide presentation', true);
+    }
+
+    /** @return array<string, mixed> */
+    public static function information(): array
+    {
+        return [
+            'handle' => 'commerce_information', 'type' => 'repeater', 'label' => 'Product information',
+            'instructions' => 'Add information such as care instructions or materials. Rows appear in storefront order.',
+            'fields' => [
+                ['handle' => 'title', 'type' => 'text', 'label' => 'Title', 'required' => true, 'width' => 50],
+                self::display('presentation', 'Presentation'),
+                ['handle' => 'content', 'type' => 'rich_text', 'label' => 'Content', 'required' => true],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function display(string $handle, string $label, bool $inherit = false): array
+    {
+        return ['handle' => $handle, 'type' => 'select', 'label' => $label, 'width' => 50, 'config' => [
+            'default' => $inherit ? 'inherit' : 'accordion',
+            'options' => [
+                ...($inherit ? [['value' => 'inherit', 'label' => 'Use storefront default']] : []),
+                ['value' => 'accordion', 'label' => 'Accordion'],
+                ['value' => 'popup', 'label' => 'Popup'],
+            ],
+        ]];
     }
 
     /** @return array<string, mixed> */

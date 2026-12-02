@@ -1,0 +1,16 @@
+{{-- $id, $title, $html (hydrated CMS rich text), $presentation and optional $class. --}}
+@if ($presentation === 'popup')
+    <div id="{{ $id }}" @class(['commerce-information', $class ?? null])>
+        <button type="button" class="commerce-link commerce-link--action commerce-information__trigger" data-commerce-dialog-open="{{ $id }}-dialog" hidden>{{ $title }}</button>
+        <details class="commerce-accordion" data-commerce-dialog-fallback="{{ $id }}-dialog">
+            <summary>{{ $title }}</summary>
+            <div class="commerce-prose commerce-information__content" data-commerce-dialog-content>{!! $html !!}</div>
+        </details>
+        <x-commerce::dialog :id="$id.'-dialog'" :title="$title" />
+    </div>
+@else
+    <details id="{{ $id }}" @class(['commerce-accordion', $class ?? null])>
+        <summary>{{ $title }}</summary>
+        <div class="commerce-prose commerce-information__content">{!! $html !!}</div>
+    </details>
+@endif

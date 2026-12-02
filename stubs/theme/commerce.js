@@ -30,6 +30,66 @@
         });
     }
 
+    var storefrontDialogs = new Map();
+    document.querySelectorAll('dialog[data-commerce-dialog]').forEach(function (dialog) {
+        if (typeof dialog.showModal !== 'function') return;
+
+        var opener;
+        dialog.querySelector('[data-commerce-dialog-close]').addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('close', function () {
+            if (!dialog.open) opener?.focus({ preventScroll: true });
+        });
+        dialog.addEventListener('keydown', function (event) {
+            if (event.key !== 'Tab' || event.defaultPrevented) return;
+
+            var tabbable = Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'))
+                .filter(function (element) {
+                    return element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[inert]')
+                        && element.getClientRects().length && getComputedStyle(element).visibility === 'visible';
+                });
+            var first = tabbable[0];
+            var last = tabbable[tabbable.length - 1];
+            if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+            }
+        });
+        dismissOnBackdrop(dialog);
+        storefrontDialogs.set(dialog.id, function (trigger) {
+            if (dialog.open) return;
+            opener = trigger;
+            dialog.showModal();
+        });
+    });
+
+    document.querySelectorAll('[data-commerce-dialog-fallback]').forEach(function (fallback) {
+        var id = fallback.dataset.commerceDialogFallback;
+        if (!storefrontDialogs.has(id)) return;
+
+        var content = fallback.querySelector('[data-commerce-dialog-content]');
+        var body = document.getElementById(id).querySelector('[data-commerce-dialog-body]');
+        body.append(content);
+        fallback.hidden = true;
+    });
+
+    document.querySelectorAll('[data-commerce-dialog-open]').forEach(function (trigger) {
+        var id = trigger.dataset.commerceDialogOpen;
+        if (!storefrontDialogs.has(id)) return;
+
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', id);
+        trigger.hidden = false;
+    });
+
+    document.addEventListener('click', function (event) {
+        var trigger = event.target.closest?.('[data-commerce-dialog-open]');
+        var open = trigger && storefrontDialogs.get(trigger.dataset.commerceDialogOpen);
+        if (!open || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+        event.preventDefault();
+        open(trigger);
+    });
+
     function updateMiniCart(cart) {
         document.querySelectorAll('[data-commerce-cart-count]').forEach(function (el) {
             el.textContent = cart.count;

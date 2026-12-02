@@ -209,6 +209,19 @@ inherit a guide from a broader scope. Visibility can be set independently from t
 On the product editor, **Display options and video** can hide each section or override size guide
 visibility. Previously saved size guide content appears once its effective visibility is **Show**.
 
+### Product information
+
+In the product editor, open **Product information** and add a row for each topic. Give it a title
+and formatted content, then choose **Accordion** for an inline disclosure or **Popup** for a
+dialog. Use the repeater controls to reorder or remove rows, then save the draft and publish.
+Rows appear in editor order in the product details.
+
+For existing measurements, edit **Size guide** where it is currently stored. On the product, use
+**Display options and video → Size guide presentation** to choose Accordion, Popup, or Use
+storefront default. This choice applies to both product-specific and inherited guides. The
+storefront default is Accordion. See [the storefront integration](templates.md#product-information-and-size-guide)
+for theme configuration and shortcut placement.
+
 Drag the images in the product editor to reorder them. The first image is the cover. The product
 gallery extends the CMS media field and stores the same ordered list of image IDs. The storefront
 displays one photo at a time, with thumbnails and a lightbox. It appends each variant photo not
