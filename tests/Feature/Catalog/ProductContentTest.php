@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Dom\HTMLDocument;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\Blueprint;
+use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Product;
@@ -109,6 +110,9 @@ it('adds information fields to existing blueprints and preserves published catal
         $legacy[$presentation]['fields'], fn (array $field) => $field['handle'] !== 'size_guide_presentation',
     ));
     $blueprint->update(['fields' => $legacy]);
+    $alternateFields = array_values(array_filter($legacy, fn (array $field) => $field['handle'] !== 'commerce_presentation'));
+    $alternate = Blueprint::query()->create(['handle' => 'seasonal_product', 'title' => 'Seasonal product', 'fields' => $alternateFields]);
+    Collection::query()->where('handle', 'products')->firstOrFail()->update(['blueprints' => [$alternate->handle]]);
     saveCatalogContentProduct('Original shirt', [
         'description' => '<p>Original description</p>',
         'specifications' => [['label' => 'Material', 'value' => 'Original cotton']],
@@ -122,7 +126,8 @@ it('adds information fields to existing blueprints and preserves published catal
     $expected = $legacy;
     $expected[$presentation]['fields'][] = ProductContentFields::sizeGuidePresentation();
     $expected[] = ProductContentFields::information();
-    expect($blueprint->refresh()->fields)->toEqual($expected);
+    expect($blueprint->refresh()->fields)->toEqual($expected)
+        ->and($alternate->refresh()->fields)->toEqual([...$alternateFields, ProductContentFields::presentation(), ProductContentFields::information()]);
 
     $page = $this->get('/products/original-shirt')->assertOk()->assertSee('Original description')->assertSee('Original cotton');
     expect(HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)

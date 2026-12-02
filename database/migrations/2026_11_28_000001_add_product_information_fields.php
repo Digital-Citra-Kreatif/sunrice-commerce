@@ -16,7 +16,8 @@ return new class extends Migration
             return;
         }
 
-        $handles = Collection::query()->whereIn('handle', (array) config('commerce.catalog.collections'))->pluck('blueprint');
+        $handles = Collection::query()->whereIn('handle', (array) config('commerce.catalog.collections'))->get()
+            ->flatMap(fn (Collection $collection) => $collection->allowedBlueprints())->unique()->values();
         foreach (Blueprint::query()->whereIn('handle', $handles)->get() as $blueprint) {
             $fields = $blueprint->fields;
             if (! in_array('commerce_product', array_column($fields, 'type'), true)) {
@@ -31,6 +32,9 @@ return new class extends Migration
             }
             unset($field);
 
+            if (! in_array('commerce_presentation', array_column($fields, 'handle'), true)) {
+                $fields[] = ProductContentFields::presentation();
+            }
             if (! in_array('commerce_information', array_column($fields, 'handle'), true)) {
                 $fields[] = ProductContentFields::information();
             }
