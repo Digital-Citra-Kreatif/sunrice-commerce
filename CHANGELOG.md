@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.5.0 (2026-12-02)
+
+**Upgrading from 0.4**: customer accounts move to `sunrice/account` (^0.2.2) and guest checkout is
+gone. Before `composer update`, remove `HasOneTimePasswords` from the user model and any
+`StaffUserResource` registration. Then run
+`composer require sunrice/commerce:^0.5 -W`, add `AccountPlugin` and `AccountUserResource` to the
+panel provider, and run `php artisan route:clear`, `php artisan account:install`,
+`php artisan migrate` (customer profile handoff, product information fields),
+`php artisan commerce:publish-assets`, `php artisan sunrice:sync-permissions` and
+`php artisan commerce:seed-roles`. Set up sign-in again in **Settings → Accounts**, because the old
+Settings → Store → Accounts values aren't carried over. If you published storefront templates,
+delete your copies of the account sign-in templates (`account/login`, `register`, `code`…,
+`checkout-access`, `track-order`) and compare the rest with the package's. See
+[Upgrading](docs/upgrading.md#customer-accounts-on-sunriceaccount).
+
 - Add ordered product information blocks and let merchants present the existing size guide as a
   popup. See [the editor and storefront integration](docs/catalog.md#product-information).
 - Give fresh stores an explicit signup form through the Accounts store portal while preserving
