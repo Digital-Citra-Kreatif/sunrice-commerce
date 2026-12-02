@@ -35,6 +35,7 @@ return [
             ['handle' => 'upsells', 'type' => 'entries', 'label' => 'Upsells', 'instructions' => 'Better products shown on the product page.', 'config' => ['collections' => ['products'], 'multiple' => true, 'max' => 6]],
             ['handle' => 'cross_sells', 'type' => 'entries', 'label' => 'Cross-sells', 'instructions' => 'Shown in the cart.', 'config' => ['collections' => ['products'], 'multiple' => true, 'max' => 6]],
             ['handle' => 'size_guide', 'type' => 'rich_text', 'label' => 'Size guide', 'instructions' => 'Leave empty to inherit the guide. Set its visibility in Display options and video.'],
+            ProductContentFields::information(),
         ]],
         ['handle' => 'product_category', 'title' => 'Product category', 'fields' => [
             $image('image', 'Image'),

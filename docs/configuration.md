@@ -31,6 +31,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `catalog.brand_taxonomy` | `brands` | Brand pages and the brands index |
 | `catalog.attribute_taxonomies` | `[]` | Extra taxonomies offered as variant option values and filters |
 | `catalog.inquiry_form` | `product_inquiry` | The Sunrice form behind "Ask about this product" |
+| `catalog.size_guide_presentation` | `accordion` | Default for size guides that use the storefront setting. Set to `popup` to open them in a dialog. |
 | `catalog.max_options` | `3` | Options per variable product |
 | `catalog.max_variants` | `100` | Variants per product |
 

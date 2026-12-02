@@ -16,7 +16,16 @@ final class ProductContent
 {
     public function __construct(private ProductDefaults $defaults, private StoreSettings $settings) {}
 
-    /** @return array{specifications: list<array<string, mixed>>, faq: list<array<string, mixed>>, size_guide: string|null, video: array{type: string, url: string}|null} */
+    /**
+     * @return array{
+     *     specifications: list<array<string, mixed>>,
+     *     faq: list<array<string, mixed>>,
+     *     size_guide: string|null,
+     *     size_guide_presentation: 'accordion'|'popup',
+     *     information: list<array{title: string, content: string, presentation: 'accordion'|'popup'}>,
+     *     video: array{type: string, url: string}|null
+     * }
+     */
     public function forEntry(EntryTranslation $entry): array
     {
         $values = commerce_values($entry);
@@ -38,8 +47,33 @@ final class ProductContent
             'specifications' => $specifications,
             'faq' => $faq,
             'size_guide' => is_string($html) && filled($html) ? $html : null,
+            'size_guide_presentation' => match ($presentation['size_guide_presentation'] ?? 'inherit') {
+                'inherit' => config('commerce.catalog.size_guide_presentation') === 'popup' ? 'popup' : 'accordion',
+                'popup' => 'popup',
+                default => 'accordion',
+            },
+            'information' => $this->information($values['commerce_information'] ?? null),
             'video' => $this->video($presentation),
         ];
+    }
+
+    /** @return list<array{title: string, content: string, presentation: 'accordion'|'popup'}> */
+    private function information(mixed $value): array
+    {
+        $blocks = [];
+        foreach (is_iterable($value) ? $value : [] as $row) {
+            if (! self::visibleRow($row) || ! is_string($row['title'] ?? null) || blank($row['title'])
+                || ! is_string($row['content'] ?? null) || blank($row['content'])) {
+                continue;
+            }
+            $blocks[] = [
+                'title' => $row['title'],
+                'content' => $row['content'],
+                'presentation' => ($row['presentation'] ?? null) === 'popup' ? 'popup' : 'accordion',
+            ];
+        }
+
+        return $blocks;
     }
 
     /** @return list<array<string, mixed>> */

@@ -176,6 +176,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
+        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'commerce');
 
         // Product pages (and the shop's listings) when the app has no template of its own.
         Content::resolveTemplateUsing(fn (Page $page): ?string => Storefront\TemplateFallback::resolve($page->view, $page));

@@ -25,6 +25,7 @@ return [
         'brand_taxonomy' => 'brands',
         'attribute_taxonomies' => [],
         'inquiry_form' => 'product_inquiry',
+        'size_guide_presentation' => 'accordion',
         'max_options' => 3,
         'max_variants' => 100,
     ],

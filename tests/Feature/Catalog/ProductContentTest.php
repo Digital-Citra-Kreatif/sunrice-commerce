@@ -5,9 +5,11 @@ declare(strict_types=1);
 use Dom\HTMLDocument;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\Blueprint;
+use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Product;
+use Sunrice\Commerce\Catalog\ProductContentFields;
 
 beforeEach(function () {
     app(ScaffoldStore::class)->handle();
@@ -64,6 +66,92 @@ it('inherits product content per field and makes size guide visibility opt-in', 
     $this->post('/compare/items', ['product' => Product::query()->where('entry_id', $plain->id)->value('id')]);
     $this->post('/compare/items', ['product' => Product::query()->where('entry_id', $branded->id)->value('id')]);
     $this->get('/compare')->assertOk()->assertSee('Store linen')->assertSee('Brand silk');
+});
+
+it('persists edits, ordering and removal of product information through the CMS editor', function () {
+    $entry = saveCatalogContentProduct('Linen shirt', [
+        'commerce_information' => [
+            ['title' => 'Care', 'content' => '<p>Hand wash.</p>', 'presentation' => 'accordion'],
+            ['title' => 'Material', 'content' => '<p>Pure linen.</p>', 'presentation' => 'popup'],
+            ['title' => 'Packaging', 'content' => '<p>Paper bag.</p>'],
+        ],
+    ]);
+    $translation = $entry->translation('id');
+    $rows = $translation->data['commerce_information'];
+    expect(array_column($rows, 'title'))->toBe(['Care', 'Material', 'Packaging']);
+
+    $this->put("/admin/cms/entries/{$entry->id}", [
+        'locale' => 'id', 'title' => 'Linen shirt', 'slug' => 'linen-shirt', 'data' => [
+            'product' => $translation->data['product'],
+            'commerce_information' => [
+                [...$rows[1], 'title' => 'Fabric & weave', 'content' => '<p onclick="alert(1)">Linen blend.</p><script>alert(1)</script>'],
+                $rows[0],
+            ],
+        ],
+    ])->assertSessionHasNoErrors();
+    $this->post("/admin/cms/entries/{$entry->id}/publish", ['locale' => 'id'])->assertSessionHasNoErrors();
+
+    $page = $this->get('/products/linen-shirt')->assertOk()
+        ->assertSeeInOrder(['Fabric & weave', 'Care'])->assertDontSee('Packaging')->assertDontSee('alert(1)', false);
+    $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+    expect($document->querySelector('#commerce-information-1 button[data-commerce-dialog-open="commerce-information-1-dialog"][hidden]'))->not->toBeNull()
+        ->and($document->querySelector('#commerce-information-1 details p')?->textContent)->toBe('Linen blend.')
+        ->and($document->querySelector('#commerce-information-1-dialog[aria-labelledby="commerce-information-1-dialog-title"] [data-commerce-dialog-close][autofocus]'))->not->toBeNull()
+        ->and($document->querySelector('details#commerce-information-2 > summary')?->textContent)->toBe('Care')
+        ->and($document->querySelector('[data-commerce-add] [data-commerce-variant]'))->not->toBeNull();
+    expect(substr_count($page->getContent(), 'Linen blend.'))->toBe(1);
+});
+
+it('adds information fields to existing blueprints and preserves published catalog content', function () {
+    $blueprint = Blueprint::query()->where('handle', 'product')->firstOrFail();
+    $legacy = array_values(array_filter($blueprint->fields, fn (array $field) => $field['handle'] !== 'commerce_information'));
+    $presentation = array_search('commerce_presentation', array_column($legacy, 'handle'), true);
+    $legacy[$presentation]['fields'] = array_values(array_filter(
+        $legacy[$presentation]['fields'], fn (array $field) => $field['handle'] !== 'size_guide_presentation',
+    ));
+    $blueprint->update(['fields' => $legacy]);
+    $alternateFields = array_values(array_filter($legacy, fn (array $field) => $field['handle'] !== 'commerce_presentation'));
+    $alternate = Blueprint::query()->create(['handle' => 'seasonal_product', 'title' => 'Seasonal product', 'fields' => $alternateFields]);
+    Collection::query()->where('handle', 'products')->firstOrFail()->update(['blueprints' => [$alternate->handle]]);
+    saveCatalogContentProduct('Original shirt', [
+        'description' => '<p>Original description</p>',
+        'specifications' => [['label' => 'Material', 'value' => 'Original cotton']],
+        'size_guide' => '<p>Original measurements</p>',
+        'commerce_presentation' => ['size_guide_visibility' => 'show'],
+    ]);
+
+    $migration = require __DIR__.'/../../../database/migrations/2026_11_28_000001_add_product_information_fields.php';
+    $migration->up();
+    $migration->up();
+    $expected = $legacy;
+    $expected[$presentation]['fields'][] = ProductContentFields::sizeGuidePresentation();
+    $expected[] = ProductContentFields::information();
+    expect($blueprint->refresh()->fields)->toEqual($expected)
+        ->and($alternate->refresh()->fields)->toEqual([...$alternateFields, ProductContentFields::presentation(), ProductContentFields::information()]);
+
+    $page = $this->get('/products/original-shirt')->assertOk()->assertSee('Original description')->assertSee('Original cotton');
+    expect(HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)
+        ->querySelector('details#size-guide.commerce-size-guide p')?->textContent)->toBe('Original measurements');
+
+    config(['commerce.catalog.size_guide_presentation' => 'popup']);
+    $page = $this->get('/products/original-shirt')->assertOk();
+    $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+    expect($document->querySelector('#size-guide details p')?->textContent)->toBe('Original measurements')
+        ->and($document->querySelector('#size-guide-dialog'))->not->toBeNull();
+
+    saveCatalogContentProduct('Accordion override', [
+        'size_guide' => '<p>Inline measurements</p>',
+        'commerce_presentation' => ['size_guide_visibility' => 'show', 'size_guide_presentation' => 'accordion'],
+    ]);
+    $this->get('/products/accordion-override')->assertOk()->assertSee('<details id="size-guide"', false)
+        ->assertDontSee('size-guide-dialog');
+
+    config(['commerce.catalog.size_guide_presentation' => 'accordion']);
+    saveCatalogContentProduct('Popup override', [
+        'size_guide' => '<p>Popup measurements</p>',
+        'commerce_presentation' => ['size_guide_visibility' => 'show', 'size_guide_presentation' => 'popup'],
+    ]);
+    $this->get('/products/popup-override')->assertOk()->assertSee('size-guide-dialog');
 });
 
 it('preserves gallery order and shows local or YouTube videos as selected', function () {
