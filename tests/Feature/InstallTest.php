@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Artisan;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Role;
+use Sunrice\Account\Facades\Account;
 use Sunrice\Admin\Panel;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -22,10 +23,7 @@ use Workbench\App\Models\User;
 beforeAll(fn () => TestCase::isolateAppFolder());
 afterAll(fn () => TestCase::removeIsolatedAppFolder());
 
-afterEach(function () {
-    // vendor:publish writes into the Testbench skeleton; keep it clean for other tests.
-    @unlink(config_path('commerce.php'));
-});
+afterEach(fn () => app('files')->delete(config_path('commerce.php'), config_path('commerce/store-portal.php')));
 
 it('installs non-interactively, twice, with a demo store whose checkout works', function () {
     (new RegionImporter(__DIR__.'/../Fixtures/regions'))->import(4); // the fixture instead of the full dataset
@@ -33,6 +31,12 @@ it('installs non-interactively, twice, with a demo store whose checkout works', 
     $this->artisan('commerce:install', ['--demo' => true, '--no-regions' => true, '--no-interaction' => true])
         ->expectsOutputToContain('Sunrice Commerce is installed')->assertSuccessful();
     $this->artisan('commerce:install', ['--demo' => true, '--no-regions' => true, '--no-interaction' => true])->assertSuccessful();
+
+    expect(require config_path('commerce/store-portal.php'))->toBe([
+        'registrationForm' => true,
+        'registrationByCode' => false,
+        'registrationByGoogle' => false,
+    ]);
 
     expect(Role::query()->where('name', CommerceRolesSeeder::SHOP_MANAGER)->exists())->toBeTrue()
         ->and(Variant::query()->where('sku', 'like', 'DEMO-%')->count())->toBe(7)   // run twice, seeded once
@@ -73,6 +77,30 @@ it('stops with instructions when the app has no Sunrice panel', function () {
         ->and(Artisan::output())->toContain('no Sunrice panel', 'sunrice:install --plugins', 'AccountPlugin', 'account:install');
 
     expect(Collection::query()->where('handle', 'products')->exists())->toBeFalse();
+});
+
+it('keeps an installed storefront and its saved Account settings on the existing sign-in flow', function () {
+    productCollection();
+    Account::settings()->fill(['registration' => false, 'loginCode' => true, 'googleLogin' => true, 'verifyEmail' => false])->save();
+
+    $this->artisan('commerce:install', ['--no-regions' => true, '--force' => true, '--no-interaction' => true])->assertSuccessful();
+
+    expect(is_file(config_path('commerce/store-portal.php')))->toBeFalse()
+        ->and(Account::settings()->registration)->toBeFalse()
+        ->and(Account::settings()->loginCode)->toBeTrue()
+        ->and(Account::settings()->googleLogin)->toBeTrue()
+        ->and(Account::settings()->verifyEmail)->toBeFalse();
+    $this->get('/checkout')->assertRedirect('/account/login');
+});
+
+it('preserves an explicit storefront portal configuration on install', function () {
+    $policy = ['registrationForm' => false, 'registrationByCode' => true];
+    config(['sunrice-account.portals.store' => $policy]);
+
+    $this->artisan('commerce:install', ['--no-regions' => true, '--force' => true, '--no-interaction' => true])->assertSuccessful();
+
+    expect(is_file(config_path('commerce/store-portal.php')))->toBeFalse()
+        ->and(config('sunrice-account.portals.store'))->toBe($policy);
 });
 
 it('installs the basic demo when the region import is skipped on a fresh store', function () {

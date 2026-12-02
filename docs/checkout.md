@@ -75,7 +75,8 @@ with `general.pause_message` (or a default text).
 
 The path comes from `commerce.storefront.paths.checkout`; other languages get the `/{locale}`
 prefix. The routes need the `checkout` feature, are `noindex`, and are for signed-in accounts with
-a verified email (`sunrice.account.auth` and `sunrice.account.verified`); see
+a verified email (`sunrice.account.auth:store` when the store portal is configured, followed by
+`sunrice.account.verified`); see
 [Accounts at checkout](#accounts-at-checkout).
 
 The page has these sections, in order:
@@ -135,9 +136,9 @@ validity and auto-complete. They are described in [orders.md](orders.md).
 Every order belongs to an account; there is no guest checkout. Browsing, the cart, the wishlist
 and comparing work without one.
 
-- A visitor who opens `/checkout` is sent to the account package's sign-in page and comes back to
-  checkout with their cart. With the emailed code (on by default in Settings → Accounts), one
-  email field signs in or creates the account.
+- A visitor who opens `/checkout` signs in and comes back with their cart. Fresh stores use the
+  storefront portal's explicit signup form. Customers with an account can still sign in with an
+  emailed code or Google when those methods are enabled. See [Storefront signup](accounts.md#storefront-signup).
 - An account whose email isn't verified yet is sent the verification link first, while Settings →
   Accounts requires verified emails.
 - The order goes to the signed-in account's email, whatever the form posts. Placing without being

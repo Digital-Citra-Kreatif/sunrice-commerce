@@ -46,7 +46,8 @@ php artisan commerce:stats --rebuild
 ## Customer accounts on `sunrice/account`
 
 From this release, customer accounts are the Accounts plugin's and there is no guest checkout.
-Composer installs `sunrice/account` 0.2.1 or newer in the 0.2 series with Commerce.
+Composer installs `sunrice/account` 0.2.2 or newer in the 0.2 series with Commerce. Version 0.2.2
+adds the [storefront signup policy](accounts.md#storefront-signup).
 Prepare the app before updating:
 
 1. Remove `HasOneTimePasswords` and its import from your user model if you added it for

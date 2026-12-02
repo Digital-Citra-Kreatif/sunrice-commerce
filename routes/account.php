@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Sunrice\Commerce\Http\Controllers\Account;
 use Sunrice\Commerce\Http\Middleware\SetStoreLocale;
+use Sunrice\Commerce\Storefront\StoreAccount;
 
 /*
  * The store's pages in My Account (/account/orders…), under the account
@@ -14,7 +15,7 @@ use Sunrice\Commerce\Http\Middleware\SetStoreLocale;
  */
 
 /** @var string $suffix */
-Route::middleware([SetStoreLocale::class, 'commerce.feature:accounts'])->group(function () use ($suffix): void {
+Route::middleware([StoreAccount::middleware(), SetStoreLocale::class, 'commerce.feature:accounts'])->group(function () use ($suffix): void {
     Route::get('addresses', [Account\AccountController::class, 'addresses'])->name('commerce.account.addresses'.$suffix);
     Route::post('addresses', [Account\AccountController::class, 'storeAddress'])->name('commerce.account.addresses.store'.$suffix);
     Route::put('addresses/{address}', [Account\AccountController::class, 'updateAddress'])->whereNumber('address')->name('commerce.account.addresses.update'.$suffix);

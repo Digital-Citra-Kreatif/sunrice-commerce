@@ -33,8 +33,8 @@ class TestCase extends Orchestra
     }
 
     /**
-     * A copy of testbench's skeleton in which resources/ and public/ are real folders (the
-     * rest links to the original): set it before a file's tests and remove it after.
+     * A copy of testbench's skeleton with writable resources/, public/ and config/:
+     * set it before a file's tests and remove it after.
      */
     public static function isolateAppFolder(): string
     {
@@ -60,8 +60,15 @@ class TestCase extends Orchestra
 
                 continue;
             }
+            if ($entry === 'config') {
+                (new Filesystem)->copyDirectory("{$skeleton}/config", "{$base}/config");
+
+                continue;
+            }
+
             symlink("{$skeleton}/{$entry}", "{$base}/{$entry}");
         }
+        (new Filesystem)->ensureDirectoryExists("{$base}/config");
 
         return static::$isolatedBasePath = $base;
     }

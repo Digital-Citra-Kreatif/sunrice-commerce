@@ -6,9 +6,14 @@ namespace Sunrice\Commerce\Console;
 
 use Illuminate\Console\Command;
 use Sunrice\Admin\Panel;
+use Sunrice\Cms\Models\Collection;
+use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\CommercePlugin;
 use Sunrice\Commerce\Database\Seeders\DemoStoreSeeder;
 use Sunrice\Commerce\Database\Seeders\StarterStoreSeeder;
+use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Storefront\StoreAccount;
 
 /**
  * commerce:install — sets up the store after `composer require` (EXECUTION_PLAN.md C16.1):
@@ -43,6 +48,10 @@ class InstallCommand extends Command
 
         $this->components->task('Migrations', fn () => $this->callSilently('migrate', ['--force' => true]) === self::SUCCESS);
 
+        if ($this->shouldPublishStorePortal()) {
+            $this->components->task('Store account portal', fn () => $this->callSilently('vendor:publish', ['--tag' => 'commerce-store-portal']) === self::SUCCESS);
+        }
+
         $this->components->task('Store structure (products, categories, brands, pages)', fn () => $this->callSilently('commerce:scaffold') === self::SUCCESS);
         $this->components->task('Permissions and roles', fn () => $this->callSilently('sunrice:sync-permissions') === self::SUCCESS
             && $this->callSilently('commerce:seed-roles') === self::SUCCESS);
@@ -73,6 +82,17 @@ class InstallCommand extends Command
         $this->nextSteps();
 
         return self::SUCCESS;
+    }
+
+    private function shouldPublishStorePortal(): bool
+    {
+        // Leave previously provisioned stores on the shared Accounts entry points until they opt in.
+        return ! $this->laravel['config']->has(StoreAccount::CONFIG)
+            && ! is_file(config_path('commerce/store-portal.php'))
+            && app(StoreSettings::class)->stored() === []
+            && ! Collection::query()->whereIn('handle', ['products', ...(array) config('commerce.catalog.collections')])->exists()
+            && ! Variant::query()->exists()
+            && ! Order::withTrashed()->exists();
     }
 
     /**
