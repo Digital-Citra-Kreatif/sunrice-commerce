@@ -39,6 +39,8 @@ On a fresh store it also publishes the [storefront signup policy](accounts.md#st
 
 ## commerce:starter
 
+See the [storefront architecture](storefront-architecture.md#starter-packages-and-imports) for the package ownership and import contract.
+
 ```bash
 php artisan commerce:starter --list
 php artisan commerce:starter sela --dry-run

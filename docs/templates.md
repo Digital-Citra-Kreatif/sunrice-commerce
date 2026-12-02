@@ -7,6 +7,7 @@ components the templates use, see [blade-components.md](blade-components.md). Fo
 
 ## Contents
 
+- [Storefront ownership and extension contract](storefront-architecture.md)
 - [Which pages commerce renders](#which-pages-commerce-renders)
 - [The store layout](#the-store-layout)
 - [Publishing templates](#publishing-templates)
