@@ -62,6 +62,7 @@ depends on the handles in `config/commerce.php`:
 | `catalog.tag_taxonomy` | `product_tags` | Tag filter and term pages |
 | `catalog.brand_taxonomy` | `brands` | Brand filter and term pages |
 | `catalog.inquiry_form` | `product_inquiry` | The form behind the inquiry call to action |
+| `catalog.size_guide_presentation` | `accordion` | Default for size guides that use the storefront setting. See [Product information](#product-information). |
 | `catalog.max_options` | `3` | Options per product |
 | `catalog.max_variants` | `100` | Variants per product |
 
