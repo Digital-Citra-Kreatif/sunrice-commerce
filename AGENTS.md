@@ -4,6 +4,7 @@
 
 ## Rules
 
+- Follow the [storefront ownership contract](docs/storefront-architecture.md). Fix shared shopping behavior in Commerce, identity behavior in Account, and theme-specific presentation in the starter. Compose native components and forms through supported extension points.
 - One task per branch and pull request. Branch `task/<task-id>-<short-name>`, PR titled `[<task-id>] <name>`.
 - Only start a task when all its dependencies are merged. U-tasks live in `sunrice-cms`.
 - Use only Sunrice's public API (plus merged U-tasks). Missing something? Propose a U-task in the PR.

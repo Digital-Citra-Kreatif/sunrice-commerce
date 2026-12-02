@@ -1,0 +1,70 @@
+# Storefront architecture
+
+Sunrice Commerce supplies working storefront pages, accessible Blade components and supported
+extension points. A theme can rearrange and restyle those pieces while shoppers keep the same
+catalog, cart, checkout and order behavior. The same native components, forms and actions enforce
+feature switches, stock and pricing rules, and order access on every theme that uses them.
+
+## Ownership
+
+| Owner | Owns | Storefront examples |
+| --- | --- | --- |
+| Sunrice Commerce | Product catalog and commerce data, variants, stock, prices, cart, wishlist, compare where supported, checkout, payment, shipping, order status and access, and post-purchase behavior | Catalog queries, product search and filters, default listing/category/product views, cart and mini-cart, checkout, the order page used as the thank-you page, order details and shipment tracking, and shop-specific account sections such as Orders, Addresses and Downloads. Commerce owns the commerce routes and actions and registers its account sections with Account. |
+| Sunrice Account | Identity, customer session and guard, sign-in, signup, verification, recovery, generic profile, account preferences and portal policy | Native Account destinations and the My Account menu. Commerce can supply a default policy for the store portal and contribute shop sections. |
+| Sunrice CMS | Editable entries, media and publishing, plus site routing and site-wide search | CMS routes product entries, catalog listings and taxonomy terms and supplies their page context. Commerce supplies the catalog behavior and fallback storefront views on those CMS routes. |
+| Starter | Its slug and importer, layout, branding, navigation, page composition, styling, sample assets and data | Homepage, lookbook, journal, campaign and brand pages where appropriate. Their editorial content can be edited and published in the CMS. |
+
+Feature availability follows the host store's configuration. For example, Commerce gates compare and
+its button behind `compare`, and the native mini-cart renders when `cart` is enabled. Commerce
+calculates checkout from the cart and uses the Account session to enforce order access. See the
+[feature gates](features.md) and
+[storefront routes and templates](templates.md#which-pages-commerce-renders).
+
+## Where to make a change
+
+| Change | Where it belongs |
+| --- | --- |
+| Make the product page gallery full bleed on mobile or move a size guide | Change the starter's layout, CSS or page composition. Keep the native variant picker and buy form. Add content using a storefront slot such as `product.after_summary`. |
+| Reposition Sela's cart badge or make the header bag open a mini-cart drawer | Change Sela's presentation. Compose the native `<x-commerce::mini-cart>` when a drawer is wanted and keep Commerce's storefront assets and supported markup hooks, including `data-commerce-cart-count` for a custom badge. Commerce owns the count, drawer behavior and add-to-cart toast. Sela already loads Commerce's storefront assets and uses its count hook in the shopping dock. |
+| Fix cart badge updates, mini-cart behavior or cart feedback that affects multiple themes | Fix it in Commerce so themes using the native components and hooks inherit it. Keep theme-specific spacing, styling and placement in the starter. |
+| Move the account link into a menu or drawer | Change the starter's labels, placement and styling. Use the Account session and native Account links for sign-in and profile. Link to Commerce's registered shop sections for destinations such as Orders. |
+| Change how sign-in, verification or recovery works | Upstream shared identity and authentication behavior to Sunrice Account. Configure store-specific policy through Account's portal settings. |
+| Change a campaign image or journal copy | Edit and publish the CMS entry. Change the starter when the page composition or bundled sample content needs to change. |
+
+Start with the [Blade components](blade-components.md), choose a
+[template override](templates.md#choosing-an-override) or [CSS skin](templates.md#css-skins) for
+presentation, and use the documented [extension points](extending.md) for new behavior. Keep the
+native form actions, localized URLs, accessibility affordances and relevant `data-commerce-*` hooks
+when composing or overriding views. Commerce performs mutations and calculates prices and totals on
+the server. See the [theme assets](templates.md#theme-assets),
+[storefront slots](extending.md#storefront-slots) and [Account integration](accounts.md).
+
+## Starter packages and imports
+
+[Sunrice Commerce Starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter) is the
+home for independent starter sites. Keep each starter's views, styles, samples and importer isolated
+under its own identity and slug. Put shared visual patterns in that repo once two starters reuse
+them. Sela (`sela`) is the existing starter with a registry mapping. KAIN is the bundled
+[Commerce demo and reference storefront](installation.md#the-starter-store), available through
+`commerce:install --starter --demo`. A future KAIN export could become a second independently
+importable starter. The multi-starter layout is the agreed direction. The matching
+`docs/storefront-architecture.md` in the starter repo will describe the starter-side contract when
+its companion documentation PR lands.
+
+Install the compatible starter package in the host app with Composer and load its Laravel service
+provider before using `php artisan commerce:starter`. The provider registers the Artisan importer
+and maps the slug to its command in `Sunrice\Commerce\Starters\StarterRegistry`. The importer
+accepts `--dry-run` and `--demo` and takes no required arguments.
+`php artisan commerce:starter --list` lists registered slugs, as does the command without arguments.
+`php artisan commerce:starter <slug>` runs the mapped importer, forwards the requested flags and
+returns the importer's exit code. `sunrice-commerce:starter` is an alias. The
+importer owns its preflight checks, preview, demo seeding and any activation steps. See
+[the command reference](commands.md#commercestarter).
+
+Sela maps `sela` to `sela:import` when the installed Commerce version provides `StarterRegistry`.
+The starter README documents the direct `sela:import` command for its current Commerce pin, which
+predates the registry. Sela's dry run checks prerequisites and prints its plan without publishing or
+seeding. A standard import stages missing config and assets. Activation is a separate opt-in via
+`SELA_STOREFRONT=true`. Demo content and simulated checkout require `--demo` and Sela's
+local/testing prerequisites, including explicit demo opt-in. See the
+[Sela installation and activation instructions](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter).
