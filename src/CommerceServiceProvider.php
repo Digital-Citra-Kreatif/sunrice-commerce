@@ -45,6 +45,11 @@ class CommerceServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
+        $policy = config('commerce.store-portal');
+        if (is_array($policy) && ! $this->app['config']->has(Storefront\StoreAccount::CONFIG)) {
+            $this->app['config']->set(Storefront\StoreAccount::CONFIG, $policy);
+        }
+
         $this->app->singleton(Commerce::class);
         $this->app->singleton(Features\FeatureRegistry::class);
         $this->app->singleton(Settings\SettingsRegistry::class);
@@ -202,7 +207,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $account = $this->app->make(Account::class);
         $account->routes(function (string $suffix): void {
             require __DIR__.'/../routes/account.php';
-        });
+        }, signedIn: false);
         $account->landingUsing(fn (): ?string => commerce_feature('accounts') && commerce_feature('orders') ? commerce_url('commerce.account.orders') : null);
         $page = fn (string $key, \Closure $label, string $route, string|\Closure|null $feature, int $position) => $account->page($key, $label, $route,
             fn (): bool => commerce_feature('accounts') && match (true) {
@@ -500,6 +505,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->publishes([__DIR__.'/../dist' => public_path('vendor/commerce'), __DIR__.'/../stubs/theme' => public_path('vendor/commerce/theme')], ['commerce-assets', 'laravel-assets']);
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
         $this->publishes(Storefront\Templates::starter(), 'commerce-starter');
+        $this->publishes([__DIR__.'/../stubs/config/store-portal.php' => config_path('commerce/store-portal.php')], 'commerce-store-portal');
         $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/commerce')], 'commerce-translations');
     }
 }

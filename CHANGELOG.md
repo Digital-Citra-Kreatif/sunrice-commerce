@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Give fresh stores an explicit signup form through the Accounts store portal while preserving
+  merchant-enabled sign-in methods. Existing stores can opt in through
+  [the storefront signup policy](docs/accounts.md#storefront-signup).
 - Add `commerce:starter` to list and run importers registered by installed starter packages.
   See [Starter packages](docs/commands.md#commercestarter) for the CLI and registration API.
 - **Security fixes** (from an audit of the store, `COM-001`–`COM-017`):
@@ -29,7 +32,7 @@
 
   1. Before updating Composer, remove the `HasOneTimePasswords` trait and its import from the user
      model if they were added for Commerce, and remove any reference to the old Users resource.
-     Commerce requires `sunrice/account` (^0.2.1). See [Upgrading](docs/upgrading.md#customer-accounts-on-sunriceaccount)
+     Commerce requires `sunrice/account` (^0.2.2). See [Upgrading](docs/upgrading.md#customer-accounts-on-sunriceaccount)
      for the dependency update.
   2. In the panel provider, add the account plugin before commerce and use its Users screen
      (`Sunrice\Commerce\Admin\StaffUserResource` is removed):

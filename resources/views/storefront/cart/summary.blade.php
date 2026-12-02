@@ -7,6 +7,9 @@
 
     @if (\Illuminate\Support\Facades\Route::has('commerce.checkout') && commerce_feature('checkout'))
         <a class="commerce-button commerce-button--primary commerce-button--block commerce-cart__checkout" href="{{ commerce_url('commerce.checkout') }}">{{ __('commerce::storefront.cart.checkout') }}</a>
+        @if (! commerce_customer() && \Sunrice\Commerce\Storefront\StoreAccount::registrationOpen())
+            <a class="commerce-link commerce-link--action" href="{{ \Sunrice\Account\Facades\Account::registerUrl(commerce_url('commerce.checkout'), portal: 'store') }}">{{ __('account::auth.register.title') }}</a>
+        @endif
     @endif
     <ul class="commerce-cart__assurances">
         <li>@include($L::view('partials.icon'), ['name' => 'truck']) {{ __('commerce::storefront.theme.shipping_estimate') }}</li>

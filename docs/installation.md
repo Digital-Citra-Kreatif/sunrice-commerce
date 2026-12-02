@@ -2,7 +2,7 @@
 
 Sunrice Commerce turns a Sunrice CMS site into a store. It needs PHP 8.4+, Laravel 13 and
 SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
-`sunrice/account` 0.2.1+ with Commerce. The admin bundle is prebuilt.
+`sunrice/account` 0.2.2+ with Commerce. The admin bundle is prebuilt.
 
 ## Contents
 
@@ -126,14 +126,15 @@ See [commands.md](commands.md#commerceinstall) for every option. The installer i
 
 1. Publishes `config/commerce.php` and the admin assets (`public/vendor/commerce`).
 2. Runs the migrations.
-3. Creates the store structure in Sunrice: the Products collection with its blueprint, product
+3. Publishes the [storefront signup policy](accounts.md#storefront-signup) on a fresh store.
+4. Creates the store structure in Sunrice: the Products collection with its blueprint, product
    categories, tags and brands, the product inquiry form, legal pages (when a `pages` collection
    exists) and the `shop` menu (`commerce:scaffold`).
-4. Syncs permissions and creates the **Shop Manager** and **Customer** roles.
-5. Imports Indonesian regions for addresses and shipping zones (it asks; `--no-regions` skips it).
-6. With `--templates`, publishes the storefront templates; with `--starter`, the starter theme.
-7. With `--demo`, adds the demo store (the starter store with `--starter`).
-8. Prints the next steps.
+5. Syncs permissions and creates the **Shop Manager** and **Customer** roles.
+6. Imports Indonesian regions for addresses and shipping zones (it asks; `--no-regions` skips it).
+7. With `--templates`, publishes the storefront templates. With `--starter`, publishes the starter theme.
+8. With `--demo`, adds the demo store (the starter store with `--starter`).
+9. Prints the next steps.
 
 ## Run the scheduler and a queue worker
 
@@ -169,9 +170,9 @@ dashboard shows a warning. See [emails.md](emails.md).
 ## Customer accounts
 
 Sign-in, registration, the emailed code, Google and the account emails are set up in **Settings →
-Accounts**, which belongs to the Accounts plugin. The emailed code is on by default: a visitor
-who opens checkout enters their email, types the code back, and is signed in (a new address gets
-an account). `php artisan account:check` checks the setup. See [accounts.md](accounts.md) and the
+Accounts**, which belongs to the Accounts plugin. A fresh store sends visitors to the store
+portal for sign-in and its explicit signup form. `php artisan account:check` checks the setup.
+See [the signup policy and its release prerequisite](accounts.md#storefront-signup) and the
 [account package's documentation](https://github.com/Digital-Citra-Kreatif/sunrice-account/blob/main/docs/index.md).
 
 ## Set up the store
