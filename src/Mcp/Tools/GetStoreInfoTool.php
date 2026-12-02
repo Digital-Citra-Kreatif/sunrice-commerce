@@ -26,7 +26,7 @@ class GetStoreInfoTool extends CommerceTool
     {
         $settings = app(StoreSettings::class);
         $features = app(Features::class);
-        $todo = app(DashboardCards::class)->todo(auth()->user());
+        $todo = app(DashboardCards::class)->todo(self::panelUser());
 
         return $this->json([
             'name' => $settings->get('general.name'),

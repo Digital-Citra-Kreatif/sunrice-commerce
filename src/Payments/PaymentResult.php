@@ -20,12 +20,13 @@ final class PaymentResult
         public readonly ?string $reference = null,
         public readonly ?CarbonInterface $occurredAt = null,
         public readonly array $raw = [],
+        public readonly ?string $currency = null,
     ) {}
 
     /** @param  array<string, mixed>  $raw */
-    public static function paid(?int $amount = null, ?string $reference = null, ?CarbonInterface $at = null, array $raw = []): self
+    public static function paid(?int $amount = null, ?string $reference = null, ?CarbonInterface $at = null, array $raw = [], ?string $currency = null): self
     {
-        return new self('paid', $amount, $reference, $at, $raw);
+        return new self('paid', $amount, $reference, $at, $raw, $currency);
     }
 
     /** @param  array<string, mixed>  $raw */

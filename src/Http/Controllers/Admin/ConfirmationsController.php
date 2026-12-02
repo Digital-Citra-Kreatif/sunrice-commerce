@@ -67,8 +67,18 @@ class ConfirmationsController extends Controller
     {
         $this->guard();
         abort_if($confirmation->proof_path === null || $confirmation->proof_disk === null, 404);
+        $disk = Storage::disk($confirmation->proof_disk);
+        if (str_ends_with(strtolower($confirmation->proof_path), '.pdf')) {
+            return $disk->download($confirmation->proof_path, basename($confirmation->proof_path), [
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => 'sandbox',
+            ]);
+        }
 
-        return Storage::disk($confirmation->proof_disk)->response($confirmation->proof_path, null, ['X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"]);
+        return $disk->response($confirmation->proof_path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'; img-src 'self'",
+        ]);
     }
 
     public function approve(Request $request, PaymentConfirmation $confirmation, ReviewPaymentConfirmation $review): RedirectResponse

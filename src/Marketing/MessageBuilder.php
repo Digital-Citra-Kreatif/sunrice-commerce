@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Marketing;
 
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Route;
+use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Marketing\Models\Campaign;
@@ -43,9 +44,13 @@ class MessageBuilder
             'unsubscribe_url' => $unsubscribe,
         ]);
 
-        $body = $this->absolute($this->tags->render($content['body'], $values, html: true));
-        $button = $content['button_label'] !== '' && $content['button_url'] !== ''
-            ? ['label' => $this->tags->render($content['button_label'], $values), 'url' => $this->tags->render($content['button_url'], $values)]
+        $body = (string) HtmlSanitizer::sanitize($this->absolute($this->tags->render($content['body'], $values, html: true)));
+        $buttonUrl = $content['button_url'] !== '' ? trim($this->tags->render($content['button_url'], $values)) : '';
+        if ($buttonUrl !== '' && preg_match('#^/(?!/)#', $buttonUrl) === 1) {
+            $buttonUrl = url($buttonUrl);
+        }
+        $button = $content['button_label'] !== '' && $buttonUrl !== '' && preg_match('#^https?://#i', $buttonUrl) === 1
+            ? ['label' => $this->tags->render($content['button_label'], $values), 'url' => $buttonUrl]
             : null;
         $templates = app(Templates::class);
         $data = [

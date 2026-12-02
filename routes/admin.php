@@ -110,6 +110,7 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::put('orders/{order}/shipments/{shipment}', [Admin\OrdersController::class, 'updateShipment'])->whereNumber('order')->name('orders.shipments.update');
         Route::post('orders/{order}/shipments/{shipment}/delivered', [Admin\OrdersController::class, 'deliveredShipment'])->whereNumber('order')->name('orders.shipments.delivered');
         Route::post('orders/{order}/refunds', [Admin\OrdersController::class, 'storeRefund'])->whereNumber('order')->name('orders.refunds.store');
+        Route::post('orders/{order}/refunds/{refund}/settle', [Admin\OrdersController::class, 'settleRefund'])->whereNumber(['order', 'refund'])->name('orders.refunds.settle');
         Route::post('orders/{order}/downloads/{grant}', [Admin\DownloadGrantsController::class, 'update'])->whereNumber('order')->name('orders.downloads.update');
         Route::delete('orders/{order}', [Admin\OrdersController::class, 'destroy'])->whereNumber('order')->name('orders.destroy');
         Route::post('orders/{order}/restore', [Admin\OrdersController::class, 'restore'])->whereNumber('order')->name('orders.restore');

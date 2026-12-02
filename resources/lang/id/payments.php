@@ -15,7 +15,7 @@ return [
     'holder' => 'Atas nama',
     'exact_amount' => 'Transfer tepat :amount (angka terakhir membantu kami menemukan pembayaran Anda).',
     'cod' => 'Bayar tunai ke kurir saat pesanan tiba.',
-    'return_verify' => 'Kami sedang memeriksa pembayaran pesanan :number. Masuk untuk melihatnya.',
+    'return_verify' => 'Kami sedang memeriksa pembayaran Anda. Masuk untuk melihat pesanan Anda.',
     'continue_gateway' => 'Lanjutkan pembayaran',
     'confirm_link' => 'Saya sudah bayar',
     'confirm' => [

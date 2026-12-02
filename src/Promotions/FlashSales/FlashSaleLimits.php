@@ -15,10 +15,10 @@ class FlashSaleLimits
     public function __construct(protected CustomerPurchases $purchases) {}
 
     /** Units this customer may still buy at the sale price (null: no limit). */
-    public function customerRemaining(FlashSaleItem $item, PricingContext $ctx): ?int
+    public function customerRemaining(FlashSaleItem $item, PricingContext $ctx, ?int $excludeOrderId = null): ?int
     {
         $limit = $item->customerLimit();
 
-        return $limit === null ? null : max(0, $limit - $this->purchases->count($item, $ctx));
+        return $limit === null ? null : max(0, $limit - $this->purchases->count($item, $ctx, $excludeOrderId));
     }
 }

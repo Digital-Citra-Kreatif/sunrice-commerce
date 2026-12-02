@@ -16,7 +16,18 @@ class DisableGiftCards
     public function handle(OrderCancelled|OrderRefunded $event): void
     {
         $order = $event->order->fresh() ?? $event->order;
-        if ($event instanceof OrderRefunded && $order->refunded_total < $order->total) {
+        if ($event instanceof OrderRefunded) {
+            if ($order->refunded_total >= $order->total) {
+                $this->cards->disableFor($order);
+
+                return;
+            }
+            foreach ((array) ($event->refund->items ?? []) as $row) {
+                if ($row['quantity'] > 0) {
+                    $this->cards->disableForItem((int) $row['order_item_id'], (int) $row['quantity']);
+                }
+            }
+
             return;
         }
         $this->cards->disableFor($order);

@@ -74,9 +74,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     const [counting, setCounting] = React.useState(false);
     const [preview, setPreview] = React.useState<{ subject: string; html: string; to: string } | null>(null);
     const [previewing, setPreviewing] = React.useState(false);
-    // One object URL per preview, released when it is replaced.
-    const previewUrl = React.useMemo(() => (preview ? URL.createObjectURL(new Blob([preview.html], { type: 'text/html' })) : null), [preview]);
-    React.useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+    const [previewOpen, setPreviewOpen] = React.useState(false);
     const [sendOpen, setSendOpen] = React.useState(false);
     const [sendAt, setSendAt] = React.useState('');
     const lastText = React.useRef<{ part: TextPart; el: HTMLInputElement } | null>(null);
@@ -390,8 +388,8 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                             <Button type="button" variant="outline" onClick={loadPreview} disabled={previewing}>{previewing ? 'Rendering…' : preview ? 'Refresh preview' : 'Show preview'}</Button>
                             {preview && <>
                                 <p className="cm:text-sm"><span className="cm:text-muted-foreground">Subject:</span> {preview.subject}</p>
-                                <a className="cm:text-xs cm:underline cm:text-muted-foreground" target="_blank" rel="noreferrer"
-                                    href={previewUrl ?? undefined}>Open full size</a>
+                                <Button type="button" variant="link" size="sm" className="cm:justify-self-start cm:h-auto cm:p-0 cm:text-xs"
+                                    onClick={() => setPreviewOpen(true)}>Open full size</Button>
                                 <iframe title="Email preview" srcDoc={preview.html} sandbox="" className="cm:h-[32rem] cm:w-full cm:rounded-md cm:border cm:bg-white" />
                             </>}
                         </CardContent>
@@ -427,6 +425,16 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                             preserveScroll: true, onSuccess: () => setSendOpen(false),
                         })}>{sendAt ? 'Schedule' : 'Send now'}</Button>
                     </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+                <DialogContent className="cm:max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle>Email preview{preview ? `: ${preview.subject}` : ''}</DialogTitle>
+                        <DialogDescription>{preview ? `Rendered for ${preview.to}.` : ''}</DialogDescription>
+                    </DialogHeader>
+                    {preview && <iframe title="Email preview (full size)" srcDoc={preview.html} sandbox="" className="cm:h-[75vh] cm:w-full cm:rounded-md cm:border cm:bg-white" />}
                 </DialogContent>
             </Dialog>
         </div>

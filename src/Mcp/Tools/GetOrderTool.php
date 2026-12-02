@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Mcp\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Database\Eloquent\Builder;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Sunrice\Commerce\Mcp\CommerceTool;
 use Sunrice\Commerce\Mcp\OrderData;
+use Sunrice\Commerce\Orders\AdminOrderScopes;
 use Sunrice\Commerce\Orders\Models\Order;
 
 #[IsReadOnly]
@@ -36,10 +38,11 @@ class GetOrderTool extends CommerceTool
         if ($key === null || $key === '') {
             return null;
         }
+        $query = app(AdminOrderScopes::class)->apply(Order::query(), self::panelUser());
 
         return is_numeric($key) && ! str_contains((string) $key, '-')
-            ? Order::query()->find((int) $key)
-            : Order::query()->where('number', (string) $key)->orWhere('quote_number', (string) $key)->first();
+            ? $query->whereKey((int) $key)->first()
+            : $query->where(fn (Builder $q) => $q->where('number', (string) $key)->orWhere('quote_number', (string) $key))->first();
     }
 
     public function schema(JsonSchema $schema): array

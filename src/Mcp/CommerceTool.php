@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Mcp;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Sunrice\Admin\Ai\Tool;
-use Sunrice\Admin\Panel;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Inventory\OutOfStock;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\InvalidTransition;
+use Sunrice\Commerce\Support\Staff;
 use Throwable;
 
 /**
@@ -32,9 +33,14 @@ abstract class CommerceTool extends Tool
 
     abstract protected function run(Request $request): Response;
 
+    protected static function panelUser(): ?Authenticatable
+    {
+        return auth(Staff::guard())->user();
+    }
+
     public function shouldRegister(): bool
     {
-        $user = auth(app(Panel::class)->getGuard())->user();
+        $user = self::panelUser();
         $features = app(Features::class);
 
         return parent::shouldRegister() && $user !== null && $features->active('ai_tools')
@@ -87,7 +93,7 @@ abstract class CommerceTool extends Tool
     protected function actor(): Actor
     {
         // The token's name goes with every change in the activity log (the panel records it).
-        return Actor::ai(auth(app(Panel::class)->getGuard())->user(), null);
+        return Actor::ai(self::panelUser(), null);
     }
 
     /** Refuses unless the agent passed confirm: true (after asking the user). */

@@ -50,7 +50,9 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
         const t = setTimeout(() => {
             fetchJson<Preview>(adminUrl(previewUrl), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
                 lines: form.data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })),
-                shipping: form.data.shipping, discount: form.data.discount, shipping_address: mode === 'create' ? form.data.shipping_address : undefined,
+                shipping: form.data.shipping,
+                ...(canOverride ? { discount: form.data.discount } : {}),
+                shipping_address: mode === 'create' ? form.data.shipping_address : undefined,
             }) }).then(setPreview).catch(() => setPreview(null));
         }, 300);
         return () => clearTimeout(t);
@@ -67,7 +69,12 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
     const setLine = (index: number, patch: Partial<Line>) => form.setData('lines', form.data.lines.map((l, i) => (i === index ? { ...l, ...patch } : l)));
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.transform((data: typeof form.data) => ({ ...data, lines: data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })) }));
+        form.transform((data: typeof form.data) => {
+            const payload = { ...data, lines: data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })) } as Record<string, unknown>;
+            // A discount by hand needs the permission; shipping may be set by anyone, not below the store's cheapest rate.
+            if (!canOverride) delete payload.discount;
+            return payload;
+        });
         mode === 'create' ? form.post(adminUrl(submitUrl)) : form.put(adminUrl(submitUrl));
     };
     const priceOf = (variantId: number) => preview?.lines.find((l) => l.variant_id === variantId);
@@ -150,12 +157,16 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
 
                 <div className="cm:grid cm:content-start cm:gap-6">
                     <Card>
-                        <CardHeader><CardTitle>Shipping and discount</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{canOverride ? 'Shipping and discount' : 'Shipping'}</CardTitle></CardHeader>
                         <CardContent className="cm:grid cm:gap-3">
                             <div className="cm:grid cm:gap-1"><Label htmlFor="s-label">Shipping method</Label><Input id="s-label" placeholder="JNE REG" value={form.data.shipping.label} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('shipping', { ...form.data.shipping, label: e.target.value })} /></div>
-                            <div className="cm:grid cm:gap-1"><Label htmlFor="s-cost">Shipping cost</Label><MoneyInput id="s-cost" allowNull={false} value={form.data.shipping.cost} onChange={(v: number | null) => form.setData('shipping', { ...form.data.shipping, cost: v ?? 0 })} /></div>
-                            <div className="cm:grid cm:gap-1"><Label htmlFor="d-label">Discount label</Label><Input id="d-label" value={form.data.discount.label} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('discount', { ...form.data.discount, label: e.target.value })} /></div>
-                            <div className="cm:grid cm:gap-1"><Label htmlFor="d-amount">Discount</Label><MoneyInput id="d-amount" allowNull={false} value={form.data.discount.amount} onChange={(v: number | null) => form.setData('discount', { ...form.data.discount, amount: v ?? 0 })} /></div>
+                            <div className="cm:grid cm:gap-1"><Label htmlFor="s-cost">Shipping cost</Label><MoneyInput id="s-cost" allowNull={false} value={form.data.shipping.cost} onChange={(v: number | null) => form.setData('shipping', { ...form.data.shipping, cost: v ?? 0 })} />{errors.shipping && <p className="cm:text-sm cm:text-destructive">{errors.shipping}</p>}</div>
+                            {canOverride && (
+                                <>
+                                    <div className="cm:grid cm:gap-1"><Label htmlFor="d-label">Discount label</Label><Input id="d-label" value={form.data.discount.label} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('discount', { ...form.data.discount, label: e.target.value })} /></div>
+                                    <div className="cm:grid cm:gap-1"><Label htmlFor="d-amount">Discount</Label><MoneyInput id="d-amount" allowNull={false} value={form.data.discount.amount} onChange={(v: number | null) => form.setData('discount', { ...form.data.discount, amount: v ?? 0 })} />{errors.discount && <p className="cm:text-sm cm:text-destructive">{errors.discount}</p>}</div>
+                                </>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>

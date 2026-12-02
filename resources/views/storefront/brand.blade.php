@@ -19,7 +19,7 @@
             @if (filled($description = (commerce_values($term)['description'] ?? null)))
                 <div class="commerce-term__description">{!! $description !!}</div>
             @endif
-            @if (filled($website = (commerce_values($term)['website'] ?? null)))
+            @if (filled($website = (commerce_values($term)['website'] ?? null)) && is_string($website) && preg_match('#^https?://#i', $website) === 1)
                 <p><a href="{{ $website }}" rel="noopener nofollow" target="_blank">{{ parse_url($website, PHP_URL_HOST) ?: $website }}</a></p>
             @endif
         </header>

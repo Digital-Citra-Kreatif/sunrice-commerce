@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // Plain TypeScript (erasable types only): Node strips the types itself.
 const { audienceComplete, defaultValue, groupRules, insertTag, rate, unknownTags } = await import('../../resources/js/admin/lib/marketing.ts');
@@ -49,4 +50,10 @@ test('finds unknown smart tags', () => {
 test('formats rates', () => {
     assert.equal(rate(1, 3), '33.3%');
     assert.equal(rate(0, 0), '—');
+});
+
+test('marketing editor renders email previews inside sandboxed iframes without blob object URLs', () => {
+    const editor = readFileSync(new URL('../../resources/js/admin/pages/Marketing/Editor.tsx', import.meta.url), 'utf8');
+    assert.equal(editor.includes('URL.createObjectURL'), false);
+    assert.equal(editor.includes('sandbox=""'), true);
 });

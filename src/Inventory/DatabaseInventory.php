@@ -138,6 +138,7 @@ class DatabaseInventory implements Inventory
     protected function afterChanges(array $changes): void
     {
         $products = [];
+        $events = [];
         foreach ($changes as [$variant, $before, $after]) {
             // The quantity was read back right after the change; refresh() would also reload every loaded relation.
             $variant->setAttribute('stock_quantity', $after)->syncOriginalAttribute('stock_quantity');
@@ -145,15 +146,15 @@ class DatabaseInventory implements Inventory
             if ($status !== $variant->stock_status) {
                 $variant->forceFill(['stock_status' => $status])->saveQuietly();
             }
-            StockChanged::dispatch($variant, $before, $after);
+            $events[] = [StockChanged::class, $variant, $before, $after];
             $threshold = (int) ($variant->low_stock_threshold ?? app(StoreSettings::class)->get('catalog.low_stock_threshold', 5));
             if ($before > 0 && $after <= 0) {
-                StockOut::dispatch($variant, $before, $after);
+                $events[] = [StockOut::class, $variant, $before, $after];
             } elseif ($before > $threshold && $after <= $threshold) {
-                StockLow::dispatch($variant, $before, $after);
+                $events[] = [StockLow::class, $variant, $before, $after];
             }
             if ($before <= 0 && $after > 0) {
-                StockBackIn::dispatch($variant, $before, $after);
+                $events[] = [StockBackIn::class, $variant, $before, $after];
             }
             $products[$variant->product_id] = $variant->product;
         }
@@ -164,6 +165,13 @@ class DatabaseInventory implements Inventory
         $bundleIds = BundleItem::query()->whereIn('variant_id', array_map(fn ($c) => $c[0]->id, $changes))->pluck('product_id')->unique();
         foreach (Product::query()->whereIn('id', $bundleIds)->get() as $bundle) {
             app(PriceIndex::class)->refreshStock($bundle);
+        }
+        if ($events !== []) {
+            DB::afterCommit(function () use ($events): void {
+                foreach ($events as [$class, $variant, $before, $after]) {
+                    $class::dispatch($variant, $before, $after);
+                }
+            });
         }
     }
 }

@@ -34,8 +34,12 @@ class CartManager
     public function customer(): ?Customer
     {
         $user = commerce_customer();
+        if ($user === null) {
+            return null;
+        }
+        $customer = Customer::forUser($user);
 
-        return $user === null ? null : Customer::forUser($user);
+        return $customer->exists ? $customer : null;
     }
 
     protected function find(): ?Cart
@@ -86,7 +90,8 @@ class CartManager
     {
         $this->cart = $cart;
         $this->resolved = true;
-        Cookie::queue(Cookie::make($this->cookieName(), $cart->token, (int) config('commerce.cart.lifetime_days', 30) * 1440, httpOnly: true, sameSite: 'lax'));
+        $secure = is_bool($configured = config('session.secure')) ? $configured : request()->isSecure();
+        Cookie::queue(Cookie::make($this->cookieName(), $cart->token, (int) config('commerce.cart.lifetime_days', 30) * 1440, secure: $secure, httpOnly: true, sameSite: 'lax'));
     }
 
     public function forget(): void

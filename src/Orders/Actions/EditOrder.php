@@ -17,7 +17,16 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Orders\Timeline;
+use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
+use Sunrice\Commerce\Payments\Contracts\HandlesReturn;
+use Sunrice\Commerce\Payments\Contracts\HandlesWebhooks;
+use Sunrice\Commerce\Payments\Contracts\StartsCheckoutSession;
+use Sunrice\Commerce\Payments\Contracts\SupportsCancel;
+use Sunrice\Commerce\Payments\Models\Payment;
+use Sunrice\Commerce\Payments\PaymentManager;
+use Sunrice\Commerce\Payments\PaymentResult;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Throwable;
 
 /**
  * Changes an unpaid order's lines (ARCHITECTURE.md §12.3): existing lines
@@ -46,30 +55,62 @@ class EditOrder
      */
     public function handle(Order $order, array $lines, ?array $shipping, ?array $discount, Actor $actor, mixed $staff, bool $notify = false): Order
     {
-        if (! $this->editable($order)) {
-            throw ValidationException::withMessages(['lines' => 'Only unpaid orders that haven\'t shipped can be edited.']);
-        }
-        $existing = $order->items()->whereNull('parent_id')->get()->keyBy('id');
-        foreach ($lines as &$line) {
-            $item = isset($line['item_id']) ? $existing->get((int) $line['item_id']) : null;
-            if ($item !== null && (! isset($line['unit_price']) || $line['unit_price'] === '')) {
-                $line['variant_id'] = (int) $item->variant_id;
-                $line['frozen'] = $item->unit_price;
-                $line['frozen_source'] = $item->price_source['type'] ?? 'base';
-            }
-        }
-        unset($line);
-        $shipping ??= $order->shipping_method !== null ? ['label' => (string) ($order->shipping_method['label'] ?? ''), 'cost' => $order->shipping_total] : null;
-        $discount ??= ($existingDiscount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount')) > 0
-            ? ['label' => (string) __('commerce::checkout.manual_discount'), 'amount' => $existingDiscount] : null;
-        $user = $order->customer?->user();
-        $state = $this->pricing->calculate($lines, $user, $order->shipping_address, array_filter(['shipping' => $shipping, 'discount' => $discount]), $staff, email: $order->email, billing: $order->billing_address);
-        if ($state->isEmpty()) {
-            throw ValidationException::withMessages(['lines' => 'An order needs at least one product.']);
-        }
-
         $changes = [];
-        DB::transaction(function () use ($order, $existing, $state, $actor, &$changes): void {
+        $cancelExternal = [];
+        $updated = DB::transaction(function () use ($order, $lines, $shipping, $discount, $actor, $staff, &$changes, &$cancelExternal): Order {
+            Payment::query()->where('order_id', $order->id)->orderBy('id')->lockForUpdate()->get();
+            /** @var Order $locked */
+            $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if (! $this->editable($locked)) {
+                throw ValidationException::withMessages(['lines' => 'Only unpaid orders that haven\'t shipped can be edited.']);
+            }
+            $existing = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
+            foreach ($lines as &$line) {
+                $item = isset($line['item_id']) ? $existing->get((int) $line['item_id']) : null;
+                if ($item !== null && (! isset($line['unit_price']) || $line['unit_price'] === '')) {
+                    $line['variant_id'] = (int) $item->variant_id;
+                    $line['frozen'] = $item->unit_price;
+                    $line['frozen_source'] = $item->price_source['type'] ?? 'base';
+                }
+            }
+            unset($line);
+
+            $existingShipping = $locked->shipping_method !== null
+                ? ['label' => (string) ($locked->shipping_method['label'] ?? ''), 'cost' => $locked->shipping_total]
+                : null;
+            $existingDiscountAmount = (int) -$locked->adjustments()->where('kind', 'discount')->sum('amount');
+            $existingDiscount = $existingDiscountAmount > 0
+                ? ['label' => (string) __('commerce::checkout.manual_discount'), 'amount' => $existingDiscountAmount]
+                : null;
+
+            $shippingInput = $shipping !== null ? ['label' => (string) $shipping['label'], 'cost' => (int) $shipping['cost']] : null;
+            $discountInput = $discount !== null ? ['label' => (string) $discount['label'], 'amount' => (int) $discount['amount']] : null;
+
+            $shippingChanged = $shippingInput !== null && $shippingInput !== $existingShipping;
+            $discountChanged = $discountInput !== null && (
+                $discountInput['amount'] !== $existingDiscountAmount
+                || ($discountInput['amount'] > 0 && ! in_array($discountInput['label'], ['', $existingDiscount['label'] ?? ''], true))
+            );
+
+            $effectiveShipping = $shippingInput ?? $existingShipping;
+            $effectiveDiscount = $discountInput ?? $existingDiscount;
+            $user = $locked->customer?->user();
+            $state = $this->pricing->calculate(
+                $lines,
+                $user,
+                $locked->shipping_address,
+                array_filter(['shipping' => $effectiveShipping, 'discount' => $effectiveDiscount]),
+                $staff,
+                email: $locked->email,
+                billing: $locked->billing_address,
+                keptShipping: ! $shippingChanged,
+                keptDiscount: ! $discountChanged,
+            );
+            if ($state->isEmpty()) {
+                throw ValidationException::withMessages(['lines' => 'An order needs at least one product.']);
+            }
+
             // Stock: reserve what was added, give back what was removed.
             $before = [];
             foreach ($existing as $item) {
@@ -81,7 +122,7 @@ class EditOrder
             foreach ($state->lines as $line) {
                 $after[$line->variant->id] = ($after[$line->variant->id] ?? 0) + $line->quantity;
             }
-            if ($order->meta('reserved.stock')) {
+            if ($locked->meta('reserved.stock')) {
                 // Compared per stocked variant: lines already sold hold what they were
                 // sold with (a bundle's own components), new lines what they hold today.
                 $held = [];
@@ -105,13 +146,13 @@ class EditOrder
                 $less = array_values(array_map(fn (array $h) => [$h[0], -$h[1]], array_filter($held, fn (array $h) => $h[1] < 0)));
                 try {
                     if ($more !== []) {
-                        app(Inventory::class)->reserve($more, $order, 'order_edit');
+                        app(Inventory::class)->reserve($more, $locked, 'order_edit');
                     }
                 } catch (OutOfStock $e) {
                     throw ValidationException::withMessages(['lines' => $e->getMessage()]);
                 }
                 if ($less !== []) {
-                    app(Inventory::class)->release($less, $order, 'order_edit');
+                    app(Inventory::class)->release($less, $locked, 'order_edit');
                 }
             }
 
@@ -128,31 +169,70 @@ class EditOrder
                     $diff[] = "+ {$line->quantity} × ".($line->variant->sku ?? $line->variant->id);
                 }
             }
-            $oldTotal = $order->total;
+            $oldTotal = $locked->total;
 
-            $order->adjustments()->delete();
-            OrderItem::query()->where('order_id', $order->id)->whereNotNull('parent_id')->delete();
-            OrderItem::query()->where('order_id', $order->id)->delete();
-            app(PlaceOrder::class)->insertLines($order, $state);
-            app(PlaceOrder::class)->insertAdjustments($order, $state);
-            $order->forceFill([
+            $locked->adjustments()->delete();
+            OrderItem::query()->where('order_id', $locked->id)->whereNotNull('parent_id')->delete();
+            OrderItem::query()->where('order_id', $locked->id)->delete();
+            app(PlaceOrder::class)->insertLines($locked, $state);
+            app(PlaceOrder::class)->insertAdjustments($locked, $state);
+            $locked->forceFill([
                 'subtotal' => $state->totals['subtotal'],
                 'discount_total' => $state->totals['discount'] + $state->totals['shipping_discount'],
                 'shipping_total' => $state->totals['shipping'],
-                'shipping_method' => $state->shipping['rate'] ?? $order->shipping_method,
+                'shipping_method' => $state->shipping['rate'] ?? $locked->shipping_method,
                 'fee_total' => $state->totals['fee'],
                 'tax_total' => $state->totals['tax'],
                 'total' => $state->totals['total'],
-                'version' => $order->version + 1,
+                'version' => $locked->version + 1,
             ])->save();
-            $order->payments()->whereIn('status', ['pending', 'failed'])->update(['amount' => $order->total]);
-            if ($oldTotal !== $order->total) {
-                $diff[] = 'Total: '.$money->format($oldTotal).' → '.$money->format($order->total);
+
+            $managers = app(PaymentManager::class);
+            $record = app(RecordPaymentResult::class);
+            foreach ($locked->payments()->whereIn('status', ['pending', 'failed'])->get() as $openPayment) {
+                /** @var Payment $openPayment */
+                $driver = $managers->get($openPayment->method);
+                $isGateway = $openPayment->reference !== null
+                    || ! empty($openPayment->meta['checkout_session'] ?? null)
+                    || $driver instanceof HandlesWebhooks
+                    || $driver instanceof HandlesReturn
+                    || $driver instanceof StartsCheckoutSession
+                    || $driver instanceof SupportsCancel;
+                if ($oldTotal !== $locked->total && $isGateway) {
+                    if ($openPayment->status === 'pending' && ($driver instanceof SupportsCancel || $driver instanceof StartsCheckoutSession)) {
+                        $cancelExternal[] = [$openPayment, $driver];
+                    }
+                    $record->handle($openPayment, PaymentResult::cancelled(), $actor);
+                } else {
+                    $openPayment->forceFill(['amount' => $locked->total])->save();
+                }
             }
-            $this->timeline->record($order, 'edit', Timeline::text('commerce::orders.timeline.edited')->then($diff !== [] ? "\n".implode("\n", $diff) : ''), ['changes' => $diff], $actor);
+
+            if ($oldTotal !== $locked->total) {
+                $diff[] = 'Total: '.$money->format($oldTotal).' → '.$money->format($locked->total);
+            }
+            $this->timeline->record($locked, 'edit', Timeline::text('commerce::orders.timeline.edited')->then($diff !== [] ? "\n".implode("\n", $diff) : ''), ['changes' => $diff], $actor);
             $changes = $diff;
+
+            return $locked;
         });
-        DB::afterCommit(fn () => OrderEdited::dispatch($order, $changes, $notify));
+
+        $order->setRawAttributes(($updated->fresh() ?? $updated)->getAttributes(), true);
+        DB::afterCommit(function () use ($updated, $changes, $notify, $cancelExternal): void {
+            foreach ($cancelExternal as [$stalePayment, $driver]) {
+                try {
+                    if ($driver instanceof SupportsCancel) {
+                        $driver->cancel($stalePayment);
+                    }
+                    if ($driver instanceof StartsCheckoutSession) {
+                        $driver->cancelCheckoutSession($stalePayment);
+                    }
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+            OrderEdited::dispatch($updated->fresh() ?? $updated, $changes, $notify);
+        });
 
         return $order->refresh();
     }

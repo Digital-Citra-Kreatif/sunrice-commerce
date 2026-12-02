@@ -32,7 +32,7 @@ class QuoteShippingTool extends CommerceTool
             'lines' => ['required', 'array', 'min:1', 'max:100'], 'lines.*.variant_id' => ['required', 'integer'], 'lines.*.quantity' => ['required', 'integer', 'min:1'],
             'destination' => ['required', 'array'], 'destination.country' => ['required', 'string', 'size:2'],
         ]);
-        $state = app(StaffPricing::class)->calculate($args['lines'], null, $args['destination'], [], auth()->user());
+        $state = app(StaffPricing::class)->calculate($args['lines'], null, $args['destination'], [], self::panelUser());
         if ($state->isEmpty()) {
             return Response::error('None of these variants can be sold.');
         }

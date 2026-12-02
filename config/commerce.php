@@ -153,14 +153,17 @@ return [
     | Outgoing webhooks (Settings → Webhooks): how long a delivery may take,
     | how long the delivery log is kept, and after how many failed deliveries
     | in a row an endpoint is switched off. Endpoints must be public HTTPS
-    | URLs; allow_private lets them be local or private addresses (only for
-    | development).
+    | URLs, on port 443 or one from 1024 up; allow_private lets them be local
+    | or private addresses (only for development). keep_calls_days: how long
+    | calls payment providers made to the store are kept (unverified ones
+    | that matched no payment: a day).
     |
     */
 
     'webhooks' => [
         'timeout' => 10,
         'keep_days' => 30,
+        'keep_calls_days' => 90,
         'disable_after' => 20,
         'allow_private' => false,
     ],

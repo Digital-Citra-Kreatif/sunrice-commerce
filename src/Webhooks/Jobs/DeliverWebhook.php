@@ -10,7 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use RuntimeException;
+use InvalidArgumentException;
 use Sunrice\Commerce\Webhooks\EndpointUrl;
 use Sunrice\Commerce\Webhooks\Models\Webhook;
 use Sunrice\Commerce\Webhooks\Models\WebhookDelivery;
@@ -51,8 +51,13 @@ class DeliverWebhook implements ShouldQueue
         $delivery->increment('attempts');
         try {
             $status = $this->post($webhook, $delivery);
-        } catch (Throwable $e) {
+        } catch (InvalidArgumentException $e) {
             $this->failed($delivery, null, $e->getMessage());
+
+            return;
+        } catch (Throwable $e) {
+            report($e);
+            $this->failed($delivery, null, 'The endpoint could not be reached.');
 
             return;
         }
@@ -69,13 +74,14 @@ class DeliverWebhook implements ShouldQueue
 
     protected function post(Webhook $webhook, WebhookDelivery $delivery): int
     {
-        if (($problem = EndpointUrl::problem($webhook->url)) !== null) {
-            throw new RuntimeException($problem);
+        $checked = EndpointUrl::inspect($webhook->url);
+        if ($checked['problem'] !== null) {
+            throw new InvalidArgumentException($checked['problem']);
         }
         $body = (string) json_encode($delivery->payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $time = now()->getTimestamp();
 
-        return Http::withoutRedirecting()
+        $request = Http::withoutRedirecting()
             ->timeout((int) config('commerce.webhooks.timeout', 10))
             ->withUserAgent('Sunrice-Commerce-Webhooks')
             ->withHeaders([
@@ -83,9 +89,17 @@ class DeliverWebhook implements ShouldQueue
                 'X-Sunrice-Delivery' => $delivery->uuid,
                 'X-Sunrice-Signature' => Webhooks::signature($webhook->secret, $time, $body),
             ])
-            ->withBody($body, 'application/json')
-            ->post($webhook->url)
-            ->status();
+            ->withBody($body, 'application/json');
+
+        $host = $checked['host'];
+        $ips = $checked['ips'];
+        if ($host !== null && $ips !== [] && filter_var($host, FILTER_VALIDATE_IP) === false && defined('CURLOPT_RESOLVE')) {
+            $port = $checked['port'] ?? 443;
+            $formatted = implode(',', array_map(fn (string $ip) => str_contains($ip, ':') ? "[{$ip}]" : $ip, $ips));
+            $request = $request->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$formatted}"]]]);
+        }
+
+        return $request->post($webhook->url)->status();
     }
 
     /**

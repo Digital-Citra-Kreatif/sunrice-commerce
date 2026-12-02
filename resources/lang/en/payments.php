@@ -15,7 +15,7 @@ return [
     'holder' => 'Account holder',
     'exact_amount' => 'Transfer exactly :amount (the last digits help us find your payment).',
     'cod' => 'Pay the courier in cash when your order arrives.',
-    'return_verify' => 'We\'re checking your payment for order :number. Sign in to see it.',
+    'return_verify' => 'We\'re checking your payment. Sign in to view your order.',
     'continue_gateway' => 'Continue to payment',
     'confirm_link' => 'I have paid',
     'confirm' => [

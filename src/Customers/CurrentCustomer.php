@@ -30,9 +30,13 @@ class CurrentCustomer
             return null;
         }
 
-        return $this->customer !== null && $this->customer->user_id === (int) $user->getAuthIdentifier()
-            ? $this->customer
-            : $this->customer = Customer::forUser($user);
+        if ($this->customer !== null && $this->customer->exists && $this->customer->user_id === (int) $user->getAuthIdentifier()) {
+            return $this->customer;
+        }
+
+        $customer = Customer::forUser($user);
+
+        return $customer->exists ? ($this->customer = $customer) : null;
     }
 
     /**

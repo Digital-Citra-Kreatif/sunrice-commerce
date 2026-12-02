@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Support\Staff;
 
 /**
  * Which orders a staff member may see in the admin (Commerce::scopeAdminOrders()):
@@ -35,11 +36,15 @@ final class AdminOrderScopes
      */
     public function apply(Builder $orders, ?Authenticatable $user = null): Builder
     {
-        $user ??= auth()->user();
-        if ($user !== null) {
-            foreach ($this->scopes as $scope) {
-                $scope($orders, $user);
-            }
+        if ($this->scopes === []) {
+            return $orders;
+        }
+        $user ??= auth(Staff::guard())->user();
+        if ($user === null) {
+            return $orders->whereRaw('1 = 0');
+        }
+        foreach ($this->scopes as $scope) {
+            $scope($orders, $user);
         }
 
         return $orders;

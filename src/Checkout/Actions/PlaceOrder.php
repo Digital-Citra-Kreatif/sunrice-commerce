@@ -50,6 +50,8 @@ use Sunrice\Commerce\Pricing\CalcLine;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Contracts\ReservesDiscounts;
 use Sunrice\Commerce\Pricing\PriceProviders;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleItem;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleLimits;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleReservations;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherRedemptions;
@@ -204,6 +206,10 @@ class PlaceOrder
     {
         $user = commerce_customer() ?? throw new CheckoutRefused(__('commerce::checkout.errors.sign_in'));
         $customer = Customer::forUser($user);
+        if (! $customer->exists) {
+            // The address is a customer's already (one staff made for an order): the account joins it once the address is proven.
+            throw new CheckoutRefused(__('commerce::checkout.errors.verify_email'));
+        }
         $country = (string) ($data->shippingAddress()['country'] ?? 'ID');
         $customer->forceFill([
             'name' => $customer->name ?: $data->get('name'),
@@ -270,7 +276,7 @@ class PlaceOrder
             'weight' => $this->weight($state),
             'customer_note' => $this->settings->get('checkout.order_notes', true) ? $data->get('notes') : null,
             'dropship' => $this->settings->get('checkout.dropshipper', false) && $data->dropship()['enabled'] ? $data->dropship() : null,
-            'fields' => $data->fields() ?: null,
+            'fields' => $data->allowedFields($state) ?: null,
             'meta' => [...array_filter(['checkout_cart_id' => $draft ? $cart->id : null, 'codes' => $state->appliedCodes ?: null, 'pickup' => $data->isPickup() ? ($rate['meta']['location'] ?? null) : null,
                 // Shipped from somewhere else than the store (an extension's origin): carriers book it from there.
                 'shipping_origin' => $state->shipping['needed'] && ! $data->isPickup() ? app(ShippingOrigins::class)->custom($state)?->toArray() : null])],
@@ -428,9 +434,25 @@ class PlaceOrder
             }
         }
         ksort($flash);
-        foreach ($flash as $itemId => $qty) {
-            if (! app(FlashSaleReservations::class)->reserve($itemId, $qty)) {
-                throw new CheckoutRefused(__('commerce::checkout.errors.flash_sale'));
+        if ($flash !== []) {
+            if ($order->customer_id !== null) {
+                Customer::query()->whereKey($order->customer_id)->lockForUpdate()->first();
+            }
+            $flashItems = FlashSaleItem::query()->whereIn('id', array_keys($flash))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $limits = app(FlashSaleLimits::class);
+            $reservations = app(FlashSaleReservations::class);
+            foreach ($flash as $itemId => $qty) {
+                /** @var FlashSaleItem|null $flashItem */
+                $flashItem = $flashItems->get($itemId);
+                if ($flashItem !== null) {
+                    $customerRemaining = $limits->customerRemaining($flashItem, $state->ctx, excludeOrderId: $order->id);
+                    if ($customerRemaining !== null && $customerRemaining < $qty) {
+                        throw new CheckoutRefused(__('commerce::checkout.errors.flash_sale'));
+                    }
+                }
+                if (! $reservations->reserve($itemId, $qty)) {
+                    throw new CheckoutRefused(__('commerce::checkout.errors.flash_sale'));
+                }
             }
         }
         $order->setMeta('reserved.flash', $flash ?: null);

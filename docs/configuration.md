@@ -99,6 +99,7 @@ See [marketing.md](marketing.md#sending-queue-batches-and-limits).
 | --- | --- | --- |
 | `webhooks.timeout` | `10` | Seconds an endpoint has to answer a delivery |
 | `webhooks.keep_days` | `30` | Days the delivery log is kept (`commerce:prune`) |
+| `webhooks.keep_calls_days` | `90` | Days calls from payment providers are kept (`commerce:prune`); unverified ones that matched no payment, a day |
 | `webhooks.disable_after` | `20` | Failed deliveries in a row after which an endpoint is switched off |
 | `webhooks.allow_private` | `false` | Allow `http://` and local or private addresses as endpoints (development only) |
 

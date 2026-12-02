@@ -15,7 +15,7 @@ use Sunrice\Commerce\Pricing\PricingContext;
  */
 class CustomerPurchases
 {
-    public function count(FlashSaleItem $item, PricingContext $ctx): int
+    public function count(FlashSaleItem $item, PricingContext $ctx, ?int $excludeOrderId = null): int
     {
         if (! Schema::hasTable('commerce_order_items') || ($ctx->customerId() === null && $ctx->email === null && $ctx->phone === null)) {
             return 0;
@@ -24,6 +24,7 @@ class CustomerPurchases
         return (int) DB::table('commerce_order_items as i')
             ->join('commerce_orders as o', 'o.id', '=', 'i.order_id')
             ->where('i.flash_sale_item_id', $item->id)
+            ->when($excludeOrderId !== null, fn ($q) => $q->where('o.id', '!=', $excludeOrderId))
             ->whereNotIn('o.status', ['cancelled', 'expired'])
             ->where(fn ($q) => $q
                 ->when($ctx->customerId() !== null, fn ($w) => $w->orWhere('o.user_id', $ctx->customerId()))

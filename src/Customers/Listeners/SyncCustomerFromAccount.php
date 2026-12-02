@@ -32,7 +32,7 @@ class SyncCustomerFromAccount
     public static function sync(Authenticatable $user, bool $phoneChanged = false): Customer
     {
         $customer = Customer::forUser($user);
-        if ($customer->anonymized_at !== null) {
+        if (! $customer->exists || $customer->anonymized_at !== null) {
             return $customer;
         }
         $profile = Profile::forUser($user);

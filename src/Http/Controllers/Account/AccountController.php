@@ -23,7 +23,15 @@ class AccountController
 
     public function addresses(Request $request): View
     {
-        $addresses = $this->current()->get()->addresses();
+        $customer = $this->current()->get();
+        if ($customer === null) {
+            return $this->page('addresses', __('commerce::account.addresses.title'), [
+                'addresses' => collect(),
+                'editing' => null,
+                'showAddressForm' => $request->boolean('add'),
+            ]);
+        }
+        $addresses = $customer->addresses();
         $editing = $request->filled('edit') ? (clone $addresses)->find((int) $request->input('edit')) : null;
 
         return $this->page('addresses', __('commerce::account.addresses.title'), [
@@ -35,22 +43,28 @@ class AccountController
 
     public function storeAddress(Request $request, SaveAddress $save): RedirectResponse
     {
-        $save->handle($this->current()->get(), (array) $request->input('address', []));
+        $customer = $this->current()->get();
+        abort_if($customer === null, 403);
+        $save->handle($customer, (array) $request->input('address', []));
 
         return redirect()->to(commerce_url('commerce.account.addresses'))->with('commerce.success', __('commerce::account.addresses.saved'));
     }
 
     public function updateAddress(Request $request, int $address, SaveAddress $save): RedirectResponse
     {
-        $model = Address::query()->where('customer_id', $this->current()->get()->id)->findOrFail($address);
-        $save->handle($this->current()->get(), (array) $request->input('address', []), $model);
+        $customer = $this->current()->get();
+        abort_if($customer === null, 404);
+        $model = Address::query()->where('customer_id', $customer->id)->findOrFail($address);
+        $save->handle($customer, (array) $request->input('address', []), $model);
 
         return redirect()->to(commerce_url('commerce.account.addresses'))->with('commerce.success', __('commerce::account.addresses.saved'));
     }
 
     public function deleteAddress(int $address): RedirectResponse
     {
-        Address::query()->where('customer_id', $this->current()->get()->id)->findOrFail($address)->delete();
+        $customer = $this->current()->get();
+        abort_if($customer === null, 404);
+        Address::query()->where('customer_id', $customer->id)->findOrFail($address)->delete();
 
         return back()->with('commerce.success', __('commerce::account.addresses.deleted'));
     }

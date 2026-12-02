@@ -121,7 +121,10 @@ class EmailsSettingsController extends Controller
         $this->email($emails, $key);
         $locale = in_array($request->query('lang'), Locales::all(), true) ? (string) $request->query('lang') : Locales::default();
 
-        return response($this->render($key, $locale), 200, ['Content-Type' => 'text/html; charset=utf-8']);
+        return response($this->render($key, $locale), 200, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Content-Security-Policy' => 'sandbox',
+        ]);
     }
 
     public function test(Request $request, string $key, Emails $emails): RedirectResponse
@@ -147,7 +150,7 @@ class EmailsSettingsController extends Controller
 
     protected function sampleOrder(): Order
     {
-        return Order::query()->where('type', 'order')->latest('id')->first() ?? (new Order)->forceFill([
+        return (new Order)->forceFill([
             'id' => 0, 'type' => 'order', 'number' => 'ORD-SAMPLE-0001', 'order_key' => str_repeat('x', 40), 'status' => 'pending', 'payment_status' => 'unpaid',
             'fulfillment_status' => 'unfulfilled', 'customer_name' => 'Rina', 'email' => 'rina@example.com', 'subtotal' => 100000, 'total' => 110000,
             'shipping_total' => 10000, 'shipping_method' => ['label' => 'JNE REG'], 'placed_at' => now(), 'currency' => 'IDR', 'locale' => Locales::default(),

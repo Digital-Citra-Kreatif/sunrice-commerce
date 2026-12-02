@@ -11,6 +11,8 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Sunrice\Commerce\Mcp\CommerceTool;
 use Sunrice\Commerce\Mcp\OrderData;
+use Sunrice\Commerce\Orders\AdminOrderScopes;
+use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 
 #[IsReadOnly]
@@ -26,7 +28,9 @@ class ListPaymentConfirmationsTool extends CommerceTool
     protected function run(Request $request): Response
     {
         $args = $request->validate(['status' => ['nullable', 'in:submitted,approved,rejected'], 'limit' => ['nullable', 'integer', 'min:1', 'max:100']]);
-        $rows = PaymentConfirmation::query()->with(['order', 'payment'])->where('status', $args['status'] ?? 'submitted')
+        $rows = PaymentConfirmation::query()->with(['order', 'payment'])
+            ->whereIn('order_id', app(AdminOrderScopes::class)->apply(Order::query(), self::panelUser())->select('id'))
+            ->where('status', $args['status'] ?? 'submitted')
             ->latest('id')->limit((int) ($args['limit'] ?? 25))->get();
 
         return $this->json(['confirmations' => $rows->map(fn (PaymentConfirmation $c) => [

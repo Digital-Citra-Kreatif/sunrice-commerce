@@ -93,7 +93,7 @@ class DemoStoreSeeder extends Seeder
             'lines' => [['variant_id' => $this->variant('DEMO-MUG'), 'quantity' => 2], ['variant_id' => $this->variant('DEMO-KAOS-M'), 'quantity' => 1]],
             'shipping_address' => ['name' => 'Rina', 'phone' => '0812 3456 7890', ...$region, 'line1' => 'Jl. Sarijadi 1'],
             'shipping' => ['label' => 'Reguler', 'cost' => 12000], 'payment_status' => 'unpaid',
-        ], Actor::system(), null);
+        ], Actor::system(), null, pricesAllowed: true);
     }
 
     /** @param  array<string, mixed>  $value */

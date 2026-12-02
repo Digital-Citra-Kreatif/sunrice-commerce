@@ -236,8 +236,17 @@ class CustomersController extends Controller
             // away here; the others the account has are kept.
             $givable = self::givableRoles($request->user());
             $allowed = array_values(array_intersect((array) $data['roles'], $givable));
-            $kept = array_values(array_diff($user->getRoleNames()->all(), $givable));
-            $user->syncRoles([...$kept, ...$allowed]);
+            $current = $user->getRoleNames()->all();
+            $kept = array_values(array_diff($current, $givable));
+            $next = array_values(array_unique([...$kept, ...$allowed]));
+            $sortedCurrent = $current;
+            sort($sortedCurrent);
+            $sortedNext = $next;
+            sort($sortedNext);
+            if ($sortedCurrent !== $sortedNext) {
+                abort_if(Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
+                $user->syncRoles($next);
+            }
         }
         app(ActivityRecorder::class)->record('updated', "Customer: {$customer->email}", [], 'customer');
 
@@ -262,6 +271,7 @@ class CustomersController extends Controller
         $this->authorize('commerce.customers.edit');
         $user = $customer->user();
         abort_if($user === null, 404);
+        abort_if(Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
         app(SendPasswordResetLink::class)->handle((string) $user->getAttribute('email'), $customer->locale ?? Locales::default());
 
         return back()->with('success', 'Password reset link sent.');
@@ -272,6 +282,7 @@ class CustomersController extends Controller
         $this->authorize('commerce.customers.edit');
         $user = $customer->user();
         abort_if($user === null, 404);
+        abort_if(Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
         app(VerifyEmail::class)->handle($user, $customer->locale ?? Locales::default());
         app(ActivityRecorder::class)->record('verified email', "Customer: {$customer->email}", [], 'customer');
 

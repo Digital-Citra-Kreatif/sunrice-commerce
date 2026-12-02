@@ -36,7 +36,8 @@ class AdjustStockTool extends CommerceTool
             return Response::error("Stock isn't tracked for {$key}: switch on stock tracking in the product first.");
         }
         $before = (int) $variant->stock_quantity;
-        $variant = app(AdjustStock::class)->handle($variant, (int) $args['quantity'], (bool) ($args['set'] ?? false), $args['reason'] ?? 'manual', $args['note'] ?? null, (int) auth()->id());
+        $userId = self::panelUser()?->getAuthIdentifier();
+        $variant = app(AdjustStock::class)->handle($variant, (int) $args['quantity'], (bool) ($args['set'] ?? false), $args['reason'] ?? 'manual', $args['note'] ?? null, $userId === null ? null : (int) $userId);
 
         return $this->json(['sku' => $variant->sku, 'before' => $before, 'stock' => (int) $variant->stock_quantity, 'stock_status' => $variant->stock_status]);
     }

@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Orders\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Sunrice\Commerce\Orders\Actions\RecordRefund;
 
 /**
  * @property int $id
@@ -18,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property bool $restock
  * @property string $method manual | gateway
  * @property string|null $reference
- * @property string $status
+ * @property string $status completed | pending (waiting for the payment provider) | failed
  * @property int|null $created_by
  * @property Carbon|null $created_at
  */
@@ -29,6 +30,17 @@ class Refund extends Model
     protected $guarded = [];
 
     protected $casts = ['items' => 'array', 'restock' => 'boolean', 'amount' => 'integer'];
+
+    /**
+     * Waiting for the payment provider's answer for longer than a request
+     * runs (RecordRefund::STALE_AFTER_MINUTES): the request died before
+     * the answer was recorded, and staff settle it (RecordRefund::settle()).
+     */
+    public function isStale(): bool
+    {
+        return $this->status === 'pending' && $this->created_at !== null
+            && $this->created_at->lte(now()->subMinutes(RecordRefund::STALE_AFTER_MINUTES));
+    }
 
     /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo

@@ -46,7 +46,7 @@ return [
             $image('logo', 'Logo'),
             $image('banner', 'Banner'),
             ['handle' => 'description', 'type' => 'rich_text', 'label' => 'Description'],
-            ['handle' => 'website', 'type' => 'text', 'label' => 'Website', 'translatable' => false],
+            ['handle' => 'website', 'type' => 'text', 'label' => 'Website', 'translatable' => false, 'validation' => ['url', 'regex:#^https?://#i']],
         ]],
         ['handle' => 'product_inquiry', 'title' => 'Product inquiry', 'fields' => [
             ['handle' => 'name', 'type' => 'text', 'label' => 'Name', 'required' => true],

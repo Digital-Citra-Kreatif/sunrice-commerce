@@ -54,14 +54,15 @@ class DownloadController
         if (! $disk->exists($file->path)) {
             abort(404);
         }
+        $safeName = trim((string) preg_replace('/["\r\n\\\\\/\x00-\x1F\x7F]+/', '_', (string) ($file->filename ?? basename($file->path)))) ?: 'download';
         try {
             if ($disk->providesTemporaryUrls() && config("filesystems.disks.{$file->disk}.driver") !== 'local') {
-                return redirect()->away($disk->temporaryUrl($file->path, now()->addMinutes(5), ['ResponseContentDisposition' => 'attachment; filename="'.addslashes((string) ($file->filename ?? basename($file->path))).'"']));
+                return redirect()->away($disk->temporaryUrl($file->path, now()->addMinutes(5), ['ResponseContentDisposition' => 'attachment; filename="'.$safeName.'"']));
             }
         } catch (Throwable) {
             // Fall back to streaming.
         }
 
-        return $disk->download($file->path, $file->filename ?? basename($file->path), ['X-Content-Type-Options' => 'nosniff']);
+        return $disk->download($file->path, $safeName, ['X-Content-Type-Options' => 'nosniff']);
     }
 }

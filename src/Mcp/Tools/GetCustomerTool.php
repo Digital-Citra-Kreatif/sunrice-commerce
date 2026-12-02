@@ -12,6 +12,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Mcp\CommerceTool;
 use Sunrice\Commerce\Mcp\OrderData;
+use Sunrice\Commerce\Orders\AdminOrderScopes;
 use Sunrice\Commerce\Orders\Models\Order;
 
 #[IsReadOnly]
@@ -29,7 +30,8 @@ class GetCustomerTool extends CommerceTool
         if ($customer === null || $customer->anonymized_at !== null) {
             return $this->notFound('Customer');
         }
-        $orders = Order::query()->where('customer_id', $customer->id)->latest('id')->limit(10)->get();
+        $orders = app(AdminOrderScopes::class)->apply(Order::query(), self::panelUser())
+            ->where('customer_id', $customer->id)->latest('id')->limit(10)->get();
 
         return $this->json([
             ...ListCustomersTool::row($customer),

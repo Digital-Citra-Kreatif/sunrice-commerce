@@ -35,62 +35,68 @@ class RespondToQuote
      */
     public function handle(Order $quote, array $lines, ?array $shipping, ?array $discount, ?Carbon $validUntil, Actor $actor, mixed $staff, bool $send = true): Order
     {
-        if (! $quote->isQuote() || ! in_array($quote->status, [OrderStatus::REQUESTED, OrderStatus::QUOTED], true)) {
-            throw ValidationException::withMessages(['lines' => 'Only open quote requests can be priced.']);
-        }
-        $items = $quote->items()->whereNull('parent_id')->with('variant.product')->get()->keyBy('id');
-        $unpriced = [];
-        foreach ($lines as $i => &$line) {
-            $item = isset($line['item_id']) ? $items->get((int) $line['item_id']) : null;
-            // Asked for without a price (the product has none): it needs one before the quote goes out.
-            if ($send && $item !== null && ! isset($line['unit_price']) && ($item->meta['on_request'] ?? false)
-                && $item->variant !== null && ! $item->variant->hasPrice() && ! $item->variant->product->isBundle()) {
-                $unpriced["lines.{$i}.unit_price"] = 'Set a price for '.$item->title().' before sending.';
+        $updated = DB::transaction(function () use ($quote, $lines, $shipping, $discount, $validUntil, $actor, $staff, $send): Order {
+            /** @var Order $locked */
+            $locked = Order::withTrashed()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->isQuote() || $locked->trashed() || ! in_array($locked->status, [OrderStatus::REQUESTED, OrderStatus::QUOTED], true)) {
+                throw ValidationException::withMessages(['lines' => 'Only open quote requests can be priced.']);
             }
-            if ($item !== null && ! isset($line['unit_price'])) {
-                $line['variant_id'] = (int) $item->variant_id;
-                $line['frozen'] = $item->unit_price;
-                $line['frozen_source'] = $item->price_source['type'] ?? 'base';
+            $items = $locked->items()->whereNull('parent_id')->with('variant.product')->get()->keyBy('id');
+            $unpriced = [];
+            foreach ($lines as $i => &$line) {
+                $item = isset($line['item_id']) ? $items->get((int) $line['item_id']) : null;
+                // Asked for without a price (the product has none): it needs one before the quote goes out.
+                if ($send && $item !== null && ! isset($line['unit_price']) && ($item->meta['on_request'] ?? false)
+                    && $item->variant !== null && ! $item->variant->hasPrice() && ! $item->variant->product->isBundle()) {
+                    $unpriced["lines.{$i}.unit_price"] = 'Set a price for '.$item->title().' before sending.';
+                }
+                if ($item !== null && ! isset($line['unit_price'])) {
+                    $line['variant_id'] = (int) $item->variant_id;
+                    $line['frozen'] = $item->unit_price;
+                    $line['frozen_source'] = $item->price_source['type'] ?? 'base';
+                }
             }
-        }
-        unset($line);
-        if ($unpriced !== []) {
-            throw ValidationException::withMessages($unpriced);
-        }
-        $state = $this->pricing->calculate($lines, $quote->customer?->user(), $quote->shipping_address, array_filter(['shipping' => $shipping, 'discount' => $discount]),
-            $staff, channel: 'quote', email: $quote->email, pricesAllowed: true, billing: $quote->billing_address);
-        if ($state->isEmpty()) {
-            throw ValidationException::withMessages(['lines' => 'A quote needs at least one product.']);
-        }
-        $validUntil ??= now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14))->endOfDay();
+            unset($line);
+            if ($unpriced !== []) {
+                throw ValidationException::withMessages($unpriced);
+            }
+            $state = $this->pricing->calculate($lines, $locked->customer?->user(), $locked->shipping_address, array_filter(['shipping' => $shipping, 'discount' => $discount]),
+                $staff, channel: 'quote', email: $locked->email, pricesAllowed: true, billing: $locked->billing_address);
+            if ($state->isEmpty()) {
+                throw ValidationException::withMessages(['lines' => 'A quote needs at least one product.']);
+            }
+            $validUntil ??= now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14))->endOfDay();
 
-        DB::transaction(function () use ($quote, $state, $validUntil, $actor, $send): void {
-            $quote->adjustments()->delete();
-            OrderItem::query()->where('order_id', $quote->id)->whereNotNull('parent_id')->delete();
-            OrderItem::query()->where('order_id', $quote->id)->delete();
-            app(PlaceOrder::class)->insertLines($quote, $state);
-            app(PlaceOrder::class)->insertAdjustments($quote, $state);
-            $quote->forceFill([
+            $locked->adjustments()->delete();
+            OrderItem::query()->where('order_id', $locked->id)->whereNotNull('parent_id')->delete();
+            OrderItem::query()->where('order_id', $locked->id)->delete();
+            app(PlaceOrder::class)->insertLines($locked, $state);
+            app(PlaceOrder::class)->insertAdjustments($locked, $state);
+            $locked->forceFill([
                 'subtotal' => $state->totals['subtotal'],
                 'discount_total' => $state->totals['discount'] + $state->totals['shipping_discount'],
                 'shipping_total' => $state->totals['shipping'],
-                'shipping_method' => $state->shipping['rate'] ?? $quote->shipping_method,
+                'shipping_method' => $state->shipping['rate'] ?? $locked->shipping_method,
                 'fee_total' => $state->totals['fee'],
                 'tax_total' => $state->totals['tax'],
                 'total' => $state->totals['total'],
                 'fulfillment_status' => $state->shipping['needed'] ? OrderStatus::UNFULFILLED : OrderStatus::NOT_REQUIRED,
                 'quote_valid_until' => $validUntil,
-                'version' => $quote->version + 1,
+                'version' => $locked->version + 1,
             ])->save();
-            if ($send && $quote->status === OrderStatus::REQUESTED) {
-                $this->states->transition($quote, OrderStatus::QUOTED, $actor);
+            if ($send && $locked->status === OrderStatus::REQUESTED) {
+                $this->states->transition($locked, OrderStatus::QUOTED, $actor);
             }
             if ($send) {
-                $this->timeline->record($quote, 'email', Timeline::text('commerce::orders.timeline.quote_sent'), [], $actor, 'customer');
+                $this->timeline->record($locked, 'email', Timeline::text('commerce::orders.timeline.quote_sent'), [], $actor, 'customer');
             }
+
+            return $locked;
         });
+
+        $quote->setRawAttributes($updated->getAttributes(), true);
         if ($send) {
-            DB::afterCommit(fn () => QuoteSent::dispatch($quote->fresh() ?? $quote));
+            DB::afterCommit(fn () => QuoteSent::dispatch($updated->fresh() ?? $updated));
         }
 
         return $quote->refresh();
