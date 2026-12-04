@@ -59,15 +59,15 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
 | `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |
 | `storefront.free_shipping_progress` | `cart` and `mini_cart` `true`, `checkout` and `buy_bar` `false` | Where the [free-shipping progress](blade-components.md#commercefree-shipping-progress) shows: the cart's order summary, the mini-cart drawer, the checkout summary and the product page's sticky buy bar. |
+| `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
+| `storefront.filters.open_sections` | `3` | How many filter sections start open. Sections with a filter in use always do. |
+| `storefront.filters.instant` | `true` | On wide screens, apply a filter change at once (with `commerce.js`) and hide the Apply button. |
+| `storefront.filters.drawer_side` | `right` | The side the small-screen filter drawer slides in from: `right` or `left`. |
 
 Each storefront UI pattern can also be turned off on part of a page with
 `data-commerce-disable="buy-bar add-toast …"` on `<body>` or any element around it. See
 [storefront UI patterns](theming.md#storefront-ui-patterns) and
 [build your own](theming.md#build-your-own).
-| `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
-| `storefront.filters.open_sections` | `3` | How many filter sections start open. Sections with a filter in use always do. |
-| `storefront.filters.instant` | `true` | On wide screens, apply a filter change at once (with `commerce.js`) and hide the Apply button. |
-| `storefront.filters.drawer_side` | `right` | The side the small-screen filter drawer slides in from: `right` or `left`. |
 
 ### address_autofill
 

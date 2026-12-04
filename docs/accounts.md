@@ -116,8 +116,12 @@ update their auth links to use `Account::signInUrl(portal: 'store')` and
 Accounts login template, use the `$codeRegistration` flag for the emailed-code signup hint and
 `$registration` for the form link.
 
-Commerce requires `sunrice/account` 0.2.2 or newer in the 0.2 series. Version 0.2.2 introduced the
+Commerce requires `sunrice/account` 0.2.2 or newer, 0.2 or 0.3 (`^0.2.2 || ^0.3`). Version 0.2.2
+introduced the
 [`portal:` URL parameter and portal-aware auth middleware](https://github.com/Digital-Citra-Kreatif/sunrice-account/blob/v0.2.2/docs/index.md#portal-signup-policy).
+Account 0.3 reports a refused sign-in (wrong password, too many attempts, an unverified email,
+Google refusing) under an `auth` error key instead of `email`; see
+[Upgrading](upgrading.md#account-03-sign-in-errors).
 
 ## Signing in: carts, wishlists and earlier orders
 

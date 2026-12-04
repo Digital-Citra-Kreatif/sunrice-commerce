@@ -2,13 +2,14 @@
 
 Sunrice Commerce turns a Sunrice CMS site into a store. It needs PHP 8.4+, Laravel 13 and
 SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
-`sunrice/account` 0.2.2+ with Commerce. The admin bundle is prebuilt.
+`sunrice/account` (0.2.2 or newer, 0.2 or 0.3) with Commerce. The admin bundle is prebuilt.
 
 ## Contents
 
 - [Install](#install)
 - [Starter themes](#starter-themes)
 - [What the installer does](#what-the-installer-does)
+- [Storefront features to know](#storefront-features-to-know)
 - [Run the scheduler and a queue worker](#run-the-scheduler-and-a-queue-worker)
 - [Mail](#mail)
 - [Customer accounts](#customer-accounts)
@@ -17,35 +18,52 @@ SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
 
 ## Install
 
+In a Laravel 13 app:
+
 ```bash
-composer require sunrice/commerce
-php artisan sunrice:install --plugins
-php artisan account:install
-php artisan commerce:install
+composer require sunrice/commerce:^0.6
+php artisan sunrice:install --plugins   # the Sunrice panel, with the Accounts and Commerce plugins, and every migration
+php artisan account:install             # customer accounts: the default role, the account checks
+php artisan commerce:install            # the store: config, structure, roles, regions
+php artisan sunrice:make-admin          # your admin user (asks for a name, email and password)
 ```
 
-On a fresh Laravel app with a database-backed cache, set `CACHE_STORE=file` in `.env` before
-running these commands, or run the app's migrations before requiring Commerce. Account and
-extension routes read Sunrice settings during package discovery, which needs the cache table
-when using the database cache. You can switch back after migrating.
+On a fresh Laravel app with a database-backed cache (`CACHE_STORE=database`, Laravel's default) on
+a database you haven't migrated yet, set `CACHE_STORE=file` in `.env` before running these
+commands, or run `php artisan migrate` before requiring Commerce. Account and extension routes read
+Sunrice settings during package discovery, which needs the cache table. You can switch back after
+migrating. (`laravel new` and `composer create-project` with SQLite already migrate.)
 
 Commerce is a plugin of the Sunrice panel, and it requires the Accounts plugin: customers sign in
 with `sunrice/account`, and every order belongs to an account. `sunrice:install` creates the
-app's panel provider when there is none and adds the plugins to it (`--plugins` without asking).
-On a site that already has the panel, it only adds the plugins; you can also add them by hand:
+app's panel provider (`app/Providers/AdminPanelProvider.php`) when there is none, adds the
+plugins to it (`--plugins` without asking), adds `HasRoles` to the user model, runs the migrations
+of every package (Commerce's included) and links storage. On a site that already has the panel, it
+only adds the plugins; you can also add them by hand. Then add the Users screen that lists staff
+only. The installers don't add this line, and without it Users lists every customer account too:
 
 ```php
 use Sunrice\Account\AccountPlugin;
 use Sunrice\Account\Admin\AccountUserResource;
+use Sunrice\Cms\CmsPlugin;
+use Sunrice\Commerce\CommercePlugin;
 
-$panel->userResource(AccountUserResource::class)
-    ->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(CommercePlugin::make());
+return $panel
+    ->path('admin')
+    ->userResource(AccountUserResource::class)
+    ->plugin(AccountPlugin::make())
+    ->plugin(CmsPlugin::make())
+    ->plugin(CommercePlugin::make());
 ```
 
-`userResource(AccountUserResource::class)` keeps the panel's Users screen to staff; add that line
-yourself. `account:install` runs the migrations, creates the default role of new accounts and
-checks what accounts need. `commerce:install` stops with instructions when `CommercePlugin` isn't
-on the panel.
+`account:install` runs the migrations, creates the default role of new accounts and checks what
+accounts need. `commerce:install` stops with instructions when `CommercePlugin` isn't on the
+panel.
+
+Laravel's new app has a welcome route in `routes/web.php`. Remove it, or it hides the homepage
+you choose in Sunrice's Settings → Site (`sunrice:install` warns about it). Store pages work
+either way: the Shop is at `/products`, the cart at `/cart`, My Account at `/account` and the
+admin at `/admin`.
 
 If you install Biteship 0.3, add
 `->plugin(\Sunrice\CommerceBiteship\BiteshipPlugin::make())` after Commerce in the panel provider
@@ -59,6 +77,8 @@ php artisan commerce:install --demo
 
 The demo adds store details, five products (simple, variable, digital, a bundle), bank transfer
 and cash on delivery, shipping across Indonesia, a voucher (`KOPI10`), a flash sale and one order.
+It is Commerce's own small demo in its minimal store layout. For a complete themed demo, use a
+[starter](#starter-themes) instead, on a store without products.
 
 To change the storefront's markup, publish the templates as well:
 
@@ -66,23 +86,51 @@ To change the storefront's markup, publish the templates as well:
 php artisan commerce:install --templates
 ```
 
+Published copies are tracked: `php artisan commerce:overrides` lists them and says which ones a
+later Commerce changed ([tracking copied templates](theming.md#tracking-copied-templates)). Most
+changes need no copy at all: see [the override ladder](theming.md#the-override-ladder).
+
+See [commands.md](commands.md#commerceinstall) for every option. The installer is safe to run again
+(after an upgrade, for example): it only adds what is missing.
+
 ### Starter themes
 
-Commerce ships plain storefront views and a minimal layout. Complete site themes, such as KAIN (a
-clothing store) and Sela, are starter packages in
-[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter).
-Install the package with Composer, load its service provider, then:
+Commerce ships plain storefront views and a minimal layout, and no site theme. Complete site
+themes, KAIN (an apparel store, Commerce's bundled theme until 0.5) and Sela Rajut (knitwear),
+are in one starter package,
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter)
+(`digital-citra-kreatif/sunrice-commerce-starter`). It isn't on Packagist: add its Git repository
+and require it after installing Commerce as above. Package discovery loads its service providers,
+which register `kain` and `sela` with `commerce:starter`.
 
 ```bash
-php artisan commerce:starter --list         # the starters the installed packages register
-php artisan commerce:starter kain --dry-run # check the prerequisites and preview the import
-php artisan commerce:starter kain           # import the theme
-php artisan storage:link                    # sample images are Sunrice assets on the public disk
+composer config repositories.sunrice-starter '{"type":"vcs","url":"https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter.git","no-api":true}'
+composer require digital-citra-kreatif/sunrice-commerce-starter:dev-main
+
+php artisan commerce:starter --list           # kain, sela
+php artisan commerce:starter kain --dry-run   # check the prerequisites and preview the import
+php artisan commerce:starter kain             # publish config/kain.php and its assets
 ```
 
-Each starter owns its sample data and its demo gate. KAIN's demo store (`--demo`) runs only in a
-local or testing app with `KAIN_STOREFRONT=true`, as Sela's does with its own switch. See
-[commerce:starter](commands.md#commercestarter) for import commands and package registration.
+The import changes nothing on the site until you switch the theme on. Set `KAIN_STOREFRONT=true`
+in `.env` (or `SELA_STOREFRONT=true` for Sela, never both) and run `php artisan config:clear`.
+Set it back to `false` to return to Commerce's layout.
+
+Each starter owns its sample data and its demo gate. KAIN's demo store needs a local or testing
+app (`APP_ENV=local`), `KAIN_STOREFRONT=true`, Indonesian regions down to districts
+(`commerce:install` imports them) and a store with no products, promotions or customers yet, so
+don't run `commerce:install --demo` first:
+
+```bash
+php artisan commerce:starter kain --demo --dry-run
+php artisan commerce:starter kain --demo      # catalog, pages, menus, shipping, payments, promotions, a demo customer
+```
+
+The demo customer signs in as `customer@example.com` with the password `password`, so use it only
+in a disposable app. Sela's demo has its own switches (`SELA_DEMO=true`, Indonesian as the primary
+language); see the starter's README. The starter's README also lists what each store overrides and
+how to restyle it. See [commerce:starter](commands.md#commercestarter) for the command and for
+registering your own starter package.
 
 `commerce:install --starter` was removed in 0.6. It now stops and points here. See
 [Upgrading](upgrading.md#the-bundled-starter-theme-moved-out).
@@ -90,13 +138,10 @@ local or testing app with `KAIN_STOREFRONT=true`, as Sela's does with its own sw
 In the package's workbench, `vendor/bin/testbench workbench:build` seeds the demo store and
 `vendor/bin/testbench serve` shows it in Commerce's minimal store layout.
 
-See [commands.md](commands.md#commerceinstall) for every option. The installer is safe to run again
-(after an upgrade, for example): it only adds what is missing.
-
 ## What the installer does
 
-1. Publishes `config/commerce.php` and the admin assets (`public/vendor/commerce`).
-2. Runs the migrations.
+1. Publishes `config/commerce.php` and the admin and storefront assets (`public/vendor/commerce`).
+2. Runs the migrations (already run by `sunrice:install` on a new app).
 3. Publishes the [storefront signup policy](accounts.md#storefront-signup) on a fresh store.
 4. Creates the store structure in Sunrice: the Products collection with its blueprint, product
    categories, tags and brands, the product inquiry form, legal pages (when a `pages` collection
@@ -106,6 +151,26 @@ See [commands.md](commands.md#commerceinstall) for every option. The installer i
 7. With `--templates`, publishes the storefront templates.
 8. With `--demo`, adds the demo store.
 9. Prints the next steps.
+
+## Storefront features to know
+
+The storefront is the engine; every UI pattern on it is optional and themeable
+([storefront architecture](storefront-architecture.md)):
+
+- **Switches.** Each pattern (buy bar, cart drawer, filter drawer, live filters, gallery
+  lightbox, toast, live search, quantity stepper, bottom navigation, mega menu) has a
+  `commerce.storefront.*` switch in `config/commerce.php`, and `data-commerce-disable="…"` turns
+  one off on part of a page. See [storefront UI patterns](theming.md#storefront-ui-patterns).
+- **Theming.** Restyle with `--commerce-*` tokens and a skin (`commerce.storefront.skin`) before
+  copying templates. See [Theming](theming.md).
+- **Mega menu.** `<x-commerce::mega-menu />` in your header renders the product categories (or a
+  CMS menu) as panels on wide screens and a drawer on phones. It renders nothing until there are
+  categories. Configure it in `commerce.storefront.mega_menu`
+  ([Blade components](blade-components.md#commercemega-menu), [theming](theming.md#mega-menu)).
+- **Filter addresses.** Listing filters are clean addresses such as
+  `/products?brand=acme&color=oak`; old `brand[]=14` addresses redirect. The `commerce_term_slugs`
+  migration (run by the installers, or `php artisan migrate`) keeps renamed terms' old slugs
+  working. See [Filter addresses](catalog.md#filter-addresses).
 
 ## Run the scheduler and a queue worker
 

@@ -17,6 +17,9 @@ class StarterCommand extends Command
 
     protected $aliases = ['sunrice-commerce:starter'];
 
+    /** Starters that live in sunrice-commerce-starter, named in the install hint. */
+    private const array PACKAGED = ['kain', 'sela'];
+
     protected $description = 'List installed Commerce starters or run a starter importer';
 
     public function handle(StarterRegistry $starters): int
@@ -42,8 +45,8 @@ class StarterCommand extends Command
             $this->error("Commerce starter [{$slug}] is not registered.");
             $this->line('Run php artisan commerce:starter --list to see available starters.');
             $this->line('Install a compatible starter package according to its Composer instructions.');
-            if ($slug === 'sela') {
-                $this->showSelaInstallHint();
+            if (in_array($slug, self::PACKAGED, true)) {
+                $this->showStarterPackageHint();
             }
 
             return self::FAILURE;
@@ -72,16 +75,16 @@ class StarterCommand extends Command
             }
         }
 
-        if ($starters->command('sela') === null) {
-            $this->showSelaInstallHint();
+        if (array_diff(self::PACKAGED, $starters->slugs()) !== []) {
+            $this->showStarterPackageHint();
         }
 
         return self::SUCCESS;
     }
 
-    protected function showSelaInstallHint(): void
+    protected function showStarterPackageHint(): void
     {
-        $this->line('Sela is available separately as digital-citra-kreatif/sunrice-commerce-starter.');
-        $this->line('Composer install guide: https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter');
+        $this->line('KAIN and Sela are in the starter package digital-citra-kreatif/sunrice-commerce-starter.');
+        $this->line('Install guide: https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter#import-into-an-existing-sunrice-commerce-app');
     }
 }
