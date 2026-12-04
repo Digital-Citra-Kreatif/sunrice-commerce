@@ -40,6 +40,10 @@
     --commerce-container: 1440px;
     --commerce-gutter: 16px;
     --commerce-header: 56px;
+    /* The listing's filter column on wide screens, and the filter drawer on small ones (section 7). */
+    --commerce-filters-width: 240px;
+    --commerce-filters-drawer-width: min(100% - 48px, 420px);
+    --commerce-filter-chip-radius: var(--commerce-radius);
     /* The bottom of the page kept clear for the sticky bars (section 15). commerce.js measures both bars. */
     --commerce-bottom-nav-height: 60px;
     --commerce-sticky-space: max(var(--commerce-bottom-nav-space, 0px), var(--commerce-buy-bar-space, 0px));
@@ -325,11 +329,16 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-listing { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 .commerce-listing__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
 .commerce-listing__toolbar:empty { display: none; }
+.commerce-listing__toolbar > .commerce-chips { flex-basis: 100%; }
+.commerce-listing__sort { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
+.commerce-listing__sort label { font-size: 13px; color: var(--commerce-muted); white-space: nowrap; }
+.commerce-listing__sort select { width: auto; min-width: 0; max-width: 100%; min-height: 40px; padding-block: 6px; }
+.js .commerce-listing__sort-apply { display: none; }
 .commerce-listing__views { display: flex; flex-wrap: wrap; gap: 4px; margin-inline-start: auto; }
+.commerce-listing__sort + .commerce-listing__views { margin-inline-start: 0; }
 .commerce-listing__views a { display: grid; place-items: center; width: 44px; height: 44px; }
 .commerce-listing__views .commerce-icon { width: 20px; height: 20px; }
 .commerce-listing__views a:hover, .commerce-listing__views a[aria-current] { background: var(--commerce-surface); }
-.commerce-filters__foot .commerce-button:disabled { color: var(--commerce-muted); background: var(--commerce-surface); border-color: var(--commerce-line); opacity: 1; cursor: default; }
 .commerce-listing__views a[aria-current] { box-shadow: inset 0 -2px var(--commerce-fg); }
 .commerce-product-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .commerce-product-table th, .commerce-product-table td { padding: 10px clamp(4px, 1.5vw, 16px); border-bottom: 1px solid var(--commerce-line); text-align: start; }
@@ -341,13 +350,25 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-product-table .commerce-price { justify-content: end; }
 .commerce-product-table .commerce-price__compare { order: -1; }
 .commerce-product-table .commerce-price__tax { order: 1; flex-basis: 100%; text-align: end; }
-.commerce-listing__filter-button { min-height: 40px; padding: 8px 16px; }
+.commerce-listing__filter-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; }
+.commerce-listing__filter-button[hidden] { display: none; }
+.commerce-listing__filter-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--commerce-fg); color: var(--commerce-bg); font-size: 11px; font-weight: 700; }
+.commerce-listing__filter-count[hidden] { display: none; }
+@media (max-width: 639px) {
+    .commerce-listing__sort { flex: 1 1 0; }
+    .commerce-listing__sort label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .commerce-listing__sort select { width: 100%; padding-inline: 8px; font-size: 14px; }
+    .commerce-listing__toolbar { gap: 8px; }
+    .commerce-listing__filter-button { padding-inline: 12px; }
+    .commerce-listing__views { gap: 0; }
+    .commerce-listing__views a { width: 40px; }
+}
 .commerce-listing, .commerce-reviews { scroll-margin-top: calc(var(--commerce-header) + 16px); }
 .commerce-products__count { margin: 0 0 16px; font-size: 13px; color: var(--commerce-muted); }
 .commerce-filters { display: flex; flex-direction: column; }
 .commerce-filters__head { display: flex; align-items: center; justify-content: space-between; }
 .commerce-filters__title { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; }
-.commerce-filters__badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--commerce-fg); color: #fff; font-size: 11px; vertical-align: 2px; }
+.commerce-filters__badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--commerce-fg); color: var(--commerce-bg); font-size: 11px; vertical-align: 2px; }
 .commerce-filters__close { display: none; width: 44px; height: 44px; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
 .commerce-filters__sort { display: block; margin: 16px 0; }
 .commerce-filters__sort span { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
@@ -363,21 +384,34 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-filters__branch[open] > summary::after { content: "–"; }
 .commerce-filters__children { display: grid; gap: 8px; margin-block: 6px 4px; padding-inline-start: 10px; border-inline-start: 1px solid var(--commerce-line); }
 .commerce-filters__children input { flex: none; }
-.commerce-filters__options--swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Swatches: two columns where there is room (the drawer), one in a narrow sidebar. */
+.commerce-filters__options--swatches { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .commerce-filters__options--swatches input, .commerce-filters__options--boxes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .commerce-filters__options--swatches .commerce-swatch { width: 24px; height: 24px; }
 .commerce-filters__options--swatches input:checked + .commerce-swatch { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
 .commerce-filters__options--swatches input:checked ~ .commerce-filters__name { font-weight: 700; }
-.commerce-filters__options--boxes { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
-.commerce-filters__options--boxes .commerce-filters__option { justify-content: center; flex-direction: column; gap: 0; min-height: 44px; border: 1px solid var(--commerce-line); font-weight: 600; }
-.commerce-filters__options--boxes .commerce-filters__count { font-size: 10px; }
-.commerce-filters__options--boxes .commerce-filters__option:has(input:checked) { border-color: var(--commerce-fg); box-shadow: inset 0 0 0 1px var(--commerce-fg); }
+/* Short attribute sets (sizes, seats): one-line chips that wrap, label and a small count. */
+.commerce-filters__options--boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+.commerce-filters__options--boxes .commerce-filters__option { gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--commerce-line); border-radius: var(--commerce-filter-chip-radius); font-size: 13px; line-height: 1; white-space: nowrap; }
+.commerce-filters__options--boxes .commerce-filters__option:hover { border-color: var(--commerce-fg); }
+.commerce-filters__options--boxes .commerce-filters__count { font-size: 11px; }
+.commerce-filters__options--boxes .commerce-filters__option:has(input:checked) { background: var(--commerce-fg); border-color: var(--commerce-fg); color: var(--commerce-bg); }
+.commerce-filters__options--boxes .commerce-filters__option:has(input:checked) .commerce-filters__count { color: inherit; opacity: .7; }
+.commerce-filters__options--boxes .commerce-filters__option:has(input:checked)::before { content: "✓"; font-size: 12px; }
 .commerce-filters__options input:focus-visible + .commerce-swatch, .commerce-filters__options--boxes .commerce-filters__option:has(input:focus-visible) { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
 .commerce-filters__range { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
-.commerce-filters__toggles { border-bottom: 1px solid var(--commerce-line); padding: 16px 0; display: grid; gap: 12px; }
+.commerce-filters__toggles { gap: 12px; }
+.commerce-filters__availability { border-bottom: 1px solid var(--commerce-line); }
+.commerce-filters__links { display: grid; gap: 10px; padding: 0 0 16px; font-size: 14px; }
+.commerce-filters__links a { text-decoration: none; color: var(--commerce-muted); }
+.commerce-filters__links a:hover, .commerce-filters__links a[aria-current] { color: var(--commerce-fg); }
+.commerce-filters__links a[aria-current] { font-weight: 700; }
 .commerce-filters__foot { display: grid; gap: 8px; padding: 16px 0; }
+.commerce-filters__clear { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+/* Apply reads "Apply"; only the small-screen drawer (with commerce.js) shows "Show 12 products". */
+.commerce-filters__show { display: none; }
 @media (min-width: 1024px) {
-    .commerce-listing { grid-template-columns: 240px minmax(0, 1fr); gap: 40px; }
+    .commerce-listing { grid-template-columns: var(--commerce-filters-width) minmax(0, 1fr); gap: 40px; }
     .commerce-listing__filters {
         position: sticky;
         top: calc(var(--commerce-header) + 16px);
@@ -390,23 +424,34 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
         /* Keep native checkbox borders and focus rings inside the scrollport at fractional zoom. */
         padding-inline: 5px;
         overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
         min-height: 0;
         scrollbar-width: thin;
     }
-    .commerce-listing__filters .commerce-filters__head, .commerce-listing__filters .commerce-filters__foot { flex-shrink: 0; padding-inline: 5px; }
-    .commerce-listing__filter-button { display: none; }
+    .commerce-listing__filters .commerce-filters__foot { flex-shrink: 0; padding-inline: 5px; }
+    /* The column needs no "Filter" heading: it stays for screen readers (the form's name). */
+    .commerce-listing__filters .commerce-filters__head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* Changes apply at once (data-commerce-filters-instant): no Apply button. */
+    .js .commerce-listing__filters [data-commerce-filters-instant] [data-commerce-filters-apply] { display: none; }
+    .js .commerce-listing__filters [data-commerce-filters-instant] .commerce-filters__foot:not(:has(.commerce-filters__clear)) { display: none; }
+    .commerce-listing__filter-button, .commerce-listing__filter-button[hidden] { display: none; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) { .commerce-listing .commerce-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* Small screens: the filter column is a drawer from the right (with JavaScript). */
+/* Small screens: the filter column is a drawer (with JavaScript), from the right or, with
+   commerce.storefront.filters.drawer_side 'left' (data-commerce-filters-side), the left. */
 @media (max-width: 1023px) {
-    .js .commerce-listing__filters { position: fixed; inset: 0 0 0 auto; z-index: 70; width: min(100%, 420px); background: var(--commerce-bg); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility .25s; box-shadow: -8px 0 24px rgba(0, 0, 0, .15); }
-    .js .commerce-listing__filters.is-open { transform: none; visibility: visible; }
+    .js .commerce-listing__filters { position: fixed; inset: 0 0 0 auto; z-index: 70; width: var(--commerce-filters-drawer-width); background: var(--commerce-bg); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility .25s; box-shadow: -8px 0 24px rgba(0, 0, 0, .15); }
+    .js [data-commerce-filters-side="left"] > .commerce-listing__filters { inset: 0 auto 0 0; transform: translateX(-100%); box-shadow: 8px 0 24px rgba(0, 0, 0, .15); }
+    .js .commerce-listing__filters.is-open, .js [data-commerce-filters-side="left"] > .commerce-listing__filters.is-open { transform: none; visibility: visible; }
     .js .commerce-filters { height: 100%; }
     .js .commerce-filters__head { padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--commerce-line); }
     .js .commerce-filters__close { display: grid; }
-    .js .commerce-filters__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px; }
+    .js .commerce-filters__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 20px; }
     .js .commerce-filters__foot { flex-shrink: 0; grid-template-columns: 1fr 1fr; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--commerce-line); background: var(--commerce-bg); }
     .js .commerce-filters__foot > :only-child { grid-column: 1 / -1; }
+    .js .commerce-filters__show:not(:empty) { display: inline; }
+    .js .commerce-filters__show:not(:empty) + .commerce-filters__apply-label { display: none; }
     .commerce-filters-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .4); }
 }
 

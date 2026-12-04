@@ -400,6 +400,8 @@ The partial gets the slot's variables. Templates render slots with
 | `order.after_summary` | Order page, after the items | `$order` |
 | `order.after` | End of the order page | — |
 | `account.overview` | Above the order filters on My Account → Orders | `$customer` |
+| `filters.start` | Filter panel, before the facets (after content passed to the component) | `$facets`, `$without` |
+| `filters.end` | Filter panel, after availability | `$facets`, `$without` |
 
 ## Dashboard widgets, reports and health checks
 

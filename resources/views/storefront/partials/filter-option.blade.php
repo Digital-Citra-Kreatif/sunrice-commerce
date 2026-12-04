@@ -8,6 +8,6 @@
     @endif
     <span class="commerce-filters__name">{{ $label }}</span>
     @if ($showCount)
-        <span class="commerce-filters__count">({{ $term['count'] }})</span>
+        <span class="commerce-filters__count">{{ ($isBoxes ?? false) ? $term['count'] : '('.$term['count'].')' }}</span>
     @endif
 </label>

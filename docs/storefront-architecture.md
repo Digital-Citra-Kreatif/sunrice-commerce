@@ -53,6 +53,7 @@ Apply it before writing code:
 | Move the account link into a menu or drawer | Change the starter's labels, placement and styling. Use the Account session and native Account links for sign-in and profile. Link to Commerce's registered shop sections for destinations such as Orders. |
 | Change how sign-in, verification or recovery works | Upstream shared identity and authentication behavior to Sunrice Account. Configure store-specific policy through Account's portal settings. |
 | Add a mobile bottom navigation, a photo counter or "From" prices | Use Commerce's `<x-commerce::bottom-nav>`, `commerce.storefront.gallery_counter` and `commerce.storefront.card_price`, and restyle them in the starter. If something is missing, add an option, hook or slot in Commerce instead of overriding the template. |
+| Make the listing filters apply at once, remember open sections, count in the drawer or add category links | Use `<x-commerce::product-filter>` and `commerce.storefront.filters`. Add links as content between the component's tags or on the `filters.start` slot, and restyle with section 7's hooks and `--commerce-filters-*` tokens. Don't override `partials.filters`. |
 | Change a campaign image or journal copy | Edit and publish the CMS entry. Change the starter when the page composition or bundled sample content needs to change. |
 
 Start with the [Blade components](blade-components.md), follow the

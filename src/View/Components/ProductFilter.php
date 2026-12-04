@@ -17,7 +17,11 @@ use Sunrice\Commerce\Storefront\Layout;
 /**
  * <x-commerce::product-filter /> — the filter form (a GET form on the
  * current page): facets with counts, price range, stock, sale and sort.
- * Pass `without="brand"` on a brand page to leave out its own facet.
+ * Pass `without="brand"` on a brand page to leave out its own facet,
+ * `:sort="false"` when the sort select sits elsewhere (the listing toolbar
+ * joins the form with `form="commerce-filters"`) and `:open="2"` for how many
+ * sections start open. Content between the tags leads the panel as extra
+ * sections (category links, a note).
  */
 class ProductFilter extends Component
 {
@@ -29,12 +33,46 @@ class ProductFilter extends Component
 
     public bool $prices;
 
-    public function __construct(?ProductQuery $query = null, public string $without = '')
-    {
+    /** How many sections start open; sections with an active filter always do. */
+    public int $openSections;
+
+    /** Whether a change applies at once on wide screens (with commerce.js). */
+    public bool $instant;
+
+    /** The number of filters in use (sort and search aside). */
+    public int $activeCount;
+
+    public function __construct(
+        ?ProductQuery $query = null,
+        public string $without = '',
+        public bool $sort = true,
+        ?int $open = null,
+        ?bool $instant = null,
+    ) {
         $query ??= ProductQuery::fromRequest(request());
         $this->facets = $query->facets(includeCategoryAncestors: $this->without !== 'category');
         $this->titles = Taxonomy::query()->whereIn('handle', array_keys($this->facets['terms']))->pluck('title', 'handle')->all();
         $this->prices = app(PriceVisibility::class)->visible();
+        $this->openSections = max(0, $open ?? (int) config('commerce.storefront.filters.open_sections', 3));
+        $this->instant = $instant ?? (bool) config('commerce.storefront.filters.instant', true);
+        $this->activeCount = $this->countActive();
+    }
+
+    private function countActive(): int
+    {
+        $request = request();
+        $terms = 0;
+        foreach ((array) $this->facets['terms'] as $taxonomy => $facet) {
+            if ($this->without !== '' && $this->param((string) $taxonomy) === $this->without) {
+                continue;
+            }
+            foreach ((array) $facet as $term) {
+                $terms += ($term['selected'] ?? false) === true ? 1 : 0;
+            }
+        }
+        $price = $this->prices && ($request->filled('min_price') || $request->filled('max_price')) ? 1 : 0;
+
+        return $terms + $price + ($request->boolean('in_stock') ? 1 : 0) + ($this->prices && $request->boolean('on_sale') ? 1 : 0);
     }
 
     /** The query-string parameter for a taxonomy's terms. */

@@ -123,7 +123,11 @@ Your layout needs:
   there;
 - `@stack('scripts')` before `</body>`: `commerce.js`, the variant picker and the countdown go there;
 - `<x-sunrice-cms::seo :default-title="$seoTitle ?? null" />`: store pages pass their title as
-  `$seoTitle`.
+  `$seoTitle`;
+- `<script>document.documentElement.classList.add('js');</script>` early in `<head>` (with
+  `nonce="{{ cms_nonce() }}"`): styles that need `commerce.js`, such as the filter drawer, key off
+  `html.js`. `commerce.js` adds the class too, but only after the page has shown, so without the
+  early script the filter column flashes in the page on phones.
 
 The minimal layout also renders the `head` slot (`<x-commerce::slot name="head" />`) and passes
 `noindex` to the SEO component on private pages. The CMS's
@@ -440,7 +444,7 @@ layout directly.
 | `partials.structured-data` | `$product`: schema.org Product JSON-LD. |
 | `partials.product-card` | `$entry`: a product in a listing. |
 | `partials.products` | `$products` (paginator of entries), `$query`, `$paginate`, `$filters`, `$limit`. The body of `<x-commerce::products>`. |
-| `partials.filters` | `$facets`, `$titles`, `$prices`, `$without`, `$param()`. The body of `<x-commerce::product-filter>`. |
+| `partials.filters` | `$facets`, `$titles`, `$prices`, `$without`, `$param()`, `$sort`, `$openSections`, `$instant`, `$activeCount`, `$slot`. The body of `<x-commerce::product-filter>`: accordion sections, Clear all and Apply. |
 | `partials.flash-sale` | `$sale`, `$products` (entries), `$limit`. The body of `<x-commerce::flash-sale>`. |
 | `partials.countdown` | `$until`: an ISO 8601 time. |
 | `partials.cart` | `$cart` (CartView), `$lines` (this page of `$cart->lines`, a paginator: loop over it and show `$lines->links()`). The body of `<x-commerce::cart>`. |
@@ -457,7 +461,7 @@ layout directly.
 | `partials.order-items` | `$order`: the lines and totals. |
 | `partials.downloads` | `$grants`. |
 | `partials.messages` | — Flash messages (`commerce.success`, `commerce.error` in the session). |
-| `partials.listing` | `$query`, `$without`: the filter column (a drawer on phones), the active filters and the products. Used by the shop, category, brand and tag pages. |
+| `partials.listing` | `$query`, `$without`: the filter column (a drawer on phones), the toolbar (Filters button with its count, sort, grid or table), the active filters and the products. Used by the shop, category, brand and tag pages. |
 | `partials.active-filters` | `$query`, `$without`: the filters in use as removable chips. |
 | `partials.product-extras` | `$product`: a bundle's contents, a digital product's delivery, shipping notes. |
 | `partials.product-gallery` | `$entry`, `$gallery`, `$variantImages`, `$content`. Carousel, photo counter, `product.gallery_stage` slot, lightbox and video. |
@@ -481,8 +485,25 @@ layout directly.
 The storefront script fetches the selected catalog URL and replaces the filter panel and results in
 place. Keep `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`
 and the status and filter controls when overriding the listing. The filter form and result links
-also work as regular GET navigation. Filter changes, view switches and pagination use the browser's
-history so the chosen catalog URL can be bookmarked or shared.
+also work as regular GET navigation. Filter changes, sorting, view switches and pagination use the
+browser's history so the chosen catalog URL can be bookmarked or shared.
+
+The listing's hooks, for themes that restyle it rather than override it:
+
+| Hook | What it does |
+| --- | --- |
+| `data-commerce-filters` (the form, `id="commerce-filters"`) | The filter form; `data-commerce-filters-instant` applies changes at once on wide screens |
+| `data-commerce-filter-section="…"` | A `<details>` section whose open state is remembered |
+| `data-commerce-filters-apply`, `data-commerce-filters-clear`, `data-commerce-filters-close` | Apply, Clear all, the drawer's close button. Apply reads "Apply"; in the drawer `commerce.js` fills its `data-commerce-filters-show` span with "Show 12 products" |
+| `data-commerce-filters-badge` | The number of filters in use, in the panel heading |
+| `data-commerce-filters-open`, `data-commerce-filters-count` | The toolbar's Filters button (shown with JavaScript) and its count, kept in sync after updates |
+| `data-commerce-sort` (`form="commerce-filters"`), `data-commerce-sort-apply` | The toolbar sort, applied on change; its Apply button is the no-JavaScript fallback |
+| `data-commerce-filters-side="right\|left"` (on the listing) | The drawer's side |
+| `data-commerce-show-label`, `data-commerce-total` (on `.commerce-products`) | The results' "Show N products" label and total |
+
+Restyle them with `--commerce-filters-width` (the column, 240px),
+`--commerce-filters-drawer-width` (`min(100% - 48px, 420px)`) and `--commerce-filter-chip-radius`
+(the size chips' corners, `--commerce-radius` by default), plus the usual colour tokens.
 
 In a category tree, the checkbox on a parent selects the category and all of its descendants.
 The adjacent control expands the branch. Selecting a subcategory replaces any selected ancestors
@@ -630,7 +651,8 @@ attributes:
 - **Bottom navigation** (`[data-commerce-bottom-nav]`): hidden and inert while the buy bar shows;
   its height is kept in `--commerce-bottom-nav-space`.
 - **Menu and filters**: the menu drawer and mega panels of a header using `data-commerce-nav`, the
-  filter drawer on small screens, and quantity steppers (`[data-commerce-stepper]`; with
+  filter drawer on small screens ("Show N products", close when unchanged), instant filtering on
+  wide screens, the live sort, remembered filter sections, and quantity steppers (`[data-commerce-stepper]`; with
   `data-commerce-autosubmit` a cart line saves itself).
 - **Mini-cart drawer**: a click on `[data-commerce-mini-cart]` loads the cart from the API and opens
   the `<dialog>` with its first lines (`data-commerce-drawer-lines` on the dialog, from

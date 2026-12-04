@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 // The storefront theme (stubs/theme/commerce.css) is plain CSS: check its rules as text.
 const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
 
-function mediaBlock(query) {
-    const start = css.indexOf(`@media ${query} {`);
+function mediaBlock(query, containing = '') {
+    const start = containing === '' ? css.indexOf(`@media ${query} {`) : css.lastIndexOf(`@media ${query} {`, css.indexOf(containing));
     assert.notEqual(start, -1, `no @media ${query} block`);
     let depth = 0;
     for (let i = css.indexOf('{', start); i < css.length; i++) {
@@ -195,4 +195,67 @@ test('theme: the buy bar follows where the form is, also after a jump that skips
     assert.match(js, /window\.addEventListener\('pageshow', checkSoon\)/);
     assert.match(js, /scrollFrame = requestAnimationFrame\(/);
     assert.match(js, /new IntersectionObserver\(checkPosition,/);
+});
+
+test('theme: the filter column scrolls on its own, never sideways, and its swatches fit a narrow column', () => {
+    const desktop = mediaBlock('(min-width: 1024px)', '.commerce-listing { grid-template-columns: var(--commerce-filters-width)');
+    assert.match(desktop, /\.commerce-listing__filters \.commerce-filters__body \{[^}]*overflow-y: auto;[^}]*overflow-x: hidden;[^}]*overscroll-behavior: contain/);
+    assert.match(desktop, /grid-template-columns: var\(--commerce-filters-width\) minmax\(0, 1fr\)/);
+    // No "Filter" heading in the column; it stays for screen readers.
+    assert.match(desktop, /\.commerce-listing__filters \.commerce-filters__head \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\)/);
+    assert.match(desktop, /\.js \.commerce-listing__filters \[data-commerce-filters-instant\] \[data-commerce-filters-apply\] \{ display: none; \}/);
+    assert.match(css, /\.commerce-filters__options--swatches \{ grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 150px\), 1fr\)\); \}/);
+    assert.match(css, /--commerce-filters-width: 240px;/);
+    assert.match(css, /--commerce-filters-drawer-width: min\(100% - 48px, 420px\);/);
+});
+
+test('theme: the filter drawer slides from either side and scrolls inside', () => {
+    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing__filters {');
+    assert.match(small, /\.js \.commerce-listing__filters \{[^}]*width: var\(--commerce-filters-drawer-width\);[^}]*background: var\(--commerce-bg\);[^}]*transform: translateX\(100%\)/);
+    assert.match(small, /\.js \[data-commerce-filters-side="left"\] > \.commerce-listing__filters \{[^}]*inset: 0 auto 0 0;[^}]*transform: translateX\(-100%\)/);
+    assert.match(small, /\.js \.commerce-filters__body \{[^}]*overflow-x: hidden;[^}]*overscroll-behavior: contain/);
+    // The toolbar's own Apply is the no-JavaScript fallback for the sort.
+    assert.match(css, /\.js \.commerce-listing__sort-apply \{ display: none; \}/);
+});
+
+test('theme: filters apply at once on wide screens, count in the drawer and remember open sections', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(js, /document\.documentElement\.classList\.add\('js'\)/);
+    // Instant apply on wide screens; elsewhere, count what the change would show.
+    assert.match(js, /desktop\.matches && form\.hasAttribute\('data-commerce-filters-instant'\)/);
+    assert.match(js, /if \(instant\(form\)\) \{\s*form\.requestSubmit\(\);/);
+    assert.match(js, /countTimer = window\.setTimeout\(countProducts, 250\)/);
+    assert.match(js, /getAttribute\('data-commerce-show-label'\)/);
+    // Applying reuses the counted response; with nothing changed, the button closes the drawer.
+    assert.match(js, /prefetched && prefetched\.href === url\.href \? prefetched\.promise : null/);
+    assert.match(js, /=== appliedFilters\) \{\s*filters\.close\(\);\s*return;/);
+    assert.doesNotMatch(js, /apply\.disabled =/);
+    // Open sections survive updates and pages.
+    assert.match(js, /var filterSectionsKey = 'commerce-filter-sections'/);
+    assert.match(js, /var shown = shownSections\(\);/);
+    assert.match(js, /restoreSections\(shown\);/);
+    assert.match(js, /section\.open = open \|\| sectionInUse\(section\)/);
+    // The Filters button takes the new listing's contents and the panel's count after an update.
+    assert.match(js, /button\.replaceChildren\(\.\.\.nextButton\.childNodes\)/);
+    assert.match(js, /querySelector\('\[data-commerce-filters-badge\]'\)/);
+    // The sort applies when it changes, and focus returns to the control the shopper used.
+    assert.match(js, /event\.target\.closest\('\[data-commerce-sort\]'\)/);
+    assert.match(js, /sort\.form\.requestSubmit\(\)/);
+    assert.match(js, /sameControl \? listing\.querySelector\(sameControl\)/);
+});
+
+test('theme: short attribute sets are one-line chips with a clear selected state', () => {
+    assert.match(css, /\.commerce-filters__options--boxes \{ display: flex; flex-wrap: wrap; gap: 8px; \}/);
+    assert.match(css, /\.commerce-filters__options--boxes \.commerce-filters__option \{[^}]*min-height: 36px;[^}]*padding: 0 12px;[^}]*border: 1px solid var\(--commerce-line\);[^}]*white-space: nowrap/);
+    assert.match(css, /\.commerce-filters__option:has\(input:checked\) \{ background: var\(--commerce-fg\);[^}]*color: var\(--commerce-bg\)/);
+    assert.match(css, /\.commerce-filters__option:has\(input:checked\)::before \{ content: "✓"/);
+    assert.doesNotMatch(css, /\.commerce-filters__options--boxes \.commerce-filters__option \{[^}]*flex-direction: column/);
+});
+
+test('theme: Apply reads "Apply" except in the drawer, where it shows the count', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-filters__show \{ display: none; \}/);
+    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing__filters {');
+    assert.match(small, /\.js \.commerce-filters__show:not\(:empty\) \+ \.commerce-filters__apply-label \{ display: none; \}/);
+    assert.match(js, /querySelector\('\[data-commerce-filters-show\]'\)/);
 });

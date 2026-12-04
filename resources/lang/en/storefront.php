@@ -85,6 +85,9 @@ return [
         'showing' => '{1} Showing :range of :count product|[2,*] Showing :range of :count products',
         'subcategories' => 'Subcategories of :name',
         'reset' => 'Clear filters',
+        'clear_all' => 'Clear all',
+        'active_count' => ':count active',
+        'show_products' => '{0} No products|{1} Show :count product|[2,*] Show :count products',
         'sorts' => [
             'featured' => 'Featured',
             'newest' => 'Newest',
@@ -290,6 +293,7 @@ return [
         'next' => 'Next',
         'filter' => 'Filter',
         'filter_sort' => 'Filter & sort',
+        'filters' => 'Filters',
         'active_filters' => 'Active filters',
         'availability' => 'Availability',
         'empty_filters' => 'Try removing a filter to see more products.',

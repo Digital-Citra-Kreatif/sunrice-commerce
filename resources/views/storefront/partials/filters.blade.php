@@ -1,24 +1,31 @@
 {{--
-    <x-commerce::product-filter>: a GET form on the current page. $facets, $titles, $prices, $without, $param().
-    Each facet is a collapsible group: categories with their parent paths, colour terms
-    (those with a `swatch` hex field) as swatches, other attributes (sizes)
-    as boxes in their term order, the rest as checkboxes; then the price
-    range, stock and sale, and the sort. With commerce.js it is the filter
-    drawer on small screens (data-commerce-filters); without, a plain form.
+    <x-commerce::product-filter>: a GET form on the current page. $facets, $titles, $prices, $without,
+    $param(), $sort (whether the sort select is in the form), $openSections, $instant, $activeCount,
+    $slot (extra sections from between the component's tags).
+    Short attribute sets are one-line chips (label and count), long ones a checkbox list. Apply reads
+    "Apply"; in the small-screen drawer commerce.js fills data-commerce-filters-show ("Show 12 products").
+    Every section is a <details> accordion (data-commerce-filter-section): the first $openSections
+    start open, and any with a filter in use. Categories show their parent paths, colour terms (those
+    with a `swatch` hex field) are swatches, other attributes (sizes) are boxes in their term order,
+    the rest are checkboxes; then the price range and availability. With commerce.js it is the
+    filter drawer on small screens (data-commerce-filters), applies at once on wide screens when
+    $instant, and keeps open sections across updates; without, a plain form with an Apply button.
 --}}
 @php
     $L = \Sunrice\Commerce\Storefront\Layout::class;
     $termIds = collect($facets['terms'])->flatten(1)->pluck('id')->all();
     $termData = $termIds === [] ? collect() : \Sunrice\Cms\Models\Term::query()->with('translations')->whereIn('id', $termIds)->get()->keyBy('id');
     $swatchOf = fn (int $id) => ($hex = $termData->get($id)?->translations->first()?->data['swatch'] ?? null) && preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $hex) ? $hex : null;
-    $selectedCount = collect($facets['terms'])->reject(fn ($terms, $taxonomy) => $without !== '' && $param($taxonomy) === $without)->sum(fn ($terms) => collect($terms)->filter(fn ($t) => $t['selected'] === true)->count())
-        + (request()->filled('min_price') || request()->filled('max_price') ? 1 : 0) + (request()->boolean('in_stock') ? 1 : 0) + (request()->boolean('on_sale') ? 1 : 0);
+    $section = 0;
+    $currentSort = in_array(request('sort'), \Sunrice\Commerce\Catalog\ProductQuery::SORTS, true) ? request('sort') : 'featured';
+    $clearKeeps = $sort ? ['q', 'view'] : ['q', 'view', 'sort'];
 @endphp
-<form class="commerce-filters" method="GET" action="{{ url()->current() }}" id="commerce-filters" data-commerce-filters aria-labelledby="commerce-filters-title">
+<form class="commerce-filters" method="GET" action="{{ url()->current() }}" id="commerce-filters" data-commerce-filters
+    @if ($instant) data-commerce-filters-instant @endif aria-labelledby="commerce-filters-title">
     <div class="commerce-filters__head">
-        <h2 class="commerce-filters__title" id="commerce-filters-title">{{ __('commerce::storefront.theme.filter') }}@if ($selectedCount > 0) <span class="commerce-filters__badge">{{ $selectedCount }}</span>@endif</h2>
+        <h2 class="commerce-filters__title" id="commerce-filters-title">{{ __('commerce::storefront.theme.filter') }}@if ($activeCount > 0) <span class="commerce-filters__badge" data-commerce-filters-badge>{{ $activeCount }}</span>@endif</h2>
         <button type="button" class="commerce-filters__close" data-commerce-filters-close>
-            @include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'close'])
+            @include($L::view('partials.icon'), ['name' => 'close'])
             <span class="commerce-visually-hidden">{{ __('commerce::storefront.cart.close') }}</span>
         </button>
     </div>
@@ -29,15 +36,20 @@
         @if (request('view') === 'table')
             <input type="hidden" name="view" value="table">
         @endif
-        <label class="commerce-filters__sort">
-            <span>{{ __('commerce::storefront.listing.sort') }}</span>
-            <select name="sort">
-                @foreach (\Sunrice\Commerce\Catalog\ProductQuery::SORTS as $sort)
-                    @continue(! $prices && str_contains($sort, 'price'))
-                    <option value="{{ $sort }}" @selected(request('sort', 'featured') === $sort)>{{ __('commerce::storefront.listing.sorts.'.$sort) }}</option>
-                @endforeach
-            </select>
-        </label>
+        @if ($sort)
+            <label class="commerce-filters__sort">
+                <span>{{ __('commerce::storefront.listing.sort') }}</span>
+                <select name="sort">
+                    @foreach (\Sunrice\Commerce\Catalog\ProductQuery::SORTS as $option)
+                        @continue(! $prices && str_contains($option, 'price'))
+                        <option value="{{ $option }}" @selected($currentSort === $option)>{{ __('commerce::storefront.listing.sorts.'.$option) }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @endif
+
+        {{ $slot ?? '' }}
+        <x-commerce::slot name="filters.start" :facets="$facets" :without="$without" />
 
         @foreach ($facets['terms'] as $taxonomy => $terms)
             @continue($without !== '' && $param($taxonomy) === $without)
@@ -46,14 +58,16 @@
                 $models = $termData->only(array_column($terms, 'id'));
                 $nested = $models->contains(fn ($term) => $term->parent_id !== null);
                 $isSwatches = ! $nested && collect($terms)->contains(fn ($t) => $swatchOf($t['id']) !== null);
-                $isBoxes = ! $nested && ! $isSwatches && str_starts_with($name, 'attr[');
+                // Short attribute sets (sizes, seats) are one-line chips; long ones stay a checkbox list.
+                $isBoxes = ! $nested && ! $isSwatches && str_starts_with($name, 'attr[')
+                    && count($terms) <= 12 && collect($terms)->every(fn ($t) => mb_strlen((string) $t['name']) <= 16);
                 if ($isBoxes) {
                     $terms = collect($terms)->sortBy(fn ($t) => [$termData->get($t['id'])?->sort_order ?? 0, $t['id']])->values()->all();
                 }
                 $title = in_array($name, ['category', 'brand', 'tag'], true) ? __('commerce::storefront.theme.facet_'.$name) : ($titles[$taxonomy] ?? $taxonomy);
-                $open = collect($terms)->contains('selected', true) || $loop->index < 3;
+                $open = collect($terms)->contains('selected', true) || $section++ < $openSections;
             @endphp
-            <details class="commerce-filters__group" @if ($open) open @endif>
+            <details class="commerce-filters__group" data-commerce-filter-section="{{ $name }}" @if ($open) open @endif>
                 <summary>{{ $title }}</summary>
                 <fieldset @class(['commerce-filters__options', 'commerce-filters__options--swatches' => $isSwatches, 'commerce-filters__options--boxes' => $isBoxes])>
                     <legend class="commerce-visually-hidden">{{ $title }}</legend>
@@ -70,7 +84,8 @@
 
         @if ($prices && $facets['price'])
             @php($factor = 10 ** (int) app(\Sunrice\Commerce\Settings\StoreSettings::class)->get('general.currency.decimals', 0))
-            <details class="commerce-filters__group commerce-filters__price" @if (request()->filled('min_price') || request()->filled('max_price')) open @endif>
+            @php($open = request()->filled('min_price') || request()->filled('max_price') || $section++ < $openSections)
+            <details class="commerce-filters__group commerce-filters__price" data-commerce-filter-section="price" @if ($open) open @endif>
                 <summary>{{ __('commerce::storefront.listing.price') }}</summary>
                 <fieldset class="commerce-filters__options commerce-filters__range">
                     <legend class="commerce-visually-hidden">{{ __('commerce::storefront.listing.price') }}</legend>
@@ -82,18 +97,24 @@
                 </fieldset>
             </details>
         @endif
-        <fieldset class="commerce-filters__group commerce-filters__toggles">
-            <legend class="commerce-visually-hidden">{{ __('commerce::storefront.theme.availability') }}</legend>
-            <label class="commerce-filters__option"><input type="checkbox" name="in_stock" value="1" @checked(request()->boolean('in_stock'))> <span>{{ __('commerce::storefront.listing.in_stock') }}</span></label>
-            @if ($prices)
-                <label class="commerce-filters__option"><input type="checkbox" name="on_sale" value="1" @checked(request()->boolean('on_sale'))> <span>{{ __('commerce::storefront.listing.on_sale') }}</span></label>
-            @endif
-        </fieldset>
+        @php($open = request()->boolean('in_stock') || ($prices && request()->boolean('on_sale')) || $section++ < $openSections)
+        <details class="commerce-filters__group commerce-filters__availability" data-commerce-filter-section="availability" @if ($open) open @endif>
+            <summary>{{ __('commerce::storefront.theme.availability') }}</summary>
+            <fieldset class="commerce-filters__options commerce-filters__toggles">
+                <legend class="commerce-visually-hidden">{{ __('commerce::storefront.theme.availability') }}</legend>
+                <label class="commerce-filters__option"><input type="checkbox" name="in_stock" value="1" @checked(request()->boolean('in_stock'))> <span>{{ __('commerce::storefront.listing.in_stock') }}</span></label>
+                @if ($prices)
+                    <label class="commerce-filters__option"><input type="checkbox" name="on_sale" value="1" @checked(request()->boolean('on_sale'))> <span>{{ __('commerce::storefront.listing.on_sale') }}</span></label>
+                @endif
+            </fieldset>
+        </details>
+
+        <x-commerce::slot name="filters.end" :facets="$facets" :without="$without" />
     </div>
     <div class="commerce-filters__foot">
-        <button type="submit" class="commerce-button commerce-button--primary" data-commerce-filters-apply>{{ __('commerce::storefront.listing.apply') }}</button>
-        @if ($selectedCount > 0 || request('sort', 'featured') !== 'featured')
-            <a class="commerce-link commerce-link--action" href="{{ url()->query(url()->current(), request()->only(['q', 'view'])) }}">{{ __('commerce::storefront.listing.reset') }}</a>
+        @if ($activeCount > 0 || ($sort && $currentSort !== 'featured'))
+            <a class="commerce-link commerce-link--action commerce-filters__clear" href="{{ url()->query(url()->current(), request()->only($clearKeeps)) }}" data-commerce-filters-clear>{{ __('commerce::storefront.listing.clear_all') }}</a>
         @endif
+        <button type="submit" class="commerce-button commerce-button--primary" data-commerce-filters-apply><span class="commerce-filters__show" data-commerce-filters-show></span><span class="commerce-filters__apply-label">{{ __('commerce::storefront.listing.apply') }}</span></button>
     </div>
 </form>

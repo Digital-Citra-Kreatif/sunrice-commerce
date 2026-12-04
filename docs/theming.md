@@ -154,6 +154,9 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-dialog-close-size` | `44px` | Width and height of the icon-only close button in `<x-commerce::dialog>` | `40px` |
 | `--commerce-sheet-radius` | `12px` | Top corners of a `.commerce-dialog--sheet` dialog shown as a bottom sheet on phones (the wishlist share dialog) | `0` |
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
+| `--commerce-filters-width` | `240px` | The listing's filter column on wide screens | `220px` |
+| `--commerce-filter-chip-radius` | `var(--commerce-radius)` | Corners of the one-line option chips (sizes) in the filters | `999px` |
+| `--commerce-filters-drawer-width` | `min(100% - 48px, 420px)` | The filter drawer on small screens | `min(100% - 48px, 400px)` |
 
 ### Bottom navigation and buy bar
 
@@ -263,8 +266,8 @@ them on the same elements.
 
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
-| `commerce-listing` | `__header`, `__title`, `__toolbar`, `__views`, `__filters`, `__filter-button` | **JS**: `__views` links load in place |
-| `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__sort`, `__foot` | **JS**: `__parent` and `__branch` drive the category tree |
+| `commerce-listing` | `__header`, `__title`, `__toolbar`, `__sort`, `__sort-apply`, `__views`, `__filters`, `__filter-button`, `__filter-count` | **JS**: `__views` links load in place |
+| `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__availability`, `__links`, `__sort`, `__foot`, `__clear`, `__show`, `__apply-label` | **JS**: `__parent` and `__branch` drive the category tree |
 | `commerce-filters-backdrop` | — | **JS**: added behind the filter drawer |
 | `commerce-search` | `__feedback`, `__result` | The shop search and its live count |
 | `commerce-term` | `__banner`, `__description`, `__children` | Category, brand and tag headers |
@@ -396,8 +399,14 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-filter-panel` | the filter column | Becomes the drawer on small screens | Keep |
 | `data-commerce-listing-results` | the results | Replaced after each change | Keep |
 | `data-commerce-listing-status` | a live region | Announces the result count | Keep |
-| `data-commerce-filters` | the filter `<form>` | Submits on change | Keep |
-| `data-commerce-filters-open`, `data-commerce-filters-close`, `data-commerce-filters-apply` | drawer buttons | Open, close, apply | Keep |
+| `data-commerce-filters` | the filter `<form>` (`id="commerce-filters"`) | Applies in place; with `data-commerce-filters-instant`, at once on wide screens | Keep |
+| `data-commerce-filters-open`, `data-commerce-filters-close`, `data-commerce-filters-apply` | drawer buttons | Open, close, apply ("Show 12 products" in the drawer; closes when nothing changed) | Keep |
+| `data-commerce-filters-clear` | Clear all | Loads in place | Optional |
+| `data-commerce-filter-section` | a `<details>` section | Its open state is remembered for the session | Keep for remembered sections |
+| `data-commerce-filters-badge`, `data-commerce-filters-count` | the panel's count, the Filters button's count | The button's count follows the panel's after each update | Keep with a count |
+| `data-commerce-sort` (`form="commerce-filters"`), `data-commerce-sort-apply` | the toolbar sort and its no-JavaScript Apply | Applies on change, in place | Keep |
+| `data-commerce-filters-side` | the listing root | `right` or `left`: the drawer's side | Optional |
+| `data-commerce-show-label`, `data-commerce-total` | `.commerce-products` | The drawer button's label and the total | Keep |
 | `data-commerce-filter-parent` | a parent category checkbox | Selects its branch | Keep in category trees |
 | `data-commerce-product-search` | the search `<form>` (count API URL) | Shows a live match count | Optional |
 | `data-commerce-search-result`, `data-commerce-search-count`, `data-commerce-search-link` | in `partials.product-search-feedback` | The count and its link | Keep with the live count |
@@ -483,7 +492,7 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Feature | Templates | Keep |
 | --- | --- | --- |
 | Cart (add to cart) | `partials.buy`, `product.buy-controls`, `partials.add-recovery`, `partials.price` | `data-commerce-add`, `data-commerce-cart-api`, `data-commerce-product`, `data-commerce-variant`, `data-commerce-price`, `data-commerce-amount`, `data-commerce-compare`, every `[data-commerce-cart-count]` |
-| Filters and listing | `partials.listing`, `partials.filters`, `partials.filter-tree`, `partials.filter-option`, `partials.products`, `partials.pagination` | `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`, `data-commerce-listing-status`, `data-commerce-filters`, `data-commerce-filters-open`, `-close`, `-apply`, `data-commerce-filter-parent`, and the `commerce-pages`, `commerce-listing__views`, `commerce-filters__parent`, `commerce-filters__branch` classes |
+| Filters and listing | `partials.listing`, `partials.filters`, `partials.filter-tree`, `partials.filter-option`, `partials.products`, `partials.pagination` | `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`, `data-commerce-listing-status`, `data-commerce-filters`, `data-commerce-filters-open`, `-close`, `-apply`, `data-commerce-filter-section`, `data-commerce-sort`, `data-commerce-show-label`, `data-commerce-filter-parent`, and the `commerce-pages`, `commerce-listing__views`, `commerce-filters__parent`, `commerce-filters__branch` classes |
 | Gallery | `partials.product-gallery` | `data-commerce-gallery` with its JSON, `.commerce-gallery__main`, `data-commerce-gallery-image`, `data-commerce-thumb`, and the lightbox hooks if you keep the lightbox |
 | Buy bar | `product.buy-controls`, `partials.buy`, `partials.buy-bar`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template, the `data-commerce-buy-bar-summary` template |
 | Checkout | `checkout`, `checkout.*`, `partials.shipping-methods`, `partials.payment-methods`, `partials.checkout-summary`, `partials.checkout-vouchers`, `partials.checkout-contact-fields` | Every hook in [Checkout](#checkout), with each refresh root on one element and the address dialog outside the form |

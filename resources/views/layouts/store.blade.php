@@ -8,6 +8,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script nonce="{{ cms_nonce() }}">document.documentElement.classList.add('js');</script>
     <x-sunrice-cms::seo :default-title="$seoTitle ?? null" :noindex="(bool) request()->attributes->get('commerce.noindex')" />
     @stack('head')
     <x-commerce::slot name="head" />

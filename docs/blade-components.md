@@ -43,7 +43,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::product-gallery>` | `entry` | `partials.product-gallery` | — (no photos: only the video, if any) |
 | `<x-commerce::product-card>` | `entry` | `partials.product-card` | No product |
 | `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query` | `partials.products` | — (an empty message) |
-| `<x-commerce::product-filter>` | `query`, `without` | `partials.filters` | — |
+| `<x-commerce::product-filter>` | `query`, `without`, `sort`, `open`, `instant` | `partials.filters` | — |
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
 | `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
@@ -226,21 +226,64 @@ grow with the page size. See [catalog.md](catalog.md) for search and listing rul
 
 The filter form: a GET form on the current page that works without JavaScript.
 
-- One group of checkboxes per facet, with counts: categories, brands, tags and the attribute
-  taxonomies chosen in the catalog settings.
+- One section per facet, with counts: categories, brands, tags and the attribute taxonomies chosen
+  in the catalog settings. Colour terms with a `swatch` are swatches (one column in a narrow
+  sidebar, two in the drawer). Other attribute sets of up to 12 short options (sizes, seats) are
+  one-line chips with a small count ("2-Seater 4"), filled with a check when selected; longer sets
+  are a checkbox list.
 - Minimum and maximum price, in the currency's main unit (only while prices are visible).
-- In stock, and on sale (only while prices are visible).
-- The sort select (price sorts only while prices are visible), Apply and a Reset link.
+- Availability: in stock, and on sale (only while prices are visible).
+- The sort select (price sorts only while prices are visible), unless `:sort="false"`.
+- Clear all (keeps the search, the table view and a sort that isn't in the form) and Apply
+  ("Apply"; "Show 12 products" in the small-screen drawer).
 - The search text (`q`) is kept.
+
+Every section is a `<details>` accordion with `data-commerce-filter-section` (`category`, `brand`,
+`attr[colors]`, `price`, `availability`…). The first `open` sections start open, and any with a
+filter in use. With `commerce.js`:
+
+- **Wide screens** (1024px and up): the form is a sticky column that scrolls on its own, without
+  a "Filter" heading (it stays for screen readers). With `instant` a change applies at once, the
+  listing updates in place and focus stays on the control; the Apply button is hidden.
+- **Small screens**: the form is a drawer (`commerce.storefront.filters.drawer_side`) with its
+  heading and close button, Clear all and a "Show 12 products" button. Each change counts the
+  products it would show; Show applies it, or just closes the drawer when nothing changed.
+- Open and closed sections are kept for the session (`sessionStorage`), across updates and pages.
 
 | Attribute | Type | Default | |
 | --- | --- | --- | --- |
 | `query` | `?ProductQuery` | the current request's | The query whose facets to show |
 | `without` | string | `''` | Leave out one facet: `category`, `brand`, `tag` or `attr[<taxonomy>]` |
+| `sort` | bool | `true` | Include the sort select. The listing puts it in its toolbar instead |
+| `open` | `?int` | `commerce.storefront.filters.open_sections` (3) | How many sections start open |
+| `instant` | `?bool` | `commerce.storefront.filters.instant` (`true`) | Apply changes at once on wide screens |
 
 ```blade
-<x-commerce::product-filter without="brand" />
+<x-commerce::product-filter without="brand" :open="2" />
 ```
+
+Content between the tags leads the panel, before the facets: category links, a note. Use the
+same section markup so it looks and behaves like the others (and is remembered):
+
+```blade
+<x-commerce::product-filter :query="$query" without="category">
+    <details class="commerce-filters__group" data-commerce-filter-section="rooms" open>
+        <summary>Category</summary>
+        <nav class="commerce-filters__links" aria-label="Categories">
+            @foreach ($rooms as $room)
+                <a href="{{ $room['url'] }}" @if ($room['active']) aria-current="page" @endif>{{ $room['label'] }}</a>
+            @endforeach
+        </nav>
+    </details>
+</x-commerce::product-filter>
+```
+
+To add to every listing's panel without overriding a template, register a view on the
+`filters.start` or `filters.end` [storefront slot](extending.md#storefront-slots).
+
+A sort select elsewhere on the page can join the form with `form="commerce-filters"`, as the
+listing toolbar's does: it is sent with the filters, and with `data-commerce-sort` it applies as
+soon as it changes.
 
 The form sends `category[]`, `brand[]`, `tag[]`, `attr[<taxonomy>][]` (term ids), `min_price`,
 `max_price`, `in_stock`, `on_sale` and `sort`. Links like `/products?category[]=shoes&sort=-price`
