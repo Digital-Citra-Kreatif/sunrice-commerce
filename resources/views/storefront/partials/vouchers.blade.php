@@ -60,7 +60,7 @@
                                 <span class="commerce-voucher__code-label">{{ __('commerce::storefront.vouchers.code') }}</span>
                                 <strong class="commerce-voucher__code-value" data-commerce-voucher-code>{{ $voucher->code }}</strong>
                                 <button type="button" class="commerce-button commerce-button--secondary commerce-voucher__copy" data-commerce-voucher-copy="{{ $voucher->code }}"
-                                    data-copied="{{ __('commerce::storefront.vouchers.copied') }}" hidden>{{ __('commerce::storefront.vouchers.copy') }}</button>
+                                    data-copied="{{ __('commerce::storefront.vouchers.copied') }}" data-copy-manual="{{ __('commerce::payments.copy_manual') }}" hidden>{{ __('commerce::storefront.vouchers.copy') }}</button>
                                 <span class="commerce-visually-hidden" role="status" data-commerce-voucher-status></span>
                             </div>
                             <p class="commerce-voucher__how">{{ __('commerce::storefront.vouchers.use_code') }}</p>

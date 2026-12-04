@@ -427,11 +427,11 @@ layout directly.
 | `product.buy-controls`, `product.actions` | Quantity and add-to-cart controls use `$product`, `$default` and `$action`. Wishlist and Compare controls use `$entry` and `$projectedProduct`. |
 | `partials.reviews`, `product.review-form` | Reviews use `$product`, `$reviews`, `$breakdown`, `$blocked` and `$ownReview`. The latter contains the signed-in buyer's own review and drives the private moderation status and edit form. |
 | `product.upsells`, `product.related`, `partials.recommendations` | Each product list takes `$entry`. The shared renderer receives `$items`, `$kind` and `$heading`. Cards use `partials.product-card`. |
-| `partials.compare-table`, `partials.wishlist-share` | Comparison receives `$entries`, `$fields`, `$specLabels` and `$specValues`. Sharing receives `$shareUrl` and `$sharedNotice`. |
+| `partials.compare-table`, `partials.wishlist-share` | Comparison receives `$entries`, `$fields`, `$specLabels` and `$specValues`. Sharing receives `$shareUrl`, `$sharedNotice` and `$sharesName`; see [Wishlist sharing](#wishlist-sharing). |
 | `partials.breadcrumbs` | `$items`: `[{label, url}]`, the last one the current page. |
 | `partials.empty` | `$title`, `$text`, `$action` (`{url, label}`), `$icon`: an empty state. |
 | `partials.pagination` | The page links (`$paginator->links(Layout::view('partials.pagination'))`). |
-| `partials.icon` | `$name`: a decorative line icon (search, user, heart, bag, menu, close, filter…). |
+| `partials.icon` | `$name`: a decorative line icon (search, user, heart, bag, menu, close, filter, share, link…). |
 | `partials.field-error` | `$name`: a field's validation message. |
 | `partials.checkout-contact-fields` | `$data` (CheckoutData), `$settings`, optional `$contactDefaults` (`name`, `phone`). The name and phone fields with their errors, shared by `checkout.contact` and the pickup contact in `checkout.shipping-address` (which passes the shipping address as defaults). The phone is required while `checkout.require_phone` is on. Keep the field names `name` and `phone`: the pickup switch copies them from the shipping address. |
 | `partials.collection-button` | `$collection` (`wishlist` or `compare`), `$productId`, `$selected`, `$icon`, `$selectedLabel` (the translation key used once selected: `saved` or `remove`), `$compact`. The shared add-or-remove form behind `partials.wishlist-button` and `partials.compare-button`: it posts to `commerce.{collection}.add` or `.remove` and carries the `data-commerce-collection` hooks that save without a reload. Restyle `.commerce-wishlist-button` or `.commerce-compare-button` rather than copying it. |
@@ -483,6 +483,40 @@ working `href` fallback, or render buttons with `hidden` so the script reveals t
 dialog can open. The component offers a labeled native modal, close button and scrollable body.
 Style `.commerce-dialog`, `.commerce-dialog__header`, `.commerce-dialog__body`, and
 `.commerce-information__trigger` in the theme. Keep the updated Commerce JS and CSS loaded.
+Add the `commerce-dialog--sheet` class for a dialog that becomes a bottom sheet under 600px wide
+(full width, rounded top corners from `--commerce-sheet-radius`, safe-area padding, a slide-up that
+respects reduced motion).
+
+### Wishlist sharing
+
+`partials.wishlist-share` renders in the wishlist header, next to the title and product count:
+
+- A quiet **Share** action (icon and text, `.commerce-wishlist-share__trigger`). While the list is
+  private it is the submit button of the `commerce.wishlist.share` form (`on=1`). With the Commerce
+  script the form is sent as JSON and the share dialog opens with the new link; without it the page
+  reloads with the link shown under the header.
+- A small **Shared** state (`.commerce-wishlist-share__status`, `data-commerce-share-status`) while
+  the link is on. The Share action then opens the dialog.
+- The share dialog, `<x-commerce::dialog>` with `commerce-dialog--sheet`: the privacy note as plain
+  helper text, a read-only link field that selects itself on focus, **Copy link** (shows "Copied" for
+  two seconds and announces it in a polite live region; on plain http it falls back to
+  `execCommand('copy')`, and if that fails it selects the link and shows "Press Ctrl+C to copy."), the device share sheet button where
+  `navigator.share` exists, and **Stop sharing** as a quiet text action that asks for confirmation
+  first. Stopping closes the dialog, returns focus to Share and shows a toast. Without JavaScript the
+  same content renders in the page (`data-commerce-dialog-fallback`) and Stop sharing posts straight
+  away.
+
+The share route answers JSON requests (`Accept: application/json`) with `shared`, `url` (or `null`)
+and `message`, and still redirects back for form posts. It only changes the visitor's own wishlist.
+
+Restyle it with the `.commerce-wishlist-share__*` classes (`actions`, `trigger`, `status`,
+`fallback`, `panel`, `note`, `label`, `link`, `buttons`, `copy`, `native`, `stop`, `stop-ask`,
+`confirm`, `dialog`), `.commerce-wishlist__header`, the `--commerce-*` tokens and
+`[data-commerce-copied]` on the copy button. The script finds its parts by the
+`data-commerce-wishlist-share`, `data-commerce-share-*` hooks, so keep those if you publish the
+partial. Strings live under `commerce::storefront.wishlist.*` (`share_action`, `share_title`,
+`shared_status`, `copy_link`, `link_copied`, `share_via`, `stop_confirm`, `keep_sharing`,
+`share_failed`) in English and Indonesian.
 
 ### Payment partials
 
@@ -663,6 +697,8 @@ Rebuild the route cache (`php artisan route:cache`) after a change. Always build
 - The mini-cart drawer is a native `<dialog>` opened with `showModal()`: focus moves to the close
   button and stays inside, Escape closes it, and focus returns to the cart link. Its body is a polite
   live region.
+- The wishlist share dialog keeps focus inside, labels the link field and describes it with the
+  privacy note, announces "Link copied" in a polite live region and asks before stopping sharing.
 - Wishlist and compare buttons use `aria-pressed`. The account menu marks the current page with
   `aria-current="page"`.
 - Success messages use `role="status"`; errors and field errors use `role="alert"`.

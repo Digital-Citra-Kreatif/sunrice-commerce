@@ -776,6 +776,53 @@
         syncToggles();
     });
 
+    // Copies text; resolves true once it is on the clipboard. navigator.clipboard needs a secure
+    // context (https or localhost), so on plain http it falls back to execCommand('copy'). When both
+    // fail it resolves false with `field` (an input or the element showing the text) selected, so the
+    // caller can ask the shopper to press Ctrl+C.
+    function selectForCopy(field) {
+        if (!field) return;
+        if (typeof field.select === 'function') {
+            field.focus({ preventScroll: true });
+            field.select();
+            return;
+        }
+        var range = document.createRange();
+        range.selectNodeContents(field);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+    function legacyCopy(text, field) {
+        var copied = false;
+        var helper = null;
+        if (field && typeof field.select === 'function' && field.value === text) {
+            selectForCopy(field);
+        } else {
+            // A modal dialog makes the rest of the page inert, so the helper goes inside it.
+            helper = document.createElement('textarea');
+            helper.value = text;
+            helper.setAttribute('readonly', '');
+            helper.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+            (field?.closest('dialog') || document.body).append(helper);
+            selectForCopy(helper);
+        }
+        try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+        helper?.remove();
+        if (!copied) selectForCopy(field);
+        return copied;
+    }
+    function copyText(text, field) {
+        if (window.isSecureContext && navigator.clipboard?.writeText) {
+            return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text, field); });
+        }
+        return Promise.resolve(legacyCopy(text, field));
+    }
+    function manualCopyHint(message) {
+        var keys = /Mac|iPhone|iPad|iPod/.test(navigator.userAgentData?.platform || navigator.platform || '') ? '⌘C' : 'Ctrl+C';
+        return (message || 'Press :keys to copy.').replace(':keys', keys);
+    }
+
     // Store vouchers: a badge opens the vouchers dialog (above) at its voucher; copy buttons say so in place (a toast would sit under the dialog).
     document.addEventListener('click', function (event) {
         var badge = event.target.closest?.('[data-commerce-voucher-open]');
@@ -786,19 +833,20 @@
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
     });
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
-    }
+    document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
     document.addEventListener('click', function (event) {
         var button = event.target.closest?.('[data-commerce-voucher-copy]');
-        if (!button || typeof navigator === 'undefined' || !navigator.clipboard) return;
+        if (!button) return;
         var label = button.dataset.label || button.textContent;
         button.dataset.label = label;
-        navigator.clipboard.writeText(button.dataset.commerceVoucherCopy).then(function () {
-            button.textContent = button.dataset.copied;
-            var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
-            if (status) status.textContent = button.dataset.copied;
-            setTimeout(function () { button.textContent = label; if (status) status.textContent = ''; }, 2000);
+        var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
+        var code = button.parentElement.querySelector('[data-commerce-voucher-code]');
+        copyText(button.dataset.commerceVoucherCopy, code).then(function (copied) {
+            if (copied) button.textContent = button.dataset.copied;
+            if (status) status.textContent = copied ? button.dataset.copied : manualCopyHint(button.dataset.copyManual);
+            // The Ctrl+C hint has to be seen, not only heard.
+            status?.classList.toggle('commerce-visually-hidden', copied);
+            setTimeout(function () { button.textContent = label; if (status && copied) status.textContent = ''; }, 2000);
         });
     });
 
@@ -807,8 +855,131 @@
         var button = event.target.closest('[data-commerce-copy-button]');
         if (!button) return;
         var source = button.previousElementSibling && button.previousElementSibling.closest('[data-commerce-copy]') ? button.previousElementSibling : button.parentElement.querySelector('[data-commerce-copy]');
-        if (!source || !navigator.clipboard) return;
-        navigator.clipboard.writeText(source.dataset.commerceCopy).then(function () { toast(button.dataset.copied || '✓'); });
+        if (!source) return;
+        copyText(source.dataset.commerceCopy, source).then(function (copied) {
+            toast(copied ? button.dataset.copied || '✓' : manualCopyHint(button.dataset.copyManual));
+        });
+    });
+
+    // Wishlist sharing: the header's Share action creates the link (the same form, sent as JSON) and
+    // opens the share dialog: copy with "Copied" feedback, the device share sheet where there is one,
+    // and Stop sharing behind a confirm step. Without a modal dialog the forms post as normal.
+    document.querySelectorAll('[data-commerce-wishlist-share]').forEach(function (root) {
+        var dialogId = root.dataset.commerceWishlistShare;
+        var openDialog = storefrontDialogs.get(dialogId);
+        var dialog = document.getElementById(dialogId);
+        var trigger = root.querySelector('[data-commerce-share-trigger]');
+        if (!openDialog || !trigger || !dialog) return;
+
+        var status = root.querySelector('[data-commerce-share-status]');
+        var link = dialog.querySelector('[data-commerce-share-link]');
+        var copy = dialog.querySelector('[data-commerce-share-copy]');
+        var copyLabel = copy.querySelector('[data-commerce-share-copy-label]');
+        var native = dialog.querySelector('[data-commerce-share-native]');
+        var live = dialog.querySelector('[data-commerce-share-live]');
+        var stop = dialog.querySelector('[data-commerce-share-stop]');
+        var ask = stop.querySelector('[data-commerce-share-stop-ask]');
+        var confirmBox = stop.querySelector('[data-commerce-share-stop-confirm]');
+        var copyLabelText = copyLabel.textContent;
+        var hint = dialog.querySelector('[data-commerce-share-hint]');
+        var copiedTimer;
+
+        function open() {
+            openDialog(trigger);
+            (copy.hidden ? link : copy).focus();
+        }
+
+        function setShared(url) {
+            root.dataset.commerceShared = url ? 'true' : 'false';
+            status.hidden = !url;
+            link.value = url || '';
+            if (url) {
+                trigger.dataset.commerceDialogOpen = dialogId;
+                trigger.setAttribute('aria-haspopup', 'dialog');
+                trigger.setAttribute('aria-controls', dialogId);
+            } else {
+                delete trigger.dataset.commerceDialogOpen;
+                trigger.removeAttribute('aria-haspopup');
+                trigger.removeAttribute('aria-controls');
+            }
+        }
+
+        function send(form, button) {
+            button.disabled = true;
+            return fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            }).then(function (response) {
+                return response.ok ? response.json() : Promise.reject(response);
+            }).finally(function () { button.disabled = false; });
+        }
+
+        function resetStop() {
+            confirmBox.hidden = true;
+            ask.hidden = false;
+            hint.hidden = true;
+        }
+
+        setShared(root.dataset.commerceShared === 'true' ? link.value : null);
+
+        trigger.form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (trigger.dataset.commerceDialogOpen) { open(); return; }
+            send(trigger.form, trigger).then(function (json) {
+                setShared(json.url);
+                open();
+            }).catch(function () { toast(root.dataset.failed, true); });
+        });
+
+        link.addEventListener('focus', function () { link.select(); });
+        link.addEventListener('click', function () { link.select(); });
+
+        copy.hidden = false;
+        copy.addEventListener('click', function () {
+            copyText(link.value, link).then(function (copied) {
+                clearTimeout(copiedTimer);
+                hint.hidden = copied;
+                hint.textContent = copied ? '' : manualCopyHint(copy.dataset.copyManual);
+                live.textContent = '';
+                setTimeout(function () { live.textContent = copied ? copy.dataset.announce : hint.textContent; }, 50);
+                if (!copied) return;
+                copyLabel.textContent = copy.dataset.copied;
+                copy.setAttribute('data-commerce-copied', '');
+                copiedTimer = setTimeout(function () {
+                    copyLabel.textContent = copyLabelText;
+                    copy.removeAttribute('data-commerce-copied');
+                }, 2000);
+            });
+        });
+
+        if (typeof navigator.share === 'function') native.hidden = false;
+        native.addEventListener('click', function () {
+            navigator.share({ title: document.title, url: link.value }).catch(function () {});
+        });
+
+        ask.addEventListener('click', function (event) {
+            event.preventDefault();
+            ask.hidden = true;
+            confirmBox.hidden = false;
+            confirmBox.querySelector('[data-commerce-share-stop-cancel]').focus();
+        });
+        stop.querySelector('[data-commerce-share-stop-cancel]').addEventListener('click', function () {
+            resetStop();
+            ask.focus();
+        });
+        stop.addEventListener('submit', function (event) {
+            event.preventDefault();
+            send(stop, event.submitter || ask).then(function (json) {
+                setShared(null);
+                dialog.close();
+                toast(json.message);
+            }).catch(function () { toast(root.dataset.failed, true); });
+        });
+        dialog.addEventListener('close', resetStop);
+
+        if (root.hasAttribute('data-commerce-share-open')) open();
     });
 
     // The mini cart drawer: a <dialog> listing the cart's first lines (focus stays inside; Escape closes and focus returns to the link).

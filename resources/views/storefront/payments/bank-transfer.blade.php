@@ -5,7 +5,7 @@
     @if ($showAmount ?? true)
         <p class="commerce-payment__amount">
             <strong data-commerce-copy="{{ $i['amount'] ?? $payment->amount }}">{{ $money->format((int) ($i['amount'] ?? $payment->amount)) }}</strong>
-            <button type="button" class="commerce-link" data-commerce-copy-button>{{ __('commerce::payments.copy') }}</button>
+            <button type="button" class="commerce-link" data-commerce-copy-button data-copied="{{ __('commerce::payments.copied') }}" data-copy-manual="{{ __('commerce::payments.copy_manual') }}">{{ __('commerce::payments.copy') }}</button>
         </p>
     @endif
     @if (! empty($i['unique_code']))
@@ -17,7 +17,7 @@
                 @if (! empty($account['logo']))<img src="{{ $account['logo'] }}" alt="" height="24">@endif
                 <strong>{{ $account['bank'] }}</strong>
                 <span data-commerce-copy="{{ $account['number'] }}">{{ $account['number'] }}</span>
-                <button type="button" class="commerce-link" data-commerce-copy-button>{{ __('commerce::payments.copy') }}</button>
+                <button type="button" class="commerce-link" data-commerce-copy-button data-copied="{{ __('commerce::payments.copied') }}" data-copy-manual="{{ __('commerce::payments.copy_manual') }}">{{ __('commerce::payments.copy') }}</button>
                 <span>{{ __('commerce::payments.holder') }}: {{ $account['holder'] }}</span>
                 @if (! empty($account['branch']))<span>{{ $account['branch'] }}</span>@endif
             </li>
