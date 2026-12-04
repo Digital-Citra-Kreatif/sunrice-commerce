@@ -150,7 +150,7 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | Token | Default | Controls | Example |
 | --- | --- | --- | --- |
 | `--commerce-font` | `"Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif` | The body font in Commerce's own store layout (`.commerce-site`) and the mini-cart drawer. In a theme layout, the theme's own font applies elsewhere | `"Inter", system-ui, sans-serif` |
-| `--commerce-radius` | `0` | Corners of buttons, inputs (in Commerce's layout), toast actions and the payment box on order pages | `10px` |
+| `--commerce-radius` | `0` | Corners of buttons, inputs (in Commerce's layout), toast actions, voucher chips, mini-cart thumbnails and the payment box on order pages | `10px` |
 | `--commerce-container` | `1440px` | Maximum width of `.commerce-main` (Commerce's store layout) | `1200px` |
 | `--commerce-gutter` | `16px`, `32px` from 1024px | Side padding of the page and the buy bar. Full-width phone galleries pull out by this much | `20px` |
 | `--commerce-dialog-close-size` | `44px` | Width and height of the icon-only close button in `<x-commerce::dialog>` | `40px` |
@@ -168,6 +168,17 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-drawer-width` | `420px` | The width of the cart drawer, and of the filter drawer through `--commerce-filters-drawer-width` (never wider than the screen) | `380px` |
 | `--commerce-drawer-duration` | `.25s` | The slide in and out. Reduced motion turns it off | `.2s` |
 | `--commerce-drawer-shadow` | `0 0 24px rgb(0 0 0 / .15)` | The drawer's shadow | `none` |
+
+### Cart and mini-cart
+
+| Token | Default | Controls | Example |
+| --- | --- | --- | --- |
+| `--commerce-progress-track` | `var(--commerce-line)` | The free-shipping progress bar's track | `#efe4d6` |
+| `--commerce-progress-fill` | `var(--commerce-fg)` | The part already reached | `#b4532a` |
+| `--commerce-progress-height` | `3px` | The bar's thickness (its ends are rounded by half of it) | `4px` |
+| `--commerce-line-notice-color` | `#8a5a00` | A message under one cart line (fewer left, a limit, a new price) | `#7a4b00` |
+| `--commerce-line-notice-error` | `var(--commerce-accent)` | A refused change under its line | `#b00020` |
+| `--commerce-drawer-thumb` | `72px` | The size of the square line photos in the mini-cart drawer | `64px` |
 
 ### Bottom navigation and buy bar
 
@@ -310,13 +321,17 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-cart` | `__lines`, `__thumb`, `__product`, `__variant`, `__price`, `__qty`, `__total`, `__remove`, `__summary`, `__summary-title`, `__checkout`, `__continue`, `__vouchers` | |
+| `commerce-summary-vouchers` | `__title`, `__codes`, `__form`, `__note` | The voucher block of the cart's and the checkout's order summary |
+| `commerce-free-shipping` | `--qualified`, `__message`, `__track`, `__fill` | `<x-commerce::free-shipping-progress>` |
+| `commerce-line-notice` | `--removed`, `__message`, `__message--error`, `__message--done`, `__message--{code}` | `partials.cart-line-messages`, `partials.cart-removed-lines` |
 | `commerce-mini-cart` | `__label`, `__count` | The header cart link |
-| `commerce-drawer` | `__header`, `__close`, `__body`, `__lines`, `__more`, `__footer`, `__total`, `__actions` | **JS**: `__lines`, `__more`, `__total` are filled by `commerce.js`; `__footer` is a fallback for `data-commerce-drawer-footer` |
+| `commerce-drawer` | `__header`, `__count`, `__close`, `__body`, `__lines`, `__line`, `__thumb`, `__info`, `__title`, `__variant`, `__qty`, `__remove`, `__price`, `__more`, `__footer`, `__totals`, `__discount`, `__total`, `__free-shipping`, `__actions` | **JS**: the lines (`__line` and its parts), `__more` and the rows of `__totals` are drawn by `commerce.js`; `__footer` is a fallback for `data-commerce-drawer-footer` |
+| `commerce-stepper` | `--small`, `__button` | Quantity steppers; `--small` in the drawer |
 | `commerce-totals` | `__discount`, `__total` | |
 | `commerce-summary` | `__lines`, `__thumb`, `__name`, `__qty`, `__price`, `__more` | The checkout order summary |
 | `commerce-checkout` | `__section`, `__summary`, `__submit`, `__status`, `__vouchers`, `__notes` | |
 | `commerce-radio` | `__label`, `__detail`, `__price`, `__logo`, `__logos`, `__meta` | Shipping rate and payment method choices |
-| `commerce-voucher-form`, `commerce-voucher-chip` | — | |
+| `commerce-voucher-chip` | `--pending`, `__code`, `__amount`, `__remove` | An applied code; `--pending` while it doesn't apply yet |
 
 ### Orders and My Account
 
@@ -428,14 +443,24 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | Hook | On | Does | |
 | --- | --- | --- | --- |
 | `data-commerce-cart` | the cart | Line updates and the remove dialog | Keep |
-| `data-commerce-cart-line` | each line row | The line id | Optional |
+| `data-commerce-cart-line` | each line row (`id="cart-line-{id}"`) | The line id; back on the cart after a change, the script focuses that line's quantity so its message is read out | Optional |
+| `data-commerce-line-message` | `partials.cart-line-messages`, under a line's quantity (cart and drawer) | The line's message box, pointed at by the quantity's `aria-describedby` | Optional |
+| `data-commerce-removed-lines` | `partials.cart-removed-lines`, above the lines | Lines that had to leave the cart, by name | Optional |
+| `data-commerce-drawer-status` | a visually hidden live region in the drawer | Announces a line's message after the drawer is swapped | Keep |
 | `data-commerce-autosubmit` | a line's quantity input | Saves the line after a change | Keep |
 | `data-commerce-cart-remove` | a line's remove `<form>` (product name) | Confirmed in the dialog | Keep |
 | `data-commerce-cart-remove-trigger` | the trash button | Opens the dialog | Keep |
 | `data-commerce-cart-remove-dialog`, `data-commerce-cart-remove-item` | the dialog and its product name | Shared confirmation | Keep |
 | `data-commerce-mini-cart` | the header cart link | Opens the drawer | Keep |
-| `data-commerce-drawer` | the drawer `<dialog>` | `data-commerce-drawer-lines` (lines to list) and `data-commerce-drawer-more` (the "and 3 more" text) | Keep |
+| `data-commerce-drawer` | the drawer `<dialog>` | `data-commerce-drawer-lines` (lines to list) and `data-commerce-drawer-item-api` (the cart API's item URL, with `0` for the id) | Keep |
 | `data-commerce-drawer-body`, `data-commerce-drawer-close`, `data-commerce-drawer-footer` | drawer parts | Filled, closed, hidden when empty | Keep |
+| `data-commerce-drawer-summary` | the footer's box | Gets `partials.mini-cart-summary` (totals and free-shipping progress) | Keep |
+| `data-commerce-drawer-line` | each line in `partials.mini-cart-line` | The cart item id; focus returns to the same control after a change | Keep |
+| `data-commerce-drawer-quantity`, `data-commerce-drawer-remove` | a line's quantity and Remove `<form>`s | Sent through the cart API, then the drawer is swapped | Keep |
+| `data-commerce-summary` | the cart's order summary `<aside>` | Swapped after a voucher change | Keep |
+| `data-commerce-cart-vouchers`, `data-commerce-voucher-form` | the cart's voucher block and its apply and remove `<form>`s | Post in the background | Keep |
+| `data-commerce-voucher-status` | a live region in the voucher block (cart and checkout) | Announces "Code … applied." | Keep |
+| `data-commerce-free-shipping`, `data-commerce-free-shipping-message`, `data-commerce-free-shipping-bar` | `<x-commerce::free-shipping-progress>` | Updated from `free_shipping` on `commerce:cart-updated` | Keep |
 | `data-commerce-drawer-empty` | `<template>` | The empty cart | Keep |
 
 ### Checkout
@@ -479,7 +504,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 
 | Event | Sent on | `detail` | When |
 | --- | --- | --- | --- |
-| `commerce:cart-updated` | `document` | The cart: `count`, `line_count`, `lines` (`title`, `url`, `quantity`, `total.formatted`…), `totals` | After an AJAX add to cart |
+| `commerce:cart-updated` | `document` | The cart: `count`, `line_count`, `lines` (`title`, `product_title`, `variant_title`, `image`, `url`, `quantity`, `line_price.formatted`…), `totals`, `adjustments`, `free_shipping` | After an AJAX add to cart, a change in the mini-cart drawer or a voucher change in the cart summary |
 | `commerce:cart` | `document` | Same | Older name, still sent |
 | `commerce:variant` | the picker, bubbles | The variant (`id`, `price_formatted`, `sku`, `stock`…, `initial` on page load), or `null` for no match | The shopper picks options |
 | `commerce:gallery` | `[data-commerce-gallery]`, bubbles | `index` (from 0), `count` | The selected photo changes |
@@ -778,7 +803,9 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Gallery | `partials.product-gallery` | `data-commerce-gallery` with its JSON, `.commerce-gallery__main`, `data-commerce-gallery-image`, `data-commerce-thumb`, and the lightbox hooks if you keep the lightbox |
 | Buy bar | `product.buy-controls`, `partials.buy`, `partials.buy-bar`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template, the `data-commerce-buy-bar-summary` template |
 | Checkout | `checkout`, `checkout.*`, `partials.shipping-methods`, `partials.payment-methods`, `partials.checkout-summary`, `partials.checkout-vouchers`, `partials.checkout-contact-fields` | Every hook in [Checkout](#checkout), with each refresh root on one element and the address dialog outside the form |
-| Mini-cart | `partials.mini-cart` | `data-commerce-mini-cart`, `data-commerce-cart-api`, `data-commerce-cart-count`, `data-commerce-drawer` with `-lines` and `-more`, `data-commerce-drawer-body`, `-close`, `-footer`, `-empty` |
+| Cart summary | `cart.summary`, `cart.vouchers`, `partials.free-shipping-progress` | `data-commerce-summary` on the summary root, `data-commerce-cart-vouchers`, `data-commerce-voucher-form` on both forms, `data-commerce-voucher-status`, the `#cart-voucher-code` / `#cart-voucher-error` pair, the `cart.summary_before_totals` slot, and the free-shipping hooks |
+| Mini-cart | `partials.mini-cart` | `data-commerce-mini-cart`, `data-commerce-cart-api`, `data-commerce-cart-count`, `data-commerce-drawer` with `-lines`, `-item-api`, `data-commerce-drawer-body`, `-close`, `-footer`, `-empty`, `-summary` |
+| Mini-cart line | `partials.mini-cart-line` | `data-commerce-drawer-line`, `data-commerce-drawer-quantity` (with `quantity` and the `step` buttons), `data-commerce-drawer-remove`, and the `partials.cart-line-messages` include with the quantity's `aria-describedby` |
 | Wishlist sharing | `partials.wishlist-share` | `data-commerce-wishlist-share` and every `data-commerce-share-*` hook, the two share forms (`on=1`, `on=0`), and the `data-commerce-dialog-fallback` / `-content` wrapper |
 | Bottom navigation | `partials.bottom-nav` | `data-commerce-bottom-nav`, `data-commerce-cart-count`, `aria-current` |
 

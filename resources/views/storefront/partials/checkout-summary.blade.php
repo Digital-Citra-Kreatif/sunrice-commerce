@@ -1,6 +1,7 @@
 {{--
     The order summary at checkout. $cart (CartView), $state. Lines after
-    the first commerce.cart.preview_lines are folded in a <details>.
+    the first commerce.cart.preview_lines are folded in a <details>. The free-shipping
+    progress shows above the totals with commerce.storefront.free_shipping_progress.checkout.
 --}}
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
 @php($preview = max(1, (int) config('commerce.cart.preview_lines', 10)))
@@ -24,4 +25,7 @@
 @foreach (collect($state->notices)->where('code', '!=', 'price_changed') as $notice)
     <p class="commerce-notice">{{ $notice['message'] }}</p>
 @endforeach
+@if (config('commerce.storefront.free_shipping_progress.checkout', false))
+    <x-commerce::free-shipping-progress :cart="$cart" />
+@endif
 @include(\Sunrice\Commerce\Storefront\Layout::view('partials.totals'), ['state' => $state, 'atCheckout' => true])

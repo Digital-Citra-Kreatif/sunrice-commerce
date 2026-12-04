@@ -215,17 +215,24 @@ with slashes and add `.blade.php`.
 | `checkout.address-dialog` | Dialog shell. The storefront script mounts the shipping address editor here. |
 | `checkout.delivery`, `partials.shipping-methods` | `$data`, `$state`. Delivery section and rates list. |
 | `checkout.payment`, `partials.payment-methods` | `$state`, `$data`, `$paymentMethods` in the section. The list uses `$data` and `$paymentMethods` and is shared with the pay page. |
-| `checkout.points`, `partials.checkout-vouchers` | Available points and voucher controls. Points use `$data` and `$loyaltyPoints`. Vouchers use `$state` and the voucher actions. |
+| `checkout.points`, `partials.checkout-vouchers` | Available points and voucher controls. Points use `$data` and `$loyaltyPoints`. Vouchers use `$cart` and the voucher actions: applied codes as chips with what they take off, a refused code as an error tied to the field, and "Code … applied." in a live region (`voucherError`, `voucherMessage`, `voucherCode`). |
 | `checkout.notes` | `$data`, `$settings`, `$extraFields`. Order notes, dropship details and extension fields. |
-| `checkout.summary`, `partials.checkout-summary` | `$cart`, `$state`. The summary wrapper and its contents, used on the page and by checkout refresh. |
+| `checkout.summary`, `partials.checkout-summary` | `$cart`, `$state`. The summary wrapper and its contents, used on the page and by checkout refresh. With `commerce.storefront.free_shipping_progress.checkout`, the free-shipping progress shows above the totals. |
 | `checkout.submit` | `$data`, `$termsUrl`, `$termsContent`, `$captcha`, `$submitLabel`. Terms, CAPTCHA, status and submit controls. |
 | `checkout.terms-dialog` | `$termsContent`. Published CMS title, locale, intro and sanitized body. The checkout terms link opens this dialog. |
 | `cart`, `partials.cart` | The page and cart component frame. The component receives `$cart` and the paginated `$lines`. |
 | `cart.empty` | Shared empty state for the cart page and drawer. `$continueShopping` is optional and defaults to the configured shopping destination. |
-| `cart.items`, `cart.line` | The paginated lines and one row. A row receives `$row` with `line`, `item` and `entry`, plus `$money`, `$taxDisplay` and `$variantImages` keyed by media ID. The first product photo is the fallback. |
-| `cart.summary`, `partials.totals` | The checkout link and cart summary use `$cart`. The shared totals view takes `$state`. |
+| `cart.items`, `cart.line` | The paginated lines and one row. A row receives `$row` with `line`, `item` and `entry`, plus `$cart`, `$money`, `$taxDisplay` and `$variantImages` keyed by media ID. The quantity's `max` is what the line can hold (`$cart->lineMax($row)`: stock and the per-order maximum) and its message shows under it (`partials.cart-line-messages`). The first product photo is the fallback. A line's total is its price before order discounts, struck through from the regular price only for a product sale; the name links to the variant (`$cart->lineUrl($row)`). |
+| `cart.summary`, `partials.totals` | The order summary (`data-commerce-summary`): the voucher block, the `cart.summary_before_totals` slot (the free-shipping progress), the totals and the checkout link, from `$cart`. The shared totals view takes `$state`. |
+| `cart.vouchers` | `$cart`, and `voucherError`, `voucherMessage`, `voucherCode` from the session. The summary's voucher block: the code field (`#cart-voucher-code`, its error `#cart-voucher-error`), applied codes as removable chips with what they take off, notices about codes in the cart, and a live region. Left out with `commerce.storefront.cart_vouchers` off. |
+| `partials.free-shipping-progress`, `partials.cart-free-shipping` | `$goal` (`Shipping\FreeShippingGoal`): the body of `<x-commerce::free-shipping-progress>`. The second renders the component for a storefront slot (`$cart`, or a `live` shell in `product.buy_bar`). |
 | `cart.remove-dialog`, `cart.cross-sells` | The shared confirmation dialog and the recommendations resolved from `$cart`. |
-| `partials.mini-cart` | `$count`, `$drawer`. Header cart trigger and, with `$drawer`, the drawer shell. |
+| `partials.mini-cart` | `$count`, `$drawer`. Header cart trigger and, with `$drawer`, the drawer shell: header with the count, an empty body, the empty template, a status live region, and a footer with an empty summary box and Checkout / View cart. |
+| `partials.mini-cart-lines` | `$cart`, `$shown` (lines to list). The drawer body: the empty state, or the first `$shown` lines (one `partials.mini-cart-line` each) and "and 3 more". |
+| `partials.mini-cart-line` | `$row` (`line`, `item`, `entry`, `product`), `$cart`, `$image` (thumbnail URL or `null`), `$money`, `$taxDisplay`, `$feedback` (optional `Cart\LineFeedback`). One drawer line: thumbnail, name, variant, quantity stepper (its `max` and disabled + from `$cart->lineMax($row)`), Remove, the line's message and price. Copy this one file to change a line's layout. |
+| `partials.cart-line-messages` | `$messages` (`$cart->lineMessages($row)`: `code`, `message`, `error`), `$id`. What to say under one line's quantity, on the cart page and in the drawer: the answer to its last change ("Only 2 of Kaos Kopi (M) left.", "You can buy up to 3 …", a refusal as `--error`) and the calculation's notices about it (fewer left, a new price). A `role="status"` box the quantity points at with `aria-describedby`. |
+| `partials.cart-removed-lines` | `$cart`. Lines that had to leave the cart (`$cart->removedLineNotices()`), each naming the product, above the lines on the cart page and in the drawer. The top of the page keeps only messages that aren't about one line or the summary (`$cart->pageNotices()`). |
+| `partials.mini-cart-summary` | `$cart`. The drawer footer's subtotal, discounts and total, and the free-shipping progress. |
 | `partials.toast` | The toast `commerce.js` clones (`data-commerce-toast`). Included by `partials.assets`. |
 | `partials.stepper-button` | `$step` (`-1` or `1`), `$label`. A quantity stepper's − or + button, hidden until `commerce.js` wires it. |
 
@@ -234,7 +241,10 @@ Keep form routes and methods, CSRF fields, field names, validation messages, and
 `data-commerce-rates`, `data-commerce-payments`, `data-commerce-summary`, and
 `data-commerce-checkout-vouchers` by their root element. Keep each hook on one root and
 keep the checkout address dialog outside the main form. Cart quantity and removal use separate
-forms per row. Test checkouts with a new and saved address, pickup, vouchers, and payment refresh
+forms per row. On the cart page, voucher forms (`data-commerce-voucher-form`) post in the
+background and the script swaps the summary's root (`data-commerce-summary`); answers about codes
+stay in the summary's voucher block, and the page-top messages (`partials.messages`) are for
+everything else. Test checkouts with a new and saved address, pickup, vouchers, and payment refresh
 after overriding those areas.
 
 ## My Account and order areas
@@ -451,7 +461,7 @@ layout directly.
 | `partials.flash-sale` | `$sale`, `$products` (entries), `$limit`. The body of `<x-commerce::flash-sale>`. |
 | `partials.countdown` | `$until`: an ISO 8601 time. |
 | `partials.cart` | `$cart` (CartView), `$lines` (this page of `$cart->lines`, a paginator: loop over it and show `$lines->links()`). The body of `<x-commerce::cart>`. |
-| `partials.mini-cart` | `$count`. The body of `<x-commerce::mini-cart>`, with the drawer (`data-commerce-drawer-lines`, `data-commerce-drawer-more`). |
+| `partials.mini-cart` | `$count`. The body of `<x-commerce::mini-cart>`, with the drawer (`data-commerce-drawer-lines`, `data-commerce-drawer-item-api`). Its lines and totals come from `partials.mini-cart-lines`, `partials.mini-cart-line` and `partials.mini-cart-summary`. |
 | `partials.bottom-nav` | `$links` (`key`, `label`, `url`, `icon`, `current`, `count`). The body of `<x-commerce::bottom-nav>`. |
 | `partials.wishlist-button` | `$productId`, `$saved`. |
 | `partials.compare-button` | `$productId`, `$added`. |
@@ -656,13 +666,21 @@ attributes:
 - **Menu and filters**: the menu drawer and mega panels of a header using `data-commerce-nav`, the
   filter drawer on small screens ("Show N products", close when unchanged), instant filtering on
   wide screens, the live sort, remembered filter sections, and quantity steppers (`[data-commerce-stepper]`; with
-  `data-commerce-autosubmit` a cart line saves itself).
-- **Mini-cart drawer**: a click on `[data-commerce-mini-cart]` loads the cart from the API and opens
-  the `<dialog>` with its first lines (`data-commerce-drawer-lines` on the dialog, from
-  `commerce.cart.preview_lines`), "and 3 more" linking to the cart page, and the total. Ctrl- or
-  Cmd-click opens the cart page. On an error it goes to the cart page. An empty cart uses the
-  `data-commerce-drawer-empty` template and hides the footer marked `data-commerce-drawer-footer`.
-  Update published mini-cart markup, JavaScript, and CSS together.
+  `data-commerce-autosubmit` a cart line saves itself; − and + are disabled at the input's `min` and `max`).
+- **Mini-cart drawer**: a click on `[data-commerce-mini-cart]` asks the cart API for the drawer
+  (`?drawer=1&lines=N`, with `N` from `data-commerce-drawer-lines`, i.e.
+  `commerce.cart.preview_lines`) and opens the `<dialog>`. The answer's `drawer.body` is
+  `partials.mini-cart-lines` and `drawer.summary` is `partials.mini-cart-summary`, both rendered on
+  the server; the script only puts them in `[data-commerce-drawer-body]` and
+  `[data-commerce-drawer-summary]` and shows the footer when the cart has lines. A line's quantity
+  form (`data-commerce-drawer-quantity`, with `step` buttons `-1` and `1`) and Remove form
+  (`data-commerce-drawer-remove`) post through the API and the drawer is swapped again; without
+  the script they post to the cart routes. To change a line, copy `partials.mini-cart-line` to
+  `resources/views/commerce/partials/mini-cart-line.blade.php` and keep those hooks, the
+  `data-commerce-drawer-line` attribute and the `quantity` field. A change the line can't fully take
+  comes back with `line` (`item`, `message`, `code`, `error`): the message is already in the swapped
+  line's HTML, and the script also puts it in `[data-commerce-drawer-status]` so it is announced.
+  Ctrl- or Cmd-click opens the cart page. On an error it goes to the cart page.
 
 After an AJAX add, it dispatches `commerce:cart-updated` (and the older `commerce:cart`) on
 `document`, with the cart as `detail`:

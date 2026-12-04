@@ -32,7 +32,7 @@ it('adds through the purchasability check and refuses each reason', function () 
     $item = $add->handle($this->tea->id, 1); // the minimum is added
 
     expect(app(CartManager::class)->current()->items->pluck('quantity', 'variant_id')->all())->toBe([$this->mug->id => 3, $this->tea->id => 2]);
-    expect(fn () => $add->handle($this->mug->id, 2))->toThrow(CartException::class, 'choose a valid quantity'); // max 4
+    expect(fn () => $add->handle($this->mug->id, 2))->toThrow(CartException::class, 'You can buy up to 4 of Mug per order.'); // max 4
     expect(fn () => $add->handle(999, 1))->toThrow(CartException::class);
 
     app(StoreSettings::class)->saveSection('catalog', ['price_visibility' => 'signed_in']);
@@ -100,13 +100,19 @@ it('works without JavaScript: forms with flash messages', function () {
         ->assertSee('value="remove" class="commerce-button commerce-button--accent"', false);
     $this->withCookies($cookie)->patch("/cart/items/{$item->id}", ['quantity' => 0])->assertSessionHasErrors('quantity');
     expect($item->fresh()->quantity)->toBe(2);
-    $this->withCookies($cookie)->patch("/cart/items/{$item->id}", ['quantity' => 9])->assertSessionHas('commerce.error');
-    $this->withCookies($cookie)->patch("/cart/items/{$item->id}", ['quantity' => 3])->assertSessionHas('commerce.success');
+    // More than a line can hold sets the most it can and says so on that line, not at the top of the page.
+    $this->withCookies($cookie)->patch("/cart/items/{$item->id}", ['quantity' => 9])
+        ->assertRedirect("/cart#cart-line-{$item->id}")->assertSessionMissing('commerce.error')
+        ->assertSessionHas('commerce.line', ['item' => $item->id, 'message' => 'Maksimal 4 Mug per pesanan.', 'code' => 'qty_rules', 'error' => false]);
+    expect($item->fresh()->quantity)->toBe(4);
+    $this->withCookies($cookie)->patch("/cart/items/{$item->id}", ['quantity' => 3])->assertSessionHas('commerce.line.code', 'updated');
     expect($item->fresh()->quantity)->toBe(3);
 
     Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'percent', 'value' => 1000]);
-    $this->withCookies($cookie)->post('/cart/vouchers', ['code' => 'nope'])->assertSessionHas('commerce.error', 'Kode NOPE tidak ditemukan.');
-    $this->withCookies($cookie)->post('/cart/vouchers', ['code' => 'hemat'])->assertSessionHas('commerce.success', 'Kode HEMAT dipakai.');
+    // Voucher answers belong to the order summary's voucher block, not the page's messages.
+    $this->withCookies($cookie)->post('/cart/vouchers', ['code' => 'nope'])->assertRedirect('/cart#cart-vouchers')
+        ->assertSessionHas('voucherError', 'Kode NOPE tidak ditemukan.')->assertSessionHas('voucherCode', 'nope')->assertSessionMissing('commerce.error');
+    $this->withCookies($cookie)->post('/cart/vouchers', ['code' => 'hemat'])->assertSessionHas('voucherMessage', 'Kode HEMAT dipakai.')->assertSessionMissing('commerce.success');
     $this->withCookies($cookie)->get('/cart')->assertSee('Hemat')->assertSee('-Rp15.000')->assertSee('Rp135.000');
 
     $this->withCookies($cookie)->delete("/cart/items/{$item->id}")->assertSessionHas('commerce.success');
@@ -152,11 +158,11 @@ it('keeps cart edits on the cart when an admin tab changed the session’s previ
     $action = "/cart/items/{$item->id}";
 
     $this->withSession(['_previous' => ['url' => $editor]])->patch($action, ['quantity' => 2])
-        ->assertRedirect('/cart')->assertSessionHas('commerce.error');
+        ->assertRedirect("/cart#cart-line-{$item->id}")->assertSessionHas('commerce.line.message', 'Stok Mug tinggal 1.');
     $this->mug->update(['stock_quantity' => 4]);
 
     $this->withSession(['_previous' => ['url' => $editor]])->patch($action, ['quantity' => 2, 'page' => 2])
-        ->assertRedirect('/cart?page=2')->assertSessionHas('commerce.success');
+        ->assertRedirect("/cart?page=2#cart-line-{$item->id}")->assertSessionHas('commerce.line.code', 'updated');
     expect($item->fresh()->quantity)->toBe(2);
     $this->withSession(['_previous' => ['url' => $editor]])->patch($action, ['quantity' => 0])
         ->assertRedirect('/cart')->assertSessionHasErrors('quantity');

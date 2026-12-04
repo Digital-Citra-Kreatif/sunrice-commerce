@@ -389,6 +389,7 @@ The partial gets the slot's variables. Templates render slots with
 | `product.buy_bar` | Inside the sticky buy bar, after the copied controls (put in a `<template>` in the buy form) | `$entry`, `$product` (ProductView) |
 | `product.gallery_stage` | Inside the product gallery's photo stage | `$entry`, `$gallery` |
 | `cart.after_items` | Cart, after the lines | `$cart` (CartView) |
+| `cart.summary_before_totals` | Cart, in the order summary after the voucher block and before the totals; Commerce shows the [free-shipping progress](blade-components.md#commercefree-shipping-progress) here (`commerce.storefront.free_shipping_progress.cart`) | `$cart` (CartView) |
 | `cart.totals_after` | Cart, after the totals | `$cart` |
 | `mini_cart.footer` | Mini-cart drawer footer | — |
 | `checkout.before` | Top of the checkout form | — |

@@ -96,7 +96,9 @@ it('lists the first lines in the drawer and the checkout summary, the rest behin
         ->assertJsonPath('cart.line_count', 5)->assertJsonPath('cart.totals.total.amount', 150000);
     $this->getJson('/commerce/api/cart')->assertJsonCount(5, 'cart.lines');
     expect($this->blade('<x-commerce::mini-cart />')->__toString())
-        ->toContain('data-commerce-drawer-lines="2"')->toContain('data-commerce-drawer-more="dan :count lainnya"');
+        ->toContain('data-commerce-drawer-lines="2"');
+    $body = $this->withCredentials()->getJson('/commerce/api/cart?drawer=1&lines=2')->json('drawer.body');
+    expect(substr_count($body, 'data-commerce-drawer-line='))->toBe(2)->and($body)->toContain('dan 3 lainnya');
 
     $view = CartView::for($cart);
     $summary = view(Layout::view('partials.checkout-summary'), ['cart' => $view, 'state' => $view->state])->render();

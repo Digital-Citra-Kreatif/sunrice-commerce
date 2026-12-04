@@ -55,6 +55,8 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.add_toast` | `true` | The toast after Add to cart, wishlist and compare. `false`: announced to screen readers only; errors still show. |
 | `storefront.live_search` | `true` | The live match count under the shop search. |
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
+| `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |
+| `storefront.free_shipping_progress` | `cart` and `mini_cart` `true`, `checkout` and `buy_bar` `false` | Where the [free-shipping progress](blade-components.md#commercefree-shipping-progress) shows: the cart's order summary, the mini-cart drawer, the checkout summary and the product page's sticky buy bar. |
 
 Each storefront UI pattern can also be turned off on part of a page with
 `data-commerce-disable="buy-bar add-toast …"` on `<body>` or any element around it. See

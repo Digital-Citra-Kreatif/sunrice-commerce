@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Cart\Actions;
 use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\Events\CartItemUpdated;
+use Sunrice\Commerce\Cart\LineTitle;
 use Sunrice\Commerce\Cart\Models\CartItem;
 use Sunrice\Commerce\Catalog\Catalog;
 
@@ -26,13 +27,28 @@ class UpdateCartItem
         $others = (int) $item->cart->items()->where('variant_id', $item->variant_id)->whereKeyNot($item->id)->sum('quantity');
         $availability = $this->catalog->check($item->variant->loadMissing('product'), $others + $quantity, commerce_customer());
         if (! $availability->isOk()) {
-            throw new CartException($availability->message(), (string) $availability->reason);
+            $variant = $item->variant;
+            // The most this line can hold: the stock (or sale allowance) or the per-order maximum, less the variant's other lines.
+            $limit = match ($availability->reason) {
+                'out_of_stock', 'flash_sale_limit' => $availability->details['available'] ?? null,
+                'qty_rules' => ($availability->details['over_max'] ?? false) ? $availability->details['max'] : null,
+                default => null,
+            };
+            $lineMax = $limit === null ? null : $this->aligned($variant->minOrderQuantity(), max(1, (int) $variant->qty_step), (int) $limit - $others);
+
+            throw new CartException($availability->message(LineTitle::of($variant)), (string) $availability->reason, [...$availability->details, 'line_max' => $lineMax]);
         }
         $item->forceFill(['quantity' => $quantity])->save();
         $item->cart->touchActivity();
         CartItemUpdated::dispatch($item);
 
         return $item;
+    }
+
+    /** The largest quantity up to $limit that the variant's minimum and step allow; null below the minimum. */
+    protected function aligned(int $min, int $step, int $limit): ?int
+    {
+        return $limit < max(1, $min) ? null : $min + intdiv($limit - $min, $step) * $step;
     }
 
     protected function item(int $itemId): CartItem

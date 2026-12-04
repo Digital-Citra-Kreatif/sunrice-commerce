@@ -30,11 +30,15 @@ final class Availability
         if ($this->reason === null) {
             return '';
         }
-        $key = $this->reason === 'out_of_stock' && ($this->details['available'] ?? 0) > 0 ? 'not_enough_stock' : $this->reason;
+        $key = match (true) {
+            $this->reason === 'out_of_stock' && ($this->details['available'] ?? 0) > 0 => 'not_enough_stock',
+            $this->reason === 'qty_rules' && ($this->details['over_max'] ?? false) => 'max_per_order',
+            default => $this->reason,
+        };
 
         // Without a name (a quantity change): "this product".
         $product = $product !== '' ? $product : __('commerce::storefront.availability.this_product');
 
-        return __('commerce::storefront.availability.'.$key, ['product' => $product, 'count' => $this->details['available'] ?? 0]);
+        return __('commerce::storefront.availability.'.$key, ['product' => $product, 'count' => $key === 'max_per_order' ? $this->details['max'] : ($this->details['available'] ?? 0)]);
     }
 }

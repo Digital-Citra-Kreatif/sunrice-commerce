@@ -124,6 +124,59 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   those to `.commerce-dialog__close`. Escape and backdrop clicks still close the dialog.
 - Hide table columns that are empty in every row in size guides and product information
   (`Catalog\HtmlTables::withoutEmptyColumns()`).
+- Voucher answers on the cart page show in the order summary, not as a page-top banner. The cart's
+  summary gets a voucher block again (`cart.vouchers`, `commerce.storefront.cart_vouchers`, on by
+  default): applied codes are chips with what they take off and a remove button, a refused code
+  ("not found", minimum not met, expired) is an error under the field tied to it with
+  `aria-describedby`, and "Code … applied." goes to a live region. The forms work without
+  JavaScript (the answer comes back in the session as `voucherError`, `voucherMessage` and
+  `voucherCode`, not `commerce.success` / `commerce.error`); with `commerce.js` they post in the
+  background and the summary (`data-commerce-summary`) is swapped. The checkout's voucher block
+  shows the same chips, amounts and live region. Page-top messages stay for everything else.
+- Add `<x-commerce::free-shipping-progress>`: "Add Rp… more for free shipping" over a thin bar,
+  then "You qualify for free shipping", from the store's own rules (free shipping methods with a
+  minimum subtotal and free-shipping vouchers the shopper can use, `Shipping\FreeShippingProgress`),
+  the lowest goal within reach. Regions are named only when that rule is limited to them. It shows
+  in the cart's order summary (new `cart.summary_before_totals` slot) and the mini-cart drawer by
+  default, and in the checkout summary and the product page's sticky buy bar as options
+  (`commerce.storefront.free_shipping_progress`).
+  The cart JSON and `commerce:cart-updated` carry `free_shipping`, and `commerce.js` keeps the bar
+  current. New tokens `--commerce-progress-track`, `--commerce-progress-fill`,
+  `--commerce-progress-height`. See [Blade components](docs/blade-components.md#commercefree-shipping-progress).
+- Cart and drawer lines show their price before order discounts: a voucher is a row of the totals,
+  and a line is struck through only for a product's own sale. Order discounts are still spread over
+  the lines for tax and accounting (`total` in the cart JSON); new `line_price` and
+  `regular_line_price` fields carry the displayed price.
+- Redesign the mini-cart drawer's lines: a square thumbnail (the variant's photo), the product name
+  on up to two lines with the variant on its own muted line, a quantity stepper and Remove (saved
+  through the cart API), and the price on the right; the photo and name link to the product with
+  that variant. The header reads "Cart (3)" with an icon-only close button, and the footer has the
+  subtotal, discounts, free-shipping progress and Checkout / View cart. The cart JSON adds
+  `product_title`, `variant_title`, `details` and `image` to each line, and `url` chooses the
+  variant. New token `--commerce-drawer-thumb`.
+- The drawer's lines and totals are rendered on the server from new partials
+  (`partials/mini-cart-lines`, `partials/mini-cart-line`, `partials/mini-cart-summary`): the cart
+  API returns them as `drawer.body` and `drawer.summary` with `?drawer=1`, and `commerce.js` swaps
+  them in instead of building markup. Copy `partials/mini-cart-line` to change a line. The
+  quantity stepper and Remove are forms that also work without JavaScript (`step` on the cart's
+  update route). The drawer's `data-label-*` attributes, `data-commerce-drawer-more`,
+  `data-commerce-drawer-totals` and `data-commerce-drawer-free-shipping` are gone; the footer has
+  `data-commerce-drawer-summary`.
+- Messages about one cart line show on that line, under its quantity, instead of a page-top banner
+  that didn't say which product: "Only 2 of Kaos Kopi (M) left.", "You can buy up to 3 of … per order."
+  (new `availability.max_per_order` string), a refused quantity, a sale's limit, a new price. More
+  than the line can hold sets the most it can, the stepper's `max` is that limit and + is disabled
+  there. The quantity points at the message with `aria-describedby`; the drawer announces it in a live
+  region. Lines that had to leave the cart are listed above the lines, by name. The cart's update
+  route flashes `commerce.line` (`Cart\LineFeedback`) and redirects to `#cart-line-{id}`; the cart
+  API's update adds `line`. New `Cart\Actions\SetCartItemQuantity`, `CartView::lineMax()`,
+  `lineMessages()`, `removedLineNotices()` and `pageNotices()`, `CartException::$details`, the `alert`
+  icon, the `--commerce-line-notice-color` and `--commerce-line-notice-error` tokens, and the
+  `partials/cart-line-messages` and `partials/cart-removed-lines` templates.
+- Templates changed: `cart/summary`, `cart/line`, `partials/cart`, `partials/checkout-vouchers`,
+  `partials/checkout-summary`, `partials/mini-cart`; new `cart/vouchers`,
+  `partials/free-shipping-progress`, `partials/cart-free-shipping`, `partials/mini-cart-lines`,
+  `partials/mini-cart-line`, `partials/mini-cart-summary`.
 - Write down the rule for new storefront work in
   [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
 - Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
