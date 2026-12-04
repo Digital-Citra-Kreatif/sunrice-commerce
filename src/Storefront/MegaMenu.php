@@ -320,8 +320,8 @@ class MegaMenu
     {
         $ids = [];
         foreach ($terms as $term) {
-            $data = $term->translation($locale)?->data ?? [];
-            $value = $data[$field] ?? ($term->translation(Locales::default())?->data[$field] ?? null);
+            $data = $term->translation($locale)->data ?? [];
+            $value = $data[$field] ?? ($term->translation(Locales::default())->data[$field] ?? null);
             $first = is_array($value) ? ($value[0] ?? null) : $value;
             if (is_numeric($first)) {
                 $ids[(int) $term->id] = (int) $first;

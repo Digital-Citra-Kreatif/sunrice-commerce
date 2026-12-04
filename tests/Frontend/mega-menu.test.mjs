@@ -284,5 +284,5 @@ test('mega menu: tokens, the no-JavaScript fallback and the phone drawer are in 
     }
     assert.match(css, /\.commerce-mega:not\(\.is-ready\) \.commerce-mega__item:is\(:hover, :focus-within\) > \.commerce-mega__panel/);
     assert.match(css, /grid-template-columns: repeat\(var\(--commerce-mega-columns, 4\), minmax\(0, 1fr\)\)/);
-    assert.match(css, /\.commerce-mega\.is-ready \.commerce-mega__drawer\.is-open \{ transform: none; visibility: visible; \}/);
+    assert.match(css, /\.commerce-mega\.is-ready \.commerce-mega__drawer\.is-open \{ transform: none; visibility: visible; transition: transform \.25s ease, visibility 0s; \}/);
 });
