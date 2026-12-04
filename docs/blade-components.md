@@ -228,11 +228,14 @@ The filter form: a GET form on the current page that works without JavaScript.
 
 - One section per facet, with counts: categories, brands, tags and the attribute taxonomies chosen
   in the catalog settings. Colour terms with a `swatch` are swatches (one column in a narrow
-  sidebar, two in the drawer), other attributes are boxes.
+  sidebar, two in the drawer). Other attribute sets of up to 12 short options (sizes, seats) are
+  one-line chips with a small count ("2-Seater 4"), filled with a check when selected; longer sets
+  are a checkbox list.
 - Minimum and maximum price, in the currency's main unit (only while prices are visible).
 - Availability: in stock, and on sale (only while prices are visible).
 - The sort select (price sorts only while prices are visible), unless `:sort="false"`.
-- Clear all (keeps the search, the table view and a sort that isn't in the form) and Apply.
+- Clear all (keeps the search, the table view and a sort that isn't in the form) and Apply
+  ("Apply"; "Show 12 products" in the small-screen drawer).
 - The search text (`q`) is kept.
 
 Every section is a `<details>` accordion with `data-commerce-filter-section` (`category`, `brand`,

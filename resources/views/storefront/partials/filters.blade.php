@@ -2,6 +2,8 @@
     <x-commerce::product-filter>: a GET form on the current page. $facets, $titles, $prices, $without,
     $param(), $sort (whether the sort select is in the form), $openSections, $instant, $activeCount,
     $slot (extra sections from between the component's tags).
+    Short attribute sets are one-line chips (label and count), long ones a checkbox list. Apply reads
+    "Apply"; in the small-screen drawer commerce.js fills data-commerce-filters-show ("Show 12 products").
     Every section is a <details> accordion (data-commerce-filter-section): the first $openSections
     start open, and any with a filter in use. Categories show their parent paths, colour terms (those
     with a `swatch` hex field) are swatches, other attributes (sizes) are boxes in their term order,
@@ -56,7 +58,9 @@
                 $models = $termData->only(array_column($terms, 'id'));
                 $nested = $models->contains(fn ($term) => $term->parent_id !== null);
                 $isSwatches = ! $nested && collect($terms)->contains(fn ($t) => $swatchOf($t['id']) !== null);
-                $isBoxes = ! $nested && ! $isSwatches && str_starts_with($name, 'attr[');
+                // Short attribute sets (sizes, seats) are one-line chips; long ones stay a checkbox list.
+                $isBoxes = ! $nested && ! $isSwatches && str_starts_with($name, 'attr[')
+                    && count($terms) <= 12 && collect($terms)->every(fn ($t) => mb_strlen((string) $t['name']) <= 16);
                 if ($isBoxes) {
                     $terms = collect($terms)->sortBy(fn ($t) => [$termData->get($t['id'])?->sort_order ?? 0, $t['id']])->values()->all();
                 }
@@ -111,6 +115,6 @@
         @if ($activeCount > 0 || ($sort && $currentSort !== 'featured'))
             <a class="commerce-link commerce-link--action commerce-filters__clear" href="{{ url()->query(url()->current(), request()->only($clearKeeps)) }}" data-commerce-filters-clear>{{ __('commerce::storefront.listing.clear_all') }}</a>
         @endif
-        <button type="submit" class="commerce-button commerce-button--primary" data-commerce-filters-apply>{{ __('commerce::storefront.listing.apply') }}</button>
+        <button type="submit" class="commerce-button commerce-button--primary" data-commerce-filters-apply><span class="commerce-filters__show" data-commerce-filters-show></span><span class="commerce-filters__apply-label">{{ __('commerce::storefront.listing.apply') }}</span></button>
     </div>
 </form>

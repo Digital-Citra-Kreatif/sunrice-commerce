@@ -155,6 +155,7 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-sheet-radius` | `12px` | Top corners of a `.commerce-dialog--sheet` dialog shown as a bottom sheet on phones (the wishlist share dialog) | `0` |
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
 | `--commerce-filters-width` | `240px` | The listing's filter column on wide screens | `220px` |
+| `--commerce-filter-chip-radius` | `var(--commerce-radius)` | Corners of the one-line option chips (sizes) in the filters | `999px` |
 | `--commerce-filters-drawer-width` | `min(100% - 48px, 420px)` | The filter drawer on small screens | `min(100% - 48px, 400px)` |
 
 ### Bottom navigation and buy bar
@@ -266,7 +267,7 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-listing` | `__header`, `__title`, `__toolbar`, `__sort`, `__sort-apply`, `__views`, `__filters`, `__filter-button`, `__filter-count` | **JS**: `__views` links load in place |
-| `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__availability`, `__links`, `__sort`, `__foot`, `__clear` | **JS**: `__parent` and `__branch` drive the category tree |
+| `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__availability`, `__links`, `__sort`, `__foot`, `__clear`, `__show`, `__apply-label` | **JS**: `__parent` and `__branch` drive the category tree |
 | `commerce-filters-backdrop` | — | **JS**: added behind the filter drawer |
 | `commerce-search` | `__feedback`, `__result` | The shop search and its live count |
 | `commerce-term` | `__banner`, `__description`, `__children` | Category, brand and tag headers |

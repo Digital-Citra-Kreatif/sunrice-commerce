@@ -43,6 +43,7 @@
     /* The listing's filter column on wide screens, and the filter drawer on small ones (section 7). */
     --commerce-filters-width: 240px;
     --commerce-filters-drawer-width: min(100% - 48px, 420px);
+    --commerce-filter-chip-radius: var(--commerce-radius);
     /* The bottom of the page kept clear for the sticky bars (section 15). commerce.js measures both bars. */
     --commerce-bottom-nav-height: 60px;
     --commerce-sticky-space: max(var(--commerce-bottom-nav-space, 0px), var(--commerce-buy-bar-space, 0px));
@@ -389,10 +390,14 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-filters__options--swatches .commerce-swatch { width: 24px; height: 24px; }
 .commerce-filters__options--swatches input:checked + .commerce-swatch { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
 .commerce-filters__options--swatches input:checked ~ .commerce-filters__name { font-weight: 700; }
-.commerce-filters__options--boxes { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
-.commerce-filters__options--boxes .commerce-filters__option { justify-content: center; flex-direction: column; gap: 0; min-height: 44px; border: 1px solid var(--commerce-line); font-weight: 600; }
-.commerce-filters__options--boxes .commerce-filters__count { font-size: 10px; }
-.commerce-filters__options--boxes .commerce-filters__option:has(input:checked) { border-color: var(--commerce-fg); box-shadow: inset 0 0 0 1px var(--commerce-fg); }
+/* Short attribute sets (sizes, seats): one-line chips that wrap, label and a small count. */
+.commerce-filters__options--boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+.commerce-filters__options--boxes .commerce-filters__option { gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--commerce-line); border-radius: var(--commerce-filter-chip-radius); font-size: 13px; line-height: 1; white-space: nowrap; }
+.commerce-filters__options--boxes .commerce-filters__option:hover { border-color: var(--commerce-fg); }
+.commerce-filters__options--boxes .commerce-filters__count { font-size: 11px; }
+.commerce-filters__options--boxes .commerce-filters__option:has(input:checked) { background: var(--commerce-fg); border-color: var(--commerce-fg); color: var(--commerce-bg); }
+.commerce-filters__options--boxes .commerce-filters__option:has(input:checked) .commerce-filters__count { color: inherit; opacity: .7; }
+.commerce-filters__options--boxes .commerce-filters__option:has(input:checked)::before { content: "✓"; font-size: 12px; }
 .commerce-filters__options input:focus-visible + .commerce-swatch, .commerce-filters__options--boxes .commerce-filters__option:has(input:focus-visible) { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
 .commerce-filters__range { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .commerce-filters__toggles { gap: 12px; }
@@ -403,6 +408,8 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-filters__links a[aria-current] { font-weight: 700; }
 .commerce-filters__foot { display: grid; gap: 8px; padding: 16px 0; }
 .commerce-filters__clear { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+/* Apply reads "Apply"; only the small-screen drawer (with commerce.js) shows "Show 12 products". */
+.commerce-filters__show { display: none; }
 @media (min-width: 1024px) {
     .commerce-listing { grid-template-columns: var(--commerce-filters-width) minmax(0, 1fr); gap: 40px; }
     .commerce-listing__filters {
@@ -443,6 +450,8 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
     .js .commerce-filters__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 20px; }
     .js .commerce-filters__foot { flex-shrink: 0; grid-template-columns: 1fr 1fr; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--commerce-line); background: var(--commerce-bg); }
     .js .commerce-filters__foot > :only-child { grid-column: 1 / -1; }
+    .js .commerce-filters__show:not(:empty) { display: inline; }
+    .js .commerce-filters__show:not(:empty) + .commerce-filters__apply-label { display: none; }
     .commerce-filters-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .4); }
 }
 

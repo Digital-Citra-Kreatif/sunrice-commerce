@@ -38,7 +38,9 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   sections are remembered across updates and pages; on wide screens a change applies at once and
   Apply hides (`commerce.storefront.filters.instant`, `instant`); the column has no heading and
   never scrolls sideways (`overflow-x: hidden`, `overscroll-behavior: contain`); swatches take one
-  column in a narrow sidebar. On phones the drawer has Clear all and "Show 12 products", counted
+  column in a narrow sidebar; short attribute sets (sizes, seats) are compact one-line chips with
+  a small count, filled with a check when selected (`--commerce-filter-chip-radius`), and longer
+  sets a checkbox list. Apply reads "Apply". On phones the drawer has Clear all and "Show 12 products", counted
   before applying, and closes when nothing changed; it slides from the right or left
   (`commerce.storefront.filters.drawer_side`). The sort moved to the listing toolbar, joined to the
   filter form, so it no longer reloads the page; the Filters button shows the number in use and

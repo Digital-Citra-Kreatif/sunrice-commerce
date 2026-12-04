@@ -494,15 +494,16 @@ The listing's hooks, for themes that restyle it rather than override it:
 | --- | --- |
 | `data-commerce-filters` (the form, `id="commerce-filters"`) | The filter form; `data-commerce-filters-instant` applies changes at once on wide screens |
 | `data-commerce-filter-section="…"` | A `<details>` section whose open state is remembered |
-| `data-commerce-filters-apply`, `data-commerce-filters-clear`, `data-commerce-filters-close` | Apply ("Show 12 products" in the drawer), Clear all, the drawer's close button |
+| `data-commerce-filters-apply`, `data-commerce-filters-clear`, `data-commerce-filters-close` | Apply, Clear all, the drawer's close button. Apply reads "Apply"; in the drawer `commerce.js` fills its `data-commerce-filters-show` span with "Show 12 products" |
 | `data-commerce-filters-badge` | The number of filters in use, in the panel heading |
 | `data-commerce-filters-open`, `data-commerce-filters-count` | The toolbar's Filters button (shown with JavaScript) and its count, kept in sync after updates |
 | `data-commerce-sort` (`form="commerce-filters"`), `data-commerce-sort-apply` | The toolbar sort, applied on change; its Apply button is the no-JavaScript fallback |
 | `data-commerce-filters-side="right\|left"` (on the listing) | The drawer's side |
 | `data-commerce-show-label`, `data-commerce-total` (on `.commerce-products`) | The results' "Show N products" label and total |
 
-Restyle them with `--commerce-filters-width` (the column, 240px) and
-`--commerce-filters-drawer-width` (`min(100% - 48px, 420px)`), plus the usual colour tokens.
+Restyle them with `--commerce-filters-width` (the column, 240px),
+`--commerce-filters-drawer-width` (`min(100% - 48px, 420px)`) and `--commerce-filter-chip-radius`
+(the size chips' corners, `--commerce-radius` by default), plus the usual colour tokens.
 
 In a category tree, the checkbox on a parent selects the category and all of its descendants.
 The adjacent control expands the branch. Selecting a subcategory replaces any selected ancestors

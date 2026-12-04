@@ -33,7 +33,7 @@ it('asks to be emailed when a sold-out product is back, once per address', funct
     expect(StockAlert::query()->sole())->email->toBe('rina@example.com')->locale->toBe('id')->notified_at->toBeNull();
 
     $this->post('/stock-alerts', ['variant' => $this->mug->id])->assertSessionHasErrors('email');
-    $this->post('/stock-alerts', ['variant' => 999, 'email' => 'x@example.com'])->assertNotFound();
+    $this->post('/stock-alerts', ['variant' => (int) Variant::query()->withTrashed()->max('id') + 1, 'email' => 'x@example.com'])->assertNotFound();
 
     app(AdjustStock::class)->handle($this->mug, 3, set: true);
     $this->get('/products/mug')->assertDontSee('Kabari saya saat tersedia');

@@ -241,3 +241,19 @@ test('theme: filters apply at once on wide screens, count in the drawer and reme
     assert.match(js, /sort\.form\.requestSubmit\(\)/);
     assert.match(js, /sameControl \? listing\.querySelector\(sameControl\)/);
 });
+
+test('theme: short attribute sets are one-line chips with a clear selected state', () => {
+    assert.match(css, /\.commerce-filters__options--boxes \{ display: flex; flex-wrap: wrap; gap: 8px; \}/);
+    assert.match(css, /\.commerce-filters__options--boxes \.commerce-filters__option \{[^}]*min-height: 36px;[^}]*padding: 0 12px;[^}]*border: 1px solid var\(--commerce-line\);[^}]*white-space: nowrap/);
+    assert.match(css, /\.commerce-filters__option:has\(input:checked\) \{ background: var\(--commerce-fg\);[^}]*color: var\(--commerce-bg\)/);
+    assert.match(css, /\.commerce-filters__option:has\(input:checked\)::before \{ content: "✓"/);
+    assert.doesNotMatch(css, /\.commerce-filters__options--boxes \.commerce-filters__option \{[^}]*flex-direction: column/);
+});
+
+test('theme: Apply reads "Apply" except in the drawer, where it shows the count', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-filters__show \{ display: none; \}/);
+    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing__filters {');
+    assert.match(small, /\.js \.commerce-filters__show:not\(:empty\) \+ \.commerce-filters__apply-label \{ display: none; \}/);
+    assert.match(js, /querySelector\('\[data-commerce-filters-show\]'\)/);
+});

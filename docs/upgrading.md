@@ -109,10 +109,11 @@ The listing's filters change for every store:
 - The sort moved from the filter form to the listing toolbar (joined to the form with
   `form="commerce-filters"`), so it updates the listing in place. The toolbar button now reads
   "Filters" with a count.
-- The drawer's Apply reads "Show 12 products" and is no longer disabled; Reset is now Clear all
+- Size-like facets are one-line chips instead of tall boxes; the count has no brackets there.
+- Apply reads "Apply"; only the drawer's reads "Show 12 products", and it is no longer disabled; Reset is now Clear all
   and keeps the sort.
 
-If you published templates, merge `partials/filters.blade.php`, `partials/listing.blade.php`,
+If you published templates, merge `partials/filters.blade.php`, `partials/filter-option.blade.php`, `partials/listing.blade.php`,
 `partials/products.blade.php`, `layouts/store.blade.php` (the early `js` class), `commerce.css`
 (section 7 and the two `--commerce-filters-*` tokens) and `commerce.js` (the listing filters) into
 your copies. A published `partials/filters.blade.php` keeps working: it still gets `$facets`,

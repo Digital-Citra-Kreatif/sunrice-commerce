@@ -1238,13 +1238,14 @@
             return desktop.matches && form.hasAttribute('data-commerce-filters-instant');
         }
 
-        // The apply button reads "Show 12 products" (the listing's data-commerce-show-label).
+        // In the drawer the apply button reads "Show 12 products" (the listing's data-commerce-show-label);
+        // elsewhere the CSS keeps "Apply".
         function showLabel(root) {
             return root.querySelector('[data-commerce-show-label]')?.getAttribute('data-commerce-show-label') || '';
         }
         function labelApply(label) {
-            var apply = filterForm()?.querySelector('[data-commerce-filters-apply]');
-            if (apply && label) apply.textContent = label;
+            var show = filterForm()?.querySelector('[data-commerce-filters-show]');
+            if (show && label) show.textContent = label;
         }
 
         function rememberFilters() {

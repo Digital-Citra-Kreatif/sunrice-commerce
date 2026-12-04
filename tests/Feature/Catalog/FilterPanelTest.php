@@ -5,10 +5,13 @@ declare(strict_types=1);
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
+use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Entry;
+use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Commerce;
+use Sunrice\Commerce\Settings\StoreSettings;
 
 /** @param array<int, Term> $terms */
 function filterListed(string $title, int $price, array $terms = []): Entry
@@ -146,4 +149,28 @@ it('takes extra sections between its tags and from the filters slots', function 
 
 it('marks the page for the script-only styles early in the store layout', function () {
     expect($this->get('/products')->assertOk()->getContent())->toContain("document.documentElement.classList.add('js');");
+});
+
+it('shows short attribute sets as one-line chips and long ones as a checkbox list, with an Apply button', function () {
+    $products = Collection::query()->where('handle', 'products')->firstOrFail();
+    foreach (['seats' => ['2-Seater', '3-Seater'], 'fabrics' => array_map(fn ($i) => "Fabric {$i}", range(1, 13))] as $handle => $names) {
+        $taxonomy = Taxonomy::query()->firstOrCreate(['handle' => $handle], ['title' => ucfirst($handle)]);
+        $products->taxonomies()->syncWithoutDetaching([$taxonomy->id]);
+        $terms = array_map(fn (string $name) => term($handle, $name), $names);
+        publishProduct(['type' => 'variable',
+            'options' => [['id' => $handle, 'name' => $handle, 'taxonomy' => $handle, 'values' => array_map(fn (Term $t) => ['id' => "t{$t->id}", 'term_id' => $t->id], $terms)]],
+            'variants' => array_map(fn (Term $t, int $i) => ['id' => "{$handle}{$i}", 'sku' => strtoupper($handle).$i, 'price' => 100000, 'options' => [$handle => "t{$t->id}"]], $terms, array_keys($terms))], title: ucfirst($handle).' sofa');
+    }
+    app(StoreSettings::class)->saveSection('catalog', [...app(StoreSettings::class)->section('catalog'), 'attribute_taxonomies' => ['seats', 'fabrics']]);
+
+    $document = filterPage('/products');
+    $seats = $document->querySelector('[data-commerce-filter-section="attr[seats]"] fieldset');
+    expect($seats->getAttribute('class'))->toContain('commerce-filters__options--boxes')
+        ->and(trim($seats->querySelector('.commerce-filters__option')->textContent))->toMatch('/^2-Seater\s+1$/')
+        ->and($document->querySelector('[data-commerce-filter-section="attr[fabrics]"] fieldset')->getAttribute('class'))->not->toContain('--boxes')
+        ->and($document->querySelector('[data-commerce-filter-section="attr[fabrics]"] .commerce-filters__count')->textContent)->toBe('(1)');
+
+    $apply = $document->querySelector('[data-commerce-filters-apply]');
+    expect(trim($apply->textContent))->toBe('Terapkan')
+        ->and($apply->querySelector('[data-commerce-filters-show]')->textContent)->toBe('');
 });
