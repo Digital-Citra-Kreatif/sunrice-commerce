@@ -200,7 +200,7 @@ it('hides vouchers with the vouchers module off, with the setting off, and on ca
 it('renders badges and the details popup on the product page', function () {
     voucherProduct();
     storeVoucher(['code' => 'HEMAT10', 'name' => 'Hemat akhir tahun', 'description' => 'Berlaku untuk semua produk.', 'type' => 'fixed_cart', 'value' => 10000,
-        'min_subtotal' => 100000, 'ends_at' => now()->setDate(2099, 12, 31)->setTime(23, 59)]);
+        'min_subtotal' => 100000, 'ends_at' => now()->setDate(2030, 12, 31)->setTime(23, 59)]);
     storeVoucher(['name' => 'Ongkir', 'code' => null, 'automatic' => true, 'type' => 'free_shipping', 'value' => 0, 'min_subtotal' => 100000]);
 
     $html = $this->get('/products/kursi')->assertOk()->getContent();
@@ -214,7 +214,7 @@ it('renders badges and the details popup on the product page', function () {
         ->toContain('Hemat akhir tahun')
         ->toContain('Berlaku untuk semua produk.')
         ->toContain('Minimal belanja Rp100.000.')
-        ->toContain('Berlaku hingga 31 Des 2099, 23:59')
+        ->toContain('Berlaku hingga 31 Des 2030, 23:59')
         ->toContain('data-commerce-voucher-copy="HEMAT10"')
         ->toContain('Otomatis terpasang di keranjang');
     // The automatic discount has no code to copy.
