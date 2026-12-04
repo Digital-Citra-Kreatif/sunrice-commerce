@@ -90,7 +90,7 @@ class EditOrder
             $shippingChanged = $shippingInput !== null && $shippingInput !== $existingShipping;
             $discountChanged = $discountInput !== null && (
                 $discountInput['amount'] !== $existingDiscountAmount
-                || ($discountInput['amount'] > 0 && ! in_array($discountInput['label'], ['', $existingDiscount['label'] ?? ''], true))
+                || ($discountInput['amount'] > 0 && ! in_array($discountInput['label'], ['', $existingDiscount['label']], true))
             );
 
             $effectiveShipping = $shippingInput ?? $existingShipping;
