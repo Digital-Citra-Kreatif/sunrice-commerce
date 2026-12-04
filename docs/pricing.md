@@ -316,7 +316,8 @@ A product lists a voucher when:
 - at least one of the product's active variants passes its **Only for** and **Except** targets
   (the product, the variant, or one of its categories, brands or tags, subcategories included), as
   checkout checks each cart line, and for Buy X get Y, that variant is in "Buy from" or "Get from";
-- it isn't **Not for items already on sale** while the product shows the sale badge;
+  with **Not for items already on sale**, that variant must also be at full price (not in a flash
+  sale, not below its compare-at price);
 - the visitor can use it: **Everyone**, **First order only** (guests, and customers without an
   earlier order), and for signed-in customers **Signed-in customers**, their **roles** and
   **These customers**. A customer who reached **Uses per customer** no longer sees it.

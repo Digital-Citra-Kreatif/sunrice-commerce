@@ -158,6 +158,24 @@ it('lists a voucher only when a variant passes both its inclusion and exclusion'
     expect(vouchersFor($entry))->toBe(['MEDIUM', 'NOTSMALL']);
 });
 
+it('lists a no-sale-items voucher while one eligible variant is at full price', function () {
+    $mixed = publishProduct([
+        'type' => 'variable',
+        'options' => [['id' => 'size', 'name' => 'Ukuran', 'values' => [['id' => 's', 'label' => 'S'], ['id' => 'm', 'label' => 'M']]]],
+        'variants' => [
+            ['id' => 'v-s', 'options' => ['size' => 's'], 'sku' => 'M-S', 'price' => 90000, 'compare_at_price' => 120000],
+            ['id' => 'v-m', 'options' => ['size' => 'm'], 'sku' => 'M-M', 'price' => 99000],
+        ],
+    ], title: 'Campur');
+    $small = (int) commerce_product($mixed)->product->variants->firstWhere('sku', 'M-S')->id;
+
+    storeVoucher(['code' => 'FULLPRICE', 'exclude_sale_items' => true]);
+    storeVoucher(['code' => 'SMALLONLY', 'exclude_sale_items' => true], [['include', 'variant', $small]]);
+
+    expect(in_array('sale', commerce_product($mixed)->badges, true))->toBeTrue()
+        ->and(vouchersFor($mixed))->toBe(['FULLPRICE']);   // the small one is on sale, so SMALLONLY has no eligible variant
+});
+
 it('shows vouchers only to shoppers who can use them', function () {
     $entry = voucherProduct();
     storeVoucher(['code' => 'EVERYONE']);

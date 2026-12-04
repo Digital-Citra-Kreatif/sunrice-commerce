@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Sunrice\Cms\Models\Term;
+use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Pricing\PricingContext;
 use Sunrice\Commerce\Promotions\TargetMatcher;
@@ -240,22 +241,27 @@ class StoreVouchers
     /**
      * For this product: one of its active variants passes the voucher's
      * Only for and Except targets (as checkout checks each cart line), and
-     * for Buy X get Y is among its buy or get targets; not left out for
-     * being on sale.
+     * for Buy X get Y is among its buy or get targets, and with "Not for
+     * items already on sale" isn't on sale itself (in a flash sale, or below
+     * its compare-at price), as checkout leaves out such lines.
      */
     protected function forView(StoreVoucher $voucher, ProductView $view): bool
     {
-        if ($voucher->excludeSaleItems && in_array('sale', $view->badges, true)) {
+        if ($voucher->excludeSaleItems && $view->flashSale !== null) {
             return false;
         }
         $include = $voucher->targets['include'] ?? null;
         $exclude = $voucher->targets['exclude'] ?? null;
         $buy = $voucher->type === 'buy_x_get_y' ? ($voucher->targets['buy'] ?? null) : null;
         $get = $voucher->type === 'buy_x_get_y' ? ($voucher->targets['get'] ?? null) : null;
-        if ($include === null && $exclude === null && $buy === null) {
+        if ($include === null && $exclude === null && $buy === null && ! $voucher->excludeSaleItems) {
             return true;
         }
-        $variants = $view->product->variants->filter(fn ($v) => $v->active)->map(fn ($v) => (int) $v->id)->values()->all();
+        $active = $view->product->variants->filter(fn ($v) => $v->active);
+        $variants = $active->reject(fn (Variant $v) => $voucher->excludeSaleItems && $v->onSale())->map(fn ($v) => (int) $v->id)->values()->all();
+        if ($variants === [] && $active->isNotEmpty()) {
+            return false; // every variant is on sale
+        }
         foreach ($variants ?: [0] as $variant) {
             if (($include === null || $this->matches($include, $view, $variant))
                 && ($exclude === null || ! $this->matches($exclude, $view, $variant))
