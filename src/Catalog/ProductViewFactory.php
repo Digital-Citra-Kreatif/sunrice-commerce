@@ -324,7 +324,7 @@ class ProductViewFactory
                 'price_formatted' => $priced ? $this->money->format($current[$v->uid]) : null,
                 // Before discounts (flash sales, rules), as shown: what a sale price is compared with.
                 'regular' => $regular,
-                'compare_at' => $priced && $regular !== null && $regular > $current[$v->uid] ? $this->money->format($regular) : null,
+                'compare_at' => $regular !== null && $regular > $current[$v->uid] ? $this->money->format($regular) : null,
                 'stock' => $statuses[$i],
                 'min_qty' => $v->minOrderQuantity(),
                 'max_qty' => $v->maxOrderQuantity(),
