@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Catalog;
 
 use Closure;
+use Illuminate\Support\Collection;
 use JsonSerializable;
 use LogicException;
 use Sunrice\Admin\Media\Media;
@@ -30,6 +31,9 @@ final class ProductView implements JsonSerializable
      * @var array<int, array<string, mixed>>|Closure(): array<int, array<string, mixed>>
      */
     private array|Closure $variantRows;
+
+    /** @var Collection<int, Media>|null */
+    private ?Collection $variantImages = null;
 
     /**
      * Picker variants (`$view->variants`), one row per active variant. Built
@@ -99,6 +103,7 @@ final class ProductView implements JsonSerializable
     public function __serialize(): array
     {
         $data = get_object_vars($this);
+        unset($data['variantImages']);
 
         return [...$data, 'variantRows' => $this->variants];
     }
@@ -181,6 +186,57 @@ final class ProductView implements JsonSerializable
     }
 
     /** Variant data for the picker script, without prices when they are hidden. */
+    /**
+     * The variants' own photos by media id: those in the gallery as loaded with
+     * the entry, the rest in one query, once per view.
+     *
+     * @return Collection<int, Media>
+     */
+    public function variantImages(): Collection
+    {
+        if ($this->variantImages !== null) {
+            return $this->variantImages;
+        }
+        $ids = collect($this->variants)->pluck('image')->filter(fn ($id) => is_int($id))->unique();
+        $gallery = $this->value('gallery');
+        $known = collect($gallery instanceof Media ? [$gallery] : (is_iterable($gallery) ? $gallery : []))
+            ->filter(fn ($media) => $media instanceof Media && $ids->contains($media->id))->keyBy('id');
+        $missing = $ids->diff($known->keys());
+        if ($missing->isNotEmpty()) {
+            $known = $known->union(Media::query()->whereKey($missing->values()->all())->get()->keyBy('id'));
+        }
+
+        return $this->variantImages = $known;
+    }
+
+    /**
+     * Small images for the sticky buy bar: the product's first photo, and the
+     * photo of each variant that has its own, by variant id.
+     *
+     * @return array{default: string|null, variants: array<int, string>}
+     */
+    public function thumbnails(): array
+    {
+        $gallery = $this->value('gallery');
+        $first = null;
+        foreach ($gallery instanceof Media ? [$gallery] : (is_iterable($gallery) ? $gallery : []) as $media) {
+            if ($media instanceof Media && $media->isImage()) {
+                $first = $media;
+                break;
+            }
+        }
+        $images = $this->variantImages();
+        $variants = [];
+        foreach ($this->variants as $variant) {
+            $image = is_int($variant['image'] ?? null) ? $images->get($variant['image']) : null;
+            if (is_int($variant['id'] ?? null) && $image?->isImage()) {
+                $variants[$variant['id']] = $image->thumbnail();
+            }
+        }
+
+        return ['default' => $first?->thumbnail(), 'variants' => $variants];
+    }
+
     public function variantsJson(): string
     {
         return (string) json_encode(['options' => $this->options, 'variants' => $this->variants], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);

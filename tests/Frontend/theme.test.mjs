@@ -87,8 +87,8 @@ test('theme: one sticky bar at a time, with the page bottom kept clear for the t
     assert.match(js, /'--commerce-bottom-nav-space', \(visible \? bottomNav\.offsetHeight : 0\) \+ 'px'/);
     assert.match(js, /Math\.max\(barHeight, bottomNavHeight\(\)\)/);
     // Before the shopper reaches the buy form (it is still below the screen), the navigation stays.
-    assert.match(js, /notReached = bottomNavHeight\(\) > 0 && entry\.rootBounds\s+&& entry\.boundingClientRect\.top >= entry\.rootBounds\.bottom/);
-    assert.match(js, /inView = entry\.intersectionRatio >= 0\.95 \|\| notReached/);
+    assert.match(js, /if \(navShown && rect\.top >= limit\) return true;/);
+    assert.match(js, /inView = controlsInView\(controls\.getBoundingClientRect\(\), edges\.top, edges\.bottom, window\.innerHeight, bottomNavHeight\(\) > 0\)/);
     assert.match(js, /template\[data-commerce-buy-bar-extra\]/);
     assert.match(css, /--commerce-sticky-space: max\(var\(--commerce-bottom-nav-space, 0px\), var\(--commerce-buy-bar-space, 0px\)\)/);
     assert.match(css, /html\[data-commerce-sticky=buy-bar\] \.commerce-bottom-nav \{[^}]*visibility: hidden/);
@@ -122,4 +122,77 @@ test('theme: wishlist sharing lives in a dialog that is a bottom sheet on phones
     assert.match(js, /live\.textContent = copied \? copy\.dataset\.announce : hint\.textContent/);
     assert.match(js, /ask\.hidden = true;\s*confirmBox\.hidden = false;/);
     assert.match(js, /dialog\.addEventListener\('close', resetStop\)/);
+});
+
+test('theme: the buy bar shows the product summary on wider screens and keeps it in step with the picker', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    // Copied from the buy form's template, before the controls, and only when the template is there.
+    assert.match(js, /form\.querySelector\('template\[data-commerce-buy-bar-summary\]'\)/);
+    assert.match(js, /bar\.appendChild\(summary\);\s+bar\.classList\.add\('commerce-buy-bar--summary'\);\s+\}\s+bar\.appendChild\(buttons\)/);
+    // The variant's own photo, else the product's; the chosen values, or "Choose options".
+    assert.match(js, /\(variant && images\.variants\?\.\[variant\.id\]\) \|\| images\.default/);
+    assert.match(js, /labels\.includes\(null\) \? summaryTemplate\.dataset\.chooseLabel : labels\.join\(' · '\)/);
+    // A copy of the live price without the data-commerce hooks the picker looks for.
+    assert.match(js, /attribute\.name\.startsWith\('data-commerce'\)/);
+    assert.match(js, /price\.replaceChildren\(copy\)/);
+    // No extra requests: the picker's commerce:variant event drives it.
+    assert.match(js, /addEventListener\('commerce:variant', function \(event\) \{\s+syncQuantity\(\);\s+updateSummary\(event\.detail\);\s+updateBar\(\);/);
+});
+
+test('theme: with an option still to choose, the buy bar stays and its button leads to the picker', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(js, /var visible = !inView && \(!sourceButton\.disabled \|\| choosing\)/);
+    assert.match(js, /button\.setAttribute\('aria-disabled', choosing \? 'false' : /);
+    assert.match(js, /var group = missingOption\(\);\s+if \(group\) \{[^}]*group\.scrollIntoView\(\{ block: 'center'/);
+    assert.match(js, /group\.querySelector\('input\[type=radio\]:not\(:disabled\)'\)\?\.focus\(\{ preventScroll: true \}\)/);
+});
+
+test('theme: the buy bar lines up with the page container and stays quiet', () => {
+    // Phones keep the compact bar; the summary shows from 768px.
+    assert.match(css, /\.commerce-buy-bar__summary \{ display: none; \}/);
+    const start = css.indexOf('.commerce-buy-bar__summary { display: none; }');
+    const block = css.slice(css.indexOf('@media (min-width: 768px) {', start), css.indexOf('\n}\n', start) + 2);
+    assert.match(block, /\.commerce-buy-bar__summary \{ display: flex;/);
+    assert.match(block, /\.commerce-buy-bar--summary \.commerce-buy-bar__controls \{ flex: 0 1 var\(--commerce-buy-bar-controls-width\); margin-inline: auto 0; \}/);
+    assert.match(css, /\.commerce-buy-bar \{[^}]*padding-inline: max\(var\(--commerce-gutter\), env\(safe-area-inset-left\), calc\(\(100% - var\(--commerce-container\)\) \/ 2 \+ var\(--commerce-gutter\)\)\)/);
+    for (const token of ['--commerce-buy-bar-shadow', '--commerce-buy-bar-stepper-border', '--commerce-buy-bar-button-transform', '--commerce-buy-bar-controls-width']) {
+        assert.match(css, new RegExp(`${token}: [^;]+;`));
+    }
+    assert.match(css, /--commerce-buy-bar-button-transform: none;/);
+    assert.match(css, /\.commerce-buy-bar \.commerce-add__button \{[^}]*text-transform: var\(--commerce-buy-bar-button-transform\)/);
+    assert.match(css, /\.commerce-buy-bar \.commerce-stepper \{ border-color: var\(--commerce-buy-bar-stepper-border\); \}/);
+});
+
+// The buy bar's in-view rule, taken from commerce.js and run on its own.
+function controlsInView() {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    const source = js.match(/function controlsInView\(rect, top, bottom, viewportHeight, navShown\) \{[\s\S]*?\n    \}/);
+    assert.ok(source, 'controlsInView is in commerce.js');
+    return new Function(`${source[0]}; return controlsInView;`)();
+}
+
+test('theme: the buy bar follows where the form is, also after a jump that skips over it', () => {
+    const inView = controlsInView();
+    // A 390 × 844 phone: header 56px, bottom navigation 60px, controls 46px tall.
+    const at = (top) => ({ top, bottom: top + 46, height: 46 });
+    const phone = (top) => inView(at(top), 56, 60, 844, true);
+
+    assert.equal(phone(400), true, 'controls on screen');
+    assert.equal(phone(-900), false, 'scrolled past: the buy bar shows');
+    // Jump from the bottom of the page straight to the top (status-bar tap, Home key): no intersection
+    // change happens between those two states, so the bar must follow the position itself.
+    assert.equal(phone(1600), true, 'form still below the screen: the navigation is back');
+    assert.equal(phone(784), true, 'about to come into view above the navigation');
+    assert.equal(phone(30), false, 'under the header');
+
+    // Wider screens have no bottom navigation: below the screen means the bar shows.
+    assert.equal(inView(at(1600), 68, 62, 900, false), false);
+    assert.equal(inView(at(300), 68, 62, 900, false), true);
+
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(js, /window\.addEventListener\('scroll', checkSoon, \{ passive: true \}\)/);
+    assert.match(js, /window\.addEventListener\('resize', checkSoon\)/);
+    assert.match(js, /window\.addEventListener\('pageshow', checkSoon\)/);
+    assert.match(js, /scrollFrame = requestAnimationFrame\(/);
+    assert.match(js, /new IntersectionObserver\(checkPosition,/);
 });
