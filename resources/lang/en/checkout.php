@@ -3,6 +3,18 @@
 declare(strict_types=1);
 
 return [
+    'location' => [
+        'action' => 'Use my location',
+        'working' => 'Finding an address near you…',
+        'review' => 'Check the suggested address and add your house or building number.',
+        'partial' => 'We filled part of your address. Check it and enter the missing details.',
+        'ambiguous' => 'We couldn’t pinpoint your full address. Check any suggestions, try again, or enter it manually.',
+        'denied' => 'Location permission was denied. Allow it in your browser to try again, or enter your address.',
+        'unavailable' => 'Your location is unavailable. Try again or enter your address.',
+        'timeout' => 'Finding your location took too long. Try again or enter your address.',
+        'failed' => 'The address lookup failed. Try again or enter your address.',
+        'preserved' => 'Your edits were kept. Continue entering your address or try again.',
+    ],
     'title' => 'Checkout',
     'sections' => [
         'contact' => 'Contact',

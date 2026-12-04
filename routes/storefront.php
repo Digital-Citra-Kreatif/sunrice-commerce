@@ -52,6 +52,7 @@ Route::middleware(['commerce.feature:compare', 'commerce.noindex'])->prefix(Stor
 Route::middleware(['commerce.feature:checkout', 'commerce.noindex', StoreAccount::middleware(), 'sunrice.account.verified'])->prefix(StorefrontRoutes::path('checkout'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CheckoutController::class, 'show'])->name('commerce.checkout'.$suffix);
     Route::post('/', [Storefront\CheckoutController::class, 'submit'])->middleware('throttle:commerce-checkout')->name('commerce.checkout.submit'.$suffix);
+    Route::post('location', Storefront\CheckoutLocationController::class)->middleware('throttle:commerce-checkout-location')->name('commerce.checkout.location'.$suffix);
     Route::post('refresh', [Storefront\CheckoutController::class, 'refresh'])->middleware('throttle:commerce-cart')->name('commerce.checkout.refresh'.$suffix);
     Route::post('voucher', [Storefront\CheckoutController::class, 'voucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.checkout.voucher'.$suffix);
 });

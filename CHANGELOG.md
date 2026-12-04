@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add optional browser location autofill for editable delivery addresses, backed by a configurable
+  Pelias resolver and a reusable reverse geocoder contract. See [Use my location](docs/checkout.md#use-my-location).
+
 ## 0.5.0 (2026-12-02)
 
 **Upgrading from 0.4**: customer accounts move to `sunrice/account` (^0.2.2) and guest checkout is

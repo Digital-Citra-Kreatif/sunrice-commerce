@@ -21,6 +21,17 @@ final class Countries
         return isset(self::all()[strtoupper($code)]);
     }
 
+    public static function alpha2(string $code): ?string
+    {
+        $code = strtoupper($code);
+        if (strlen($code) === 3) {
+            $codes = require __DIR__.'/../../resources/data/country-alpha3.php';
+            $code = $codes[$code] ?? '';
+        }
+
+        return self::exists($code) ? $code : null;
+    }
+
     public static function name(string $code, ?string $locale = null): string
     {
         $country = self::all()[strtoupper($code)] ?? null;

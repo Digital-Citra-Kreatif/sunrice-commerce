@@ -66,6 +66,12 @@ return [
         'skin' => null, // Optional public-relative CSS file, loaded after the theme stylesheet.
     ],
 
+    // Server-side provider. An empty URL disables checkout location autofill.
+    'address_autofill' => [
+        'pelias_url' => env('COMMERCE_PELIAS_REVERSE_URL'),
+        'pelias_token' => env('COMMERCE_PELIAS_TOKEN'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Cart
