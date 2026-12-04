@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 // The storefront theme (stubs/theme/commerce.css) is plain CSS: check its rules as text.
 const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
@@ -266,4 +267,35 @@ test('theme: one star colour token for every rating', () => {
     assert.match(css, /\.commerce-rating__empty \{ color: var\(--commerce-review-star-empty\); \}/);
     assert.doesNotMatch(css, /#e0a800/);
     assert.doesNotMatch(css, /\.commerce-reviews \{[^}]*--commerce-review-star:/);
+});
+
+const themeJs = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+
+test('theme: the listing writes the clean filter address, as Catalog\\FilterUrls does', () => {
+    const source = themeJs.slice(themeJs.indexOf('function filterParams(form)'), themeJs.indexOf('function filterUrl(form)'));
+    const run = (fields, search = '') => {
+        const form = {
+            getAttribute: (name) => ({ 'data-commerce-filter-params': 'category brand tag color min_price max_price in_stock on_sale sort', 'data-commerce-filter-separator': ',' })[name],
+            elements: { namedItem: (name) => fields.some(([field]) => field === name) ? {} : null },
+        };
+        return runInNewContext(`${source}; filterParams(form)`, {
+            form,
+            window: { location: { search } },
+            URLSearchParams,
+            encodeURIComponent,
+            FormData: class { constructor() { this.forEach = (callback) => fields.forEach(([name, value]) => callback(value, name)); } },
+        });
+    };
+
+    assert.equal(run([['q', 'kursi'], ['color[]', 'walnut'], ['brand[]', 'nusa'], ['brand[]', 'acme'], ['min_price', ''], ['in_stock', '1'], ['sort', 'featured']]),
+        'brand=acme,nusa&color=walnut&in_stock=1&q=kursi');
+    // Parameters the form doesn't hold stay; the page number and old filter forms don't.
+    assert.equal(run([['brand[]', 'acme'], ['sort', 'price']], '?utm_source=news&page=3&brand%5B%5D=14&attr%5Bcolors%5D%5B%5D=2'),
+        'brand=acme&sort=price&utm_source=news');
+});
+
+test('theme: the listing follows the server to the clean address instead of reloading', () => {
+    assert.match(themeJs, /function fetchListing\(url, signal\)/);
+    assert.match(themeJs, /landed\.pathname !== url\.pathname/);
+    assert.doesNotMatch(themeJs, /response\.redirected\) throw/);
 });

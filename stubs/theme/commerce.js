@@ -1807,6 +1807,16 @@
                 }
                 if (values[key].indexOf(value) === -1) values[key].push(value);
             });
+            // Parameters the form doesn't hold (utm_*, an extension's) stay; the page number starts over.
+            new URLSearchParams(window.location.search).forEach(function (value, name) {
+                var key = name.replace(/\[.*$/, '');
+                if (key === 'page' || key === 'attr' || order.indexOf(key) >= 0 || form.elements.namedItem(name) || form.elements.namedItem(key + '[]')) return;
+                if (!(name in values)) {
+                    values[name] = [];
+                    names.push(name);
+                }
+                values[name].push(value);
+            });
             var rank = function (key) { var i = order.indexOf(key); return i < 0 ? order.length : i; };
             names.sort(function (a, b) { return rank(a) - rank(b); });
             return names.map(function (key) {
