@@ -381,6 +381,8 @@ The partial gets the slot's variables. Templates render slots with
 | `product.after_summary` | Product page, after the title and excerpt | `$entry` |
 | `product.before_add_to_cart` | Before the price and buy form | `$entry` |
 | `product.after_add_to_cart` | After the buy form | `$entry` |
+| `product.buy_bar` | Inside the sticky buy bar, after the copied controls (put in a `<template>` in the buy form) | `$entry`, `$product` (ProductView) |
+| `product.gallery_stage` | Inside the product gallery's photo stage | `$entry`, `$gallery` |
 | `cart.after_items` | Cart, after the lines | `$cart` (CartView) |
 | `cart.totals_after` | Cart, after the totals | `$cart` |
 | `mini_cart.footer` | Mini-cart drawer footer | — |

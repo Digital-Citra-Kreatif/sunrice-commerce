@@ -38,7 +38,7 @@ return [
     | URL paths of the store pages (without a language prefix; other languages
     | get Sunrice's /{locale} prefix). `layout` is the site layout store pages
     | extend: by default the CMS's site layout, resources/views/cms/layout
-    | (its starter templates' or the starter theme's); when it doesn't exist,
+    | (its starter templates' or a Commerce starter's); when it doesn't exist,
     | commerce's minimal layout is used.
     |
     */
@@ -64,6 +64,20 @@ return [
         ],
         'layout' => 'cms.layout',
         'skin' => null, // Optional public-relative CSS file, loaded after the theme stylesheet.
+        // How product cards show a product whose variants cost different amounts:
+        // 'range' (Rp 10.000 – Rp 25.000), 'from' (From Rp 10.000), or null to follow
+        // the store setting Catalog → Price of variable products (catalog.price_range).
+        'card_price' => null,
+        // The mobile bottom navigation (<x-commerce::bottom-nav />): its items in order.
+        // Built in: home, shop, wishlist, cart, account; or ['label' => …, 'url' => …, 'icon' => …].
+        // wishlist, cart and account show only while their feature is on. `enabled` adds it to
+        // Commerce's own store layout; a theme's layout places the component itself.
+        'bottom_nav' => [
+            'enabled' => true,
+            'items' => ['home', 'shop', 'wishlist', 'cart', 'account'],
+        ],
+        // The "2 / 5" photo counter on the product gallery.
+        'gallery_counter' => true,
     ],
 
     /*

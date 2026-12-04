@@ -84,6 +84,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Catalog\Catalog::class);
         $this->app->scoped(Catalog\ProductDefaults::class);
         $this->app->scoped(Catalog\StorefrontStructure::class);
+        $this->app->scoped(Cart\CartCount::class);
         $this->app->scoped(Catalog\ProductViewFactory::class);
         $this->app->scoped(Catalog\BundleComponents::class);
         $this->app->singleton(Catalog\ProductViewHooks::class);
@@ -174,6 +175,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\FlashSale::class, 'commerce::flash-sale');
         Blade::component(View\Components\Cart::class, 'commerce::cart');
         Blade::component(View\Components\MiniCart::class, 'commerce::mini-cart');
+        Blade::component(View\Components\BottomNav::class, 'commerce::bottom-nav');
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
@@ -505,7 +507,6 @@ class CommerceServiceProvider extends PackageServiceProvider
         // The admin bundle, and the storefront theme as it ships (a published, customized copy in public/commerce-theme wins).
         $this->publishes([__DIR__.'/../dist' => public_path('vendor/commerce'), __DIR__.'/../stubs/theme' => public_path('vendor/commerce/theme')], ['commerce-assets', 'laravel-assets']);
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
-        $this->publishes(Storefront\Templates::starter(), 'commerce-starter');
         $this->publishes([__DIR__.'/../stubs/config/store-portal.php' => config_path('commerce/store-portal.php')], 'commerce-store-portal');
         $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/commerce')], 'commerce-translations');
     }

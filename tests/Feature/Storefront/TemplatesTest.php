@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\ServiceProvider;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -85,25 +86,10 @@ it('publishes templates that the store then uses, and falls back without them', 
     $this->get('/cart')->assertOk()->assertDontSee('data-app-cart-row', false)->assertDontSee('data-app-layout', false);
 });
 
-it('publishes the starter theme with the templates', function () {
-    $published = array_values(Templates::starter());
-    expect(count($published))->toBeGreaterThan(count(Templates::publishable()));
-    try {
-        $this->artisan('vendor:publish', ['--tag' => 'commerce-starter', '--force' => true])->assertSuccessful();
-        foreach (['views/cms/layout.blade.php', 'views/cms/partials/store-header.blade.php', 'views/cms/home.blade.php',
-            'views/errors/404.blade.php', 'views/commerce/cart.blade.php', 'views/cms/collections/products/show.blade.php'] as $path) {
-            expect(File::exists(resource_path($path)))->toBeTrue($path);
-        }
-        expect(File::exists(public_path('commerce-theme/commerce.css')))->toBeTrue();
-    } finally {
-        foreach ($published as $path) {
-            File::isDirectory($path) ? File::deleteDirectory($path) : File::delete($path);
-        }
-        foreach (['views/commerce', 'views/cms', 'views/errors'] as $dir) {
-            File::deleteDirectory(resource_path($dir));
-        }
-        app('view')->getFinder()->flush();
-    }
+it('no longer publishes a bundled starter theme', function () {
+    expect(method_exists(Templates::class, 'starter'))->toBeFalse()
+        ->and(ServiceProvider::pathsToPublish(null, 'commerce-starter'))->toBe([])
+        ->and(is_dir(__DIR__.'/../../../resources/views/starter'))->toBeFalse();
 });
 
 it('renders the cart link for both successful and unconfirmed add-to-cart requests', function () {

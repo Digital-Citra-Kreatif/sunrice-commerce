@@ -7,7 +7,7 @@ namespace Sunrice\Commerce\Storefront;
 /**
  * The layout store pages extend: the site's (commerce.storefront.layout,
  * by default `cms.layout`, the CMS's site layout that its starter
- * templates and commerce's starter theme publish) when it exists, else
+ * templates or a Commerce starter theme provide) when it exists, else
  * commerce's minimal one. Both take @section('content') and a `seoTitle`.
  */
 final class Layout

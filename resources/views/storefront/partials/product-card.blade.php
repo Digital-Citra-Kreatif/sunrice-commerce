@@ -52,7 +52,7 @@
     @endif
     @if ($card)
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'), ['product' => $card])
-        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['product' => $card])
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['product' => $card, 'priceDisplay' => config('commerce.storefront.card_price')])
         @if ($card->product->rating_count > 0 && commerce_feature('reviews'))
             <p class="commerce-rating commerce-card__rating" aria-label="{{ __('commerce::storefront.reviews.average', ['rating' => number_format((float) $card->product->rating_average, 1), 'count' => $card->product->rating_count]) }}">
                 <span aria-hidden="true">★ {{ number_format((float) $card->product->rating_average, 1) }} ({{ $card->product->rating_count }})</span></p>

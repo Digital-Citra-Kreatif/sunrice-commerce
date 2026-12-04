@@ -14,7 +14,8 @@ components the templates use, see [blade-components.md](blade-components.md). Fo
 - [Choosing an override](#choosing-an-override)
 - [Checkout and cart areas](#checkout-and-cart-areas)
 - [My Account and order areas](#my-account-and-order-areas)
-- [The starter theme](#the-starter-theme)
+- [Starter themes](#starter-themes)
+- [Bottom navigation and the buy bar](#bottom-navigation-and-the-buy-bar)
 - [Translations](#translations)
 - [Template reference](#template-reference): pages, account pages, partials, payment partials
 - [Theme assets](#theme-assets): commerce.css, commerce.js
@@ -103,7 +104,7 @@ template includes its partials the same way, so a published partial is used ever
 Store pages extend `Storefront\Layout::name()`:
 
 - the view in `commerce.storefront.layout` when it exists (default `cms.layout`, the site layout
-  of the CMS's starter templates and of [the starter theme](#the-starter-theme),
+  of the CMS's starter templates or of a [starter theme](#starter-themes),
   `resources/views/cms/layout.blade.php`);
 - otherwise `resources/views/commerce/layouts/store.blade.php` when present, then the package's minimal layout.
 
@@ -124,7 +125,7 @@ Your layout needs:
   `$seoTitle`.
 
 The minimal layout also renders the `head` slot (`<x-commerce::slot name="head" />`) and passes
-`noindex` to the SEO component on private pages (the starter theme's layout does too). The CMS's
+`noindex` to the SEO component on private pages. The CMS's
 starter layout does neither: add them
 to your layout if you need them. Use `@bodyClass` on `<body>` to get the
 [page classes](#theming-without-publishing).
@@ -166,7 +167,7 @@ folders use `commerce.catalog.*_taxonomy` (defaults `product_categories`, `brand
 | What to change | Entry point |
 | --- | --- |
 | Store colors, typography, or surface styles | Add a [CSS skin](#css-skins) after the default theme |
-| Site header, footer, or page frame | Set `commerce.storefront.layout` or edit the [starter layout and partials](#the-starter-theme) |
+| Site header, footer, or page frame | Set `commerce.storefront.layout` to your layout, or use a [starter theme](#starter-themes) |
 | A specific store page | Copy that file from `resources/views/storefront` in the package to `resources/views/commerce` in the app |
 | A product, catalog, category, or brand page | Use the corresponding [CMS template](#which-pages-commerce-renders) |
 | One shopping UI block | Copy the corresponding partial to the same relative path under `resources/views/commerce` |
@@ -232,76 +233,83 @@ Points and downloads are also independently overridable. See the
 actions. Reuse the controller-provided
 order and download links so the server can enforce ownership and access.
 
-## The starter theme
+## Starter themes
 
-The starter theme is a complete shop on top of the templates: a clean, product-first look (white
-and light grey, near-black text, one red accent for sales and the main buttons, square corners,
-thin lines), with Sunrice's own pages in the same style. Install it with its demo store:
+Commerce no longer bundles a site theme. Starter themes (KAIN, Sela) live in
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter). Each
+starter owns its layout, header, footer, home and content pages, styling, sample assets and data,
+and registers an importer that `php artisan commerce:starter <slug>` runs (for example
+`commerce:starter kain`). See [the storefront architecture](storefront-architecture.md#starter-packages-and-imports)
+and [the command reference](commands.md#commercestarter). Commerce keeps its plain store views and
+minimal layout as fallbacks.
 
-```bash
-php artisan commerce:install --starter --demo     # add --force to overwrite files you published before
-php artisan vendor:publish --tag=commerce-starter # the files only
-```
+A starter restyles the shared store components with CSS, components and slots, and overrides a
+template only when the layout really differs. See [the rule for new work](storefront-architecture.md#the-rule-for-new-work).
 
-It is the same storefront theme as the templates (one set of store views and one
-`commerce.css`), plus the site around them. `Storefront\Templates::starter()` copies everything in
-the table above and `resources/views/starter/**` to the same paths under `resources/views`:
-
-| File | What it is |
-| --- | --- |
-| `cms/layout.blade.php` | The site layout of every page, the CMS's (`@extends('cms.layout')`) and the store's (`commerce.storefront.layout` finds it); loads the theme and the font. It reads the page shown from `cms_page()` |
-| `cms/partials/store-header.blade.php` | Announcement bar, sticky header: menu button, logo, department menu with mega panels (a drawer on phones), product search, account, wishlist and cart |
-| `cms/partials/store-footer.blade.php` | Footer menu columns, footer text and social links, payment methods, languages |
-| `cms/partials/store-languages.blade.php` | Language links (`<x-sunrice-cms::language-switcher>`, shown with more than one language) |
-| `cms/home.blade.php` | The home page: full-width hero, department and category tiles, the running flash sale with its countdown, new arrivals, best sellers, brands |
-| `cms/collections/pages/show.blade.php` | Content pages of the `pages` collection (About, Help, legal pages) |
-| `cms/search.blade.php` | The CMS's site search: products as cards, then other pages |
-| `errors/404.blade.php` | Not found, with a product search |
-
-The files follow the CMS's template conventions (Templates in `sunrice/cms`'s `docs/site.md`):
-`cms/layout` is the site layout the CMS's own starter templates use too, so
-publishing the starter theme gives those pages the store's header and footer (and replaces the
-CMS's starter `cms/layout.blade.php` if you published it before, with `--force`). The partials read
-the menus and globals with `cms_menu()` and `cms_global()`, the page shown with `cms_page()`.
-
-What the site shell reads, all optional:
-
-- the global `site` (`name`, `logo`, `announcement`) and the global `footer` (`text`, `social`);
-- the menus `main` (departments; their children fill the mega panel) and `footer` (each top item
-  is a column);
-- the home page entry's fields `hero_title`, `hero_text`, `hero_image`, `hero_button`,
-  `hero_link`, `body` (blueprint `home`; the entry's template is `cms.home`);
-- category terms' `image` and `banner`, brand terms' `logo`;
-- colour terms' `swatch` field (a hex colour): with it, the attribute shows as swatches on cards,
-  in the filters and in the variant picker. Other attribute taxonomies (sizes) show as boxes in
-  their term order.
-
-The demo store creates all of these ([installation.md](installation.md#the-starter-store)).
-
-**Colours and font.** Change the variables at the top of `public/commerce-theme/commerce.css`:
+**Colours and font.** The store components read design tokens from the top of `commerce.css`. Set
+them in a [CSS skin](#css-skins) or your theme's stylesheet:
 
 ```css
 :root {
     --commerce-bg: #ffffff;        /* page */
-    --commerce-surface: #f4f4f4;   /* image grounds, summaries, footer */
+    --commerce-surface: #f4f4f4;   /* image grounds, summaries */
     --commerce-fg: #1b1b1b;        /* text, primary buttons, lines that matter */
     --commerce-muted: #666666;
     --commerce-line: #dddddd;
     --commerce-accent: #d7001d;    /* sale prices and badges, the main call to action */
     --commerce-radius: 0;          /* square corners; try 6px */
-    --commerce-font: "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    --commerce-font: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
 }
 ```
 
-The layout loads Plus Jakarta Sans from Google Fonts; delete its two `<link>`s (or point them at
-another family and change `--commerce-font`) to use the system font. The store's brand colour
-(Settings → Store → General) colours emails, not the storefront.
+The store's brand colour (Settings → Store → General) colours emails, not the storefront.
 
-**JavaScript** (`commerce.js`, no build step) adds the menu drawer (focus kept inside, Escape
-closes it; Escape also closes an open mega panel), the filter drawer on small screens, quantity
-steppers (a cart line saves itself after a change), and the product gallery thumbnails on
-phones. Without JavaScript the menu and filters are shown in the page. The basic form submissions
-are described under [Accessibility](#accessibility).
+**JavaScript** (`commerce.js`, no build step) adds the menu drawer for a header that uses the
+`data-commerce-nav` hooks, the filter drawer on small screens, quantity steppers (a cart line saves
+itself after a change), the product gallery, the sticky buy bar and the
+[bottom navigation](#bottom-navigation-and-the-buy-bar). Without JavaScript, filters are shown in
+the page. The basic form submissions are described under [Accessibility](#accessibility).
+
+## Bottom navigation and the buy bar
+
+Small screens get two sticky bars from Commerce, and only one shows at a time:
+
+- **Bottom navigation** (`<x-commerce::bottom-nav />`, `partials.bottom-nav`): Home, Shop, Saved
+  (the wishlist), Bag (the cart, with the live count) and Account. Commerce's own store layout
+  renders it while `commerce.storefront.bottom_nav.enabled` is on. A theme layout places the
+  component where it wants it, usually just before `@stack('scripts')`. See
+  [Blade components](blade-components.md#commercebottom-nav).
+- **Buy bar** on the product page: `commerce.js` copies the quantity and add button of the buy
+  form into a bar along the bottom. It shows once the form's controls leave the screen and hides
+  when they are back. With the bottom navigation on screen, it waits until the controls have
+  scrolled up past the top: before the shopper reaches the form, the navigation stays. The form still owns quantity, validation and the submission. While it
+  shows, `<html data-commerce-sticky="buy-bar">` hides the bottom navigation and makes it inert.
+
+Both bars reserve the bottom of the page: the body's bottom padding and the scroll padding are
+`--commerce-sticky-space`, the taller of the two bars, safe area included. Neither bar changes the
+layout when they swap. `commerce.js` measures them into `--commerce-bottom-nav-space` and
+`--commerce-buy-bar-space`, so a theme can change their height. A theme that adds its own floating
+element (a chat button, a cookie bar) offsets it by `var(--commerce-sticky-space)`.
+
+| Hook | Use |
+| --- | --- |
+| `.commerce-bottom-nav`, `__list`, `__item`, `__item--{key}`, `__link`, `__icon`, `__label`, `__count` | Restyle the navigation; `[aria-current]` marks the current destination |
+| `--commerce-bottom-nav-height` (60px), `-bg`, `-fg`, `-line`, `-active`, `-count-bg`, `-count-fg`, `-font-size` | Size and colours without new rules |
+| `.commerce-buy-bar`, `.is-visible`, `__controls`, `__extra` | Restyle the buy bar |
+| `html[data-commerce-sticky=buy-bar]` | Style anything else while the buy bar is up |
+| `commerce:sticky-bar` event (`detail.bar`: `buy-bar` or `bottom-nav`) | React when the bars swap |
+| `product.buy_bar` slot (`$entry`, `$product`) | Add to the buy bar: a cart link, the price |
+
+The navigation is hidden from 1024px up. To show it there too, or to hide it earlier, override
+`.commerce-bottom-nav { display: … }` in your stylesheet.
+
+**Gallery.** The product gallery shows a "2 / 5" counter on the photo
+(`commerce.storefront.gallery_counter`, `.commerce-gallery__counter`, styled with
+`--commerce-gallery-counter-bg`, `-fg`, `-radius` and `-inset`). The thumbnails already say which
+photo is selected, so screen readers skip the counter. When the selected photo changes, the gallery
+sends `commerce:gallery` with `detail.index` (from 0) and `detail.count`, and sets
+`--commerce-gallery-index` and `--commerce-gallery-count` on itself. The `product.gallery_stage`
+slot (`$entry`, `$gallery`) adds to the photo stage, for example a badge or a share button.
 
 ## Translations
 
@@ -366,7 +374,7 @@ layout directly.
 | `partials.header-links` | — Account, wishlist, comparison and mini cart links for your header. |
 | `partials.buy` | `$product` (ProductView). The body of `<x-commerce::product>`. |
 | `partials.bulk-pricing` | `$tiers`: resolved rows with `min_qty`, the formatted unit `price` and a discount `label`. Override `resources/views/commerce/partials/bulk-pricing.blade.php` to change the display. The buying block includes it when there are tiers to show. |
-| `partials.price` | `$product`. The body of `<x-commerce::price>`. |
+| `partials.price` | `$product`, optional `$priceDisplay` (`range` or `from`). The body of `<x-commerce::price>`; product cards pass `commerce.storefront.card_price`. |
 | `partials.product-table` | `$products`: the current page of product entries. Override `resources/views/commerce/partials/product-table.blade.php` to customize the column headings and cells. Filters, sorting and pagination are handled by the listing. |
 | `partials.badges` | `$product`: sale, new, stock and featured badges. |
 | `partials.stock` | `$product`: "In stock", "Only 3 left"… |
@@ -381,6 +389,7 @@ layout directly.
 | `partials.countdown` | `$until`: an ISO 8601 time. |
 | `partials.cart` | `$cart` (CartView), `$lines` (this page of `$cart->lines`, a paginator: loop over it and show `$lines->links()`). The body of `<x-commerce::cart>`. |
 | `partials.mini-cart` | `$count`. The body of `<x-commerce::mini-cart>`, with the drawer (`data-commerce-drawer-lines`, `data-commerce-drawer-more`). |
+| `partials.bottom-nav` | `$links` (`key`, `label`, `url`, `icon`, `current`, `count`). The body of `<x-commerce::bottom-nav>`. |
 | `partials.wishlist-button` | `$productId`, `$saved`. |
 | `partials.compare-button` | `$productId`, `$added`. |
 | `partials.totals` | `$state` (CalculationState). |
@@ -395,7 +404,7 @@ layout directly.
 | `partials.listing` | `$query`, `$without`: the filter column (a drawer on phones), the active filters and the products. Used by the shop, category, brand and tag pages. |
 | `partials.active-filters` | `$query`, `$without`: the filters in use as removable chips. |
 | `partials.product-extras` | `$product`: a bundle's contents, a digital product's delivery, shipping notes. |
-| `partials.product-gallery` | `$entry`, `$gallery`, `$variantImages`, `$content`. Carousel, lightbox and video. |
+| `partials.product-gallery` | `$entry`, `$gallery`, `$variantImages`, `$content`. Carousel, photo counter, `product.gallery_stage` slot, lightbox and video. |
 | `partials.product-summary`, `product.heading` | Product information and purchase section. The heading uses `$entry`, `$product`, `$brand` and `$locale`. |
 | `partials.product-details`, `product.description`, `product.specifications`, `product.questions`, `product.size-guide`, `product.information`, `product.information-block` | The detail group and its individual panels. Description uses `$entry`. The other panels use the product's resolved `$content`. |
 | `product.buy-controls`, `product.actions` | Quantity and add-to-cart controls use `$product`, `$default` and `$action`. Wishlist and Compare controls use `$entry` and `$projectedProduct`. |
@@ -477,14 +486,15 @@ The theme ships with the admin assets in `public/vendor/commerce/theme/` (`comme
 shipped one, with a version from the file time. See [Upgrading](upgrading.md#published-templates)
 for updates to a published theme.
 
-**`commerce.css`** styles the `commerce-*` classes, in sections (tokens, base, header, footer,
-home, components, cards, listings, product, cart, drawer, checkout, order, account, lists, pages).
+**`commerce.css`** styles the `commerce-*` classes, in sections (tokens, base, header links,
+sections, components, cards, listings, cart, drawer, checkout, order, account, lists, product,
+bottom navigation and sticky bars).
 Its colours, corners and font are variables (`--commerce-bg`, `--commerce-surface`,
 `--commerce-fg`, `--commerce-muted`, `--commerce-line`, `--commerce-accent`, `--commerce-sale`,
 `--commerce-ok`, `--commerce-warn`, `--commerce-radius`, `--commerce-font`); see
-[the starter theme](#the-starter-theme). Base element styles (fonts, inputs) only apply in the
-starter layout, whose `<html>` has the class `commerce-site`, so the store components fit into
-your own layout's look.
+[starter themes](#starter-themes). Base element styles (fonts, inputs) only apply in Commerce's
+minimal store layout, whose `<html>` has the class `commerce-site`, so the store components fit
+into your own layout's look.
 
 **`commerce.js`** is plain JavaScript with no build step. It works from `data-commerce-*`
 attributes:
@@ -494,12 +504,12 @@ attributes:
   successful add. A submit button named `buy_now` still posts normally. If the API response cannot
   confirm what happened, Commerce does not resend the request. Include `partials.add-recovery` in
   published add-to-cart forms for the success toast link and the inline recovery notice.
-- **Floating product controls** appear at the bottom of a `.commerce-product` page when
-  `data-commerce-buy-controls` scrolls out of view. Both sets share the selected quantity and
+- **Floating product controls** (the buy bar) appear at the bottom of a `.commerce-product` page
+  when `data-commerce-buy-controls` scrolls out of view. Both sets share the selected quantity and
   submit the same form. The controls disappear again when the original controls return to view.
+  While they show, the [bottom navigation](#bottom-navigation-and-the-buy-bar) steps aside.
 - **Wishlist and Compare** use the existing form routes. The storefront updates the selection
   without reloading product and listing pages, then shows a shortcut in the success toast.
-  The starter header links to Compare through the mobile menu or the desktop comparison icon.
 - **Cart removal** uses a trash button and a shared confirmation dialog from `partials.cart`.
   With JavaScript off, the trash control opens an inline confirmation.
 - **Checkout refresh** (`[data-commerce-checkout]`): changes to pricing inputs post the form to
@@ -510,11 +520,14 @@ attributes:
   `data-commerce-update` form button if refreshing fails.
 - **Copy buttons** (`[data-commerce-copy-button]`): copy the `data-commerce-copy` value next to them
   (amounts, account numbers) to the clipboard.
-- **Gallery**: when the variant picker picks a variant with its own image, that image replaces the
-  first one in `[data-commerce-gallery]`.
-- **Starter theme**: the menu drawer and mega panels, the filter drawer on small screens, quantity
-  steppers (`[data-commerce-stepper]`; with `data-commerce-autosubmit` a cart line saves itself)
-  and the phone gallery thumbnails ([the starter theme](#the-starter-theme)).
+- **Gallery**: when the variant picker picks a variant with its own image, the gallery moves to
+  that photo. Thumbnails, arrows, swiping and the arrow keys move between photos, the
+  `[data-commerce-gallery-counter]` follows, and `commerce:gallery` reports the selected photo.
+- **Bottom navigation** (`[data-commerce-bottom-nav]`): hidden and inert while the buy bar shows;
+  its height is kept in `--commerce-bottom-nav-space`.
+- **Menu and filters**: the menu drawer and mega panels of a header using `data-commerce-nav`, the
+  filter drawer on small screens, and quantity steppers (`[data-commerce-stepper]`; with
+  `data-commerce-autosubmit` a cart line saves itself).
 - **Mini-cart drawer**: a click on `[data-commerce-mini-cart]` loads the cart from the API and opens
   the `<dialog>` with its first lines (`data-commerce-drawer-lines` on the dialog, from
   `commerce.cart.preview_lines`), "and 3 more" linking to the cart page, and the total. Ctrl- or
@@ -540,8 +553,8 @@ with the chosen variant, bubbling from the buying block) and the countdown (it t
 
 Save a stylesheet such as `public/themes/studio.css`, then set `'skin' => 'themes/studio.css'`
 in the `storefront` array of `config/commerce.php`. Commerce loads it after the base stylesheet and
-adds the file's modification time to its URL. The starter layout loads it across CMS and Commerce
-pages. If your own layout loads assets, include `partials.assets` before its head and scripts
+adds the file's modification time to its URL. A starter layout can load it across CMS and
+Commerce pages. If your own layout loads assets, include `partials.assets` before its head and scripts
 stacks render. Clear Laravel's config cache when changing the configured path.
 
 ```css

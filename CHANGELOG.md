@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+**Breaking (0.6)**: Commerce no longer bundles the KAIN starter theme. `resources/views/starter`,
+the `commerce-starter` publish tag, `Templates::starter()`, `StarterStoreSeeder` (with
+`Starter\Artwork` and `Starter\Catalog`), the site-shell rules of `commerce.css` and the
+starter-only `storefront.theme.*` strings are gone. KAIN now lives in
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter) and
+installs with `php artisan commerce:starter kain`. Its starter package needs a Commerce constraint
+that allows 0.6. `commerce:install --starter` now stops before installing anything and explains the
+move, and `--demo` always seeds Commerce's own demo store. Published copies keep working. See
+[Upgrading](docs/upgrading.md#the-bundled-starter-theme-moved-out).
+
+- Add `<x-commerce::bottom-nav>`, a mobile shopping bar with Home, Shop, Saved, Bag (with the live
+  cart count) and Account. Its items are configurable (`commerce.storefront.bottom_nav.items`), it
+  follows the wishlist, cart and accounts features and it reserves the bottom of the page, safe area
+  included. Commerce's store layout renders it (`commerce.storefront.bottom_nav.enabled`). See
+  [Blade components](docs/blade-components.md#commercebottom-nav).
+- Show one sticky bar at a time: on a product page the buy bar replaces the bottom navigation once
+  the buy form has scrolled up past the screen, and the navigation returns when the form is back. The page keeps
+  `--commerce-sticky-space` clear, so nothing jumps. Add `html[data-commerce-sticky]`, the
+  `commerce:sticky-bar` event and the `product.buy_bar` slot for content in the bar. See
+  [Bottom navigation and the buy bar](docs/templates.md#bottom-navigation-and-the-buy-bar).
+- Add a "2 / 5" photo counter to the product gallery (`commerce.storefront.gallery_counter`), the
+  `commerce:gallery` event (`index`, `count`) and the `product.gallery_stage` slot.
+- Let product cards show "From {lowest price}" for products whose variants cost different amounts
+  (`commerce.storefront.card_price`: `from`, `range` or `null` for the store setting), add
+  `price-display` to `<x-commerce::price>` and `$priceDisplay` to `partials.price`, and add
+  `ProductView::priceLabel()`. The default still shows the range. The Indonesian text is now
+  "Mulai dari :price".
+- Write down the rule for new storefront work in
+  [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
+- Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
+  `partials/product-gallery`, `partials/buy`, `partials/icon`; new `partials/bottom-nav`.
+
 ## 0.5.0 (2026-12-02)
 
 **Upgrading from 0.4**: customer accounts move to `sunrice/account` (^0.2.2) and guest checkout is

@@ -24,6 +24,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::flash-sale`](#commerceflash-sale)
 - [`commerce::cart`](#commercecart)
 - [`commerce::mini-cart`](#commercemini-cart)
+- [`commerce::bottom-nav`](#commercebottom-nav)
 - [`commerce::wishlist-button`](#commercewishlist-button)
 - [`commerce::compare-button`](#commercecompare-button)
 - [`commerce::reviews`](#commercereviews)
@@ -35,12 +36,13 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | --- | --- | --- | --- |
 | `<x-commerce::slot>` | `name`, any others | Partials registered for the slot | Nothing is registered |
 | `<x-commerce::product>` | `entry` | `partials.buy` | The entry has no product |
-| `<x-commerce::price>` | `entry` or `product` | `partials.price` | No product |
+| `<x-commerce::price>` | `entry` or `product`, `price-display` | `partials.price` | No product |
 | `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query` | `partials.products` | — (an empty message) |
 | `<x-commerce::product-filter>` | `query`, `without` | `partials.filters` | — |
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
 | `<x-commerce::mini-cart>` | — | `partials.mini-cart` | `cart` is off |
+| `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available |
 | `<x-commerce::wishlist-button>` | `entry` | `partials.wishlist-button` | `wishlist` is off, or no product |
 | `<x-commerce::compare-button>` | `entry` | `partials.compare-button` | `compare` is off, or no product |
 | `<x-commerce::reviews>` | `entry` | `partials.reviews` | `reviews` is off, or no product |
@@ -100,13 +102,22 @@ prices" (linked to sign-in) or "Price on request".
 | --- | --- | --- | --- |
 | `entry` | `?Sunrice\Cms\Models\Entry` | `null` | The product entry |
 | `product` | `?ProductView` | `null` | A product view you already have; wins over `entry` |
+| `price-display` | `?string` | `null` | `range` or `from` for a product whose variants cost different amounts; `null` follows the store setting |
 
 ```blade
 <x-commerce::price :entry="$entry" />
+<x-commerce::price :entry="$entry" price-display="from" />   {{-- From Rp99.000 / Mulai dari Rp99.000 --}}
 
 @php($product = commerce_product($entry))
 <x-commerce::price :product="$product" />
 ```
+
+The store setting **Catalog → Price of variable products** (`catalog.price_range`: `range`, `from`
+or `min`) sets the default everywhere. Product cards can differ: set
+`commerce.storefront.card_price` to `from` to show "From Rp99.000" on cards while the product
+page keeps the range, or to `range` for the reverse. The default, `null`, follows the setting, so
+existing stores keep the range. `ProductView::priceLabel('from')` gives the same text in your own
+markup.
 
 ## commerce::products
 
@@ -237,6 +248,40 @@ account and wishlist links.
 
 The drawer lists the first 10 lines (`commerce.cart.preview_lines`) and then "and 3 more", a link
 to the cart page. The total is the whole cart's.
+
+## commerce::bottom-nav
+
+The shopping bar along the bottom of small screens: Home, Shop, Saved (the wishlist), Bag (the
+cart, with its live count) and Account. Commerce's own store layout renders it; put it in your
+theme's layout, after the page content:
+
+```blade
+<x-commerce::bottom-nav />
+<x-commerce::bottom-nav :items="['home', 'shop', 'cart', ['label' => 'Stores', 'url' => '/stores', 'icon' => 'store']]" />
+```
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `items` | `?array` | `commerce.storefront.bottom_nav.items` | Built-in keys (`home`, `shop`, `wishlist`, `cart`, `account`) or custom items: `label` (a translation key works), `url`, `icon` (a `partials.icon` name) and optional `key` |
+
+- **Feature gates**: `wishlist`, `cart` and `account` show only while the `wishlist`, `cart` and
+  `accounts` features are on. `shop` needs the product collection's listing page.
+- **Destinations**: Home is the current language's home page and Shop is the product listing. Saved
+  and Bag link to the wishlist and cart pages. Account goes to My Account for a signed-in customer
+  and to sign-in through the store portal for anyone else.
+- **Current page**: the link gets `aria-current="page"` on its own page and `aria-current="true"`
+  below it (a product inside Shop, an order inside Account).
+- **Cart count**: `data-commerce-cart-count`, hidden at 0. `commerce.js` updates it after every add,
+  like the mini cart's.
+- **One sticky bar**: on a product page, `commerce.js` hides the navigation while the buy bar shows
+  and brings it back when the buy form is in view. The page keeps the taller bar's height
+  (`--commerce-sticky-space`) clear at the bottom, safe area included, so nothing jumps.
+- It is hidden from 1024px up. Set `commerce.storefront.bottom_nav.enabled` to `false` to leave
+  it out of Commerce's store layout.
+
+Restyle it with CSS: the `commerce-bottom-nav__*` classes (each item has
+`commerce-bottom-nav__item--{key}`) and the `--commerce-bottom-nav-*` custom properties. See
+[Bottom navigation and the buy bar](templates.md#bottom-navigation-and-the-buy-bar).
 
 ## commerce::wishlist-button
 

@@ -12,6 +12,7 @@ use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Support\MoneyFormatter;
 
 /**
  * What templates show for a product (ARCHITECTURE.md §7.4): its price
@@ -108,6 +109,26 @@ final class ProductView implements JsonSerializable
         foreach ($data as $property => $value) {
             $this->{$property} = $value;
         }
+    }
+
+    /**
+     * The price as text. A product whose variants cost different amounts shows
+     * the store's choice (catalog.price_range) unless $display asks for
+     * `range` ("Rp 10.000 – Rp 25.000") or `from` ("From Rp 10.000") here.
+     * Any other product shows its one price.
+     */
+    public function priceLabel(?string $display = null): string
+    {
+        // From and to, not isRange: isRange already follows the store setting, which may be `min`.
+        if ($this->price['hidden'] || ! in_array($display, ['range', 'from'], true)
+            || $this->price['from'] === null || $this->price['to'] === null || $this->price['from'] === $this->price['to']) {
+            return $this->price['formatted'];
+        }
+        $money = app(MoneyFormatter::class);
+
+        return $display === 'from'
+            ? __('commerce::storefront.price.from', ['price' => $money->format($this->price['from'])])
+            : $money->format($this->price['from']).' – '.$money->format($this->price['to']);
     }
 
     public function id(): int

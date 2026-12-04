@@ -20,7 +20,7 @@ The scheduled commands are registered for you; run Laravel's scheduler every min
 ## commerce:install
 
 ```bash
-php artisan commerce:install [--templates] [--starter] [--demo] [--no-regions] [--regions=district] [--force]
+php artisan commerce:install [--templates] [--demo] [--no-regions] [--regions=district] [--force]
 ```
 
 Publishes the config and assets, migrates, scaffolds the store, syncs permissions and roles,
@@ -31,8 +31,8 @@ On a fresh store it also publishes the [storefront signup policy](accounts.md#st
 | Option | |
 | --- | --- |
 | `--templates` | Also publish the storefront templates (to `resources/views/cms` and `resources/views/commerce`) and the theme (to `public/commerce-theme`) |
-| `--starter` | Publish the starter theme instead: the templates plus the site layout, header, footer, home, content, search and 404 pages ([templates.md](templates.md#the-starter-theme)) |
-| `--demo` | Add the demo store (once); with `--starter`, the starter clothing store with a demo customer ([installation.md](installation.md#the-starter-store)) |
+| `--starter` | Removed in 0.6. Stops before installing anything and explains that starter themes live in sunrice-commerce-starter: run `commerce:starter kain` once that package is installed ([upgrading](upgrading.md#the-bundled-starter-theme-moved-out)) |
+| `--demo` | Add the demo store (once) ([installation.md](installation.md#install)) |
 | `--no-regions` | Don't import regions (it asks otherwise; non-interactive runs import) |
 | `--regions=` | How deep: `province`, `city`, `district` (default) or `village` |
 | `--force` | Overwrite the published config and templates |

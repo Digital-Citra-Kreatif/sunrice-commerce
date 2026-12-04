@@ -11,12 +11,15 @@ use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Storefront\Layout;
 
-/** <x-commerce::price :entry="$entry" /> — the product's price (or "Sign in to see prices"). */
+/**
+ * <x-commerce::price :entry="$entry" /> — the product's price (or "Sign in to see prices").
+ * `price-display="from"` (or `range`) chooses how a product whose variants cost different amounts shows.
+ */
 class Price extends Component
 {
     public ?ProductView $product;
 
-    public function __construct(Entry|EntryTranslation|null $entry = null, ?ProductView $product = null)
+    public function __construct(Entry|EntryTranslation|null $entry = null, ?ProductView $product = null, public ?string $priceDisplay = null)
     {
         $this->product = $product ?? ($entry !== null ? commerce_product($entry) : null);
     }

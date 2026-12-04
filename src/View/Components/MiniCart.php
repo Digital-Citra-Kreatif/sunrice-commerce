@@ -6,8 +6,8 @@ namespace Sunrice\Commerce\View\Components;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
+use Sunrice\Commerce\Cart\CartCount;
 use Sunrice\Commerce\Cart\CartManager;
-use Sunrice\Commerce\Cart\CartView;
 use Sunrice\Commerce\Storefront\Layout;
 
 /**
@@ -23,7 +23,7 @@ class MiniCart extends Component
         $cart = commerce_feature('cart') ? app(CartManager::class)->current() : null;
         // What the cart page and drawer show: lines that can't be bought now (out of stock, a product
         // whose button is no longer Add to cart…) stay saved but don't count. An empty cart skips pricing.
-        $this->count = $cart === null || $cart->items()->doesntExist() ? 0 : CartView::for($cart)->count();
+        $this->count = app(CartCount::class)->of($cart);
     }
 
     public function shouldRender(): bool

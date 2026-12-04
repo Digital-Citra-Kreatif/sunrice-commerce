@@ -18,6 +18,9 @@
     <main class="container commerce-main commerce">
         @yield('content')
     </main>
+    @if (config('commerce.storefront.bottom_nav.enabled', true))
+        <x-commerce::bottom-nav />
+    @endif
     @stack('scripts')
     <x-sunrice-cms::code place="body-end" />
 </body>
