@@ -9,6 +9,8 @@ use Illuminate\Support\Collection;
 use Illuminate\View\Component;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
+use Sunrice\Commerce\Catalog\FilterState;
+use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Catalog\PriceVisibility;
 use Sunrice\Commerce\Catalog\ProductQuery;
 use Sunrice\Commerce\Catalog\StorefrontStructure;
@@ -42,6 +44,11 @@ class ProductFilter extends Component
     /** The number of filters in use (sort and search aside). */
     public int $activeCount;
 
+    /** The address's filters (Catalog\FilterUrls). */
+    public FilterState $state;
+
+    public FilterUrls $urls;
+
     public function __construct(
         ?ProductQuery $query = null,
         public string $without = '',
@@ -50,6 +57,8 @@ class ProductFilter extends Component
         ?bool $instant = null,
     ) {
         $query ??= ProductQuery::fromRequest(request());
+        $this->urls = app(FilterUrls::class);
+        $this->state = $this->urls->current();
         $this->facets = $query->facets(includeCategoryAncestors: $this->without !== 'category');
         $this->titles = Taxonomy::query()->whereIn('handle', array_keys($this->facets['terms']))->pluck('title', 'handle')->all();
         $this->prices = app(PriceVisibility::class)->visible();
@@ -60,30 +69,46 @@ class ProductFilter extends Component
 
     private function countActive(): int
     {
-        $request = request();
         $terms = 0;
         foreach ((array) $this->facets['terms'] as $taxonomy => $facet) {
-            if ($this->without !== '' && $this->param((string) $taxonomy) === $this->without) {
+            if ($this->leavesOut((string) $taxonomy)) {
                 continue;
             }
             foreach ((array) $facet as $term) {
                 $terms += ($term['selected'] ?? false) === true ? 1 : 0;
             }
         }
-        $price = $this->prices && ($request->filled('min_price') || $request->filled('max_price')) ? 1 : 0;
+        $price = $this->prices && ($this->state->minPrice !== null || $this->state->maxPrice !== null) ? 1 : 0;
 
-        return $terms + $price + ($request->boolean('in_stock') ? 1 : 0) + ($this->prices && $request->boolean('on_sale') ? 1 : 0);
+        return $terms + $price + ($this->state->inStock ? 1 : 0) + ($this->prices && $this->state->onSale ? 1 : 0);
     }
 
-    /** The query-string parameter for a taxonomy's terms. */
+    /** The query-string parameter of a taxonomy's terms or a filter (min_price, in_stock…): FilterUrls::param(). */
     public function param(string $taxonomy): string
     {
-        return match ($taxonomy) {
-            config('commerce.catalog.category_taxonomy') => 'category',
-            config('commerce.catalog.brand_taxonomy') => 'brand',
-            config('commerce.catalog.tag_taxonomy') => 'tag',
-            default => "attr[{$taxonomy}]",
-        };
+        return $this->urls->param($taxonomy);
+    }
+
+    /** Whether a taxonomy is the page's own facet ($without: category, brand, tag, or its parameter). */
+    public function leavesOut(string $taxonomy): bool
+    {
+        return $this->without !== '' && (($this->urls->taxonomies()[$taxonomy] ?? null) === $this->without || $this->param($taxonomy) === $this->without);
+    }
+
+    /** Whether a taxonomy is one of the store's attributes (colors, sizes), not category, brand or tag. */
+    public function isAttribute(string $taxonomy): bool
+    {
+        return $this->urls->isAttribute($taxonomy);
+    }
+
+    /**
+     * A facet term's value in the form and in addresses: its slug, or its id.
+     *
+     * @param  array{id: int, slug?: string}  $term
+     */
+    public function value(array $term): string
+    {
+        return $this->urls->value((int) $term['id'], $term['slug'] ?? null);
     }
 
     /**

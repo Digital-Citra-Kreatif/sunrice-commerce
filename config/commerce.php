@@ -28,6 +28,22 @@ return [
         'size_guide_presentation' => 'accordion',
         'max_options' => 3,
         'max_variants' => 100,
+        // Listing filter addresses (Catalog\FilterUrls): ?brand=acme,nusa&color=oak&in_stock=1.
+        // `slugs`: terms by slug (false: by id). `separator`: between a filter's values (one
+        // character, not a letter, digit, - or _). `params`: query parameter names by key:
+        // category, brand, tag, min_price, max_price, in_stock, on_sale, sort, or an attribute
+        // taxonomy's handle (default: the handle in the singular, dashed: colors → color).
+        // `redirect`: 301 old addresses (brand[]=14, attr[colors][]=18) and untidy ones to the
+        // clean form. `noindex_from`: how many filter values make a listing noindex,follow (0:
+        // never). `indexable`: keys whose single-value pages stay indexable, canonical to themselves.
+        'filter_urls' => [
+            'slugs' => true,
+            'separator' => ',',
+            'params' => [],
+            'redirect' => true,
+            'noindex_from' => 2,
+            'indexable' => [],
+        ],
     ],
 
     /*

@@ -67,6 +67,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Shipping\ShippingOrigins::class);
         $this->app->singleton(Orders\AdminOrderScopes::class);
         $this->app->singleton(Catalog\CatalogFilters::class);
+        $this->app->singleton(Catalog\FilterUrls::class);
+        // Filtered listings' robots header, on every site page (served from the page cache too).
+        $site = config('sunrice-cms.site.middleware', ['web']);
+        $site = is_array($site) ? $site : ['web'];
+        if (! in_array(Http\Middleware\FilterRobots::class, $site, true)) {
+            config(['sunrice-cms.site.middleware' => [...$site, Http\Middleware\FilterRobots::class]]);
+        }
         $this->app->singleton(Cart\LineDetails::class);
         $this->app->singleton(Health\HealthRegistry::class);
         $this->app->singleton(Admin\Setup\SetupChecklist::class);
@@ -212,7 +219,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'commerce');
 
         // Product pages (and the shop's listings) when the app has no template of its own.
-        Content::resolveTemplateUsing(fn (Page $page): ?string => Storefront\TemplateFallback::resolve($page->view, $page));
+        // Old and untidy filter addresses redirect to the clean one first (Catalog\FilterUrls).
+        Content::resolveTemplateUsing(function (Page $page): ?string {
+            Storefront\FilterPages::handle($page);
+
+            return Storefront\TemplateFallback::resolve($page->view, $page);
+        });
+        Catalog\TermSlugs::register();
 
     }
 

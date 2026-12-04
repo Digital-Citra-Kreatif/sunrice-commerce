@@ -488,7 +488,7 @@ layout directly.
 | `partials.structured-data` | `$product`: schema.org Product JSON-LD. |
 | `partials.product-card` | `$entry`: a product in a listing. |
 | `partials.products` | `$products` (paginator of entries), `$query`, `$paginate`, `$filters`, `$limit`. The body of `<x-commerce::products>`. |
-| `partials.filters` | `$facets`, `$titles`, `$prices`, `$without`, `$param()`, `$sort`, `$openSections`, `$instant`, `$activeCount`, `$slot`. The body of `<x-commerce::product-filter>`: accordion sections, Clear all and Apply. |
+| `partials.filters` | `$facets`, `$titles`, `$prices`, `$without`, `$param()` (a taxonomy's or filter's query parameter: `brand`, `color`, `min_price`), `$value()` (a facet term's value: its slug), `$isAttribute()`, `$leavesOut()` (the page's own facet), `$state` (`Catalog\FilterState`), `$urls` (`Catalog\FilterUrls`), `$sort`, `$openSections`, `$instant`, `$activeCount`, `$slot`. The body of `<x-commerce::product-filter>`: accordion sections, Clear all and Apply. The form carries `$urls->formAttributes()`. |
 | `partials.flash-sale` | `$sale`, `$products` (entries), `$limit`. The body of `<x-commerce::flash-sale>`. |
 | `partials.countdown` | `$until`: an ISO 8601 time. |
 | `partials.cart` | `$cart` (CartView), `$lines` (this page of `$cart->lines`, a paginator: loop over it and show `$lines->links()`). The body of `<x-commerce::cart>`. |
@@ -506,7 +506,7 @@ layout directly.
 | `partials.downloads` | `$grants`. |
 | `partials.messages` | — Flash messages (`commerce.success`, `commerce.error` in the session). |
 | `partials.listing` | `$query`, `$without`: the filter column (a drawer on phones), the toolbar (Filters button with its count, sort, grid or table), the active filters and the products. Used by the shop, category, brand and tag pages. |
-| `partials.active-filters` | `$query`, `$without`: the filters in use as removable chips. |
+| `partials.active-filters` | `$query`, `$without`: the filters in use as removable chips, each linking to the clean address without it (`FilterUrls::url($state->without(...))`). |
 | `partials.product-extras` | `$product`: a bundle's contents, a digital product's delivery, shipping notes. |
 | `partials.product-gallery` | `$entry`, `$gallery`, `$variantImages`, `$content`. Carousel, photo counter, `product.gallery_stage` slot, lightbox and video. |
 | `partials.product-summary`, `product.heading` | Product information and purchase section. The heading uses `$entry`, `$product`, `$brand` and `$locale`. |
@@ -522,7 +522,7 @@ layout directly.
 | `partials.field-error` | `$name`, optional `$id`: a field's validation message under the field, with the id `commerce_field_error_id($name)` that the input's `commerce_field_error_attributes($name)` points at. See [Form errors](theming.md#form-errors). |
 | `partials.checkout-contact-fields` | `$data` (CheckoutData), `$settings`, optional `$contactDefaults` (`name`, `phone`). The name and phone fields with their errors, shared by `checkout.contact` and the pickup contact in `checkout.shipping-address` (which passes the shipping address as defaults). The phone is required while `checkout.require_phone` is on. Keep the field names `name` and `phone`: the pickup switch copies them from the shipping address. |
 | `partials.collection-button` | `$collection` (`wishlist` or `compare`), `$productId`, `$selected`, `$icon`, `$selectedLabel` (the translation key used once selected: `saved` or `remove`), `$compact`. The shared add-or-remove form behind `partials.wishlist-button` and `partials.compare-button`: it posts to `commerce.{collection}.add` or `.remove` and carries the `data-commerce-collection` hooks that save without a reload. Restyle `.commerce-wishlist-button` or `.commerce-compare-button` rather than copying it. |
-| `partials.filter-option` | `$term` (`{id, name, slug, count, selected}`), `$label`, `$name` (the query-string name, such as `category` or `attr[colour]`), `$path` (the parent path for the screen reader label, or null), `$branch` (a parent category), `$isSwatches`, `$swatchOf()`. One checkbox of `partials.filters` with its swatch and count. A parent category's checkbox gets `data-commerce-filter-parent` and no count. |
+| `partials.filter-option` | `$term` (`{id, name, slug, count, selected}`), `$label`, `$name` (the query-string name, such as `category` or `color`; the checkbox is `{$name}[]` with `$value($term)`, the term's slug), `$path` (the parent path for the screen reader label, or null), `$branch` (a parent category), `$isSwatches`, `$swatchOf()`. One checkbox of `partials.filters` with its swatch and count. A parent category's checkbox gets `data-commerce-filter-parent` and no count. |
 | `partials.filter-tree` | `$nodes` (each `{term, label, selected, children}`), `$parentPath`, `$L`, plus the `partials.filter-option` variables. The nested category facet: a parent's checkbox, a `<details class="commerce-filters__branch">` that opens while something inside is selected, and the children, sorted by name. Includes itself for each level. |
 | `partials.product-search-feedback` | — The live match count under the shop search (`role="status"`): `data-commerce-search-result`, `data-commerce-search-count` and the `data-commerce-search-link` "View results" link. Include it inside the search form that has `data-commerce-product-search`. |
 
@@ -532,11 +532,25 @@ and the status and filter controls when overriding the listing. The filter form 
 also work as regular GET navigation. Filter changes, sorting, view switches and pagination use the
 browser's history so the chosen catalog URL can be bookmarked or shared.
 
+Every filter link is a clean address from `Catalog\FilterUrls` (`?brand=acme,nusa&color=oak`; see
+[Filter addresses](catalog.md#filter-addresses)). Build your own links with it rather than
+`request()->except()` and `url()->query()`, which write `brand%5B0%5D=14` or `%2C`:
+
+```blade
+@php($urls = app(\Sunrice\Commerce\Catalog\FilterUrls::class))
+<a href="{{ $urls->url($urls->current()->withoutOther(['page']), $category->url()) }}">{{ $category->title() }}</a>
+```
+
+Without JavaScript the form sends `brand[]=acme&brand[]=nusa&min_price=` and the page redirects to
+the clean address; `commerce.js` writes the clean address itself from the form's
+`data-commerce-filter-params` (the parameters in order) and `data-commerce-filter-separator`, and
+follows the server's redirect when it differs.
+
 The listing's hooks, for themes that restyle it rather than override it:
 
 | Hook | What it does |
 | --- | --- |
-| `data-commerce-filters` (the form, `id="commerce-filters"`) | The filter form; `data-commerce-filters-instant` applies changes at once on wide screens |
+| `data-commerce-filters` (the form, `id="commerce-filters"`) | The filter form; `data-commerce-filters-instant` applies changes at once on wide screens; `data-commerce-filter-params` and `data-commerce-filter-separator` say how to write its address |
 | `data-commerce-filter-section="…"` | A `<details>` section whose open state is remembered |
 | `data-commerce-filters-apply`, `data-commerce-filters-clear`, `data-commerce-filters-close` | Apply, Clear all, the drawer's close button. Apply reads "Apply"; in the drawer `commerce.js` fills its `data-commerce-filters-show` span with "Show 12 products" |
 | `data-commerce-filters-badge` | The number of filters in use, in the panel heading |
@@ -797,7 +811,8 @@ Rebuild the route cache (`php artisan route:cache`) after a change. Always build
   [`structuredData()`](helpers.md#productview).
 - **Canonical URLs** come from `<x-sunrice-cms::seo>`. A product page points at the entry's URL in its
   language. A listing points at its own URL without the filter and sort parameters, keeping only
-  the page number, so filtered views aren't indexed as copies.
+  the page number, so filtered views aren't indexed as copies. Combinations of filters are also
+  `noindex, follow` (see [Filter addresses](catalog.md#filter-addresses)).
 - **Sitemap.** Products, the shop and product terms are Sunrice entries and terms, so they are in
   Sunrice's `sitemap.xml` with their translations. Commerce's own routes aren't in it.
 - **Titles.** Store pages pass `$seoTitle` (the cart page passes "Cart", an order page its number).

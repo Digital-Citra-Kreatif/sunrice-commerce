@@ -13,7 +13,8 @@ final class ProductSearchCountController
     public function __invoke(Request $request): JsonResponse
     {
         $data = $request->validate(['q' => ['required', 'string', 'max:100']]);
-        $count = ProductQuery::make()->search($data['q'])->count();
+        // The listing's filters too, read as the listing reads them (Catalog\FilterUrls): ?q=kaos&brand=acme,nusa.
+        $count = ProductQuery::fromRequest($request)->search($data['q'])->count();
 
         return response()->json([
             'count' => $count,

@@ -1787,18 +1787,51 @@
         var renderedUrl = window.location.href;
         var appliedFilters;
 
+        // The clean filter address, as Catalog\FilterUrls writes it: each filter once, its values sorted and
+        // joined by the separator (?brand=acme,nusa&color=oak), the filters in the form's order
+        // (data-commerce-filter-params), then the rest (q, view). The server redirects anything else
+        // to it, and navigate() follows.
         function filterParams(form) {
-            var params = new URLSearchParams();
+            var order = (form.getAttribute('data-commerce-filter-params') || '').split(' ').filter(Boolean);
+            var separator = form.getAttribute('data-commerce-filter-separator') || ',';
+            var sortName = order.length ? order[order.length - 1] : 'sort'; // the sort comes last
+            var values = {};
+            var names = [];
             new FormData(form).forEach(function (value, name) {
-                if (value !== '' && !(name === 'sort' && value === 'featured')) params.append(name, value);
+                value = String(value).trim();
+                if (value === '' || (name === sortName && value === 'featured')) return;
+                var key = name.replace(/\[\]$/, '');
+                if (!(key in values)) {
+                    values[key] = [];
+                    names.push(key);
+                }
+                if (values[key].indexOf(value) === -1) values[key].push(value);
             });
-            return params;
+            var rank = function (key) { var i = order.indexOf(key); return i < 0 ? order.length : i; };
+            names.sort(function (a, b) { return rank(a) - rank(b); });
+            return names.map(function (key) {
+                var name = encodeURIComponent(key);
+                if (rank(key) === order.length) {
+                    return values[key].map(function (value) { return name + '=' + encodeURIComponent(value); }).join('&');
+                }
+                var list = values[key].slice().sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+                return name + '=' + list.map(encodeURIComponent).join(separator);
+            }).join('&');
         }
         function filterUrl(form) {
             var url = new URL(form.action);
-            url.search = filterParams(form).toString();
+            url.search = filterParams(form);
             return url;
         }
+        // A listing page's HTML and its address (after the server's redirect to the clean one, on the same page).
+        function fetchListing(url, signal) {
+            return fetch(url, { headers: { Accept: 'text/html' }, signal: signal }).then(function (response) {
+                var landed = new URL(response.url || url.href);
+                if (!response.ok || landed.origin !== url.origin || landed.pathname !== url.pathname) throw new Error('Listing unavailable');
+                return response.text().then(function (html) { return { html: html, url: landed }; });
+            });
+        }
+
         // In the drawer the apply button reads "Show 12 products" (the listing's data-commerce-show-label);
         // elsewhere the CSS keeps "Apply".
         function showLabel(root) {
@@ -1811,7 +1844,7 @@
 
         function rememberFilters() {
             var form = filterForm();
-            appliedFilters = form && filterParams(form).toString();
+            appliedFilters = form && filterParams(form);
             labelApply(showLabel(results));
         }
         rememberFilters();
@@ -1826,7 +1859,7 @@
             var form = filterForm();
             if (!form) return;
             countRequest?.abort();
-            if (filterParams(form).toString() === appliedFilters) {
+            if (filterParams(form) === appliedFilters) {
                 prefetched = null;
                 labelApply(showLabel(results));
                 return;
@@ -1834,17 +1867,11 @@
             var request = new AbortController();
             countRequest = request;
             var url = filterUrl(form);
-            var promise = fetch(url, {
-                headers: { Accept: 'text/html' },
-                signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
-            }).then(function (response) {
-                if (!response.ok || response.redirected) throw new Error('Listing unavailable');
-                return response.text();
-            });
+            var promise = fetchListing(url, AbortSignal.any([request.signal, AbortSignal.timeout(12000)]));
             prefetched = { href: url.href, promise: promise };
-            promise.then(function (html) {
+            promise.then(function (page) {
                 if (request.signal.aborted) return;
-                var label = showLabel(new DOMParser().parseFromString(html, 'text/html').querySelector('[data-commerce-listing-results]') || document.createElement('div'));
+                var label = showLabel(new DOMParser().parseFromString(page.html, 'text/html').querySelector('[data-commerce-listing-results]') || document.createElement('div'));
                 labelApply(label);
                 if (label && aside.classList.contains('is-open')) status.textContent = label;
             }).catch(function () {
@@ -1854,7 +1881,7 @@
 
         aside.addEventListener('input', function (event) {
             var option = event.target;
-            if (option.matches('input[name="category[]"]:checked')) {
+            if (option.matches('input[type=checkbox]:checked') && option.closest('.commerce-filters__parent, .commerce-filters__branch')) {
                 for (var branch = option.closest('.commerce-filters__branch'); branch; branch = branch.parentElement.closest('.commerce-filters__branch')) {
                     var parent = branch.parentElement.querySelector(':scope > label [data-commerce-filter-parent]');
                     if (parent) parent.checked = false;
@@ -1862,7 +1889,7 @@
                 if (option.hasAttribute('data-commerce-filter-parent')) {
                     var group = option.closest('.commerce-filters__parent').querySelector(':scope > .commerce-filters__branch');
                     group.open = true;
-                    group.querySelectorAll('input[name="category[]"]:checked')
+                    group.querySelectorAll('input[type=checkbox]:checked')
                         .forEach(function (child) { child.checked = false; });
                 }
             }
@@ -1903,16 +1930,10 @@
             try {
                 var reuse = prefetched && prefetched.href === url.href ? prefetched.promise : null;
                 prefetched = null;
-                var text = reuse ? await reuse.catch(function () { return null; }) : null;
-                if (text === null) {
-                    var response = await fetch(url, {
-                        headers: { Accept: 'text/html' },
-                        signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
-                    });
-                    if (!response.ok || response.redirected) throw new Error('Listing unavailable');
-                    text = await response.text();
-                }
-                var html = new DOMParser().parseFromString(text, 'text/html');
+                var page = reuse ? await reuse.catch(function () { return null; }) : null;
+                if (page === null) page = await fetchListing(url, AbortSignal.any([request.signal, AbortSignal.timeout(12000)]));
+                url = page.url;
+                var html = new DOMParser().parseFromString(page.html, 'text/html');
                 if (request.signal.aborted) return;
                 var nextListing = html.querySelector('[data-commerce-listing]');
                 var nextAside = nextListing?.querySelector('[data-commerce-filter-panel]');
@@ -1932,7 +1953,8 @@
                 restoreSections(shown);
                 syncCount();
                 rememberFilters();
-                if (source !== 'history') window.history.pushState(null, '', url);
+                if (source === 'history') window.history.replaceState(null, '', url);
+                else window.history.pushState(null, '', url);
                 renderedUrl = url.href;
                 if (source === 'page') listing.scrollIntoView({ block: 'start' });
                 if (source !== 'history' || focusInListing) {
@@ -1958,7 +1980,7 @@
             if (!form) return;
             event.preventDefault();
             // Nothing changed: "Show N products" just closes the drawer.
-            if (filterParams(form).toString() === appliedFilters) {
+            if (filterParams(form) === appliedFilters) {
                 filters.close();
                 return;
             }

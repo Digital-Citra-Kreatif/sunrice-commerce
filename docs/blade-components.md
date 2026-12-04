@@ -244,7 +244,7 @@ The filter form: a GET form on the current page that works without JavaScript.
 - The search text (`q`) is kept.
 
 Every section is a `<details>` accordion with `data-commerce-filter-section` (`category`, `brand`,
-`attr[colors]`, `price`, `availability`…). The first `open` sections start open, and any with a
+`color`, `price`, `availability`…). The first `open` sections start open, and any with a
 filter in use. With `commerce.js`:
 
 - **Wide screens** (1024px and up): the form is a sticky column that scrolls on its own, without
@@ -258,7 +258,7 @@ filter in use. With `commerce.js`:
 | Attribute | Type | Default | |
 | --- | --- | --- | --- |
 | `query` | `?ProductQuery` | the current request's | The query whose facets to show |
-| `without` | string | `''` | Leave out one facet: `category`, `brand`, `tag` or `attr[<taxonomy>]` |
+| `without` | string | `''` | Leave out one facet: `category`, `brand`, `tag` or an attribute's parameter (`color`) |
 | `sort` | bool | `true` | Include the sort select. The listing puts it in its toolbar instead |
 | `open` | `?int` | `commerce.storefront.filters.open_sections` (3) | How many sections start open |
 | `instant` | `?bool` | `commerce.storefront.filters.instant` (`true`) | Apply changes at once on wide screens |
@@ -290,12 +290,15 @@ A sort select elsewhere on the page can join the form with `form="commerce-filte
 listing toolbar's does: it is sent with the filters, and with `data-commerce-sort` it applies as
 soon as it changes.
 
-The form sends `category[]`, `brand[]`, `tag[]`, `attr[<taxonomy>][]` (term ids), `min_price`,
-`max_price`, `in_stock`, `on_sale` and `sort`. Links like `/products?category[]=shoes&sort=-price`
-also work with slugs. In the partial: `$facets` (`terms` per taxonomy, each
-`{id, name, slug, count, selected}`, and `price` `{min, max}` or null), `$titles` (taxonomy titles),
-`$prices` (whether prices are visible), `$without` and `$param($taxonomy)` (the query-string name
-of a taxonomy).
+The listing's address is the clean one (`/products?category=shoes&color=oak,walnut&sort=-price`,
+see [Filter addresses](catalog.md#filter-addresses)): `commerce.js` writes it from the form, and
+without JavaScript the form sends `category[]`, `brand[]`, `color[]`… (term slugs), `min_price`,
+`max_price`, `in_stock`, `on_sale` and `sort`, which redirect to it. In the partial: `$facets`
+(`terms` per taxonomy, each `{id, name, slug, count, selected}`, and `price` `{min, max}` or null),
+`$titles` (taxonomy titles), `$prices` (whether prices are visible), `$without`,
+`$param($taxonomy)` (the query-string name of a taxonomy or filter), `$value($term)` (a term's value,
+its slug), `$isAttribute($taxonomy)`, `$leavesOut($taxonomy)`, `$state` (the address's
+`FilterState`) and `$urls` (`FilterUrls`).
 
 ## commerce::flash-sale
 

@@ -73,41 +73,48 @@ class ProductQuery
     }
 
     /**
-     * Filters from the query string: category, brand, tag, attr[colors][]=12,
-     * q, min_price, max_price (whole currency units), in_stock, on_sale, sort,
-     * and the extensions' own (Commerce::registerCatalogFilter()).
+     * Filters from the query string, as FilterUrls reads it (old forms
+     * too): category, brand, tag and attributes (?color=oak,walnut), q,
+     * min_price, max_price (whole currency units), in_stock, on_sale, sort,
+     * and the extensions' own (Commerce::registerCatalogFilter()). The
+     * current request's filters are marked read for the page cache.
      */
     public static function fromRequest(Request $request, ?string $collection = null): self
     {
-        $query = new self($collection);
-        foreach (['category' => 'category_taxonomy', 'brand' => 'brand_taxonomy', 'tag' => 'tag_taxonomy'] as $param => $config) {
-            if (filled($value = $request->query($param)) && ($param !== 'brand' || commerce_feature('brands'))) {
-                $query->whereTerms((string) config("commerce.catalog.{$config}"), (array) $value, $param === 'category');
-            }
-        }
-        foreach ((array) $request->query('attr', []) as $taxonomy => $values) {
-            if (is_string($taxonomy) && in_array($taxonomy, (array) app(StoreSettings::class)->get('catalog.attribute_taxonomies', []), true)) {
-                $query->whereTerms($taxonomy, (array) $values);
-            }
-        }
-        if (filled($q = $request->query('q'))) {
-            $query->search((string) $q);
-        }
-        $factor = 10 ** (int) app(StoreSettings::class)->get('general.currency.decimals', 0);
-        $min = $request->query('min_price');
-        $max = $request->query('max_price');
-        $query->price(is_numeric($min) ? (int) round((float) $min * $factor) : null, is_numeric($max) ? (int) round((float) $max * $factor) : null);
-        if ($request->boolean('in_stock')) {
-            $query->inStock();
-        }
-        if ($request->boolean('on_sale')) {
-            $query->onSale();
-        }
-        if (in_array($sort = (string) $request->query('sort', ''), self::SORTS, true)) {
-            $query->sort($sort);
+        $urls = app(FilterUrls::class);
+        $query = self::fromState($urls->current($request), $collection);
+        if (filled($q = $request->query('q')) && is_string($q)) {
+            $query->search($q);
         }
         foreach (app(CatalogFilters::class)->fromRequest($request) as $key => $value) {
             $query->filter($key, $value);
+        }
+        if ($request === request()) {
+            $urls->markRead($request);
+        }
+
+        return $query;
+    }
+
+    /** A query with these filters (FilterUrls::parse()). */
+    public static function fromState(FilterState $state, ?string $collection = null): self
+    {
+        $query = new self($collection);
+        $category = (string) config('commerce.catalog.category_taxonomy');
+        foreach ($state->terms as $taxonomy => $ids) {
+            $query->whereTerms($taxonomy, $ids, $taxonomy === $category);
+        }
+        $factor = 10 ** (int) app(StoreSettings::class)->get('general.currency.decimals', 0);
+        $minor = fn (?string $amount): ?int => $amount === null ? null : (int) round((float) $amount * $factor);
+        $query->price($minor($state->minPrice), $minor($state->maxPrice));
+        if ($state->inStock) {
+            $query->inStock();
+        }
+        if ($state->onSale) {
+            $query->onSale();
+        }
+        if ($state->sort !== null) {
+            $query->sort($state->sort);
         }
 
         return $query;

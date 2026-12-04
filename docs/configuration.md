@@ -34,6 +34,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `catalog.size_guide_presentation` | `accordion` | Default for size guides that use the storefront setting. Set to `popup` to open them in a dialog. |
 | `catalog.max_options` | `3` | Options per variable product |
 | `catalog.max_variants` | `100` | Variants per product |
+| `catalog.filter_urls` | see [Filter addresses](catalog.md#filter-addresses) | Listing filter addresses: `slugs` (`true`), `separator` (`,`), `params` (names by key: `['in_stock' => 'stock']`), `redirect` (`true`: 301 old and untidy addresses to the clean one), `noindex_from` (`2` filter values), `indexable` (`[]`: keys whose single-value pages stay indexable) |
 
 ### storefront
 

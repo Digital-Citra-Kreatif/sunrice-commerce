@@ -143,10 +143,10 @@ it('keeps the listing flat with bundles, category pricing rules and a flash sale
 
 it('keeps a category page flat in the number of subcategories', function () {
     $root = term('product_categories', 'Kopi');
-    $measure = function () use ($root): int {
-        $this->get('/products?category[]='.$root->id)->assertOk();
+    $measure = function (): int {
+        $this->get('/products?category=kopi')->assertOk();
 
-        return queriesFor(fn () => $this->get('/products?category[]='.$root->id)->assertOk());
+        return queriesFor(fn () => $this->get('/products?category=kopi')->assertOk());
     };
     $level = term('product_categories', 'Arabika', $root);
     $two = $measure();

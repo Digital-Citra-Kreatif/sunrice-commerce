@@ -495,6 +495,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-listing-results` | the results | Replaced after each change | Keep |
 | `data-commerce-listing-status` | a live region | Announces the result count | Keep |
 | `data-commerce-filters` | the filter `<form>` (`id="commerce-filters"`) | Applies in place; with `data-commerce-filters-instant`, at once on wide screens | Keep |
+| `data-commerce-filter-params`, `data-commerce-filter-separator` | the filter `<form>` | The filter parameters in address order and the separator, so the clean address is written without a redirect (`Catalog\FilterUrls::formAttributes()`) | Keep |
 | `data-commerce-filters-open`, `data-commerce-filters-close`, `data-commerce-filters-apply` | drawer buttons | Open, close, apply ("Show 12 products" in the drawer; closes when nothing changed) | Keep |
 | `data-commerce-filters-clear` | Clear all | Loads in place | Optional |
 | `data-commerce-filter-section` | a `<details>` section | Its open state is remembered for the session | Keep for remembered sections |
