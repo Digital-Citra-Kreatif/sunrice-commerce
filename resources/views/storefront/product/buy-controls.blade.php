@@ -3,7 +3,9 @@
     <label class="commerce-add__qty">
         <span>{{ __('commerce::storefront.product.quantity') }}</span>
         <span class="commerce-stepper" data-commerce-stepper>
+            @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stepper-button'), ['step' => -1, 'label' => __('commerce::storefront.product.quantity')])
             <input type="number" name="quantity" value="{{ $default?->minOrderQuantity() ?? 1 }}" min="{{ $default?->minOrderQuantity() ?? 1 }}" step="{{ $default?->qty_step ?? 1 }}" @if ($default?->maxOrderQuantity()) max="{{ $default->maxOrderQuantity() }}" @endif inputmode="numeric" required aria-label="{{ __('commerce::storefront.product.quantity') }}">
+            @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stepper-button'), ['step' => 1, 'label' => __('commerce::storefront.product.quantity')])
         </span>
     </label>
     @if ($action !== null && $product->canAddToCart() && commerce_feature('cart'))

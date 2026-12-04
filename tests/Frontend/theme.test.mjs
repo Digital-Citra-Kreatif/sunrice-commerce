@@ -45,14 +45,14 @@ test('lists the first lines in the drawer, then "and X more" to the cart page', 
 test('theme: drawers keep focus inside and close with Escape', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(js, /function panel\(el, opener, backdropClass\)/);
-    assert.match(js, /event\.key === 'Escape'\) \{ close\(\); return; \}/);
+    assert.match(js, /event\.key === 'Escape' && !event\.defaultPrevented\) close\(\);/);
     assert.match(js, /event\.key !== 'Tab'/);
     assert.match(js, /opener\.setAttribute\('aria-expanded', 'true'\)/);
     assert.match(js, /\[data-commerce-nav-toggle\]/);
     assert.match(js, /\[data-commerce-filters-open\]/);
     // Without JavaScript the filter button stays hidden and the form is shown in the page.
     assert.match(js, /button\.hidden = false/);
-    assert.match(css, /\.js \.commerce-listing__filters \{[^}]*position: fixed/);
+    assert.match(css, /\.js \.commerce-listing--drawer \.commerce-listing__filters \{[^}]*position: fixed/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__body \{[^}]*padding-inline: 5px;[^}]*overflow-y: auto;/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__foot \{[^}]*flex-shrink: 0/);
 });
@@ -206,14 +206,14 @@ test('theme: the filter column scrolls on its own, never sideways, and its swatc
     assert.match(desktop, /\.js \.commerce-listing__filters \[data-commerce-filters-instant\] \[data-commerce-filters-apply\] \{ display: none; \}/);
     assert.match(css, /\.commerce-filters__options--swatches \{ grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 150px\), 1fr\)\); \}/);
     assert.match(css, /--commerce-filters-width: 240px;/);
-    assert.match(css, /--commerce-filters-drawer-width: min\(100% - 48px, 420px\);/);
+    assert.match(css, /--commerce-filters-drawer-width: min\(100% - 48px, var\(--commerce-drawer-width\)\);/);
 });
 
 test('theme: the filter drawer slides from either side and scrolls inside', () => {
-    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing__filters {');
-    assert.match(small, /\.js \.commerce-listing__filters \{[^}]*width: var\(--commerce-filters-drawer-width\);[^}]*background: var\(--commerce-bg\);[^}]*transform: translateX\(100%\)/);
-    assert.match(small, /\.js \[data-commerce-filters-side="left"\] > \.commerce-listing__filters \{[^}]*inset: 0 auto 0 0;[^}]*transform: translateX\(-100%\)/);
-    assert.match(small, /\.js \.commerce-filters__body \{[^}]*overflow-x: hidden;[^}]*overscroll-behavior: contain/);
+    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing--drawer .commerce-listing__filters {');
+    assert.match(small, /\.js \.commerce-listing--drawer \.commerce-listing__filters \{[^}]*width: var\(--commerce-filters-drawer-width\);[^}]*background: var\(--commerce-bg\);[^}]*transform: translateX\(100%\)/);
+    assert.match(small, /\.js \.commerce-listing--drawer\[data-commerce-filters-side="left"\] > \.commerce-listing__filters \{[^}]*inset: 0 auto 0 0;[^}]*transform: translateX\(-100%\)/);
+    assert.match(small, /\.js \.commerce-listing--drawer \.commerce-filters__body \{[^}]*overflow-x: hidden;[^}]*overscroll-behavior: contain/);
     // The toolbar's own Apply is the no-JavaScript fallback for the sort.
     assert.match(css, /\.js \.commerce-listing__sort-apply \{ display: none; \}/);
 });
@@ -223,7 +223,8 @@ test('theme: filters apply at once on wide screens, count in the drawer and reme
     assert.match(js, /document\.documentElement\.classList\.add\('js'\)/);
     // Instant apply on wide screens; elsewhere, count what the change would show.
     assert.match(js, /desktop\.matches && form\.hasAttribute\('data-commerce-filters-instant'\)/);
-    assert.match(js, /if \(instant\(form\)\) \{\s*form\.requestSubmit\(\);/);
+    assert.match(js, /if \(form && \(sort \|\| instant\(form\)\)\) form\.requestSubmit\(\);/);
+    assert.match(js, /if \(instant\(form\)\) return; \/\/ applied by the listing's change listener above/);
     assert.match(js, /countTimer = window\.setTimeout\(countProducts, 250\)/);
     assert.match(js, /getAttribute\('data-commerce-show-label'\)/);
     // Applying reuses the counted response; with nothing changed, the button closes the drawer.
@@ -240,7 +241,7 @@ test('theme: filters apply at once on wide screens, count in the drawer and reme
     assert.match(js, /querySelector\('\[data-commerce-filters-badge\]'\)/);
     // The sort applies when it changes, and focus returns to the control the shopper used.
     assert.match(js, /event\.target\.closest\('\[data-commerce-sort\]'\)/);
-    assert.match(js, /sort\.form\.requestSubmit\(\)/);
+    assert.match(js, /var form = sort \? sort\.form : event\.target\.closest\('\[data-commerce-filters\]'\)/);
     assert.match(js, /sameControl \? listing\.querySelector\(sameControl\)/);
 });
 
@@ -255,7 +256,7 @@ test('theme: short attribute sets are one-line chips with a clear selected state
 test('theme: Apply reads "Apply" except in the drawer, where it shows the count', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(css, /\.commerce-filters__show \{ display: none; \}/);
-    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing__filters {');
-    assert.match(small, /\.js \.commerce-filters__show:not\(:empty\) \+ \.commerce-filters__apply-label \{ display: none; \}/);
+    const small = mediaBlock('(max-width: 1023px)', '.js .commerce-listing--drawer .commerce-listing__filters {');
+    assert.match(small, /\.js \.commerce-listing--drawer \.commerce-filters__show:not\(:empty\) \+ \.commerce-filters__apply-label \{ display: none; \}/);
     assert.match(js, /querySelector\('\[data-commerce-filters-show\]'\)/);
 });

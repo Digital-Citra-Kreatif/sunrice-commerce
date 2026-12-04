@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- One [shared drawer](docs/theming.md#shared-drawer) for the menu, filter and cart drawers and the
+  dialogs: one `--commerce-backdrop` token (plus `--commerce-drawer-width`, `-duration` and
+  `-shadow`), Escape and backdrop-tap close, focus in and back, scroll lock, a side option
+  (`storefront.mini_cart_drawer_side`, `storefront.filters.drawer_side`, `data-commerce-drawer-side="left"`) and reduced motion. A theme's menu
+  drawer now dims the page. Fix a menu backdrop that a header with `backdrop-filter` shrank to the
+  header (it now goes on `<body>`), and a drawer that was still hidden when it took focus, so focus
+  stayed on its button and Escape did nothing.
+
+- Write down the storefront principle: Commerce is the engine, and every UI pattern it ships can be
+  turned off, restyled, rearranged or replaced. [The architecture](docs/storefront-architecture.md#commerce-is-the-engine-its-ui-patterns-are-optional)
+  and `AGENTS.md` now carry a checklist new storefront UI must pass, and
+  [theming.md](docs/theming.md#storefront-ui-patterns) audits every pattern Commerce ships.
+- Add a `commerce.storefront.*` switch for each storefront UI pattern: `buy_bar`,
+  `mini_cart_drawer`, `filter_drawer`, `live_filters`, `gallery_lightbox`, `add_toast`,
+  `live_search` and `quantity_stepper`, next to `bottom_nav.enabled` and `gallery_counter`. Off
+  means no markup, no `commerce.js` work and no reserved space. `data-commerce-disable="buy-bar …"`
+  on `<body>` or any element turns them off on part of a page, and `<x-commerce::mini-cart
+  :drawer="false">` sends one bag link straight to the cart page. `Storefront\Patterns` lists them.
+- `storefront.bottom_nav.enabled` set to `false` now stops `<x-commerce::bottom-nav>` rendering
+  anywhere, not only in Commerce's minimal layout.
+- The toast and the quantity stepper buttons are Blade markup now (`partials.toast`,
+  `partials.stepper-button`) that `commerce.js` clones or wires. Add the `commerce:toast` event
+  (cancel it to show your own toast) and `commerce:listing` (after a live listing update). The
+  filter drawer styles now need `.commerce-listing--drawer` on the listing as well as `html.js`. See
+  [Build your own](docs/theming.md#build-your-own) and [upgrading](docs/upgrading.md#storefront-ui-switches).
+
 - Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
   and an optional maximum delivery distance per method. Commerce supports Google Routes or a
   host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).

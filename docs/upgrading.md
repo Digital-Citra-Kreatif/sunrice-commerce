@@ -119,6 +119,36 @@ If you published templates, merge `partials/filters.blade.php`, `partials/filter
 your copies. A published `partials/filters.blade.php` keeps working: it still gets `$facets`,
 `$titles`, `$prices`, `$without` and `$param()`, but its sort select now duplicates the toolbar's, so remove it.
 
+## Storefront UI switches
+
+Every storefront UI pattern Commerce ships now has a `commerce.storefront.*` switch, all on by
+default, and `data-commerce-disable` turns one off on part of a page
+([storefront UI patterns](theming.md#storefront-ui-patterns)). Nothing changes unless you set them,
+with these exceptions:
+
+- `storefront.bottom_nav.enabled` set to `false` now also stops `<x-commerce::bottom-nav>` rendering
+  in a theme's own layout. It used to leave out only the one in Commerce's minimal layout.
+- The small-screen filter drawer styles now apply under `.js .commerce-listing--drawer` instead of
+  `.js` alone (`partials/listing.blade.php` adds the class while `storefront.filter_drawer` is on). A
+  skin that restyled `.js .commerce-listing__filters` or `.js .commerce-filters__*` should add
+  `.commerce-listing--drawer` to those selectors, and a published `partials/listing.blade.php` needs
+  the class on its root to keep the drawer.
+- The quantity stepper buttons and the toast are now Blade markup (`partials.stepper-button`,
+  `partials.toast`) that `commerce.js` wires or clones. Published copies of
+  `product/buy-controls.blade.php`, `cart/line.blade.php` and `partials/assets.blade.php` keep
+  working: `commerce.js` still builds the buttons and the toast when the markup isn't there. Merge
+  the new includes to restyle or rearrange them in Blade.
+
+## One drawer and backdrop
+
+The menu, filter and cart drawers and the dialogs share one backdrop colour,
+`--commerce-backdrop` (`rgb(0 0 0 / .4)`), instead of their own (.4 to .45). Set the token to keep
+a different shade. A theme menu (`data-commerce-nav`) now dims the page too: its backdrop has the
+classes `commerce-drawer-backdrop commerce-nav__backdrop` and is added to `<body>` instead of next
+to the menu. A theme that styled `.commerce-nav__backdrop` or `.commerce-filters-backdrop` keeps
+working; it no longer needs its own `position` and `inset`. `--commerce-filters-drawer-width`
+now defaults to `min(100% - 48px, var(--commerce-drawer-width))`.
+
 ## Product information and size guide
 
 `php artisan migrate` adds the information repeater and size guide presentation selector to

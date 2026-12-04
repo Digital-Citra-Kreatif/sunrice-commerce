@@ -9,6 +9,17 @@
     // Styles that need the script (the filter drawer) key off html.js; layouts set it early in <head>.
     document.documentElement.classList.add('js');
 
+    // Storefront UI patterns can be switched off: in config (commerce.storefront.*, listed on this
+    // script tag's data-commerce-disable) or on part of a page (data-commerce-disable="buy-bar add-toast"
+    // on <body> or any element around the pattern). A switched-off pattern does no work here.
+    var disabledInConfig = (document.currentScript?.getAttribute?.('data-commerce-disable') || '').split(/\s+/);
+    function patternOff(name, el) {
+        if (disabledInConfig.indexOf(name) !== -1) return true;
+        var scope = el || document.body;
+        return Boolean(scope?.closest?.('[data-commerce-disable~="' + name + '"]'))
+            || (document.documentElement?.getAttribute?.('data-commerce-disable') || '').split(/\s+/).indexOf(name) !== -1;
+    }
+
     function csrf() {
         var meta = document.querySelector('meta[name="csrf-token"]');
         if (meta) return meta.content;
@@ -107,7 +118,7 @@
         var result = form.querySelector('[data-commerce-search-result]');
         var count = form.querySelector('[data-commerce-search-count]');
         var link = form.querySelector('[data-commerce-search-link]');
-        if (!input || !result || !count || !link) return;
+        if (!input || !result || !count || !link || patternOff('live-search', form)) return;
 
         var timer;
         var pending;
@@ -157,9 +168,41 @@
 
     var buyBars = new WeakMap();
     var actionToast;
+    // A status message for screen readers when the toast is off or replaced.
+    var announcer;
+    function announce(message) {
+        if (!announcer) {
+            announcer = document.createElement('div');
+            announcer.className = 'commerce-visually-hidden';
+            announcer.setAttribute('role', 'status');
+            document.body.appendChild(announcer);
+        }
+        announcer.textContent = '';
+        setTimeout(function () { announcer.textContent = message; }, 50);
+    }
+    // The toast's markup comes from partials/toast (<template data-commerce-toast>); older layouts without it get the same markup built here.
+    function toastElement() {
+        var template = document.querySelector('template[data-commerce-toast]');
+        var el = template?.content.firstElementChild?.cloneNode(true);
+        if (el) return el;
+        el = document.createElement('div');
+        el.className = 'commerce-toast';
+        return el;
+    }
     function toast(message, isError, form) {
-        var el = document.createElement('div');
-        el.className = 'commerce-toast' + (isError ? ' commerce-toast--error' : '');
+        // A theme replaces the toast by cancelling this event (detail: message, error, form) and showing its own.
+        var request = new CustomEvent('commerce:toast', { bubbles: true, cancelable: true, detail: { message: message, error: Boolean(isError), form: form || null } });
+        var target = form?.dispatchEvent ? form : document;
+        if (target.dispatchEvent && target.dispatchEvent(request) === false) return;
+        // Off in config or around the form: add confirmations are announced, not shown; errors still show.
+        if (!isError && form && patternOff('add-toast', form)) {
+            announce(message);
+            return;
+        }
+        var el = toastElement();
+        if (isError) el.classList.add('commerce-toast--error');
+        var messageSlot = el.querySelector?.('[data-commerce-toast-message]');
+        if (messageSlot) messageSlot.remove();
         if (form) {
             el.classList.add(form.dataset.commerceCollection ? 'commerce-toast--collection-success' : 'commerce-toast--cart-success');
             var header = document.querySelector('.commerce-header');
@@ -179,7 +222,7 @@
         actionToast?.remove();
         actionToast = el;
         el.classList.add('commerce-toast--with-action');
-        var text = document.createElement('span');
+        var text = messageSlot || document.createElement('span');
         text.className = 'commerce-toast__message';
         text.setAttribute('role', 'status');
         text.textContent = message;
@@ -1155,6 +1198,8 @@
         var link = event.target.closest('[data-commerce-mini-cart]');
         var drawer = document.querySelector('[data-commerce-drawer]');
         if (!link || !drawer || typeof drawer.showModal !== 'function' || event.metaKey || event.ctrlKey) return;
+        // Switched off (or replaced by a theme's own flyout): the link goes to the cart page.
+        if (patternOff('mini-cart-drawer', link)) return;
         event.preventDefault();
         var body = drawer.querySelector('[data-commerce-drawer-body]');
         var shown = parseInt(drawer.dataset.commerceDrawerLines, 10) || 10;
@@ -1215,38 +1260,48 @@
         if (event.target.closest('[data-commerce-drawer-close]')) event.target.closest('dialog').close();
         if (event.target.matches('[data-commerce-drawer]')) event.target.close(); // a click on the backdrop
     });
-    // A panel that slides in (the menu, the filters): opens with its button, closes with Escape,
-    // its close button or the backdrop, keeps focus inside while open and gives it back after.
+    // The shared drawer for panels that live in the page (a theme's menu, the listing filters): opens with its
+    // button, closes with Escape, its close button or a tap on the backdrop, keeps focus inside while open,
+    // locks the page scroll and gives focus back after. The backdrop (.commerce-drawer-backdrop, coloured by
+    // --commerce-backdrop) goes on <body>, so a header with backdrop-filter or transform can't shrink it to
+    // its own box. The cart drawer and dialogs are native <dialog>s with the same backdrop token.
     function panel(el, opener, backdropClass) {
         var backdrop = null;
         var last = null;
         function focusables() {
             return Array.prototype.filter.call(el.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]), select, textarea, summary'), function (n) { return n.offsetParent !== null; });
         }
+        function onKey(event) {
+            if (event.key === 'Escape' && !event.defaultPrevented) close();
+        }
         function open() {
+            if (el.classList.contains('is-open')) return;
             last = document.activeElement;
             el.classList.add('is-open');
             document.documentElement.style.overflow = 'hidden';
             if (opener) opener.setAttribute('aria-expanded', 'true');
             backdrop = document.createElement('div');
-            backdrop.className = backdropClass;
+            backdrop.className = 'commerce-drawer-backdrop' + (backdropClass ? ' ' + backdropClass : '');
             backdrop.addEventListener('click', close);
-            el.parentNode.appendChild(backdrop);
-            var first = focusables()[0];
-            if (first) first.focus();
+            document.body.appendChild(backdrop);
+            document.addEventListener('keydown', onKey);
+            // The drawer is visible at once (its visibility doesn't wait for the slide), so focus can move in.
+            var first = focusables()[0] || el;
+            first.focus({ preventScroll: true });
+            if (!el.contains(document.activeElement)) window.requestAnimationFrame(function () { (focusables()[0] || el).focus({ preventScroll: true }); });
         }
         function close() {
             if (!el.classList.contains('is-open')) return;
             el.classList.remove('is-open');
             document.documentElement.style.overflow = '';
+            document.removeEventListener('keydown', onKey);
             if (opener) opener.setAttribute('aria-expanded', 'false');
             if (backdrop) backdrop.remove();
-            if (last && last.focus) last.focus();
+            backdrop = null;
+            if (last && last.focus) last.focus({ preventScroll: true });
         }
         el.addEventListener('keydown', function (event) {
-            if (!el.classList.contains('is-open')) return;
-            if (event.key === 'Escape') { close(); return; }
-            if (event.key !== 'Tab') return;
+            if (!el.classList.contains('is-open') || event.key !== 'Tab') return;
             var items = focusables();
             if (!items.length) return;
             if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
@@ -1301,12 +1356,18 @@
         var aside = listing.querySelector('[data-commerce-filter-panel]');
         var button = listing.querySelector('[data-commerce-filters-open]');
         if (!aside || !button) return;
-        button.hidden = false;
-        var filters = panel(aside, button, 'commerce-filters-backdrop');
-        button.addEventListener('click', filters.open);
-        aside.addEventListener('click', function (event) {
-            if (event.target.closest('[data-commerce-filters-close]')) filters.close();
-        });
+        // The drawer (filter-drawer) is optional: the listing has .commerce-listing--drawer while it is on in
+        // config; off on this part of the page, the class goes and the filters stay above the products.
+        var drawer = listing.classList.contains('commerce-listing--drawer') && !patternOff('filter-drawer', listing);
+        if (!drawer) listing.classList.remove('commerce-listing--drawer');
+        var filters = drawer ? panel(aside, button, 'commerce-filters-backdrop') : { open: function () {}, close: function () {} };
+        if (drawer) {
+            button.hidden = false;
+            button.addEventListener('click', filters.open);
+            aside.addEventListener('click', function (event) {
+                if (event.target.closest('[data-commerce-filters-close]')) filters.close();
+            });
+        }
 
         // Before the sticky sidebar reaches the header, its starting position can be lower on the page.
         var desktop = window.matchMedia('(min-width: 1024px)');
@@ -1380,9 +1441,21 @@
         }
         syncCount();
 
+        function instant(form) {
+            return desktop.matches && form.hasAttribute('data-commerce-filters-instant');
+        }
+        // The toolbar's sort (form="commerce-filters") and, on wide screens, an instant filter form apply as
+        // soon as they change: in place with live updates, else as a normal page load.
+        listing.addEventListener('change', function (event) {
+            var sort = event.target.closest('[data-commerce-sort]');
+            var form = sort ? sort.form : event.target.closest('[data-commerce-filters]');
+            if (form && (sort || instant(form))) form.requestSubmit();
+        });
+
         var results = listing.querySelector('[data-commerce-listing-results]');
         var status = listing.querySelector('[data-commerce-listing-status]');
-        if (!results || !status) return;
+        // Live updates (live-filters) off: filters, sort and pages are normal page loads.
+        if (!results || !status || patternOff('live-filters', listing)) return;
         var pending;
         var renderedUrl = window.location.href;
         var appliedFilters;
@@ -1399,10 +1472,6 @@
             url.search = filterParams(form).toString();
             return url;
         }
-        function instant(form) {
-            return desktop.matches && form.hasAttribute('data-commerce-filters-instant');
-        }
-
         // In the drawer the apply button reads "Show 12 products" (the listing's data-commerce-show-label);
         // elsewhere the CSS keeps "Apply".
         function showLabel(root) {
@@ -1474,17 +1543,9 @@
         aside.addEventListener('change', function (event) {
             var form = event.target.closest('[data-commerce-filters]');
             if (!form) return;
-            if (instant(form)) {
-                form.requestSubmit();
-                return;
-            }
+            if (instant(form)) return; // applied by the listing's change listener above
             window.clearTimeout(countTimer);
             countTimer = window.setTimeout(countProducts, 250);
-        });
-        // The toolbar's sort (form="commerce-filters") applies as soon as it changes.
-        listing.addEventListener('change', function (event) {
-            var sort = event.target.closest('[data-commerce-sort]');
-            if (sort && sort.form) sort.form.requestSubmit();
         });
 
         function showLoading(loading) {
@@ -1556,6 +1617,8 @@
                 scheduleFit();
                 showLoading(false);
                 status.textContent = results.querySelector('.commerce-products__count, .commerce-products .commerce-empty__title')?.textContent.trim() || '';
+                // For theme scripts that enhance the products (a custom filter UI, analytics…): the listing changed in place.
+                listing.dispatchEvent(new CustomEvent('commerce:listing', { bubbles: true, detail: { url: url.href, source: source } }));
             } catch {
                 if (request.signal.aborted) return;
                 if (source === 'history') window.location.reload();
@@ -1590,6 +1653,8 @@
     // product page's buy bar shows, <html data-commerce-sticky="buy-bar"> hides the navigation; the page
     // keeps --commerce-sticky-space (the taller of the two) at the bottom, so nothing jumps.
     var bottomNav = document.querySelector('[data-commerce-bottom-nav]');
+    // Off on this page (data-commerce-disable="bottom-nav"): CSS hides it; nothing is measured or swapped.
+    if (bottomNav && patternOff('bottom-nav', bottomNav)) bottomNav = null;
     function bottomNavHeight() {
         return bottomNav ? Math.ceil(bottomNav.getBoundingClientRect().height) : 0;
     }
@@ -1625,6 +1690,8 @@
     // Use the original form to submit from the floating controls on product pages.
     document.querySelectorAll('.commerce-product [data-commerce-buy-controls]').forEach(function (controls) {
         if (typeof IntersectionObserver !== 'function' || typeof ResizeObserver !== 'function') return;
+        // Switched off (buy-bar): no bar is built and the bottom navigation stays.
+        if (patternOff('buy-bar', controls)) return;
 
         var form = controls.closest('[data-commerce-add]');
         var page = controls.closest('.commerce-product');
@@ -1800,16 +1867,25 @@
     });
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
+    // The buttons come from partials/quantity-stepper (hidden until here); older templates get them built here.
     document.querySelectorAll('[data-commerce-stepper]').forEach(function (stepper) {
         var input = stepper.querySelector('input[type=number]');
-        if (!input || stepper.querySelector('.commerce-stepper__button')) return;
+        if (!input || stepper.dataset.commerceStepperReady) return;
+        stepper.dataset.commerceStepperReady = 'true';
         var label = input.getAttribute('aria-label') || '';
+        var stepOff = patternOff('quantity-stepper', stepper);
         [['-', -1], ['+', 1]].forEach(function (pair) {
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'commerce-stepper__button';
-            b.textContent = pair[0] === '-' ? '−' : '+';
-            b.setAttribute('aria-label', (pair[1] < 0 ? '− ' : '+ ') + label);
+            var b = stepper.querySelector('[data-commerce-step="' + pair[1] + '"]');
+            if (stepOff) return;
+            if (!b) {
+                b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'commerce-stepper__button';
+                b.textContent = pair[0] === '-' ? '−' : '+';
+                b.setAttribute('aria-label', (pair[1] < 0 ? '− ' : '+ ') + label);
+                if (pair[1] < 0) stepper.insertBefore(b, input); else stepper.appendChild(b);
+            }
+            b.hidden = false;
             b.addEventListener('click', function () {
                 var step = parseFloat(input.step) || 1;
                 var min = input.min === '' ? -Infinity : parseFloat(input.min);
@@ -1819,7 +1895,6 @@
                 input.value = next;
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             });
-            if (pair[1] < 0) stepper.insertBefore(b, input); else stepper.appendChild(b);
         });
         if (stepper.hasAttribute('data-commerce-autosubmit')) {
             var timer = null;
@@ -1839,7 +1914,8 @@
         var thumbs = Array.from(gallery.querySelectorAll('[data-commerce-thumb]'));
         var photoMap = JSON.parse(gallery.dataset.commerceGallery || '{}');
         gallery.style.setProperty('--commerce-gallery-count', String(slides.length));
-        var lightbox = gallery.querySelector('[data-commerce-gallery-lightbox]');
+        // The lightbox (gallery-lightbox) is optional: without it a photo links to its full size.
+        var lightbox = patternOff('gallery-lightbox', gallery) ? null : gallery.querySelector('[data-commerce-gallery-lightbox]');
         var zoom = lightbox?.querySelector('[data-commerce-gallery-zoom]');
         var product = gallery.closest('.commerce-product');
         var current = gallery.querySelector('[data-commerce-gallery-current]');
