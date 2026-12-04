@@ -302,7 +302,7 @@ them on the same elements.
 | `commerce-listing` | `__header`, `__title`, `__toolbar`, `__sort`, `__sort-apply`, `__views`, `__filters`, `__filter-button`, `__filter-count` | **JS**: `__views` links load in place |
 | `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__availability`, `__links`, `__sort`, `__foot`, `__clear`, `__show`, `__apply-label` | **JS**: `__parent` and `__branch` drive the category tree |
 | `commerce-listing--drawer` | — | The filters are a drawer on small screens (with `html.js`, while `storefront.filter_drawer` is on; `commerce.js` removes it under `data-commerce-disable="filter-drawer"`) |
-| `commerce-drawer-backdrop` | `commerce-filters-backdrop`, `commerce-nav__backdrop` | **JS**: added to `<body>` behind an open filter or menu drawer, coloured by `--commerce-backdrop` |
+| `commerce-drawer-backdrop` | `commerce-filters-backdrop`, `commerce-nav__backdrop`, `commerce-mega__backdrop` | **JS**: added to `<body>` behind an open filter or menu drawer (inside `.commerce-mega` for the mega menu's drawer), coloured by `--commerce-backdrop` |
 | `commerce-search` | `__feedback`, `__result` | The shop search and its live count |
 | `commerce-term` | `__banner`, `__description`, `__children` | Category, brand and tag headers |
 | `commerce-brands`, `commerce-brand` | `__list`, `__name`, `__count`; `__logo` | The brands page |
@@ -703,7 +703,14 @@ The menu and filter drawers stay ordinary elements because they are part of the 
 screens (the filter column, the menu bar); the cart drawer and dialogs are native modal `<dialog>`s.
 A drawer is visible as soon as it opens (only the slide takes time), so focus and Escape work during
 the animation. The backdrop goes on `<body>`, so a header with `backdrop-filter`, `filter` or
-`transform` can't trap it in its own box.
+`transform` can't trap it in its own box. The mega menu's drawer is the exception: its backdrop goes
+inside `.commerce-mega`, next to the drawer, so it shares the drawer's stacking context (a sticky
+header with a `z-index`) and stays under it.
+
+Every Commerce `<dialog>` centres itself with `margin: auto` (`dialog:where([class*="commerce-"])`,
+specificity 0,0,1), so a reset that zeroes margins, such as Tailwind's preflight, doesn't pin it
+to the top left. Any class rule still wins: the phone bottom sheet, the full-screen address dialog
+and the side drawers keep their own placement.
 
 **Off and replace.** `filter_drawer` and `mini_cart_drawer` turn the Commerce drawers off; a theme
 menu without the `data-commerce-nav` hooks gets no drawer behaviour. A theme drawer of its own can
@@ -903,7 +910,7 @@ the ladder applies to it.
 | `--commerce-mega-offset` | `0px` | Extra distance from the menu to a panel, to start it at the header's lower edge |
 | `--commerce-mega-open-delay`, `--commerce-mega-close-delay` | `120ms`, `250ms` | Hover intent before opening, and the grace period after the mouse leaves (`commerce.js` reads them) |
 | `--commerce-mega-drawer-width` | `min(380px, 88vw)` | The drawer on phones |
-| `--commerce-mega-z` | `60` | Stacking of panels (the drawer sits 10 above) |
+| `--commerce-mega-z` | `60` | Stacking of panels (the phone drawer sits 10 above, its backdrop 5 above); within the header's stacking context |
 
 `commerce.js` sets `--commerce-mega-left` and `--commerce-mega-span` on a `full` menu, so its panels
 span the window wherever the menu sits in the header.

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Fix three storefront CSS bugs a theme had to work around. The mega menu's phone backdrop now goes
+  inside `.commerce-mega`, next to the drawer, so its `calc(var(--commerce-mega-z) + 5)` is valid
+  (it was `z-index: auto` on `<body>`, where the token isn't set) and it stays under the drawer in a
+  sticky header's stacking context; `panel()` in `commerce.js` takes an optional backdrop parent.
+  The phone bottom sheet (`.commerce-dialog.commerce-dialog--sheet`) now wins over a dialog's own
+  width, so the wishlist share sheet is full width instead of 24px short. Every Commerce `<dialog>`
+  sets `margin: auto` itself (`dialog:where([class*="commerce-"])`, below any class), so a host with
+  Tailwind's preflight no longer gets dialogs pinned to the top left. Republish `commerce.css` and
+  `commerce.js`; a theme can drop its `.commerce-mega__backdrop` z-index, a header lift while the
+  drawer is open, a `.commerce-dialog--sheet` width and a `:where(dialog) { margin: auto }` rule.
 - Clear, accessible form errors by default in every storefront form, so themes no longer need to
   add them. `partials.field-error` gives each message a stable id (`commerce_field_error_id()`) and
   `data-commerce-field-error`, and inputs get `aria-invalid` and `aria-describedby` from the new

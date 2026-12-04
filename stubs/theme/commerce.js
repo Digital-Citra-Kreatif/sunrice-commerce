@@ -1427,7 +1427,9 @@
     // locks the page scroll and gives focus back after. The backdrop (.commerce-drawer-backdrop, coloured by
     // --commerce-backdrop) goes on <body>, so a header with backdrop-filter or transform can't shrink it to
     // its own box. The cart drawer and dialogs are native <dialog>s with the same backdrop token.
-    function panel(el, opener, backdropClass) {
+    // The backdrop goes on <body> (a header with backdrop-filter would shrink it to the header), or in
+    // backdropParent when the drawer must share its stacking context (the mega menu's drawer).
+    function panel(el, opener, backdropClass, backdropParent) {
         var backdrop = null;
         var last = null;
         function focusables() {
@@ -1445,7 +1447,7 @@
             backdrop = document.createElement('div');
             backdrop.className = 'commerce-drawer-backdrop' + (backdropClass ? ' ' + backdropClass : '');
             backdrop.addEventListener('click', close);
-            document.body.appendChild(backdrop);
+            (backdropParent || document.body).appendChild(backdrop);
             document.addEventListener('keydown', onKey);
             // The drawer is visible at once (its visibility doesn't wait for the slide), so focus can move in.
             var first = focusables()[0] || el;
@@ -1647,7 +1649,7 @@
         var drawer = root.querySelector('[data-commerce-mega-drawer]');
         var toggle = root.querySelector('[data-commerce-mega-toggle]');
         if (drawer && toggle) {
-            var slide = panel(drawer, toggle, 'commerce-mega__backdrop');
+            var slide = panel(drawer, toggle, 'commerce-mega__backdrop', root);
             toggle.hidden = false;
             toggle.addEventListener('click', slide.open);
             root.querySelectorAll('[data-commerce-mega-close]').forEach(function (b) { b.hidden = false; b.addEventListener('click', slide.close); });

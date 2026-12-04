@@ -608,7 +608,8 @@ a 44px tap target (`--commerce-dialog-close-size`) and a focus ring only for key
 `.commerce-information__trigger` in the theme. Keep the updated Commerce JS and CSS loaded.
 Add the `commerce-dialog--sheet` class for a dialog that becomes a bottom sheet under 600px wide
 (full width, rounded top corners from `--commerce-sheet-radius`, safe-area padding, a slide-up that
-respects reduced motion).
+respects reduced motion). The phone rule is `.commerce-dialog.commerce-dialog--sheet`, so it wins over a
+width you give the dialog's own class.
 
 ### Wishlist sharing
 
