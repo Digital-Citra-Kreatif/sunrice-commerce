@@ -3,21 +3,22 @@
  * product-first look (white and light grey, near-black text, one red
  * accent for sales and the key buttons, square corners, thin lines).
  * Published to public/commerce-theme/commerce.css with
- * `php artisan vendor:publish --tag=commerce-templates` (or
- * `commerce:install --starter`). Edit freely.
+ * `php artisan vendor:publish --tag=commerce-templates`. Edit freely, or
+ * restyle with a skin (commerce.storefront.skin) that sets the tokens.
  *
- *  1. Design tokens          9. Cart
- *  2. Base (starter layout)  10. Mini cart drawer
- *  3. Header and menu        11. Checkout
- *  4. Footer                 12. Order, pay and payment pages
- *  5. Home page              13. My Account and sign-in
- *  6. Shared components      14. Wishlist, compare, brands, flash sales
- *  7. Product cards, grids   15. Content and search pages
- *  8. Listings and filters   16. Product page
+ *  1. Design tokens           9. Mini cart drawer
+ *  2. Base (store layout)    10. Checkout
+ *  3. Header links           11. Order, pay and payment pages
+ *  4. Sections               12. My Account and sign-in
+ *  5. Shared components      13. Wishlist, compare, brands, flash sales
+ *  6. Product cards, grids   14. Product page
+ *  7. Listings and filters   15. Bottom navigation and sticky bars
+ *  8. Cart
  *
- * Change the colours and the font in section 1. Rules for the site shell
- * (header, footer, home) only apply in the starter layout, whose <html>
- * has the class `commerce-site`; the store components work in any layout.
+ * Change the colours and the font in section 1. Base rules only apply in
+ * a layout whose <html> has the class `commerce-site` (Commerce's own
+ * store layout); the store components work in any layout. The site
+ * shell (header, footer, home page) belongs to the starter theme.
  */
 
 /* 1. Design tokens ---------------------------------------------------- */
@@ -50,7 +51,7 @@
 .account, .account-auth { box-sizing: border-box; }
 .account *, .account-auth *, .account *::before, .account-auth *::before, .account *::after, .account-auth *::after { box-sizing: border-box; }
 
-/* 2. Base (starter layout) -------------------------------------------- */
+/* 2. Base (store layout)   -------------------------------------------- */
 .commerce-site, .commerce-site *, .commerce-site *::before, .commerce-site *::after { box-sizing: border-box; }
 .commerce-site body { margin: 0; background: var(--commerce-bg); color: var(--commerce-fg); font: 400 15px/1.55 var(--commerce-font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 :where(.commerce-site) h1, :where(.commerce-site) h2, :where(.commerce-site) h3 { line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 .5em; }
@@ -75,129 +76,22 @@
 .commerce-page-title { font-size: clamp(24px, 3vw, 32px); margin: 8px 0 24px; text-transform: uppercase; letter-spacing: .02em; }
 .commerce-page-title__meta { margin-left: 8px; font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--commerce-muted); }
 
-/* 3. Header and menu --------------------------------------------------- */
-.commerce-announcement { margin: 0; padding: 8px var(--commerce-gutter); background: var(--commerce-fg); color: #fff; font-size: 12px; text-align: center; letter-spacing: .02em; }
-.commerce-header { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, .97); border-bottom: 1px solid var(--commerce-line); }
-.commerce-header__bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; max-width: var(--commerce-container); margin: 0 auto; padding: 8px var(--commerce-gutter); min-height: var(--commerce-header); }
-.commerce-header__logo { display: inline-flex; align-items: center; text-decoration: none; font-weight: 800; font-size: 22px; letter-spacing: .06em; }
-.commerce-header__logo img { display: block; width: auto; height: 32px; }
-.commerce-header__icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+/* 3. Header links ------------------------------------------------------ */
 .commerce-icon { display: block; width: 24px; height: 24px; flex: none; }
-.commerce-header__search { position: relative; order: 10; flex: 1 0 100%; }
-.commerce-header__search input[type=search] { min-height: 40px; padding: 8px 44px 8px 14px; background: var(--commerce-surface); border-color: transparent; }
-.commerce-header__search-button { position: absolute; top: 0; right: 0; width: 44px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
+/* In a sticky site header with the class `commerce-header`, the links are icons with hidden labels. */
 .commerce-header .commerce-header-links { margin-left: auto; gap: 0; }
 .commerce-header .commerce-header-links__label, .commerce-header .commerce-header-links > .commerce-mini-cart .commerce-mini-cart__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .commerce-header .commerce-header-links > a, .commerce-header .commerce-header-links > .commerce-mini-cart { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; }
 .commerce-header .commerce-mini-cart__count { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
-.commerce-nav__list, .commerce-nav__sublist { list-style: none; margin: 0; padding: 0; }
-.commerce-nav__link { display: block; text-decoration: none; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; }
-.commerce-nav__sublist a { text-decoration: none; }
-.commerce-nav__all a { font-weight: 700; }
-.commerce-nav__head { display: none; }
-.commerce-languages { display: flex; gap: 12px; list-style: none; margin: 0; padding: 0; font-size: 12px; font-weight: 700; }
-.commerce-languages a { text-decoration: none; color: var(--commerce-muted); }
-.commerce-languages a[aria-current] { color: var(--commerce-fg); text-decoration: underline; }
 
-/* Small screens: the menu is a drawer from the left (with JavaScript). */
-@media (max-width: 1023px) {
-    .commerce-header__bar { gap: 4px 4px; }
-    .commerce-header__logo { margin-right: auto; }
-    .commerce-header .commerce-header-links { margin-left: 0; }
-    .commerce-header:has([data-commerce-nav]) .commerce-header-links .commerce-header-links__compare { display: none; }
-    html:not(.js) .commerce-header__menu-button { display: none; }
-    html:not(.js) .commerce-nav { order: 11; flex: 1 0 100%; }
-    html:not(.js) .commerce-nav__list { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-    html:not(.js) .commerce-nav__panel { display: none; }
-    .js .commerce-nav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: min(88vw, 380px); overflow-y: auto; padding: 0 20px 32px; background: #fff;
-        transform: translateX(-100%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
-    .js .commerce-nav.is-open { transform: none; visibility: visible; }
-    .js .commerce-nav__head { display: flex; align-items: center; justify-content: space-between; height: 60px; border-bottom: 1px solid var(--commerce-line); margin: 0 -20px 8px; padding: 0 8px 0 20px; }
-    .commerce-nav__title { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
-    .js .commerce-nav__item { border-bottom: 1px solid var(--commerce-line); padding: 14px 0; }
-    .js .commerce-nav__sublist { display: grid; gap: 10px; padding: 12px 0 2px 12px; font-size: 14px; }
-    .js .commerce-nav .commerce-languages { margin-top: 20px; }
-    .commerce-nav__backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .4); }
-}
-@media (min-width: 1024px) {
-    .commerce-header__menu-button, .commerce-nav__backdrop { display: none !important; }
-    .commerce-nav__compare { display: none; }
-    .commerce-header__bar { flex-wrap: nowrap; gap: 32px; padding-top: 0; padding-bottom: 0; }
-    .commerce-header__logo img { height: 36px; }
-    .commerce-nav { flex: 1; align-self: stretch; display: flex; align-items: stretch; gap: 24px; }
-    .commerce-nav__list { display: flex; align-items: stretch; gap: 28px; }
-    .commerce-nav__item { display: flex; align-items: center; }
-    .commerce-nav__link { padding: 6px 0; border-bottom: 2px solid transparent; }
-    .commerce-nav__item:hover > .commerce-nav__link, .commerce-nav__item.is-active > .commerce-nav__link { border-bottom-color: var(--commerce-fg); }
-    .commerce-nav__panel { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 28px var(--commerce-gutter) 36px; background: #fff; border-top: 1px solid var(--commerce-line); border-bottom: 1px solid var(--commerce-line); box-shadow: 0 16px 24px -16px rgba(0, 0, 0, .18); }
-    .commerce-nav__item--parent:hover > .commerce-nav__panel, .commerce-nav__item--parent:focus-within > .commerce-nav__panel { display: block; }
-    .commerce-nav__panel.is-closed { display: none !important; }
-    .commerce-nav__sublist { max-width: var(--commerce-container); margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 220px)); gap: 14px 32px; font-size: 14px; }
-    .commerce-nav__sublist a:hover { text-decoration: underline; }
-    .commerce-nav .commerce-languages { margin-left: auto; align-self: center; }
-    .commerce-header__search { order: 0; flex: 0 1 280px; }
-}
-
-/* 4. Footer ------------------------------------------------------------ */
-.commerce-footer { margin-top: 48px; background: var(--commerce-surface); font-size: 14px; }
-.commerce-footer__inner { max-width: var(--commerce-container); margin: 0 auto; padding: 48px var(--commerce-gutter) 32px; display: grid; gap: 32px; }
-.commerce-footer__name { margin: 0 0 8px; font-weight: 800; font-size: 20px; letter-spacing: .06em; }
-.commerce-footer__text p { margin: 0 0 12px; color: var(--commerce-muted); }
-.commerce-footer__social, .commerce-footer__column ul, .commerce-footer__payments { list-style: none; margin: 0; padding: 0; }
-.commerce-footer__social { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; }
-.commerce-footer__menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
-.commerce-footer__heading { display: block; margin: 0 0 12px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; }
-.commerce-footer__column li { margin: 0 0 8px; }
-.commerce-footer__column a, .commerce-footer__social a { text-decoration: none; }
-.commerce-footer__column a:hover, .commerce-footer__social a:hover { text-decoration: underline; }
-.commerce-footer__bottom { max-width: var(--commerce-container); margin: 0 auto; padding: 20px var(--commerce-gutter) 32px; border-top: 1px solid var(--commerce-line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-size: 12px; color: var(--commerce-muted); }
-.commerce-footer__payments { display: flex; flex-wrap: wrap; gap: 6px; }
-.commerce-footer__payments li { padding: 3px 8px; border: 1px solid var(--commerce-line); background: #fff; color: var(--commerce-fg); font-weight: 600; }
-.commerce-footer__copyright { margin: 0 0 0 auto; }
-@media (min-width: 768px) {
-    .commerce-footer__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 48px; }
-    .commerce-footer__menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-/* 5. Home page --------------------------------------------------------- */
-.commerce-hero { position: relative; margin-top: -24px; display: grid; min-height: 440px; background: var(--commerce-surface); overflow: hidden; }
-.commerce-hero__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; }
-.commerce-hero__content { position: relative; align-self: end; margin: 0 var(--commerce-gutter) 24px; padding: 24px; max-width: 520px; background: rgba(255, 255, 255, .92); }
-.commerce-hero__title { font-size: clamp(30px, 5vw, 56px); text-transform: uppercase; letter-spacing: -0.01em; margin-bottom: 12px; }
-.commerce-hero__text { margin: 0 0 20px; font-size: 16px; }
-@media (max-width: 767px) {
-    .commerce-hero__content { background: var(--commerce-bg); }
-}
-@media (min-width: 1024px) {
-    .commerce-hero { min-height: 600px; }
-    .commerce-hero__content { align-self: center; margin-left: max(var(--commerce-gutter), calc((100vw - var(--commerce-container)) / 2 + var(--commerce-gutter))); padding: 40px; }
-}
+/* 4. Sections (cross-sells, recommendations) --------------------------- */
 .commerce-section { margin: 56px 0; }
 .commerce-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .commerce-section__title { margin: 0 0 20px; font-size: clamp(18px, 2.2vw, 24px); text-transform: uppercase; letter-spacing: .04em; }
 .commerce-section__head .commerce-section__title { margin: 0; }
 .commerce-section__more { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
-.commerce-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.commerce-tiles--large { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.commerce-tiles--small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.commerce-tile a { position: relative; display: block; text-decoration: none; background: var(--commerce-surface); overflow: hidden; }
-.commerce-tile img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .4s ease; }
-.commerce-tile a:hover img { transform: scale(1.03); }
-.commerce-tile__label { display: block; padding: 10px 0 0; background: #fff; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
-.commerce-tiles--large .commerce-tile__label { position: absolute; left: 0; bottom: 0; padding: 10px 16px; font-size: clamp(14px, 2vw, 20px); font-weight: 800; }
-@media (min-width: 768px) {
-    .commerce-tiles--large { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-    .commerce-tiles--small { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-}
-.commerce-logos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--commerce-line); border: 1px solid var(--commerce-line); }
-.commerce-logos a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; background: #fff; text-decoration: none; font-size: 13px; font-weight: 700; height: 100%; }
-.commerce-logos img { width: 120px; height: auto; }
-@media (min-width: 768px) { .commerce-logos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.commerce-promises { list-style: none; margin: 56px 0 0; padding: 24px 0 0; display: grid; gap: 16px; border-top: 1px solid var(--commerce-line); font-size: 14px; font-weight: 600; }
-.commerce-promises li { display: flex; align-items: center; gap: 10px; }
-@media (min-width: 768px) { .commerce-promises { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* 6. Shared components -------------------------------------------------- */
+/* 5. Shared components -------------------------------------------------- */
 .commerce-button, .commerce-add__button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--commerce-fg); border-radius: var(--commerce-radius); background: #fff; color: var(--commerce-fg); font: inherit; font-weight: 700; font-size: 14px; line-height: 1.3; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; cursor: pointer; transition: background .15s, color .15s; }
 .commerce-button--primary, .commerce-add__button { background: var(--commerce-fg); color: #fff; }
 .commerce-button--primary:hover, .commerce-add__button:hover { background: #3a3a3a; }
@@ -335,7 +229,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-form { max-width: 560px; }
 .commerce-form > .commerce-button { margin-top: 8px; }
 
-/* 7. Product cards and grids ---------------------------------------------- */
+/* 6. Product cards and grids ---------------------------------------------- */
 .commerce-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 12px; }
 @media (min-width: 768px) { .commerce-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 16px; } }
 @media (min-width: 1024px) { .commerce-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -358,7 +252,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-card__wishlist { position: absolute; top: 4px; right: 4px; }
 .commerce-card img { aspect-ratio: auto; }
 
-/* 8. Listings and filters ---------------------------------------------- */
+/* 7. Listings and filters ---------------------------------------------- */
 .commerce-listing__header { margin: 0 0 24px; }
 .commerce-listing__title { font-size: clamp(24px, 3.4vw, 36px); text-transform: uppercase; letter-spacing: .02em; margin: 0 0 12px; }
 .commerce-term__banner { display: block; width: 100%; max-height: 300px; object-fit: cover; margin: 0 0 20px; background: var(--commerce-surface); }
@@ -456,7 +350,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
     .commerce-filters-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .4); }
 }
 
-/* 9. Cart -------------------------------------------------------------- */
+/* 8. Cart -------------------------------------------------------------- */
 .commerce-cart__layout { display: grid; gap: 32px; }
 @media (min-width: 1024px) { .commerce-cart__layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; align-items: start; } }
 .commerce-cart__lines { width: 100%; border-collapse: collapse; border-top: 1px solid var(--commerce-fg); }
@@ -526,7 +420,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-totals__discount { color: var(--commerce-sale); }
 .commerce-totals__total { border-top: 1px solid var(--commerce-fg); padding-top: 12px; margin-top: 4px; font-weight: 800; font-size: 18px; }
 
-/* 10. Mini cart drawer ---------------------------------------------------- */
+/* 9. Mini cart drawer ---------------------------------------------------- */
 .commerce-header-links { display: flex; gap: 16px; align-items: center; }
 .commerce-header-links > a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .commerce-mini-cart { display: inline-flex; gap: 6px; align-items: center; color: inherit; text-decoration: none; }
@@ -551,7 +445,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-drawer__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .commerce-drawer__actions > .commerce-button { flex: 1 1 auto; }
 
-/* 11. Checkout ------------------------------------------------------------ */
+/* 10. Checkout ------------------------------------------------------------ */
 form.commerce-checkout { display: grid; gap: 32px; }
 form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__side) { grid-column: 1 / -1; }
 @media (min-width: 1024px) {
@@ -625,7 +519,7 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-summary__price { font-weight: 700; white-space: nowrap; }
 .commerce-summary__more summary { margin: 8px 0; color: var(--commerce-muted); cursor: pointer; font-size: 13px; }
 
-/* 12. Order, pay and payment pages ------------------------------------------ */
+/* 11. Order, pay and payment pages ------------------------------------------ */
 .commerce-order__hero { text-align: center; padding: 24px 0 32px; margin-bottom: 32px; border-bottom: 1px solid var(--commerce-line); }
 .commerce-order__check { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 12px; border-radius: 50%; background: var(--commerce-fg); color: #fff; }
 .commerce-order__hero--cancelled .commerce-order__check { background: var(--commerce-surface); color: var(--commerce-muted); }
@@ -695,7 +589,7 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-payment-methods { margin: 16px 0; }
 .commerce-pay-page, .commerce-track-page, .commerce-confirm-page { max-width: 640px; margin: 0 auto; }
 
-/* 13. My Account and sign-in ---------------------------------------------- */
+/* 12. My Account and sign-in ---------------------------------------------- */
 section.commerce-account { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { section.commerce-account { grid-template-columns: 220px minmax(0, 1fr); gap: 56px; } }
 @media (min-width: 900px) {
@@ -802,7 +696,7 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-account__danger { margin-top: 40px; padding: 20px; border: 1px solid var(--commerce-accent); }
 .commerce-account__danger h2 { margin-top: 0; color: var(--commerce-accent); }
 
-/* 14. Wishlist, compare, brands, flash sales -------------------------------- */
+/* 13. Wishlist, compare, brands, flash sales -------------------------------- */
 .commerce-wishlist-button, .commerce-compare-button { display: inline; margin: 0; }
 .commerce-wishlist-button button, .commerce-compare-button button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 6px 10px; background: #fff; color: inherit; border: 1px solid var(--commerce-line); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .commerce-wishlist-button button:hover, .commerce-compare-button button:hover { border-color: var(--commerce-fg); }
@@ -845,19 +739,7 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-flash-sales__upcoming { list-style: none; padding: 0; display: grid; gap: 8px; }
 .commerce-flash-sales__upcoming li { padding: 14px 16px; border: 1px solid var(--commerce-line); }
 
-/* 15. Content and search pages ----------------------------------------------- */
-.commerce-page { max-width: 880px; margin: 0 auto; }
-.commerce-page__header { padding: 16px 0 24px; }
-.commerce-page__title { font-size: clamp(28px, 4vw, 44px); text-transform: uppercase; margin: 0 0 12px; }
-.commerce-page__intro { font-size: 18px; color: var(--commerce-muted); margin: 0; }
-.commerce-page__image { display: block; width: 100%; margin: 0 0 32px; background: var(--commerce-surface); }
-.commerce-search-page__results { list-style: none; padding: 0; margin: 40px 0 0; border-top: 1px solid var(--commerce-line); }
-.commerce-search-page__results li { padding: 16px 0; border-bottom: 1px solid var(--commerce-line); }
-.commerce-search-page__results a { font-weight: 700; font-size: 16px; margin-right: 8px; }
-.commerce-search-page__results p { margin: 6px 0 0; color: var(--commerce-muted); font-size: 14px; }
-.commerce-listing__count { color: var(--commerce-muted); font-size: 13px; }
-
-/* 16. Product page --------------------------------------------------------- */
+/* 14. Product page --------------------------------------------------------- */
 .commerce-product, .commerce-product__primary { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) {
     .commerce-product__primary { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px 48px; }

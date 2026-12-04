@@ -42,7 +42,7 @@ test('lists the first lines in the drawer, then "and X more" to the cart page', 
     assert.match(css, /\.commerce-summary__more summary \{/);
 });
 
-test('starter theme: drawers keep focus inside and close with Escape', () => {
+test('theme: drawers keep focus inside and close with Escape', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(js, /function panel\(el, opener, backdropClass\)/);
     assert.match(js, /event\.key === 'Escape'\) \{ close\(\); return; \}/);
@@ -55,10 +55,9 @@ test('starter theme: drawers keep focus inside and close with Escape', () => {
     assert.match(css, /\.js \.commerce-listing__filters \{[^}]*position: fixed/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__body \{[^}]*padding-inline: 5px;[^}]*overflow-y: auto;/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__foot \{[^}]*flex-shrink: 0/);
-    assert.match(css, /\.js \.commerce-nav \{[^}]*transform: translateX\(-100%\)/);
 });
 
-test('starter theme: quantity steppers respect min, max and step, and the cart saves itself', () => {
+test('theme: quantity steppers respect min, max and step, and the cart saves itself', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(js, /\[data-commerce-stepper\]/);
     assert.match(js, /Math\.min\(max, Math\.max\(min, \(parseFloat\(input\.value\) \|\| 0\) \+ pair\[1\] \* step\)\)/);
@@ -66,7 +65,7 @@ test('starter theme: quantity steppers respect min, max and step, and the cart s
     assert.match(css, /\.commerce-stepper__button \{/);
 });
 
-test('starter theme: the product gallery uses one slide per viewport on every screen', () => {
+test('theme: the product gallery uses one slide per viewport on every screen', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(js, /\[data-commerce-thumb\]/);
     assert.match(js, /Math\.round\(main\.scrollLeft \/ main\.clientWidth\)/);
@@ -74,7 +73,7 @@ test('starter theme: the product gallery uses one slide per viewport on every sc
     assert.match(css, /\.commerce-gallery__main > \* \{[^}]*flex: 0 0 100%/);
 });
 
-test('starter theme: colours and the font are design tokens', () => {
+test('theme: colours and the font are design tokens', () => {
     for (const token of ['--commerce-fg', '--commerce-accent', '--commerce-surface', '--commerce-line', '--commerce-radius', '--commerce-font']) {
         assert.match(css, new RegExp(`${token}: [^;]+;`));
     }

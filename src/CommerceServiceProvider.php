@@ -505,7 +505,6 @@ class CommerceServiceProvider extends PackageServiceProvider
         // The admin bundle, and the storefront theme as it ships (a published, customized copy in public/commerce-theme wins).
         $this->publishes([__DIR__.'/../dist' => public_path('vendor/commerce'), __DIR__.'/../stubs/theme' => public_path('vendor/commerce/theme')], ['commerce-assets', 'laravel-assets']);
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
-        $this->publishes(Storefront\Templates::starter(), 'commerce-starter');
         $this->publishes([__DIR__.'/../stubs/config/store-portal.php' => config_path('commerce/store-portal.php')], 'commerce-store-portal');
         $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/commerce')], 'commerce-translations');
     }
