@@ -98,6 +98,26 @@ bottom navigation) instead of `--commerce-buy-bar-space` alone. A theme that set
 padding for the buy bar keeps working. If it also adds the bottom navigation, pad with
 `var(--commerce-sticky-space)` instead.
 
+## Filter panel defaults (0.6)
+
+The listing's filters change for every store:
+
+- Every section is an accordion, Availability included; the first three start open
+  (`commerce.storefront.filters.open_sections`), and any with a filter in use.
+- On wide screens changes apply at once and the Apply button hides
+  (`commerce.storefront.filters.instant`), and the column has no "Filter" heading.
+- The sort moved from the filter form to the listing toolbar (joined to the form with
+  `form="commerce-filters"`), so it updates the listing in place. The toolbar button now reads
+  "Filters" with a count.
+- The drawer's Apply reads "Show 12 products" and is no longer disabled; Reset is now Clear all
+  and keeps the sort.
+
+If you published templates, merge `partials/filters.blade.php`, `partials/listing.blade.php`,
+`partials/products.blade.php`, `layouts/store.blade.php` (the early `js` class), `commerce.css`
+(section 7 and the two `--commerce-filters-*` tokens) and `commerce.js` (the listing filters) into
+your copies. A published `partials/filters.blade.php` keeps working: it still gets `$facets`,
+`$titles`, `$prices`, `$without` and `$param()`, but its sort select now duplicates the toolbar's, so remove it.
+
 ## Product information and size guide
 
 `php artisan migrate` adds the information repeater and size guide presentation selector to

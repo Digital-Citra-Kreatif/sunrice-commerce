@@ -1,26 +1,41 @@
 {{--
     A product listing with its filters: the filter column (a drawer on
-    small screens, opened by the "Filter" button), the active filters as
-    chips, the products and their pages. Used by the shop, category,
-    brand and tag pages. $query (Catalog\ProductQuery), $without (the
-    page's own facet: category, brand, tag or '').
+    small screens, opened by the "Filters" button, from the side set in
+    commerce.storefront.filters.drawer_side), the sort (joined to the filter
+    form with form="commerce-filters", so it updates the listing in place),
+    the active filters as chips, the products and their pages. Used by the
+    shop, category, brand and tag pages. $query (Catalog\ProductQuery),
+    $without (the page's own facet: category, brand, tag or '').
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
 @php($table = request('view') === 'table')
 @php($params = request()->except(['page', 'view']))
-<div class="commerce-listing" data-commerce-listing>
+@php($currentSort = in_array(request('sort'), \Sunrice\Commerce\Catalog\ProductQuery::SORTS, true) ? request('sort') : 'featured')
+@php($pricesVisible = app(\Sunrice\Commerce\Catalog\PriceVisibility::class)->visible())
+@php($side = config('commerce.storefront.filters.drawer_side') === 'left' ? 'left' : 'right')
+<div class="commerce-listing" data-commerce-listing data-commerce-filters-side="{{ $side }}">
     <span class="commerce-visually-hidden" role="status" data-commerce-listing-status
         data-loading="{{ __('commerce::storefront.listing.updating') }}"></span>
     <aside class="commerce-listing__filters" data-commerce-filter-panel>
-        <x-commerce::product-filter :query="$query" :without="$without" />
+        <x-commerce::product-filter :query="$query" :without="$without" :sort="false" />
     </aside>
     <div class="commerce-listing__main" data-commerce-listing-results tabindex="-1">
         <div class="commerce-listing__toolbar">
             <button type="button" class="commerce-button commerce-button--secondary commerce-listing__filter-button" data-commerce-filters-open aria-controls="commerce-filters" aria-expanded="false" hidden>
                 @include($L::view('partials.icon'), ['name' => 'filter'])
-                <span>{{ __('commerce::storefront.theme.filter_sort') }}</span>
+                <span>{{ __('commerce::storefront.theme.filters') }}</span>
+                <span class="commerce-listing__filter-count" data-commerce-filters-count data-label="{{ __('commerce::storefront.listing.active_count') }}" hidden></span>
             </button>
-            @include($L::view('partials.active-filters'), ['query' => $query, 'without' => $without])
+            <div class="commerce-listing__sort">
+                <label for="commerce-listing-sort">{{ __('commerce::storefront.listing.sort') }}</label>
+                <select id="commerce-listing-sort" name="sort" form="commerce-filters" data-commerce-sort>
+                    @foreach (\Sunrice\Commerce\Catalog\ProductQuery::SORTS as $option)
+                        @continue(! $pricesVisible && str_contains($option, 'price'))
+                        <option value="{{ $option }}" @selected($currentSort === $option)>{{ __('commerce::storefront.listing.sorts.'.$option) }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" form="commerce-filters" class="commerce-button commerce-button--secondary commerce-listing__sort-apply" data-commerce-sort-apply>{{ __('commerce::storefront.listing.apply') }}</button>
+            </div>
             <nav class="commerce-listing__views" aria-label="{{ __('commerce::storefront.listing.view') }}">
                 <a href="{{ url()->query(url()->current(), $params) }}" aria-label="{{ __('commerce::storefront.listing.grid') }}"
                     title="{{ __('commerce::storefront.listing.grid') }}" @unless ($table) aria-current="true" @endunless>
@@ -35,6 +50,7 @@
                     </svg>
                 </a>
             </nav>
+            @include($L::view('partials.active-filters'), ['query' => $query, 'without' => $without])
         </div>
         <x-commerce::products :query="$query" :table="$table" />
     </div>

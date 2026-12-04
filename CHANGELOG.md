@@ -32,6 +32,22 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
 - `commerce.css` uses `--commerce-bg` instead of a fixed white for inputs, secondary buttons, the
   drawers, dialogs and variant values, so a skin's background colour reaches them. The default look
   is unchanged.
+- Make the listing filters better for every store, from what Furnishop built on top of Commerce:
+  every section is a `<details>` accordion (Availability too) and the first few open
+  (`commerce.storefront.filters.open_sections`, the component's `open`), with any in use; open
+  sections are remembered across updates and pages; on wide screens a change applies at once and
+  Apply hides (`commerce.storefront.filters.instant`, `instant`); the column has no heading and
+  never scrolls sideways (`overflow-x: hidden`, `overscroll-behavior: contain`); swatches take one
+  column in a narrow sidebar. On phones the drawer has Clear all and "Show 12 products", counted
+  before applying, and closes when nothing changed; it slides from the right or left
+  (`commerce.storefront.filters.drawer_side`). The sort moved to the listing toolbar, joined to the
+  filter form, so it no longer reloads the page; the Filters button shows the number in use and
+  stays in sync. Add content between `<x-commerce::product-filter>`'s tags, the `filters.start`
+  and `filters.end` slots, the component's `sort` attribute, the `data-commerce-filter-section`,
+  `data-commerce-sort` and related hooks, and the `--commerce-filters-width` and
+  `--commerce-filters-drawer-width` tokens. Commerce's store layout and `commerce.js` now set
+  `html.js`. See [Blade components](docs/blade-components.md#commerceproduct-filter) and
+  [Upgrading](docs/upgrading.md#filter-panel-defaults-06).
 - Add `<x-commerce::bottom-nav>`, a mobile shopping bar with Home, Shop, Saved, Bag (with the live
   cart count) and Account. Its items are configurable (`commerce.storefront.bottom_nav.items`), it
   follows the wishlist, cart and accounts features and it reserves the bottom of the page, safe area

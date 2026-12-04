@@ -85,6 +85,9 @@ return [
         'showing' => 'Menampilkan :range dari :count produk',
         'subcategories' => 'Subkategori :name',
         'reset' => 'Hapus filter',
+        'clear_all' => 'Hapus semua',
+        'active_count' => ':count aktif',
+        'show_products' => '{0} Tidak ada produk|[1,*] Tampilkan :count produk',
         'sorts' => [
             'featured' => 'Unggulan',
             'newest' => 'Terbaru',
@@ -290,6 +293,7 @@ return [
         'next' => 'Berikutnya',
         'filter' => 'Filter',
         'filter_sort' => 'Filter & urutkan',
+        'filters' => 'Filter',
         'active_filters' => 'Filter aktif',
         'availability' => 'Ketersediaan',
         'empty_filters' => 'Coba hapus salah satu filter untuk melihat produk lain.',

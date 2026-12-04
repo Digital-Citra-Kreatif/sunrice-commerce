@@ -47,6 +47,9 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.bottom_nav.items` | `home`, `shop`, `wishlist`, `cart`, `account` | The bottom navigation's items in order: built-in keys or `['label' => …, 'url' => …, 'icon' => …]`. |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
+| `storefront.filters.open_sections` | `3` | How many filter sections start open. Sections with a filter in use always do. |
+| `storefront.filters.instant` | `true` | On wide screens, apply a filter change at once (with `commerce.js`) and hide the Apply button. |
+| `storefront.filters.drawer_side` | `right` | The side the small-screen filter drawer slides in from: `right` or `left`. |
 
 ### store-portal
 

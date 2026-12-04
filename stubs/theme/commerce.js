@@ -6,6 +6,9 @@
 (function () {
     'use strict';
 
+    // Styles that need the script (the filter drawer) key off html.js; layouts set it early in <head>.
+    document.documentElement.classList.add('js');
+
     function csrf() {
         var meta = document.querySelector('meta[name="csrf-token"]');
         if (meta) return meta.content;
@@ -1112,7 +1115,23 @@
         });
     }
 
-    // Listing filters: a drawer on small screens, opened by the "Filter" button.
+    // Listing filters (partials.listing, partials.filters): a drawer on small screens opened by the
+    // "Filters" button (its count follows the filters in use), with Clear all and a "Show N products"
+    // button that counts before it applies and just closes when nothing changed. On wide screens a
+    // change applies at once when the form has data-commerce-filters-instant. The toolbar's sort joins
+    // the same form (form="commerce-filters"). Sections (<details data-commerce-filter-section>) stay
+    // open or closed as the shopper left them, across updates and pages, for the session.
+    var filterSectionsKey = 'commerce-filter-sections';
+    function readFilterSections() {
+        try { return JSON.parse(window.sessionStorage.getItem(filterSectionsKey) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function writeFilterSection(name, open) {
+        try {
+            var sections = readFilterSections();
+            sections[name] = open;
+            window.sessionStorage.setItem(filterSectionsKey, JSON.stringify(sections));
+        } catch (e) { /* No storage: sections keep the server's defaults. */ }
+    }
     document.querySelectorAll('[data-commerce-listing]').forEach(function (listing) {
         var aside = listing.querySelector('[data-commerce-filter-panel]');
         var button = listing.querySelector('[data-commerce-filters-open]');
@@ -1145,6 +1164,57 @@
         window.addEventListener('scroll', scheduleFit, { passive: true });
         document.fonts?.ready.then(scheduleFit);
 
+        function filterForm() {
+            return aside.querySelector('[data-commerce-filters]');
+        }
+
+        // Open sections: what the shopper chose this session, else the server's default (the first
+        // few, and any with a filter in use). A section with a filter in use is never hidden.
+        function sectionInUse(section) {
+            return section.querySelector('input:checked') !== null
+                || Array.prototype.some.call(section.querySelectorAll('input[type=number]'), function (input) { return input.value !== ''; });
+        }
+        function restoreSections(shown) {
+            var stored = readFilterSections();
+            aside.querySelectorAll('details[data-commerce-filter-section]').forEach(function (section) {
+                var name = section.getAttribute('data-commerce-filter-section');
+                var open = shown && name in shown ? shown[name] : stored[name];
+                if (typeof open === 'boolean') section.open = open || sectionInUse(section);
+            });
+        }
+        function shownSections() {
+            var shown = {};
+            aside.querySelectorAll('details[data-commerce-filter-section]').forEach(function (section) {
+                shown[section.getAttribute('data-commerce-filter-section')] = section.open;
+            });
+            return shown;
+        }
+        aside.addEventListener('toggle', function (event) {
+            var section = event.target;
+            if (!(section instanceof HTMLDetailsElement) || !section.hasAttribute('data-commerce-filter-section')) return;
+            if (section.open && sectionInUse(section)) return; // opened by default, not by choice
+            writeFilterSection(section.getAttribute('data-commerce-filter-section'), section.open);
+        }, true);
+        restoreSections();
+
+        // The "Filters" button shows how many filters are in use, from the panel's badge.
+        function syncCount() {
+            var count = button.querySelector('[data-commerce-filters-count]');
+            if (!count) return;
+            var n = aside.querySelector('[data-commerce-filters-badge]')?.textContent.trim() || '';
+            count.hidden = n === '';
+            count.replaceChildren();
+            if (n === '') return;
+            var number = document.createElement('span');
+            number.setAttribute('aria-hidden', 'true');
+            number.textContent = n;
+            var label = document.createElement('span');
+            label.className = 'commerce-visually-hidden';
+            label.textContent = (count.getAttribute('data-label') || ':count').replace(':count', n);
+            count.append(number, label);
+        }
+        syncCount();
+
         var results = listing.querySelector('[data-commerce-listing-results]');
         var status = listing.querySelector('[data-commerce-listing-status]');
         if (!results || !status) return;
@@ -1159,20 +1229,67 @@
             });
             return params;
         }
+        function filterUrl(form) {
+            var url = new URL(form.action);
+            url.search = filterParams(form).toString();
+            return url;
+        }
+        function instant(form) {
+            return desktop.matches && form.hasAttribute('data-commerce-filters-instant');
+        }
 
-        function syncApply() {
-            var form = aside.querySelector('[data-commerce-filters]');
-            var apply = form?.querySelector('[data-commerce-filters-apply]');
-            if (apply) apply.disabled = filterParams(form).toString() === appliedFilters;
+        // The apply button reads "Show 12 products" (the listing's data-commerce-show-label).
+        function showLabel(root) {
+            return root.querySelector('[data-commerce-show-label]')?.getAttribute('data-commerce-show-label') || '';
+        }
+        function labelApply(label) {
+            var apply = filterForm()?.querySelector('[data-commerce-filters-apply]');
+            if (apply && label) apply.textContent = label;
         }
 
         function rememberFilters() {
-            var form = aside.querySelector('[data-commerce-filters]');
+            var form = filterForm();
             appliedFilters = form && filterParams(form).toString();
-            syncApply();
+            labelApply(showLabel(results));
+        }
+        rememberFilters();
+
+        // In the drawer, each change fetches the listing it would show to count it; applying then
+        // reuses that response.
+        var prefetched = null;
+        var countTimer = 0;
+        var countRequest = null;
+        function countProducts() {
+            countTimer = 0;
+            var form = filterForm();
+            if (!form) return;
+            countRequest?.abort();
+            if (filterParams(form).toString() === appliedFilters) {
+                prefetched = null;
+                labelApply(showLabel(results));
+                return;
+            }
+            var request = new AbortController();
+            countRequest = request;
+            var url = filterUrl(form);
+            var promise = fetch(url, {
+                headers: { Accept: 'text/html' },
+                signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
+            }).then(function (response) {
+                if (!response.ok || response.redirected) throw new Error('Listing unavailable');
+                return response.text();
+            });
+            prefetched = { href: url.href, promise: promise };
+            promise.then(function (html) {
+                if (request.signal.aborted) return;
+                var label = showLabel(new DOMParser().parseFromString(html, 'text/html').querySelector('[data-commerce-listing-results]') || document.createElement('div'));
+                labelApply(label);
+                if (label && aside.classList.contains('is-open')) status.textContent = label;
+            }).catch(function () {
+                if (prefetched && prefetched.promise === promise) prefetched = null;
+            });
         }
 
-        rememberFilters();
         aside.addEventListener('input', function (event) {
             var option = event.target;
             if (option.matches('input[name="category[]"]:checked')) {
@@ -1187,18 +1304,40 @@
                         .forEach(function (child) { child.checked = false; });
                 }
             }
-            syncApply();
         });
-        aside.addEventListener('change', syncApply);
-        window.addEventListener('pageshow', syncApply);
+        aside.addEventListener('change', function (event) {
+            var form = event.target.closest('[data-commerce-filters]');
+            if (!form) return;
+            if (instant(form)) {
+                form.requestSubmit();
+                return;
+            }
+            window.clearTimeout(countTimer);
+            countTimer = window.setTimeout(countProducts, 250);
+        });
+        // The toolbar's sort (form="commerce-filters") applies as soon as it changes.
+        listing.addEventListener('change', function (event) {
+            var sort = event.target.closest('[data-commerce-sort]');
+            if (sort && sort.form) sort.form.requestSubmit();
+        });
 
         function showLoading(loading) {
             results.setAttribute('aria-busy', String(loading));
             status.textContent = loading ? status.dataset.loading : '';
         }
 
+        // After an update, focus goes back to the same control (the checkbox just ticked, the sort).
+        function controlKey(element) {
+            if (!element || !listing.contains(element)) return null;
+            if (element.id) return '#' + CSS.escape(element.id);
+            if (!element.name) return null;
+            var key = '[name="' + CSS.escape(element.name) + '"]';
+            return element.type === 'checkbox' || element.type === 'radio' ? key + '[value="' + CSS.escape(element.value) + '"]' : key;
+        }
+
         async function navigate(url, source) {
             pending?.abort();
+            window.clearTimeout(countTimer);
             if (url.href === renderedUrl) {
                 showLoading(false);
                 return;
@@ -1208,12 +1347,18 @@
             pending = request;
             showLoading(true);
             try {
-                var response = await fetch(url, {
-                    headers: { Accept: 'text/html' },
-                    signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
-                });
-                if (!response.ok || response.redirected) throw new Error('Listing unavailable');
-                var html = new DOMParser().parseFromString(await response.text(), 'text/html');
+                var reuse = prefetched && prefetched.href === url.href ? prefetched.promise : null;
+                prefetched = null;
+                var text = reuse ? await reuse.catch(function () { return null; }) : null;
+                if (text === null) {
+                    var response = await fetch(url, {
+                        headers: { Accept: 'text/html' },
+                        signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
+                    });
+                    if (!response.ok || response.redirected) throw new Error('Listing unavailable');
+                    text = await response.text();
+                }
+                var html = new DOMParser().parseFromString(text, 'text/html');
                 if (request.signal.aborted) return;
                 var nextListing = html.querySelector('[data-commerce-listing]');
                 var nextAside = nextListing?.querySelector('[data-commerce-filter-panel]');
@@ -1222,18 +1367,24 @@
                 if (!nextAside || !nextButton) throw new Error('Listing fragment unavailable');
 
                 var focusInListing = listing.contains(document.activeElement);
+                var sameControl = controlKey(document.activeElement);
                 var drawerOpen = aside.classList.contains('is-open');
+                var shown = shownSections();
                 filters.close();
+                button.replaceChildren(...nextButton.childNodes);
                 nextButton.replaceWith(button);
                 aside.replaceChildren(...nextAside.childNodes);
                 results.replaceChildren(...nextResults.childNodes);
+                restoreSections(shown);
+                syncCount();
                 rememberFilters();
                 if (source !== 'history') window.history.pushState(null, '', url);
                 renderedUrl = url.href;
                 if (source === 'page') listing.scrollIntoView({ block: 'start' });
                 if (source !== 'history' || focusInListing) {
                     var focus = source === 'view' ? results.querySelector('.commerce-listing__views [aria-current]')
-                        : drawerOpen ? button : results;
+                        : drawerOpen ? button
+                        : sameControl ? listing.querySelector(sameControl) : results;
                     (focus || results).focus({ preventScroll: true });
                 }
                 scheduleFit();
@@ -1249,12 +1400,13 @@
         listing.addEventListener('submit', function (event) {
             var form = event.target.closest('[data-commerce-filters]');
             if (!form) return;
-            var url = new URL(form.action);
             event.preventDefault();
-            var params = filterParams(form).toString();
-            if (params === appliedFilters) return;
-            url.search = params;
-            navigate(url, 'filter');
+            // Nothing changed: "Show N products" just closes the drawer.
+            if (filterParams(form).toString() === appliedFilters) {
+                filters.close();
+                return;
+            }
+            navigate(filterUrl(form), 'filter');
         });
         listing.addEventListener('click', function (event) {
             if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

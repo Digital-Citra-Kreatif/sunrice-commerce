@@ -81,6 +81,15 @@ return [
         // The storefront slot product pages list store vouchers in (<x-commerce::vouchers>);
         // null to leave it out and place the component in your own templates.
         'vouchers_slot' => 'product.after_price',
+        // The listing's filter panel (<x-commerce::product-filter>). `open_sections`: how many
+        // sections start open (sections with an active filter always do). `instant`: on wide
+        // screens a change applies at once (with commerce.js) and the Apply button hides.
+        // `drawer_side`: where the small-screen filter drawer slides in from, 'right' or 'left'.
+        'filters' => [
+            'open_sections' => 3,
+            'instant' => true,
+            'drawer_side' => 'right',
+        ],
     ],
 
     /*

@@ -1,6 +1,9 @@
-{{-- <x-commerce::products>: $products (paginator of entries), $paginate, $filters, $query. --}}
+{{--
+    <x-commerce::products>: $products (paginator of entries), $paginate, $filters, $query.
+    A paginated grid carries its total for the filter drawer's "Show N products" button.
+--}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
-<div class="commerce-products">
+<div class="commerce-products" @if ($paginate) data-commerce-total="{{ $products->total() }}" data-commerce-show-label="{{ trans_choice('commerce::storefront.listing.show_products', $products->total(), ['count' => $products->total()]) }}" @endif>
     @if ($filters)
         <x-commerce::product-filter :query="$query" />
     @endif
