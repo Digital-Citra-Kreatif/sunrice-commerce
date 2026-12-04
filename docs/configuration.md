@@ -43,9 +43,22 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 | `storefront.card_price` | `null` | How product cards show a product whose variants cost different amounts: `range`, `from` ("From Rp99.000") or `null` for the store setting `catalog.price_range`. |
-| `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>` in Commerce's minimal store layout. |
+| `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>`: `false` renders nothing, in Commerce's minimal store layout and wherever a theme places it. |
 | `storefront.bottom_nav.items` | `home`, `shop`, `wishlist`, `cart`, `account` | The bottom navigation's items in order: built-in keys or `['label' => …, 'url' => …, 'icon' => …]`. |
+| `storefront.buy_bar` | `true` | The floating buy bar on product pages. |
+| `storefront.mini_cart_drawer` | `true` | The cart drawer the header bag link opens. `false`: the link goes to the cart page. |
+| `storefront.filter_drawer` | `true` | Listing filters as a drawer on small screens. `false`: in the page above the products. |
+| `storefront.live_filters` | `true` | Filters, sort, views and pages update in place. `false`: normal page loads. |
+| `storefront.gallery_lightbox` | `true` | The full-screen photo viewer. `false`: a photo links to its full-size file. |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
+| `storefront.add_toast` | `true` | The toast after Add to cart, wishlist and compare. `false`: announced to screen readers only; errors still show. |
+| `storefront.live_search` | `true` | The live match count under the shop search. |
+| `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
+
+Each storefront UI pattern can also be turned off on part of a page with
+`data-commerce-disable="buy-bar add-toast …"` on `<body>` or any element around it. See
+[storefront UI patterns](theming.md#storefront-ui-patterns) and
+[build your own](theming.md#build-your-own).
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
 
 ### store-portal

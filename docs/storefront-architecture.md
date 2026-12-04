@@ -43,6 +43,46 @@ Apply it before writing code:
   override that only restyles or moves markup should become CSS, a slot or a Commerce option. The
   tokens, stable classes, hooks and events a theme can rely on are listed in [theming.md](theming.md).
 
+## Commerce is the engine; its UI patterns are optional
+
+Sunrice Commerce's main purpose is the engine: catalog, prices, cart, checkout, payments, orders and
+the data and actions behind them. Commerce may also ship recommended storefront UI patterns, such as
+the floating buy bar, the cart drawer, the filter drawer, the bottom navigation, galleries, dialogs
+and toasts, so a store looks finished out of the box. A project must never be stuck with one. Every
+pattern Commerce ships comes with an easy, documented way to:
+
+- **turn it off**: a config switch, plus a per-page way, with nothing left behind;
+- **restyle it**: `--commerce-*` tokens and stable `commerce-*` BEM classes;
+- **rearrange it**: a Blade template, component or slot, not markup built in JavaScript;
+- **replace it** with the project's own: documented data endpoints, `commerce:*` events and
+  `data-commerce-*` hooks, so a custom version keeps the counts, focus handling and bar swaps.
+
+### Checklist for new storefront UI
+
+A pull request that adds or changes a storefront UI pattern passes all of these before review:
+
+1. **Off switch.** A `commerce.storefront.*` config key (named in
+   [`Storefront\Patterns`](theming.md#switches)) turns it off. Off means no markup, no
+   `commerce.js` work, no listeners and no space reserved for it. The page still works, and the
+   plain link or form underneath takes over (the bag link goes to the cart page, filters post as a
+   normal form).
+2. **Per page.** `data-commerce-disable="<pattern>"` on `<body>` or any element around it turns it
+   off on that part of a page. Patterns with a component also take a prop where that reads better
+   (`<x-commerce::mini-cart :drawer="false">`).
+3. **Restyle.** Its colours, sizes and spacing read `--commerce-*` tokens with sensible fallbacks.
+   Its parts carry `commerce-<block>__<element>` classes, and state is an attribute
+   (`[hidden]`, `[aria-current]`, `.is-open`). Both are listed in [theming.md](theming.md).
+4. **Rearrange.** Its markup lives in a Blade partial, component or `<template>` that the script only
+   fills, clones or shows. Extra content goes through a storefront slot. JavaScript never builds
+   markup a theme cannot reach.
+5. **Replace.** Its data comes from a documented endpoint or server-rendered attributes. It sends or
+   listens to documented `commerce:*` events, and it lists the `data-commerce-*` hooks a replacement
+   must keep. [Build your own](theming.md#build-your-own) gets a section for it.
+6. **Tests.** A feature test for the config switch and a frontend test that the script skips the
+   pattern when it is off, in config and per page.
+7. **Docs.** The pattern is in the [audit table](theming.md#storefront-ui-patterns), in
+   [configuration.md](configuration.md#storefront) and in `CHANGELOG.md`.
+
 ## Where to make a change
 
 | Change | Where it belongs |

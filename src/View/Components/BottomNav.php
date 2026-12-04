@@ -13,6 +13,7 @@ use Sunrice\Commerce\Cart\CartCount;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\StorefrontStructure;
 use Sunrice\Commerce\Storefront\Layout;
+use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Storefront\StoreAccount;
 
 /**
@@ -21,6 +22,7 @@ use Sunrice\Commerce\Storefront\StoreAccount;
  * default (commerce.storefront.bottom_nav.items). Saved, Bag and Account
  * follow the wishlist, cart and accounts features. commerce.js hides it while
  * the product page's buy bar shows, so one sticky bar is visible at a time.
+ * commerce.storefront.bottom_nav.enabled false renders nothing, wherever it is placed.
  */
 class BottomNav extends Component
 {
@@ -45,7 +47,7 @@ class BottomNav extends Component
 
     public function shouldRender(): bool
     {
-        return $this->links !== [];
+        return $this->links !== [] && Patterns::enabled('bottom-nav');
     }
 
     public function render(): View

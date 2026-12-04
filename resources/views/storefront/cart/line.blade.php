@@ -34,7 +34,9 @@
             @csrf @method('PATCH')
             @if (($cartPage ?? 1) > 1)<input type="hidden" name="page" value="{{ $cartPage }}">@endif
             <span class="commerce-stepper" data-commerce-stepper data-commerce-autosubmit>
+                @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stepper-button'), ['step' => -1, 'label' => __('commerce::storefront.cart.quantity')])
                 <input type="number" name="quantity" value="{{ $line->quantity }}" min="{{ max(1, $line->variant->minOrderQuantity()) }}" step="{{ $line->variant->qty_step }}" required @if ($line->variant->maxOrderQuantity()) max="{{ $line->variant->maxOrderQuantity() }}" @endif aria-label="{{ __('commerce::storefront.cart.quantity') }}">
+                @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stepper-button'), ['step' => 1, 'label' => __('commerce::storefront.cart.quantity')])
             </span>
             <button type="submit" class="commerce-cart__update">{{ __('commerce::storefront.cart.update') }}</button>
         </form>

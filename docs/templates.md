@@ -221,7 +221,9 @@ with slashes and add `.blade.php`.
 | `cart.items`, `cart.line` | The paginated lines and one row. A row receives `$row` with `line`, `item` and `entry`, plus `$money`, `$taxDisplay` and `$variantImages` keyed by media ID. The first product photo is the fallback. |
 | `cart.summary`, `partials.totals` | The checkout link and cart summary use `$cart`. The shared totals view takes `$state`. |
 | `cart.remove-dialog`, `cart.cross-sells` | The shared confirmation dialog and the recommendations resolved from `$cart`. |
-| `partials.mini-cart` | `$count`. Header cart trigger and drawer shell. |
+| `partials.mini-cart` | `$count`, `$drawer`. Header cart trigger and, with `$drawer`, the drawer shell. |
+| `partials.toast` | The toast `commerce.js` clones (`data-commerce-toast`). Included by `partials.assets`. |
+| `partials.stepper-button` | `$step` (`-1` or `1`), `$label`. A quantity stepper's − or + button, hidden until `commerce.js` wires it. |
 
 Keep form routes and methods, CSRF fields, field names, validation messages, and the
 `data-commerce-*` hooks when reusing the built-in interactions. The refresh script replaces
@@ -283,7 +285,8 @@ The store's brand colour (Settings → Store → General) colours emails, not th
 `data-commerce-nav` hooks, the filter drawer on small screens, quantity steppers (a cart line saves
 itself after a change), the product gallery, the sticky buy bar and the
 [bottom navigation](#bottom-navigation-and-the-buy-bar). Without JavaScript, filters are shown in
-the page. The basic form submissions are described under [Accessibility](#accessibility).
+the page. Each of these can be switched off in config or on part of a page, restyled or replaced:
+see [storefront UI patterns](theming.md#storefront-ui-patterns). The basic form submissions are described under [Accessibility](#accessibility).
 
 ## Bottom navigation and the buy bar
 

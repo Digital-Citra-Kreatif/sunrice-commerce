@@ -6,6 +6,12 @@
 
 - Follow the [storefront ownership contract](docs/storefront-architecture.md). Fix shared shopping behavior in Commerce, identity behavior in Account, and theme-specific presentation in the starter. Compose native components and forms through supported extension points.
 - The rule for new storefront work: if a second store would want the behaviour, build it in Commerce behind a setting or component. If it's only the look or placement, it belongs in the starter. Themes restyle with CSS, components and slots; override a template only when the layout genuinely differs, and list each override. See [the rule for new work](docs/storefront-architecture.md#the-rule-for-new-work).
+- Commerce is the engine; the storefront UI patterns it ships (buy bar, cart drawer, filter drawer, bottom navigation, gallery, dialogs, toasts…) are optional. Every one must pass the [checklist for new storefront UI](docs/storefront-architecture.md#checklist-for-new-storefront-ui) before review:
+  1. a `commerce.storefront.*` switch (registered in `Storefront\Patterns`) turns it off with no leftover markup, script work or reserved space, and `data-commerce-disable="<pattern>"` turns it off on part of a page;
+  2. `--commerce-*` tokens and `commerce-*` BEM classes restyle it;
+  3. its markup is a Blade partial, component, slot or `<template>` the script only fills or clones, never markup built in JavaScript;
+  4. documented data endpoints, `commerce:*` events and `data-commerce-*` hooks let a project replace it, with a section in [Build your own](docs/theming.md#build-your-own);
+  5. a feature test for the switch, a frontend test that the script skips it, and a row in the [audit table](docs/theming.md#storefront-ui-patterns).
 - Commerce bundles no starter theme. Starters (KAIN, Sela) live in `sunrice-commerce-starter` and register with `StarterRegistry`; don't add site shells, sample stores or theme-only styles here.
 - One task per branch and pull request. Branch `task/<task-id>-<short-name>`, PR titled `[<task-id>] <name>`.
 - Only start a task when all its dependencies are merged. U-tasks live in `sunrice-cms`.

@@ -98,6 +98,24 @@ bottom navigation) instead of `--commerce-buy-bar-space` alone. A theme that set
 padding for the buy bar keeps working. If it also adds the bottom navigation, pad with
 `var(--commerce-sticky-space)` instead.
 
+## Storefront UI switches
+
+Every storefront UI pattern Commerce ships now has a `commerce.storefront.*` switch, all on by
+default, and `data-commerce-disable` turns one off on part of a page
+([storefront UI patterns](theming.md#storefront-ui-patterns)). Nothing changes unless you set them,
+with these exceptions:
+
+- `storefront.bottom_nav.enabled` set to `false` now also stops `<x-commerce::bottom-nav>` rendering
+  in a theme's own layout. It used to leave out only the one in Commerce's minimal layout.
+- The small-screen filter drawer styles now apply under `.commerce-listing--drawer` (added by
+  `commerce.js`) instead of `.js`. A skin that restyled `.js .commerce-listing__filters` or
+  `.js .commerce-filters__*` should use `.commerce-listing--drawer` in those selectors.
+- The quantity stepper buttons and the toast are now Blade markup (`partials.stepper-button`,
+  `partials.toast`) that `commerce.js` wires or clones. Published copies of
+  `product/buy-controls.blade.php`, `cart/line.blade.php` and `partials/assets.blade.php` keep
+  working: `commerce.js` still builds the buttons and the toast when the markup isn't there. Merge
+  the new includes to restyle or rearrange them in Blade.
+
 ## Product information and size guide
 
 `php artisan migrate` adds the information repeater and size guide presentation selector to

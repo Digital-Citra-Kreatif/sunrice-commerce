@@ -68,16 +68,37 @@ return [
         // 'range' (Rp 10.000 – Rp 25.000), 'from' (From Rp 10.000), or null to follow
         // the store setting Catalog → Price of variable products (catalog.price_range).
         'card_price' => null,
+        // Storefront UI patterns Commerce ships. Each can be switched off here (no markup, no
+        // script work, no space kept for it), restyled, rearranged or replaced with your own:
+        // see docs/theming.md#build-your-own. To turn one off on some pages only, add
+        // data-commerce-disable="buy-bar add-toast …" to <body> or any element around it.
+        //
         // The mobile bottom navigation (<x-commerce::bottom-nav />): its items in order.
         // Built in: home, shop, wishlist, cart, account; or ['label' => …, 'url' => …, 'icon' => …].
-        // wishlist, cart and account show only while their feature is on. `enabled` adds it to
-        // Commerce's own store layout; a theme's layout places the component itself.
+        // wishlist, cart and account show only while their feature is on. `enabled` false
+        // renders nothing, in Commerce's own store layout and wherever a theme places it.
         'bottom_nav' => [
             'enabled' => true,
             'items' => ['home', 'shop', 'wishlist', 'cart', 'account'],
         ],
+        // The floating buy bar on product pages once the buy form scrolls out of view.
+        'buy_bar' => true,
+        // The cart drawer the header bag link opens; false: the link goes to the cart page.
+        'mini_cart_drawer' => true,
+        // The listing filters as a drawer on small screens; false: shown in the page above the products.
+        'filter_drawer' => true,
+        // Listing filters, sort and pages update in place; false: each is a normal page load.
+        'live_filters' => true,
+        // The full-screen photo viewer on the product gallery; false: a photo links to its full size.
+        'gallery_lightbox' => true,
         // The "2 / 5" photo counter on the product gallery.
         'gallery_counter' => true,
+        // The toast after Add to cart, wishlist and compare; false: screen readers still hear it.
+        'add_toast' => true,
+        // The live "12 products" count under the shop's search box while typing.
+        'live_search' => true,
+        // The − and + buttons around quantity inputs.
+        'quantity_stepper' => true,
         // The storefront slot product pages list store vouchers in (<x-commerce::vouchers>);
         // null to leave it out and place the component in your own templates.
         'vouchers_slot' => 'product.after_price',

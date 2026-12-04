@@ -52,7 +52,7 @@ test('theme: drawers keep focus inside and close with Escape', () => {
     assert.match(js, /\[data-commerce-filters-open\]/);
     // Without JavaScript the filter button stays hidden and the form is shown in the page.
     assert.match(js, /button\.hidden = false/);
-    assert.match(css, /\.js \.commerce-listing__filters \{[^}]*position: fixed/);
+    assert.match(css, /\.commerce-listing--drawer \.commerce-listing__filters \{[^}]*position: fixed/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__body \{[^}]*padding-inline: 5px;[^}]*overflow-y: auto;/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__foot \{[^}]*flex-shrink: 0/);
 });
