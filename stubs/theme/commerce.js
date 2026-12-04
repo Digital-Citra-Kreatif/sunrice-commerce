@@ -1182,7 +1182,12 @@
             var bottom = Math.max(barHeight, bottomNavHeight());
             observer?.disconnect();
             observer = new IntersectionObserver(function (entries) {
-                inView = entries[0].intersectionRatio >= 0.95;
+                var entry = entries[0];
+                // With the bottom navigation on screen, the buy bar takes over only once the buy form has
+                // scrolled up past the top: before the shopper reaches the form, the navigation stays.
+                var notReached = bottomNavHeight() > 0 && entry.rootBounds
+                    && entry.boundingClientRect.top >= entry.rootBounds.bottom;
+                inView = entry.intersectionRatio >= 0.95 || notReached;
                 updateBar();
             }, { rootMargin: '-' + top + 'px 0px -' + bottom + 'px', threshold: 0.95 });
             observer.observe(controls);

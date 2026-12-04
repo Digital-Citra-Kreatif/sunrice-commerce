@@ -281,7 +281,8 @@ Small screens get two sticky bars from Commerce, and only one shows at a time:
   [Blade components](blade-components.md#commercebottom-nav).
 - **Buy bar** on the product page: `commerce.js` copies the quantity and add button of the buy
   form into a bar along the bottom. It shows once the form's controls leave the screen and hides
-  when they are back. The form still owns quantity, validation and the submission. While it
+  when they are back. With the bottom navigation on screen, it waits until the controls have
+  scrolled up past the top: before the shopper reaches the form, the navigation stays. The form still owns quantity, validation and the submission. While it
   shows, `<html data-commerce-sticky="buy-bar">` hides the bottom navigation and makes it inert.
 
 Both bars reserve the bottom of the page: the body's bottom padding and the scroll padding are

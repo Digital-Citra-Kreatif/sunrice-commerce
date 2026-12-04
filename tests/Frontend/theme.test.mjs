@@ -86,6 +86,9 @@ test('theme: one sticky bar at a time, with the page bottom kept clear for the t
     assert.match(js, /bottomNav\.inert = hide/);
     assert.match(js, /'--commerce-bottom-nav-space', \(visible \? bottomNav\.offsetHeight : 0\) \+ 'px'/);
     assert.match(js, /Math\.max\(barHeight, bottomNavHeight\(\)\)/);
+    // Before the shopper reaches the buy form (it is still below the screen), the navigation stays.
+    assert.match(js, /notReached = bottomNavHeight\(\) > 0 && entry\.rootBounds\s+&& entry\.boundingClientRect\.top >= entry\.rootBounds\.bottom/);
+    assert.match(js, /inView = entry\.intersectionRatio >= 0\.95 \|\| notReached/);
     assert.match(js, /template\[data-commerce-buy-bar-extra\]/);
     assert.match(css, /--commerce-sticky-space: max\(var\(--commerce-bottom-nav-space, 0px\), var\(--commerce-buy-bar-space, 0px\)\)/);
     assert.match(css, /html\[data-commerce-sticky=buy-bar\] \.commerce-bottom-nav \{[^}]*visibility: hidden/);

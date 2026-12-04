@@ -17,8 +17,8 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   follows the wishlist, cart and accounts features and it reserves the bottom of the page, safe area
   included. Commerce's store layout renders it (`commerce.storefront.bottom_nav.enabled`). See
   [Blade components](docs/blade-components.md#commercebottom-nav).
-- Show one sticky bar at a time: on a product page the buy bar replaces the bottom navigation while
-  the buy form is off screen, and the navigation returns when the form is back. The page keeps
+- Show one sticky bar at a time: on a product page the buy bar replaces the bottom navigation once
+  the buy form has scrolled up past the screen, and the navigation returns when the form is back. The page keeps
   `--commerce-sticky-space` clear, so nothing jumps. Add `html[data-commerce-sticky]`, the
   `commerce:sticky-bar` event and the `product.buy_bar` slot for content in the bar. See
   [Bottom navigation and the buy bar](docs/templates.md#bottom-navigation-and-the-buy-bar).
