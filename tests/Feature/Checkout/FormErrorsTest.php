@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
-use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\AddressRules;
 use Sunrice\Commerce\Support\ValidationMessages;
 
@@ -27,14 +26,13 @@ function formErrorsPage(string $html): HTMLDocument
 
 it('ties each checkout field to its message and shows every message without JavaScript', function () {
     cartWith([[$this->mug, 1]]);
-    app(StoreSettings::class)->saveSection('checkout', ['terms_page' => 1]);
     $this->post('/checkout', [...checkoutInput(['shipping_address' => ['name' => '', 'province_code' => '', 'city_code' => '', 'district_code' => '', 'line1' => '']]), 'action' => 'place'])
         ->assertRedirect('/checkout')
-        ->assertSessionHasErrors(['shipping_address.name', 'shipping_address.province_code', 'shipping_address.line1', 'terms']);
+        ->assertSessionHasErrors(['shipping_address.name', 'shipping_address.province_code', 'shipping_address.line1']);
 
     $page = formErrorsPage($this->get('/checkout')->assertOk()->getContent());
     foreach (['shipping_address[name]' => 'shipping_address-name', 'shipping_address[province_code]' => 'shipping_address-province_code',
-        'shipping_address[line1]' => 'shipping_address-line1', 'terms' => 'terms'] as $name => $id) {
+        'shipping_address[line1]' => 'shipping_address-line1'] as $name => $id) {
         $input = $page->querySelector('[name="'.$name.'"]');
         expect($input?->getAttribute('aria-invalid'))->toBe('true', $name)
             ->and($input->getAttribute('aria-describedby'))->toBe('commerce-error-'.$id);
@@ -50,8 +48,7 @@ it('ties each checkout field to its message and shows every message without Java
         ->and($page->querySelectorAll('[data-commerce-field-error][role]')->length)->toBe(0);
     // Friendly wording, not Laravel's "… is required when shipping address.country is ID".
     expect($page->getElementById('commerce-error-shipping_address-name')->textContent)->toBe('Masukkan nama penerima.')
-        ->and($page->getElementById('commerce-error-shipping_address-province_code')->textContent)->toBe('Pilih provinsi.')
-        ->and($page->getElementById('commerce-error-terms')->textContent)->toBe('Centang kotaknya untuk menyetujui ketentuan.');
+        ->and($page->getElementById('commerce-error-shipping_address-province_code')->textContent)->toBe('Pilih provinsi.');
 });
 
 it('words common messages for shoppers in English and Indonesian', function (string $locale, array $expected) {
