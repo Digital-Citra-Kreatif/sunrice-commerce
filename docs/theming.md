@@ -151,6 +151,7 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-radius` | `0` | Corners of buttons, inputs (in Commerce's layout), toast actions and the payment box on order pages | `10px` |
 | `--commerce-container` | `1440px` | Maximum width of `.commerce-main` (Commerce's store layout) | `1200px` |
 | `--commerce-gutter` | `16px`, `32px` from 1024px | Side padding of the page and the buy bar. Full-width phone galleries pull out by this much | `20px` |
+| `--commerce-sheet-radius` | `12px` | Top corners of a `.commerce-dialog--sheet` dialog shown as a bottom sheet on phones (the wishlist share dialog) | `0` |
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
 
 ### Bottom navigation and buy bar
@@ -238,7 +239,7 @@ them on the same elements.
 | `commerce-breadcrumbs` | — | |
 | `commerce-chips`, `commerce-chip` | `__clear` | Active filters |
 | `commerce-status` | `--{status}` (`--pending`, `--processing`, `--completed`, `--cancelled`…) | Order and return statuses |
-| `commerce-dialog` | `__header`, `__body` | `<x-commerce::dialog>` |
+| `commerce-dialog` | `__header`, `__body`, `--sheet` | `<x-commerce::dialog>`; `--sheet` makes it a bottom sheet under 600px |
 | `commerce-field` | `__error` | A labelled form field |
 | `commerce-pages` | — | Pagination. **JS**: the listing loads these links in place |
 
@@ -305,7 +306,8 @@ them on the same elements.
 | `commerce-account` | `__page`, `__card`, `__links` | |
 | `commerce-address-card` | `__summary`, `__identity`, `__badges`, `__actions` | |
 | `commerce-points`, `commerce-downloads` | `commerce-points__summary`, `__history`; `commerce-downloads__name`, `__action` | |
-| `commerce-wishlist` | `__item`, `__share` | **JS**: list pages reload after a removal |
+| `commerce-wishlist` | `__item`, `__header` | **JS**: list pages reload after a removal |
+| `commerce-wishlist-share` | `__actions`, `__trigger`, `__status`, `__fallback`, `__panel`, `__note`, `__label`, `__link`, `__buttons`, `__copy`, `__native`, `__hint`, `__stop`, `__stop-ask`, `__confirm`, `__confirm-text`, `__dialog` | The Share action, Shared state and share dialog; `__copy[data-commerce-copied]` for two seconds after a copy |
 | `commerce-compare` | `__scroll`, `__product` | |
 
 ### Bottom navigation
@@ -434,7 +436,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-dialog`, `data-commerce-dialog-body`, `data-commerce-dialog-close` | `<x-commerce::dialog>` | A native modal | Keep |
 | `data-commerce-dialog-open` | a trigger (the dialog id) | Opens that dialog | Keep |
 | `data-commerce-dialog-content`, `data-commerce-dialog-fallback` | product information | Content moved into the dialog; the no-JS disclosure | Keep |
-| `data-commerce-copy-button`, `data-commerce-copy` | a copy button and its value | Copies amounts, account numbers, share links | Keep |
+| `data-commerce-copy-button`, `data-commerce-copy` | a copy button and its value | Copies amounts and account numbers; `data-copied` and `data-copy-manual` (the Ctrl+C hint) on the button | Keep |
+| `data-commerce-wishlist-share` (the dialog id), `data-commerce-shared`, `data-commerce-share-open`, `data-commerce-share-trigger`, `-status`, `-link`, `-copy`, `-copy-label`, `-native`, `-hint`, `-live`, `-stop`, `-stop-ask`, `-stop-confirm`, `-stop-cancel` | `partials.wishlist-share` | Creates the share link as JSON, opens the share dialog, copies, shares and stops sharing | Keep |
 | `data-commerce-countdown` | `partials.countdown` (ISO time) | Ticks every second (its own script) | Keep |
 | `data-commerce-order-cancel`, `data-commerce-order-cancel-dialog`, `data-commerce-order-cancel-fallback`, `data-commerce-open-order-cancel`, `data-commerce-keep-order` | order cancellation | The confirmation dialog | Keep |
 | `data-commerce-nav`, `data-commerce-nav-toggle`, `data-commerce-nav-close` | a theme's header menu | Drawer menu on small screens, mega panels (`.commerce-nav__item--parent`, `.commerce-nav__panel`, `.commerce-nav__link`) | For theme headers |
@@ -476,6 +479,7 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Buy bar | `product.buy-controls`, `partials.buy`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template |
 | Checkout | `checkout`, `checkout.*`, `partials.shipping-methods`, `partials.payment-methods`, `partials.checkout-summary`, `partials.checkout-vouchers`, `partials.checkout-contact-fields` | Every hook in [Checkout](#checkout), with each refresh root on one element and the address dialog outside the form |
 | Mini-cart | `partials.mini-cart` | `data-commerce-mini-cart`, `data-commerce-cart-api`, `data-commerce-cart-count`, `data-commerce-drawer` with `-lines` and `-more`, `data-commerce-drawer-body`, `-close`, `-footer`, `-empty` |
+| Wishlist sharing | `partials.wishlist-share` | `data-commerce-wishlist-share` and every `data-commerce-share-*` hook, the two share forms (`on=1`, `on=0`), and the `data-commerce-dialog-fallback` / `-content` wrapper |
 | Bottom navigation | `partials.bottom-nav` | `data-commerce-bottom-nav`, `data-commerce-cart-count`, `aria-current` |
 
 Then list the copy, and why, in the theme's docs, and run `php artisan commerce:overrides` after
