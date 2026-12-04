@@ -48,6 +48,15 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
 
+### address_autofill
+
+| Key | Default | |
+| --- | --- | --- |
+| `address_autofill.pelias_url` | `COMMERCE_PELIAS_REVERSE_URL` or `null` | Full HTTPS Pelias reverse endpoint. Leave empty to disable the bundled resolver. |
+| `address_autofill.pelias_token` | `COMMERCE_PELIAS_TOKEN` or `null` | Optional server-side bearer token for the configured endpoint. |
+
+See [Use my location](checkout.md#use-my-location) for setup and testing.
+
 ### store-portal
 
 A fresh install publishes these values to `config/commerce/store-portal.php`. Application

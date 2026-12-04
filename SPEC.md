@@ -471,7 +471,10 @@ and totals are sums of lines.
 
 One page, in sections:
 - contact: the signed-in account's email (shown, not asked), phone, name;
-- shipping address, when something in the cart needs shipping;
+- shipping address, when something in the cart needs shipping. When a reverse geocoder is
+  configured, shoppers can request a device location in a supported secure browser and review
+  suggested delivery fields in the editable address. Saved and manually entered addresses are
+  protected, and only the shopper-confirmed address is retained through checkout;
 - billing address: the same as shipping by default, optionally separate;
 - shipping method;
 - payment method (Online store mode);

@@ -29,6 +29,7 @@ use Sunrice\Commerce\Checkout\CheckoutRefused;
 use Sunrice\Commerce\Checkout\CheckoutValidator;
 use Sunrice\Commerce\Checkout\Events\CheckoutStarted;
 use Sunrice\Commerce\Checkout\TermsPage;
+use Sunrice\Commerce\Contracts\ReverseGeocoder;
 use Sunrice\Commerce\Customers\Actions\SaveAddress;
 use Sunrice\Commerce\Customers\Models\Address;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -118,6 +119,10 @@ class CheckoutController
 
         return view(Layout::view('checkout'), [
             ...$this->viewData($cart, $data, $view),
+            'locationAutofillUrl' => $view->state->shipping['needed'] && $this->mode()->shipping()
+                && CheckoutLocationController::secureContext($request) && app(ReverseGeocoder::class)->available()
+                    ? StorefrontRoutes::url('commerce.checkout.location', absolute: false)
+                    : null,
             'termsUrl' => $terms?->url(),
             'termsContent' => $terms !== null && (filled($intro) || filled($body))
                 ? ['title' => $terms->title, 'locale' => $terms->locale, 'intro' => $intro, 'body' => $body]

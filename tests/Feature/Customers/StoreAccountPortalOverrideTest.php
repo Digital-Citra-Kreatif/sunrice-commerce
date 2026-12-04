@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Notification;
+use Sunrice\Account\Notifications\LoginCodeNotification;
 use Sunrice\Commerce\Tests\TestCase;
 
 beforeAll(function () {
@@ -17,11 +19,16 @@ beforeAll(function () {
 afterAll(fn () => TestCase::removeIsolatedAppFolder());
 
 it('uses the application Accounts policy in place of the published storefront defaults', function () {
+    Notification::fake();
+    $login = '/en/account/portal/store/login';
+    $register = '/en/account/portal/store/register';
+
     expect(config('sunrice-account.portals.store'))->toBe(['registrationForm' => false]);
-    $this->get('/en/checkout')->assertRedirect('/en/account/portal/store/login');
-    $this->get('/en/account/portal/store/login')->assertOk()
-        ->assertSee(__('account::auth.login.with_code'))
-        ->assertSee(codeSignupHeading(), false)
-        ->assertDontSee('/en/account/portal/store/register');
-    $this->get('/en/account/portal/store/register')->assertRedirect('/en/account/portal/store/login');
+    $this->get('/en/checkout')->assertRedirect($login);
+    $this->get($login)->assertOk()
+        ->assertSee('formaction="'.url($login.'/code').'"', false)
+        ->assertDontSee($register);
+    $this->get($register)->assertRedirect($login);
+    $this->post($login.'/code', ['email' => 'new-customer@example.com'])->assertRedirect($login.'/code');
+    Notification::assertSentOnDemandOnce(LoginCodeNotification::class);
 });

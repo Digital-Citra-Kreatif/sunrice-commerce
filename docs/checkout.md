@@ -11,6 +11,7 @@ when the customer places the order; nothing the browser sends is trusted for pri
 - [Checkout settings](#checkout-settings)
 - [Accounts at checkout](#accounts-at-checkout)
 - [Addresses](#addresses)
+- [Use my location](#use-my-location)
 - [Shipping and payment choice](#shipping-and-payment-choice)
 - [The totals hash](#the-totals-hash)
 - [Placing an order, step by step](#placing-an-order-step-by-step)
@@ -71,6 +72,7 @@ with `general.pause_message` (or a default text).
 | `GET /checkout` | `commerce.checkout` | Shows the page. Redirects to the cart when it is empty. |
 | `POST /checkout` | `commerce.checkout.submit` | Saves the form. With `action=place` it places the order; with `action=update` it saves and recalculates totals (the "Update total" button). |
 | `POST /checkout/voucher` | `commerce.checkout.voucher` | Applies or removes a voucher and recalculates totals when Vouchers are enabled. |
+| `POST /checkout/location` | `commerce.checkout.location` | JSON: suggests editable delivery fields from a device position when a reverse geocoder is available. |
 | `POST /checkout/refresh` | `commerce.checkout.refresh` | JSON: saves what was entered and returns rates, payment methods, totals, notices, the new hash and rendered partials. |
 
 The path comes from `commerce.storefront.paths.checkout`; other languages get the `/{locale}`
@@ -187,6 +189,109 @@ rates. Uncheck it to use the address for this checkout only. **Cancel** keeps th
 With JavaScript off, the form is inline and **Use saved address** applies the
 selection through a regular form submission. For separate billing, the
 billing address is used for any tax rules based on billing. The **Update total** button appears when automatic refresh fails or JavaScript is off.
+
+## Use my location
+
+The editable delivery address offers **Use my location** in English and **Gunakan lokasi saya**
+in Indonesian. The shopper starts the lookup and the browser handles permission. In the address
+dialog the shopper reviews the suggestions, adds the house or building number and applies the
+address. Applying uses checkout's existing address validation, shipping quotes and totals. To use
+location while a saved address is selected, open a new address draft. The original saved address
+stays selected until the new one is applied.
+
+### Enable it in a store
+
+1. Keep **Shipping** and **Checkout** active in Settings → Store. For Indonesian addresses, import
+   the active region data as described in [Regions](regions.md). Import villages too if
+   **Village level** is enabled in Checkout settings.
+2. Deploy a shop-controlled [Pelias](https://github.com/pelias/documentation/blob/master/README.md)
+   instance covering the store's delivery areas, or explicitly configure a trusted endpoint
+   compatible with [Pelias reverse](https://github.com/pelias/documentation/blob/master/reverse.md).
+   Set the full reverse URL, such as `https://geocoder.example.com/v1/reverse`, as
+   `COMMERCE_PELIAS_REVERSE_URL`. For a proxy that expects a bearer credential, set
+   `COMMERCE_PELIAS_TOKEN` in the server environment. Both are read through
+   `commerce.address_autofill`. An empty URL disables the bundled adapter.
+3. Rebuild the config cache and run `php artisan commerce:publish-assets`. If the store serves a
+   published copy of the storefront JavaScript or shipping-address partial, update those copies
+   from Commerce while preserving local customizations. The native partial and script provide the
+   button, status messages and field protection.
+4. Serve checkout over HTTPS and configure the application's trusted proxy settings if the proxy
+   terminates TLS. If your proxy sets a Permissions-Policy header, allow geolocation for the
+   checkout page's own origin. HTTP loopback addresses are supported only for local and testing
+   environments. An ordinary HTTP host cannot use browser geolocation. See the
+   [W3C Geolocation specification](https://www.w3.org/TR/geolocation/).
+
+The endpoint accepts JSON latitude and longitude in degrees and accuracy in metres. Raw device
+coordinates travel in a CSRF-protected same-origin POST body. Checkout applies a limit of six
+requests per minute per account and 30 per IP. The server sends the provider only rounded
+coordinates and lookup parameters, with the optional credential in the request header. Configure
+the geocoder or proxy to exclude reverse lookup query strings and response bodies from access
+logs. Exclude the checkout lookup request body and outgoing geocoder requests from any host-level
+request recorder, APM, analytics or debugging tools. Commerce does not store the coordinates or
+provider response. The confirmed shipping address is stored through regular checkout.
+
+The Pelias adapter queries up to five address or street candidates, within 20–100 m according to
+the reported accuracy, and requires a confidence score of at least 0.8. It stops before contacting
+Pelias if browser accuracy is worse than 100 m,
+and uses a four-second provider timeout and a 64 KiB response limit. Checkout suggests only
+components the plausible results agree on. In Indonesia it matches active province, city or
+regency, district and optional village names within their local parent chain. It preserves explicit
+municipality types and leaves unresolved names for manual selection. Abroad it maps recognized ISO
+countries to the existing selector and fills city and state when the provider supplies compatible
+values. Street name and postcode depend on a coherent locality. House number, unit, recipient,
+phone and other delivery details are left to the shopper. The quality of the suggestions depends
+on local coverage and on which address fields the configured Pelias index provides.
+
+### Test without a live service
+
+Test from a local test store at `http://127.0.0.1` (with the site's actual port), or on an HTTPS test
+origin. Confirm `window.isSecureContext` before enabling a Chromium DevTools **Sensors** location
+override. Try a desktop viewport and a mobile viewport, set the override near `-6.87, 107.58`
+with accuracy 12 m, then click the action in a new delivery address and grant permission. Enter a
+recipient, phone and house number, apply the address and confirm that shipping rates refresh. To
+test manual entry, deny permission or reload with JavaScript disabled and use the normal form.
+
+Use Laravel's `Http::fake()` for provider tests, or point the test store at a local fixture endpoint
+on a different loopback port. For example, save this as `pelias-mock.php` and run
+`php -S 127.0.0.1:8091 pelias-mock.php`. Set `COMMERCE_PELIAS_REVERSE_URL=http://127.0.0.1:8091/v1/reverse`
+in the local store:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+header('Content-Type: application/json');
+echo json_encode(['features' => [['properties' => [
+    'layer' => 'address', 'distance' => 0.008, 'confidence' => 0.9,
+    'country_a' => 'IDN', 'region' => 'West Java', 'county' => 'Bandung City',
+    'localadmin' => 'Sukasari', 'street' => 'Jalan Sarijadi', 'postalcode' => '40151',
+]]]]);
+```
+
+Remove `localadmin` to exercise partial results, add a conflicting candidate to exercise ambiguity,
+or delay the response and edit a field to check that checkout discards the stale suggestion. A 503
+response exercises retry and manual entry. Use synthetic coordinates for the fixture because the
+development server may write request access logs.
+
+### Use a resolver from another package
+
+A host or integration package can bind `Sunrice\Commerce\Contracts\ReverseGeocoder` in its
+service provider. Its `available()` method controls whether checkout offers the action. Implement
+`reverse(float $latitude, float $longitude, float $accuracy)` with WGS84 input and return a list of
+plausible `Sunrice\Commerce\Regions\Geocoding\GeocodedAddress` candidates, an empty list when
+there is no confident candidate, or `null` on service failure. Use ISO alpha-2 country codes and
+return only address components supported by the provider. Checkout handles the local region
+matching. Keep credentials server-side and treat both coordinates and provider responses as
+transient data.
+
+A future multilocation integration could share this reverse resolver for positions that shoppers
+explicitly request. [Road distance shipping](shipping.md#road-distance-shipping) calculates its
+rate from the confirmed postal address and the cart's shipping origin. It uses a separate routing
+provider. A future free-shipping radius rule can use that route distance for a road-based cutoff,
+or use a forward geocoder or other trusted source for destination coordinates if the rule measures
+a straight-line radius. Re-evaluate the rule when the address or origin changes and when the
+order is placed.
 
 ## Shipping and payment choice
 
@@ -317,6 +422,7 @@ Staff mark the order paid from the admin once payment is settled in the chat.
 | Limiter | Limit | Used by |
 | --- | --- | --- |
 | `commerce-checkout` | 20 a minute per IP | `POST /checkout`, `POST /order/{key}/pay` |
+| `commerce-checkout-location` | 6 a minute per account; 30 a minute per IP | `POST /checkout/location` |
 | `commerce-cart` | 120 a minute per shopper (their account, else their session) and IP; 600 a minute per IP | `POST /checkout/refresh`, returning from a payment page, adding, changing and removing cart lines, the wishlist and compare list, removing a voucher, cart points, account address changes, cancelling an order, returns, buying again, accepting or declining a quote, the cart JSON API |
 | `commerce-voucher` | 10 a minute per cart and IP; 20 a minute per IP | Applying a voucher code |
 | `commerce-confirm` | 10 an hour per order and IP; 30 an hour per IP | Submitting a payment confirmation |

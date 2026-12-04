@@ -83,6 +83,12 @@ return [
         'vouchers_slot' => 'product.after_price',
     ],
 
+    // Server-side provider. An empty URL disables checkout location autofill.
+    'address_autofill' => [
+        'pelias_url' => env('COMMERCE_PELIAS_REVERSE_URL'),
+        'pelias_token' => env('COMMERCE_PELIAS_TOKEN'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Cart

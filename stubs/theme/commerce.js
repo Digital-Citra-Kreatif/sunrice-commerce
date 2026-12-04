@@ -365,9 +365,9 @@
                 var show = name === 'billing' ? !box.checked : box.checked;
                 form.querySelectorAll('[data-commerce-toggled="' + name + '"]').forEach(function (el) { el.hidden = !show; });
             });
-            var rate = form.querySelector('input[name=shipping_rate]:checked');
             var address = form.querySelector('[data-commerce-shipping-address]');
-            var pickup = !!(rate && rate.dataset.pickup === '1');
+            var pickup = isPickup();
+            locationAutofill?.sync();
             var pickupNote = form.querySelector('[data-commerce-pickup-note]');
             if (pickupNote) pickupNote.hidden = !pickup;
             if (address) address.hidden = !pickupNote && pickup;
@@ -411,7 +411,11 @@
             termsDialog.addEventListener('close', function () { termsLink.focus({ preventScroll: true }); });
         }
 
-        function fillShippingAddress(address, fields) {
+        function isPickup() {
+            return form.querySelector('input[name=shipping_rate]:checked')?.dataset.pickup === '1';
+        }
+
+        function fillShippingAddress(address, fields, draftFields = fields) {
             fields.forEach(function (input) {
                 var key = input.name.slice('shipping_address['.length, -1);
                 var value = String(address[key] ?? '');
@@ -423,12 +427,169 @@
                 input.value = value;
             });
             // Resync the country and reload its region choices, keeping the selected codes.
-            fields.find(function (input) { return input.name === 'shipping_address[country]'; })?.dispatchEvent(new Event('change'));
+            draftFields.find(function (input) { return input.name === 'shipping_address[country]'; })?.dispatchEvent(new Event('change'));
         }
 
+        function enhanceLocation(editor, dialog) {
+            var box = editor?.querySelector('[data-commerce-location]');
+            if (!box || !window.isSecureContext) return null;
+            var geolocation = navigator.geolocation;
+            var policy = document.permissionsPolicy || document.featurePolicy;
+            if (typeof geolocation?.getCurrentPosition !== 'function' || policy?.allowsFeature?.('geolocation') === false) return null;
+
+            var button = box.querySelector('[data-commerce-use-location]');
+            var feedback = box.querySelector('[data-commerce-location-status]');
+            var saved = form.querySelector('[data-commerce-saved-address]');
+            var keys = ['country', 'province_code', 'city_code', 'district_code', 'village_code', 'city', 'state', 'line1', 'line2', 'postal_code'];
+            var fields = keys.map(function (key) {
+                return editor.querySelector('[name="shipping_address[' + key + ']"]');
+            }).filter(Boolean);
+            var edited = new Set();
+            var active;
+            var editable = !dialog;
+
+            function eligible() {
+                return !isPickup() && !submitting && editable && (dialog ? dialog.open : !saved?.value);
+            }
+
+            function show(message) {
+                feedback.textContent = feedback.dataset[message] || '';
+                button.disabled = !!active;
+            }
+
+            function stop(message) {
+                active?.controller.abort();
+                active = null;
+                show(message);
+            }
+
+            function sync() {
+                box.hidden = !eligible();
+                if (box.hidden) stop('');
+            }
+
+            function reset(canEdit) {
+                stop('');
+                edited.clear();
+                editable = canEdit;
+                sync();
+            }
+
+            function values() {
+                return Object.fromEntries(fields.map(function (field) {
+                    return [field.name.slice('shipping_address['.length, -1), field.value || field.dataset.value || ''];
+                }));
+            }
+
+            function edit(event) {
+                if (!fields.includes(event.target)) return;
+                edited.add(event.target.name.slice('shipping_address['.length, -1));
+                if (active) stop('preserved');
+            }
+
+            editor.addEventListener('input', edit);
+            editor.addEventListener('change', edit);
+            dialog?.addEventListener('close', function () { reset(false); });
+
+            function apply(result, before) {
+                var suggested = result.fields || {};
+                if (!suggested.country) {
+                    stop(result.status);
+                    return;
+                }
+                var same = function (left, right) {
+                    return typeof right === 'string' && left.trim().toLowerCase() === right.trim().toLowerCase();
+                };
+                var hasAddress = keys.slice(1).some(function (key) { return !!before[key]; });
+                var mismatch = keys.some(function (key) {
+                    if (key === 'country' && !hasAddress && !edited.has(key)) return false;
+                    if (key === 'line2') return false;
+                    if (edited.has(key) && !before[key] && suggested[key]) return true;
+                    return before[key] && !same(before[key], suggested[key]);
+                });
+                if (mismatch || (before.line2 && !before.line1)) {
+                    stop('preserved');
+                    return;
+                }
+
+                var fill = fields.filter(function (field) {
+                    var key = field.name.slice('shipping_address['.length, -1);
+                    return suggested[key] && !edited.has(key) && (!before[key] || (key === 'country' && !hasAddress && !same(before[key], suggested[key])));
+                });
+                if (!fill.length) {
+                    stop(hasAddress || edited.size ? 'preserved' : 'ambiguous');
+                    return;
+                }
+                // Set the accepted region chain together. The ordinary country handler loads its options.
+                stop(result.status);
+                fillShippingAddress(Object.assign({}, suggested, result.regions), fill, fields);
+                if (!dialog) refresh();
+            }
+
+            button.addEventListener('click', function () {
+                if (!eligible() || active) return;
+
+                var before = values();
+                var attempt = { controller: new AbortController(), saved: saved?.value };
+                active = attempt;
+                show('working');
+
+                function current() {
+                    if (active !== attempt) return false;
+                    if (!eligible() || saved?.value !== attempt.saved || JSON.stringify(before) !== JSON.stringify(values())) {
+                        stop('preserved');
+                        return false;
+                    }
+                    return true;
+                }
+
+                function failed(message) {
+                    if (current()) stop(message);
+                }
+
+                try {
+                    geolocation.getCurrentPosition(function (position) {
+                        if (!current()) return;
+                        var coords = position.coords;
+                        var timeout = setTimeout(function () { failed('timeout'); }, 6500);
+                        fetch(box.dataset.url, {
+                            method: 'POST',
+                            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                            body: JSON.stringify({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+                            credentials: 'same-origin',
+                            mode: 'same-origin',
+                            redirect: 'error',
+                            cache: 'no-store',
+                            signal: attempt.controller.signal,
+                        }).then(function (response) {
+                            if (response.status === 404) return { status: 'unavailable' };
+                            if (!response.ok) throw new Error('Address lookup failed');
+                            return response.json();
+                        }).then(function (result) {
+                            if (current()) apply(result, before);
+                        }).catch(function () {
+                            failed('failed');
+                        }).finally(function () {
+                            clearTimeout(timeout);
+                        });
+                    }, function (error) {
+                        failed(error.code === 1 ? 'denied' : (error.code === 3 ? 'timeout' : 'unavailable'));
+                    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
+                } catch (_) {
+                    failed('unavailable');
+                }
+            });
+
+            return { sync: sync, reset: reset };
+        }
+
+        var addressEditor = form.querySelector('[data-commerce-address-editor]');
+        var addressDialog = form.closest('.commerce-checkout-page')?.querySelector('[data-commerce-address-dialog]');
+        var locationAutofill = enhanceLocation(addressEditor, typeof addressDialog?.showModal === 'function' ? addressDialog : null);
+
         function enhanceShippingAddress() {
-            var editor = form.querySelector('[data-commerce-address-editor]');
-            var dialog = form.closest('.commerce-checkout-page')?.querySelector('[data-commerce-address-dialog]');
+            var editor = addressEditor;
+            var dialog = addressDialog;
             if (!editor || typeof dialog?.showModal !== 'function') return null;
 
             var fields = Array.from(editor.querySelectorAll('[name^="shipping_address["]'));
@@ -499,6 +660,7 @@
                 if (save) save.checked = draft !== activeAddress || !activeAddress.line1 || shouldSave;
                 error.hidden = true;
                 dialog.showModal();
+                locationAutofill?.reset(startNew || !activeId);
             }
 
             var fallback = form.querySelector('[data-commerce-address-fallback]');
@@ -527,6 +689,7 @@
                     missing.focus();
                     return;
                 }
+                locationAutofill?.reset(false);
                 if (save?.checked && saved) {
                     applyButton.disabled = cancel.disabled = true;
                     addressRequest = {
@@ -536,6 +699,7 @@
                             if (!result) {
                                 error.textContent = message || error.dataset.saveFailed || '';
                                 error.hidden = false;
+                                locationAutofill?.reset(true);
                                 return;
                             }
                             var id = String(result.id);
@@ -736,6 +900,7 @@
             // Place order or Request a quote: one submission at a time.
             if (submit && !event.defaultPrevented && (!event.submitter || event.submitter === submit || event.submitter.hasAttribute('data-commerce-quote-submit'))) {
                 submitting = true;
+                locationAutofill?.sync();
                 showStatus('');
             }
         });

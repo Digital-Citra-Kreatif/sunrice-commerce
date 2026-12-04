@@ -53,10 +53,10 @@ it('takes a guest cart through localized store signup and verification back to c
         ->assertSee($register.'?return=%2Fen%2Fcheckout');
     expect(Blade::render('@include("commerce::storefront.partials.header-links")'))->toContain($login.'?return=%2Fen%2Fcart');
     $this->get('/en/checkout')->assertRedirect($login);
-    $this->get($login)->assertOk()->assertSee($register)->assertSee($login.'/code')
-        ->assertSee(__('account::auth.login.with_code'))
-        ->assertDontSee(codeSignupHeading(), false);
-    $this->get($register)->assertOk()->assertSee($register);
+    $this->get($login)->assertOk()
+        ->assertSee('href="'.url($register).'"', false)
+        ->assertSee('formaction="'.url($login.'/code').'"', false);
+    $this->get($register)->assertOk()->assertSee('action="'.url($register).'"', false);
     $this->post($register, [
         'name' => 'New customer', 'email' => 'new-customer@example.com',
         'password' => 'Correct-Horse-Battery-9', 'password_confirmation' => 'Correct-Horse-Battery-9',
@@ -91,9 +91,15 @@ it('keeps email-code sign-in for a legacy customer and leaves other entry points
     $this->get('/en/checkout')->assertRedirect($login);
     $this->post($login.'/code', ['email' => 'unknown@example.com'])->assertRedirect($login.'/code');
     Notification::assertNothingSent();
-    $this->get('/en/members/sign-in')->assertOk()->assertSee(__('account::auth.login.with_code'));
-    $this->get('/en/members/portal/community/sign-in')->assertOk()->assertSee(__('account::auth.login.with_code'))->assertSee(codeSignupHeading(), false)
+    $site = '/en/members/sign-in';
+    $community = '/en/members/portal/community/sign-in';
+    $this->get($site)->assertOk()->assertSee('formaction="'.url($site.'/code').'"', false);
+    $this->get($community)->assertOk()->assertSee('formaction="'.url($community.'/code').'"', false)
         ->assertDontSee('/en/members/portal/community/join');
+    foreach ([$site => 'site-signup@example.com', $community => 'community-signup@example.com'] as $entry => $email) {
+        $this->post($entry.'/code', ['email' => $email])->assertRedirect($entry.'/code');
+        Notification::assertSentOnDemand(LoginCodeNotification::class, fn ($notification, $channels, $recipient) => $recipient->routes['mail'] === $email);
+    }
 
     $this->post($login.'/code', ['email' => $user->email])->assertRedirect($login.'/code');
     $code = Notification::sent($user, LoginCodeNotification::class)->sole()->code;

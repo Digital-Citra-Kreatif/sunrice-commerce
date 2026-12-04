@@ -261,12 +261,3 @@ function publishEntryAt(Entry|int $entry, DateTimeInterface $at): void
 {
     EntryTranslation::query()->where('entry_id', $entry instanceof Entry ? $entry->id : $entry)->update(['published_at' => $at]);
 }
-
-/**
- * The sign-in page's visible heading when an emailed code also creates an account (Account 0.2.3+):
- * the page offers codes as the way in for new addresses, with no separate signup form.
- */
-function codeSignupHeading(): string
-{
-    return '<h1 class="account-auth__title">'.e(__('account::auth.login.title_open')).'</h1>';
-}

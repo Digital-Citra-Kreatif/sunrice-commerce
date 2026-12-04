@@ -5,6 +5,8 @@
 - Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
   and an optional maximum delivery distance per method. Commerce supports Google Routes or a
   host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).
+- Add optional browser location autofill for editable delivery addresses, backed by a configurable
+  Pelias resolver and a reusable reverse geocoder contract. See [Use my location](docs/checkout.md#use-my-location).
 
 **Breaking (0.6)**: Commerce no longer bundles the KAIN starter theme. `resources/views/starter`,
 the `commerce-starter` publish tag, `Templates::starter()`, `StarterStoreSeeder` (with

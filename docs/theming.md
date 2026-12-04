@@ -432,6 +432,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-toggle`, `data-commerce-toggled` | a checkbox and what it shows (`billing`, `dropship`) | Show and hide | Keep |
 | `data-commerce-shipping-address`, `data-commerce-pickup-note`, `data-commerce-pickup-contact` | address block, pickup note, pickup contact | Switched for pickup | Keep |
 | `data-commerce-saved-address-picker`, `data-commerce-saved-address`, `data-commerce-address-card`, `data-commerce-address-summary`, `data-commerce-address-editor`, `data-commerce-address-errors`, `data-commerce-address-fallback`, `data-commerce-open-address` | saved addresses and the address editor | Pick, edit and add addresses | Keep |
+| `data-commerce-location`, `data-commerce-use-location`, `data-commerce-location-status` | the optional location control in the editable delivery address | Shows the location action when the browser and resolver are available and announces lookup results | Keep |
 | `data-commerce-address-dialog`, `data-commerce-address-dialog-body`, `data-commerce-address-dialog-error`, `data-commerce-apply-address`, `data-commerce-cancel-address` | the address dialog (outside the form) | The editor's dialog | Keep |
 | `data-commerce-open-terms`, `data-commerce-terms-dialog` | terms link, terms dialog | Opens the terms | Keep |
 | `data-commerce-captcha` | the CAPTCHA wrapper (its field name) | Left out of refresh requests | Keep |

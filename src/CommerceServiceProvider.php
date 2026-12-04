@@ -109,6 +109,11 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Marketing\Automations\Triggers::class);
         $this->app->singleton(Notifications\Templates::class);
         $this->app->singleton(Checkout\CheckoutFields::class);
+        $this->app->bindIf(Contracts\ReverseGeocoder::class, function ($app): Contracts\ReverseGeocoder {
+            $pelias = $app->make(Regions\Geocoding\PeliasReverseGeocoder::class);
+
+            return $pelias->available() ? $pelias : new Regions\Geocoding\NullReverseGeocoder;
+        });
         $this->app->singleton(Orders\OrderPanels::class);
         $this->app->singleton(Checkout\Completion\Completions::class);
         $this->app->scoped(Payments\PaymentManager::class);
@@ -339,6 +344,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         RateLimiter::for('commerce-reviews', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
         RateLimiter::for('commerce-downloads', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('commerce-webhooks', fn (Request $request) => Limit::perMinute(300)->by($request->ip()));
+        RateLimiter::for('commerce-checkout-location', function (Request $request): array {
+            $id = $request->user(Customers\CurrentCustomer::guard())?->getAuthIdentifier() ?? $request->ip();
+
+            return [
+                Limit::perMinute(6)->by('location-account:'.$id),
+                Limit::perMinute(30)->by('location-ip:'.$request->ip()),
+            ];
+        });
         RateLimiter::for('commerce-checkout', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
         // Guessing gift card codes: 10 tries an hour per account (and per IP).
         RateLimiter::for('commerce-gift-card', fn (Request $request) => [Limit::perHour(10)->by('gift-card:'.($request->user(Customers\CurrentCustomer::guard())?->getAuthIdentifier() ?? $request->ip())), Limit::perHour(30)->by('gift-card-ip:'.$request->ip())]);

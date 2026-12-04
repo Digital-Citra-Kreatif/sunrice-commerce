@@ -3,6 +3,18 @@
 declare(strict_types=1);
 
 return [
+    'location' => [
+        'action' => 'Gunakan lokasi saya',
+        'working' => 'Mencari alamat di sekitar Anda…',
+        'review' => 'Periksa saran alamat dan tambahkan nomor rumah atau gedung.',
+        'partial' => 'Sebagian alamat telah diisi. Periksa dan lengkapi alamat Anda.',
+        'ambiguous' => 'Alamat lengkap belum ditemukan. Periksa saran, coba lagi, atau isi alamat secara manual.',
+        'denied' => 'Izin lokasi ditolak. Izinkan akses di browser untuk mencoba lagi, atau isi alamat Anda.',
+        'unavailable' => 'Lokasi Anda tidak tersedia. Coba lagi atau isi alamat Anda.',
+        'timeout' => 'Pencarian lokasi terlalu lama. Coba lagi atau isi alamat Anda.',
+        'failed' => 'Pencarian alamat gagal. Coba lagi atau isi alamat Anda.',
+        'preserved' => 'Perubahan Anda tetap tersimpan di formulir. Lanjutkan mengisi alamat atau coba lagi.',
+    ],
     'title' => 'Checkout',
     'sections' => [
         'contact' => 'Kontak',
