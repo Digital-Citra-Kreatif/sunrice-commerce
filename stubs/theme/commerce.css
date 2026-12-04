@@ -1236,6 +1236,7 @@ html:has(.commerce-bottom-nav) .commerce-toast:not(.commerce-toast--cart-success
 /* A pattern turned off on part of a page with data-commerce-disable="bottom-nav gallery-counter …" on <html>,
    <body> or any element around it (docs/theming.md#build-your-own): it takes no space. commerce.js skips the rest. */
 [data-commerce-disable~="bottom-nav"] .commerce-bottom-nav, [data-commerce-disable~="gallery-counter"] .commerce-gallery__counter { display: none; }
+[data-commerce-disable~="mega-menu"] .commerce-mega { display: none; }
 html[data-commerce-disable~="bottom-nav"], html:has([data-commerce-disable~="bottom-nav"] .commerce-bottom-nav) { --commerce-bottom-nav-space: 0px; }
 
 /* 16. Mega menu ---------------------------------------------------------- */
@@ -1328,13 +1329,14 @@ html[data-commerce-disable~="bottom-nav"], html:has([data-commerce-disable~="bot
     /* The drawer (commerce.js): off the screen until the menu button opens it. */
     .commerce-mega.is-ready .commerce-mega__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
     .commerce-mega.is-ready .commerce-mega__drawer { position: fixed; inset: 0 auto 0 0; z-index: calc(var(--commerce-mega-z) + 10); width: var(--commerce-mega-drawer-width); overflow-y: auto; overscroll-behavior: contain;
-        padding: 0 20px max(20px, env(safe-area-inset-bottom)); background: var(--commerce-mega-bg); box-shadow: 8px 0 24px rgba(0, 0, 0, .15);
-        transform: translateX(-100%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
+        padding: 0 20px max(20px, env(safe-area-inset-bottom)); background: var(--commerce-mega-bg); box-shadow: var(--commerce-drawer-shadow);
+        transform: translateX(-100%); visibility: hidden; transition: transform var(--commerce-drawer-duration) ease, visibility 0s linear var(--commerce-drawer-duration); }
     /* Visible at once when it opens (so focus can move in), hidden only after it slid out. */
-    .commerce-mega.is-ready .commerce-mega__drawer.is-open { transform: none; visibility: visible; transition: transform .25s ease, visibility 0s; }
+    .commerce-mega.is-ready .commerce-mega__drawer.is-open { transform: none; visibility: visible; transition: transform var(--commerce-drawer-duration) ease, visibility 0s; }
     .commerce-mega.is-ready .commerce-mega__drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: 0 -20px; padding: 0 8px 0 20px; border-bottom: 1px solid var(--commerce-mega-line); background: var(--commerce-mega-bg); font-weight: 700; }
     .commerce-mega__close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-    .commerce-mega__backdrop { position: fixed; inset: 0; z-index: calc(var(--commerce-mega-z) + 5); background: rgba(0, 0, 0, .4); }
+    /* The shared .commerce-drawer-backdrop (--commerce-backdrop), between the panels and the drawer. */
+    .commerce-mega__backdrop { z-index: calc(var(--commerce-mega-z) + 5); }
 }
 @media (prefers-reduced-motion: reduce) {
     .commerce-mega__panel, .commerce-mega__drawer, .commerce-mega__image, .commerce-mega .commerce-icon--chevron { transition: none !important; }

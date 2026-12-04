@@ -40,7 +40,9 @@
   `Storefront\MegaMenu` service: product categories or a CMS menu, with roots, exclusions, depth,
   per-column limits, ordering, empty-category hiding, product counts and images, cached per
   language, plus `modifyQueryUsing()`, `modifyTreeUsing()` and a `modifier` class. Pass `items` to
-  render a tree from your own query. Configure it in `commerce.storefront.mega_menu`, restyle it
+  render a tree from your own query. Configure it in `commerce.storefront.mega_menu` (its
+  `enabled` key is the `mega-menu` pattern switch; `data-commerce-disable="mega-menu"` turns it off
+  on part of a page; the phone drawer is the shared drawer), restyle it
   with `--commerce-mega-*` tokens and `commerce-mega__*` classes, and copy any of its five partials.
   `<x-commerce::mega-menu.panel>` renders one panel. `ProductQuery::entryIds()` returns the
   matching products' entry ids as a subquery. See

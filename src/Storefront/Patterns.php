@@ -30,6 +30,7 @@ class Patterns
         'add-toast' => 'add_toast',
         'live-search' => 'live_search',
         'quantity-stepper' => 'quantity_stepper',
+        'mega-menu' => 'mega_menu.enabled',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */

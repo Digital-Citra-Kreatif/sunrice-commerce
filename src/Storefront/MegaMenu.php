@@ -126,7 +126,7 @@ class MegaMenu
 
     public function enabled(): bool
     {
-        return (bool) config('commerce.storefront.mega_menu.enabled', true);
+        return Patterns::enabled('mega-menu');
     }
 
     /**

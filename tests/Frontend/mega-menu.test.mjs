@@ -9,16 +9,20 @@ const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.u
 
 // ---- A tiny DOM: elements, simple selectors (tag, .class, [attr], [attr="v"], :not(), :scope >, lists), events.
 function matchesSimple(el, part) {
-    const re = /([a-z]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|:not\(([^)]*\))/gy;
+    const re = /([a-z]+)|\.([\w-]+)|\[([\w-]+)(?:(~?)="([^"]*)")?\]|:not\(([^)]*)\)/gy;
     let m;
     re.lastIndex = 0;
     while (re.lastIndex < part.length && (m = re.exec(part))) {
         if (m[1] && el.tagName !== m[1]) return false;
         if (m[2] && !el.classList.contains(m[2])) return false;
-        if (m[3] && (!el.attributes.has(m[3]) || (m[4] !== undefined && el.attributes.get(m[3]) !== m[4]))) return false;
-        if (m[5] && matchesSimple(el, m[5])) return false;
+        if (m[3]) {
+            const value = el.attributes.get(m[3]);
+            if (value === undefined) return false;
+            if (m[5] !== undefined && (m[4] ? !value.split(/\s+/).includes(m[5]) : value !== m[5])) return false;
+        }
+        if (m[6] && matchesSimple(el, m[6])) return false;
     }
-    return true;
+    return re.lastIndex === part.length || part === '';
 }
 function matches(el, selector, scope) {
     return selector.split(',').map((s) => s.trim()).some((s) => {
@@ -87,7 +91,7 @@ function dispatch(target, type, props = {}) {
 }
 
 let doc;
-function page({ wide = true, off = false } = {}) {
+function page({ wide = true, off = false, disabledInConfig = '', disabledOnPage = '' } = {}) {
     const link = (label) => el('a', { href: `/${label}`, class: 'commerce-mega__sublink' });
     const column = (label, ...links) => el('div', { class: 'commerce-mega__column' },
         el('a', { href: `/${label}`, class: 'commerce-mega__media', tabindex: '-1' }),
@@ -108,15 +112,17 @@ function page({ wide = true, off = false } = {}) {
     const close = el('button', { 'data-commerce-mega-close': true, hidden: true });
     const drawer = el('div', { 'data-commerce-mega-drawer': true }, el('div', {}, close), el('ul', { class: 'commerce-mega__list' }, living, dining, sale));
     const root = el('nav', { class: 'commerce-mega commerce-mega--full', 'data-commerce-mega': off ? 'off' : 'on' }, toggle, drawer);
-    const body = el('body', {}, root, el('main', {}, el('a', { href: '/elsewhere' })));
+    const body = el('body', disabledOnPage ? { 'data-commerce-disable': disabledOnPage } : {}, root, el('main', {}, el('a', { href: '/elsewhere' })));
     const timers = [];
     const html = el('html', {}, body);
     doc = {
         activeElement: null,
+        currentScript: el('script', { 'data-commerce-disable': disabledInConfig }),
         documentElement: Object.assign(html, { clientWidth: 1280 }),
         body,
         listeners: [],
         addEventListener(type, fn, capture) { this.listeners.push({ type, fn, capture: !!capture }); },
+        removeEventListener(type, fn) { this.listeners = this.listeners.filter((l) => l.fn !== fn); },
         querySelector: (s) => html.querySelector(s),
         querySelectorAll: (s) => html.querySelectorAll(s),
         createElement: (tag) => el(tag),
@@ -284,5 +290,18 @@ test('mega menu: tokens, the no-JavaScript fallback and the phone drawer are in 
     }
     assert.match(css, /\.commerce-mega:not\(\.is-ready\) \.commerce-mega__item:is\(:hover, :focus-within\) > \.commerce-mega__panel/);
     assert.match(css, /grid-template-columns: repeat\(var\(--commerce-mega-columns, 4\), minmax\(0, 1fr\)\)/);
-    assert.match(css, /\.commerce-mega\.is-ready \.commerce-mega__drawer\.is-open \{ transform: none; visibility: visible; transition: transform \.25s ease, visibility 0s; \}/);
+    assert.match(css, /\.commerce-mega\.is-ready \.commerce-mega__drawer\.is-open \{ transform: none; visibility: visible; transition: transform var\(--commerce-drawer-duration\) ease, visibility 0s; \}/);
+});
+
+test('mega menu: switched off in config or on part of the page, the script leaves it alone and CSS hides it', () => {
+    for (const options of [{ disabledInConfig: 'buy-bar mega-menu' }, { disabledOnPage: 'add-toast mega-menu' }]) {
+        const p = page(options);
+        assert.equal(p.root.classList.contains('is-ready'), false);
+        assert.equal(p.root.listeners.length, 0);
+        assert.equal(p.toggle.hidden, true);
+        dispatch(p.trigger(p.living), 'click');
+        assert.equal(p.isOpen(p.living), false);
+    }
+    assert.ok(page({ disabledOnPage: 'buy-bar' }).root.classList.contains('is-ready'));
+    assert.match(css, /\[data-commerce-disable~="mega-menu"\] \.commerce-mega \{ display: none; \}/);
 });

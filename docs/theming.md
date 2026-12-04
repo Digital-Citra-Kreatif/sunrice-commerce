@@ -556,6 +556,7 @@ underneath takes over.
 | `add-toast` | `storefront.add_toast` | No toast after Add to cart, wishlist or compare. Screen readers still hear the message, and errors still show |
 | `live-search` | `storefront.live_search` | No live "12 products" count under the shop search |
 | `quantity-stepper` | `storefront.quantity_stepper` | No − and + buttons; the number input alone |
+| `mega-menu` | `storefront.mega_menu.enabled` | `<x-commerce::mega-menu>` renders nothing, wherever it is placed; the theme's own links stay |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -599,6 +600,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Quantity stepper | `quantity_stepper`; `data-commerce-disable="quantity-stepper"` | `.commerce-stepper*`, `__button--down`, `__button--up` | `partials.stepper-button` | `data-commerce-stepper`, `data-commerce-step` | Always on; buttons built in JS | Done |
 | Live search count | `live_search`; `data-commerce-disable="live-search"` | `.commerce-search__*` | `partials.product-search-feedback` | `GET commerce/api/product-search/count?q=` | Always on | Done |
 | Header menu drawer (a theme's `data-commerce-nav`) | Leave out the hooks | Theme CSS (`.commerce-nav*`), the [drawer tokens](#drawers-and-dialogs) | The theme's header; `data-commerce-drawer-side` | The theme's own script | Didn't dim the page; backdrop trapped in a header with `backdrop-filter`; Escape and focus failed while the slide ran | Done: the [shared drawer](#shared-drawer) |
+| Mega menu (`<x-commerce::mega-menu>`) | `mega_menu.enabled`; `data-commerce-disable="mega-menu"`; `:interactive="false"` (CSS only) | `--commerce-mega-*`, `.commerce-mega__*`, `--full`, `--dropdown`, the [drawer tokens](#shared-drawer) | `partials.mega-menu.*` (menu, item, panel, column, featured), its slots, the `mega_menu.featured` slot | `Storefront\MegaMenu::tree()`, the `items` prop, `commerce:mega-menu` | — | Done: [Mega menu](#mega-menu) |
 | Dialogs (`<x-commerce::dialog>`: vouchers, size guide, product information, terms) | Per block (`accordion` or `popup`), `catalog.size_guide_presentation` | `.commerce-dialog*` | `components/dialog`, `product.information-block` | `data-commerce-dialog-open`, the no-JS disclosure | Each had its own backdrop colour | Done: one `--commerce-backdrop` |
 | Store voucher badges and dialog | `vouchers` feature, `vouchers_slot` = `null` | `.commerce-voucher*`, `--commerce-voucher*` | `<x-commerce::vouchers>`, `partials.vouchers` | `data-commerce-voucher-open`, `data-commerce-voucher-copy` | — | OK |
 | Wishlist and compare buttons | `wishlist`, `compare` features | `.commerce-wishlist-button*`, `[aria-pressed]` | `<x-commerce::wishlist-button>`, `<x-commerce::compare-button>`, `partials.collection-button` | `data-commerce-collection*`, the wishlist and compare routes | — | OK |
@@ -797,6 +799,20 @@ document.addEventListener('commerce:toast', (event) => {
 - **Keep:** `data-commerce-product-search` on the form (the endpoint URL) and the hooks in
   `partials.product-search-feedback` for the native count.
 
+### Mega menu
+
+- **Off:** `'mega_menu' => ['enabled' => false]`, `data-commerce-disable="mega-menu"` around it, or
+  leave `<x-commerce::mega-menu>` out of the header. `:interactive="false"` keeps the markup and
+  drops only the script (panels open with `:hover` and `:focus-within`).
+- **Data:** `app(Storefront\MegaMenu::class)->tree([...options])` returns the cached tree (key,
+  label, url, count, image, current, children…), with the component's props as options. Render it in
+  your own markup, or pass your own tree to `<x-commerce::mega-menu :items="…">`.
+- **Events:** `commerce:mega-menu` on the menu (`detail.open`, `detail.key`) when a panel opens or
+  closes.
+- **Keep:** nothing outside the menu depends on it. Inside a copied partial keep the
+  `data-commerce-mega*` hooks, `aria-controls` and the panel ids, or `commerce.js` can't open the
+  panels.
+
 ## Mega menu
 
 `<x-commerce::mega-menu>` ([component](blade-components.md#commercemega-menu),
@@ -916,6 +932,11 @@ CMS site cache per host, language and catalog version. A saved or reordered cate
 media file starts a new entry, and so does a product sync or a price rule (the catalog version).
 Each call then cuts its tree from that map, so props and tree hooks add no queries. `cache` (`true`:
 the CMS cache's TTL, seconds, or `false`) and `cache_key` are in `commerce.storefront.mega_menu`.
+
+**Off.** `commerce.storefront.mega_menu.enabled` set to `false` renders nothing (the `mega-menu`
+[switch](#switches)); `data-commerce-disable="mega-menu"` hides it on part of a page and
+`commerce.js` leaves it alone. The phone drawer is the [shared drawer](#shared-drawer): it takes
+`--commerce-backdrop`, `--commerce-drawer-duration` and `--commerce-drawer-shadow`.
 
 **Building on the header hooks.** A theme header that already uses the `data-commerce-nav` hooks keeps
 working. To move to the component, replace the hand-built list with `<x-commerce::mega-menu>` and

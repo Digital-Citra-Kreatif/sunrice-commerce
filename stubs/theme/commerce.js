@@ -1631,7 +1631,10 @@
         root.classList.add('is-ready');
         return { open: open, close: close };
     }
-    document.querySelectorAll('[data-commerce-mega]:not([data-commerce-mega="off"])').forEach(megaMenu);
+    // Off on part of a page (data-commerce-disable="mega-menu"): CSS hides it and nothing is wired.
+    document.querySelectorAll('[data-commerce-mega]:not([data-commerce-mega="off"])').forEach(function (root) {
+        if (!patternOff('mega-menu', root)) megaMenu(root);
+    });
 
     // Listing filters (partials.listing, partials.filters): a drawer on small screens opened by the
     // "Filters" button (its count follows the filters in use), with Clear all and a "Show N products"

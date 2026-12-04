@@ -12,6 +12,7 @@ use Sunrice\Cms\Models\Menu;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Storefront\MegaMenu;
+use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Storefront\Slots;
 
 /** A published product in these categories. */
@@ -238,8 +239,12 @@ it('takes layout, columns, a prebuilt tree, slots and the featured block', funct
 });
 
 it('renders nothing when switched off, or with nothing to show', function () {
+    expect(Patterns::enabled('mega-menu'))->toBeTrue();
+
     config(['commerce.storefront.mega_menu.enabled' => false]);
-    expect(trim(Blade::render('<x-commerce::mega-menu />')))->toBe('');
+    expect(trim(Blade::render('<x-commerce::mega-menu />')))->toBe('')
+        ->and(Patterns::enabled('mega-menu'))->toBeFalse()
+        ->and(Patterns::disabled())->toBe('mega-menu');
 
     config(['commerce.storefront.mega_menu.enabled' => true]);
     expect(trim(Blade::render('<x-commerce::mega-menu :items="[]" />')))->toBe('')
