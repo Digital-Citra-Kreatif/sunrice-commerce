@@ -51,7 +51,7 @@ beforeEach(function () {
     $this->lighting = term('product_categories', 'Lighting');
     Term::query()->whereKey($this->dining->id)->update(['sort_order' => 1]);
     Term::query()->whereKey($this->lighting->id)->update(['sort_order' => 2]);
-    Term::query()->whereKey($this->chairs->id)->update(['sort_order' => -1]);
+    Term::query()->whereKey($this->sofas->id)->update(['sort_order' => 1]);
 });
 
 it('builds the category tree in the CMS order, three levels deep', function () {
