@@ -237,50 +237,47 @@ class StoreVouchers
             ->mapWithKeys(fn ($uses, $id) => [(int) $id => (int) $uses])->all();
     }
 
-    /** For this product: its targets, and not left out for being on sale. */
+    /**
+     * For this product: one of its active variants passes the voucher's
+     * Only for and Except targets (as checkout checks each cart line), and
+     * for Buy X get Y is among its buy or get targets; not left out for
+     * being on sale.
+     */
     protected function forView(StoreVoucher $voucher, ProductView $view): bool
     {
         if ($voucher->excludeSaleItems && in_array('sale', $view->badges, true)) {
             return false;
         }
         $include = $voucher->targets['include'] ?? null;
-        if ($include !== null && ! $this->matches($include, $view)) {
-            return false;
-        }
         $exclude = $voucher->targets['exclude'] ?? null;
-        if ($exclude !== null && $this->matches($exclude, $view, all: true)) {
-            return false;
+        $buy = $voucher->type === 'buy_x_get_y' ? ($voucher->targets['buy'] ?? null) : null;
+        $get = $voucher->type === 'buy_x_get_y' ? ($voucher->targets['get'] ?? null) : null;
+        if ($include === null && $exclude === null && $buy === null) {
+            return true;
         }
-        if ($voucher->type === 'buy_x_get_y') {
-            $buy = $voucher->targets['buy'] ?? null;
-            $get = $voucher->targets['get'] ?? null;
-            if ($buy !== null && ! $this->matches($buy, $view) && ($get === null || ! $this->matches($get, $view))) {
-                return false;
+        $variants = $view->product->variants->filter(fn ($v) => $v->active)->map(fn ($v) => (int) $v->id)->values()->all();
+        foreach ($variants ?: [0] as $variant) {
+            if (($include === null || $this->matches($include, $view, $variant))
+                && ($exclude === null || ! $this->matches($exclude, $view, $variant))
+                && ($buy === null || $this->matches($buy, $view, $variant) || ($get !== null && $this->matches($get, $view, $variant)))) {
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     /**
-     * Whether the product is among targets. With $all, variant targets
-     * count only when they cover every active variant (an exclusion that
-     * leaves some variants out still leaves the others).
+     * Whether a variant of the product is among targets: the product, the
+     * variant, or one of the product's terms.
      *
      * @param  array{products: array<int, int>, variants: array<int, int>, terms: array<int, int>}  $targets
      */
-    protected function matches(array $targets, ProductView $view, bool $all = false): bool
+    protected function matches(array $targets, ProductView $view, int $variant): bool
     {
         $product = $view->product;
-        if (in_array((int) $product->id, $targets['products'], true)) {
+        if (in_array((int) $product->id, $targets['products'], true) || in_array($variant, $targets['variants'], true)) {
             return true;
-        }
-        if ($targets['variants'] !== []) {
-            $variants = $product->variants->filter(fn ($v) => $v->active)->map(fn ($v) => (int) $v->id)->values()->all();
-            $hits = array_intersect($variants, $targets['variants']);
-            if ($all ? $variants !== [] && count($hits) === count($variants) : $hits !== []) {
-                return true;
-            }
         }
         if ($targets['terms'] === []) {
             return false;

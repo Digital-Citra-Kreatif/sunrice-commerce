@@ -313,10 +313,9 @@ A product lists a voucher when:
 
 - it is active and not deleted, it has started and not ended, and it has uses left in total;
 - the product is sold by cart and its price is shown to the visitor;
-- its **Only for** targets include the product (the product, one of its variants, or one of its
-  categories, brands or tags, subcategories included), its **Except** targets don't cover it (a
-  variant exclusion only when it covers every active variant), and for Buy X get Y, the product is
-  in "Buy from" or "Get from";
+- at least one of the product's active variants passes its **Only for** and **Except** targets
+  (the product, the variant, or one of its categories, brands or tags, subcategories included), as
+  checkout checks each cart line, and for Buy X get Y, that variant is in "Buy from" or "Get from";
 - it isn't **Not for items already on sale** while the product shows the sale badge;
 - the visitor can use it: **Everyone**, **First order only** (guests, and customers without an
   earlier order), and for signed-in customers **Signed-in customers**, their **roles** and

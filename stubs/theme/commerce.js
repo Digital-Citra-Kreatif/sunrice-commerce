@@ -786,12 +786,12 @@
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
     });
-    if (navigator.clipboard) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
         document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
     }
     document.addEventListener('click', function (event) {
         var button = event.target.closest?.('[data-commerce-voucher-copy]');
-        if (!button || !navigator.clipboard) return;
+        if (!button || typeof navigator === 'undefined' || !navigator.clipboard) return;
         var label = button.dataset.label || button.textContent;
         button.dataset.label = label;
         navigator.clipboard.writeText(button.dataset.commerceVoucherCopy).then(function () {

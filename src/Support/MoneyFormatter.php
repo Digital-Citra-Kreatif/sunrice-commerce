@@ -60,17 +60,22 @@ class MoneyFormatter
     public function compact(int $amount, bool $withSymbol = true, bool $roundUp = false): string
     {
         $f = $this->settings();
-        $units = intdiv(abs($amount), 10 ** $f['decimals']);
+        $factor = 10 ** $f['decimals'];
+        $minor = abs($amount);
+        // Divide minor units at the precision shown, rounding up when asked, so nothing is lost before it.
+        $divide = fn (int $value, int $by): int => $roundUp ? intdiv($value + $by - 1, $by) : intdiv($value, $by);
         $number = null;
         foreach ([1_000_000_000 => 'billion', 1_000_000 => 'million', 1_000 => 'thousand'] as $size => $name) {
-            if ($units >= $size) {
-                $tenths = intdiv($units * 10 + ($roundUp ? $size - 1 : 0), $size);
-                $number = intdiv($tenths, 10).($tenths % 10 !== 0 && $tenths < 1000 ? __('commerce::storefront.money.decimal').($tenths % 10) : '')
+            $unit = $size * $factor;
+            if ($minor >= $unit) {
+                $tenths = $divide($minor * 10, $unit);
+                $number = ($tenths >= 1000 ? (string) $divide($minor, $unit) // 100 and up: whole units only
+                    : intdiv($tenths, 10).($tenths % 10 !== 0 ? __('commerce::storefront.money.decimal').($tenths % 10) : ''))
                     .__('commerce::storefront.money.'.$name);
                 break;
             }
         }
-        $number ??= number_format($units, 0, '', $f['thousands']);
+        $number ??= number_format($divide($minor, $factor), 0, '', $f['thousands']);
         if ($withSymbol) {
             $gap = $f['space'] ? ' ' : '';
             $number = $f['position'] === 'left' ? $f['symbol'].$gap.$number : $number.$gap.$f['symbol'];

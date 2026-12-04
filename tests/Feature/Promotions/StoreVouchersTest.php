@@ -68,7 +68,14 @@ it('formats compact amounts in the current language', function () {
         ->and($money->compact(2000000000))->toBe('Rp2M')
         ->and($money->compact(950))->toBe('Rp950')
         ->and($money->compact(125000, withSymbol: false))->toBe('125RB')
-        ->and(commerce_money_compact(12500))->toBe('Rp12,5RB');
+        ->and(commerce_money_compact(12500))->toBe('Rp12,5RB')
+        ->and($money->compact(100900, roundUp: true))->toBe('Rp101RB')        // a minimum is never understated
+        ->and($money->compact(100900))->toBe('Rp100RB')
+        ->and($money->compact(99999, roundUp: true))->toBe('Rp100RB');
+    $cents = new MoneyFormatter(['symbol' => '$', 'decimals' => 2]);
+    expect($cents->compact(1050, roundUp: true))->toBe('$11')
+        ->and($cents->compact(1050))->toBe('$10')
+        ->and($cents->compact(250000))->toBe('$2,5RB');
     app()->setLocale('en');
     expect($money->compact(10000))->toBe('Rp10K')
         ->and($money->compact(1500000))->toBe('Rp1.5M')
@@ -130,6 +137,25 @@ it('respects product, category and brand targets and sale exclusions', function 
     expect(vouchersFor($chair))->toBe(['ALL', 'FURNITURE', 'ACME', 'CHAIR', 'FULLPRICE'])
         ->and(vouchersFor($lamp))->toBe(['ALL', 'NOTCHAIR', 'FULLPRICE'])
         ->and(vouchersFor($sale))->toBe(['ALL', 'NOTCHAIR']);
+});
+
+it('lists a voucher only when a variant passes both its inclusion and exclusion', function () {
+    $entry = publishProduct([
+        'type' => 'variable',
+        'options' => [['id' => 'size', 'name' => 'Ukuran', 'values' => [['id' => 's', 'label' => 'S'], ['id' => 'm', 'label' => 'M']]]],
+        'variants' => [
+            ['id' => 'v-s', 'options' => ['size' => 's'], 'sku' => 'K-S', 'price' => 99000],
+            ['id' => 'v-m', 'options' => ['size' => 'm'], 'sku' => 'K-M', 'price' => 99000],
+        ],
+    ], title: 'Kaos');
+    [$small, $medium] = commerce_product($entry)->product->variants->sortBy('sku')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+    storeVoucher(['code' => 'NONE'], [['include', 'variant', $medium], ['exclude', 'variant', $medium]]);
+    storeVoucher(['code' => 'MEDIUM'], [['include', 'variant', $medium], ['exclude', 'variant', $small]]);
+    storeVoucher(['code' => 'NOTSMALL'], [['exclude', 'variant', $small]]);
+    storeVoucher(['code' => 'NOTBOTH'], [['exclude', 'variant', $small], ['exclude', 'variant', $medium]]);
+
+    expect(vouchersFor($entry))->toBe(['MEDIUM', 'NOTSMALL']);
 });
 
 it('shows vouchers only to shoppers who can use them', function () {
