@@ -195,6 +195,8 @@ test('theme: the buy bar follows where the form is, also after a jump that skips
     assert.match(js, /window\.addEventListener\('pageshow', checkSoon\)/);
     assert.match(js, /scrollFrame = requestAnimationFrame\(/);
     assert.match(js, /new IntersectionObserver\(checkPosition,/);
+});
+
 test('theme: the filter column scrolls on its own, never sideways, and its swatches fit a narrow column', () => {
     const desktop = mediaBlock('(min-width: 1024px)', '.commerce-listing { grid-template-columns: var(--commerce-filters-width)');
     assert.match(desktop, /\.commerce-listing__filters \.commerce-filters__body \{[^}]*overflow-y: auto;[^}]*overflow-x: hidden;[^}]*overscroll-behavior: contain/);
