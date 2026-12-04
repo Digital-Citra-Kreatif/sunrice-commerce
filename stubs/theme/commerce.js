@@ -1092,38 +1092,48 @@
         if (event.target.closest('[data-commerce-drawer-close]')) event.target.closest('dialog').close();
         if (event.target.matches('[data-commerce-drawer]')) event.target.close(); // a click on the backdrop
     });
-    // A panel that slides in (the menu, the filters): opens with its button, closes with Escape,
-    // its close button or the backdrop, keeps focus inside while open and gives it back after.
+    // The shared drawer for panels that live in the page (a theme's menu, the listing filters): opens with its
+    // button, closes with Escape, its close button or a tap on the backdrop, keeps focus inside while open,
+    // locks the page scroll and gives focus back after. The backdrop (.commerce-drawer-backdrop, coloured by
+    // --commerce-backdrop) goes on <body>, so a header with backdrop-filter or transform can't shrink it to
+    // its own box. The cart drawer and dialogs are native <dialog>s with the same backdrop token.
     function panel(el, opener, backdropClass) {
         var backdrop = null;
         var last = null;
         function focusables() {
             return Array.prototype.filter.call(el.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]), select, textarea, summary'), function (n) { return n.offsetParent !== null; });
         }
+        function onKey(event) {
+            if (event.key === 'Escape' && !event.defaultPrevented) close();
+        }
         function open() {
+            if (el.classList.contains('is-open')) return;
             last = document.activeElement;
             el.classList.add('is-open');
             document.documentElement.style.overflow = 'hidden';
             if (opener) opener.setAttribute('aria-expanded', 'true');
             backdrop = document.createElement('div');
-            backdrop.className = backdropClass;
+            backdrop.className = 'commerce-drawer-backdrop' + (backdropClass ? ' ' + backdropClass : '');
             backdrop.addEventListener('click', close);
-            el.parentNode.appendChild(backdrop);
-            var first = focusables()[0];
-            if (first) first.focus();
+            document.body.appendChild(backdrop);
+            document.addEventListener('keydown', onKey);
+            // The drawer is visible at once (its visibility doesn't wait for the slide), so focus can move in.
+            var first = focusables()[0] || el;
+            first.focus({ preventScroll: true });
+            if (!el.contains(document.activeElement)) window.requestAnimationFrame(function () { (focusables()[0] || el).focus({ preventScroll: true }); });
         }
         function close() {
             if (!el.classList.contains('is-open')) return;
             el.classList.remove('is-open');
             document.documentElement.style.overflow = '';
+            document.removeEventListener('keydown', onKey);
             if (opener) opener.setAttribute('aria-expanded', 'false');
             if (backdrop) backdrop.remove();
-            if (last && last.focus) last.focus();
+            backdrop = null;
+            if (last && last.focus) last.focus({ preventScroll: true });
         }
         el.addEventListener('keydown', function (event) {
-            if (!el.classList.contains('is-open')) return;
-            if (event.key === 'Escape') { close(); return; }
-            if (event.key !== 'Tab') return;
+            if (!el.classList.contains('is-open') || event.key !== 'Tab') return;
             var items = focusables();
             if (!items.length) return;
             if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }

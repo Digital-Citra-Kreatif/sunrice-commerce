@@ -116,6 +116,16 @@ with these exceptions:
   working: `commerce.js` still builds the buttons and the toast when the markup isn't there. Merge
   the new includes to restyle or rearrange them in Blade.
 
+## One drawer and backdrop
+
+The menu, filter and cart drawers and the dialogs share one backdrop colour,
+`--commerce-backdrop` (`rgb(0 0 0 / .4)`), instead of their own (.4 to .45). Set the token to keep
+a different shade. A theme menu (`data-commerce-nav`) now dims the page too: its backdrop has the
+classes `commerce-drawer-backdrop commerce-nav__backdrop` and is added to `<body>` instead of next
+to the menu. A theme that styled `.commerce-nav__backdrop` or `.commerce-filters-backdrop` keeps
+working; it no longer needs its own `position` and `inset`. The filter drawer's width is
+`--commerce-drawer-width`.
+
 ## Product information and size guide
 
 `php artisan migrate` adds the information repeater and size guide presentation selector to

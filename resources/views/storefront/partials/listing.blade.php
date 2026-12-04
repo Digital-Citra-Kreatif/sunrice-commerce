@@ -11,7 +11,7 @@
 <div class="commerce-listing" data-commerce-listing>
     <span class="commerce-visually-hidden" role="status" data-commerce-listing-status
         data-loading="{{ __('commerce::storefront.listing.updating') }}"></span>
-    <aside class="commerce-listing__filters" data-commerce-filter-panel>
+    <aside class="commerce-listing__filters" data-commerce-filter-panel data-commerce-drawer-side="{{ config('commerce.storefront.drawer_side.filters') === 'left' ? 'left' : 'right' }}">
         <x-commerce::product-filter :query="$query" :without="$without" />
     </aside>
     <div class="commerce-listing__main" data-commerce-listing-results tabindex="-1">

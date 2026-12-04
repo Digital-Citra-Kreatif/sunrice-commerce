@@ -48,6 +48,11 @@
     --commerce-buy-bar-stepper-border: var(--commerce-line);
     --commerce-buy-bar-button-transform: none;
     --commerce-buy-bar-controls-width: 420px;
+    /* The shared drawer and dialogs (section 9): one backdrop behind the menu, filter and cart drawers and every dialog. */
+    --commerce-backdrop: rgb(0 0 0 / .4);
+    --commerce-drawer-width: 420px;
+    --commerce-drawer-duration: .25s;
+    --commerce-drawer-shadow: 0 0 24px rgb(0 0 0 / .15);
 }
 @media (min-width: 1024px) { :root { --commerce-gutter: 32px; --commerce-header: 68px; } }
 
@@ -219,7 +224,7 @@ button.commerce-voucher-badge:focus-visible { outline: 2px solid var(--commerce-
 .commerce-information__content { min-width: 0; overflow-x: auto; overflow-wrap: anywhere; }
 .commerce-information__content img { max-width: 100%; height: auto; }
 .commerce-information__content table { overflow-wrap: normal; }
-html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+html:has(.commerce-dialog[open], .commerce-drawer[open], .commerce-cart__remove-dialog[open], .commerce-checkout-address-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-dialog {
     box-sizing: border-box;
     width: min(720px, calc(100% - 24px));
@@ -232,7 +237,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
     overflow: hidden;
 }
 .commerce-dialog[open] { display: flex; flex-direction: column; }
-.commerce-dialog::backdrop { background: rgb(0 0 0 / .42); }
+.commerce-dialog::backdrop { background: var(--commerce-backdrop); }
 .commerce-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--commerce-line); }
 .commerce-dialog__header h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 .commerce-dialog__body { overflow: auto; overscroll-behavior: contain; padding: 12px; }
@@ -395,15 +400,17 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* Small screens: the filter column is a drawer from the right, once commerce.js adds .commerce-listing--drawer
    (without JavaScript, or with commerce.storefront.filter_drawer off, it stays in the page above the products). */
 @media (max-width: 1023px) {
-    .commerce-listing--drawer .commerce-listing__filters { position: fixed; inset: 0 0 0 auto; z-index: 70; width: min(100%, 420px); background: var(--commerce-bg); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility .25s; box-shadow: -8px 0 24px rgba(0, 0, 0, .15); }
-    .commerce-listing--drawer .commerce-listing__filters.is-open { transform: none; visibility: visible; }
+    .commerce-listing--drawer .commerce-listing__filters { position: fixed; inset: 0 0 0 auto; z-index: 70; width: min(100%, var(--commerce-drawer-width)); background: var(--commerce-bg); transform: translateX(100%); visibility: hidden;
+        transition: transform var(--commerce-drawer-duration) ease, visibility 0s linear var(--commerce-drawer-duration); box-shadow: var(--commerce-drawer-shadow); }
+    .commerce-listing--drawer .commerce-listing__filters[data-commerce-drawer-side=left] { inset: 0 auto 0 0; transform: translateX(-100%); }
+    /* Visible at once on opening (only the slide takes time), so focus can move into it; hidden only after the slide out. */
+    .commerce-listing--drawer .commerce-listing__filters.is-open { transform: none; visibility: visible; transition: transform var(--commerce-drawer-duration) ease, visibility 0s; }
     .commerce-listing--drawer .commerce-filters { height: 100%; }
     .commerce-listing--drawer .commerce-filters__head { padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--commerce-line); }
     .commerce-listing--drawer .commerce-filters__close { display: grid; }
     .commerce-listing--drawer .commerce-filters__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px; }
     .commerce-listing--drawer .commerce-filters__foot { flex-shrink: 0; grid-template-columns: 1fr 1fr; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--commerce-line); background: var(--commerce-bg); }
     .commerce-listing--drawer .commerce-filters__foot > :only-child { grid-column: 1 / -1; }
-    .commerce-filters-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .4); }
 }
 
 /* 8. Cart -------------------------------------------------------------- */
@@ -438,7 +445,7 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-cart__remove-fallback { position: absolute; inset: 100% 0 auto auto; z-index: 1; width: min(220px, 76vw); padding: 12px; border: 1px solid var(--commerce-line); background: var(--commerce-bg); box-shadow: 0 6px 16px rgb(0 0 0 / .15); }
 .commerce-cart__remove-fallback p { margin: 0 0 8px; }
 .commerce-cart__remove-dialog { width: min(400px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--commerce-line); background: var(--commerce-bg); color: var(--commerce-fg); }
-.commerce-cart__remove-dialog::backdrop { background: rgb(0 0 0 / .42); }
+.commerce-cart__remove-dialog::backdrop { background: var(--commerce-backdrop); }
 .commerce-cart__remove-dialog h2 { margin: 0; font-size: 18px; }
 .commerce-cart__remove-dialog p { margin: 8px 0 20px; color: var(--commerce-muted); overflow-wrap: anywhere; }
 .commerce-cart__remove-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -482,11 +489,24 @@ html:has(.commerce-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .commerce-mini-cart { display: inline-flex; gap: 6px; align-items: center; color: inherit; text-decoration: none; }
 .commerce-mini-cart__count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--commerce-accent); color: #fff; font-size: 12px; font-weight: 800; }
 .commerce-mini-cart__count[hidden] { display: none; }
-.commerce-drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(420px, 100vw); max-width: 100vw; box-sizing: border-box; padding: 0; border: 0; background: var(--commerce-bg); color: var(--commerce-fg); font-family: var(--commerce-font); }
+.commerce-drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(var(--commerce-drawer-width), 100vw); max-width: 100vw; box-sizing: border-box; padding: 0; border: 0; background: var(--commerce-bg); color: var(--commerce-fg); font-family: var(--commerce-font); }
 /* A long cart scrolls inside the drawer; the header and the cart/checkout buttons stay in view. */
 .commerce-drawer[open] { display: flex; flex-direction: column; }
 .commerce-drawer__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px; }
-.commerce-drawer::backdrop { background: rgba(0, 0, 0, .4); }
+/* The shared drawer: the cart drawer (a <dialog>) and, through commerce.js's panel(), a theme's menu and the
+   listing filters slide in from a side (data-commerce-drawer-side="left" or the default right) over one backdrop. */
+.commerce-drawer { box-shadow: var(--commerce-drawer-shadow); }
+.commerce-drawer[data-commerce-drawer-side=left] { margin: 0 auto 0 0; }
+.commerce-drawer[open] { animation: commerce-drawer-in var(--commerce-drawer-duration) ease; }
+.commerce-drawer[data-commerce-drawer-side=left][open] { animation-name: commerce-drawer-in-left; }
+@keyframes commerce-drawer-in { from { transform: translateX(100%); } }
+@keyframes commerce-drawer-in-left { from { transform: translateX(-100%); } }
+.commerce-drawer::backdrop, .commerce-drawer-backdrop { background: var(--commerce-backdrop); }
+.commerce-drawer-backdrop { position: fixed; inset: 0; z-index: 65; }
+@media (prefers-reduced-motion: reduce) {
+    .commerce-drawer[open] { animation: none; }
+    .commerce-listing--drawer .commerce-listing__filters, .commerce-listing--drawer .commerce-listing__filters.is-open { transition: none; }
+}
 .commerce-drawer__header { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--commerce-line); }
 .commerce-drawer__header h2 { margin: 0; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; }
 .commerce-drawer__close { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; background: none; color: inherit; border: 0; cursor: pointer; }
@@ -525,7 +545,7 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-checkout__notes > .commerce-field { padding-bottom: 0; margin-bottom: 12px; }
 .commerce-checkout-address-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--commerce-line); color: var(--commerce-fg); background: var(--commerce-bg); font-family: var(--commerce-font); }
 .commerce-checkout-address-dialog[open] { display: flex; flex-direction: column; }
-.commerce-checkout-address-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.commerce-checkout-address-dialog::backdrop { background: var(--commerce-backdrop); }
 .commerce-checkout-address-dialog header, .commerce-checkout-address-dialog footer { padding: 16px; }
 .commerce-checkout-address-dialog header { border-bottom: 1px solid var(--commerce-line); }
 .commerce-checkout-address-dialog h2 { margin: 0; font-size: 20px; }

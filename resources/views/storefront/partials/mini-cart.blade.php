@@ -13,7 +13,7 @@
 </a>
 @if ($drawer)
 @once
-    <dialog class="commerce-drawer" data-commerce-drawer aria-labelledby="commerce-drawer-title"
+    <dialog class="commerce-drawer" data-commerce-drawer aria-labelledby="commerce-drawer-title" data-commerce-drawer-side="{{ config('commerce.storefront.drawer_side.mini_cart') === 'left' ? 'left' : 'right' }}"
         data-commerce-drawer-lines="{{ max(1, (int) config('commerce.cart.preview_lines', 10)) }}" data-commerce-drawer-more="{{ __('commerce::storefront.cart.more_lines') }}">
         <div class="commerce-drawer__header">
             <h2 id="commerce-drawer-title">{{ __('commerce::storefront.cart.title') }}</h2>

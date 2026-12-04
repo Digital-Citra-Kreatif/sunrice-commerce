@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- One [shared drawer](docs/theming.md#shared-drawer) for the menu, filter and cart drawers and the
+  dialogs: one `--commerce-backdrop` token (plus `--commerce-drawer-width`, `-duration` and
+  `-shadow`), Escape and backdrop-tap close, focus in and back, scroll lock, a side option
+  (`storefront.drawer_side`, `data-commerce-drawer-side="left"`) and reduced motion. A theme's menu
+  drawer now dims the page. Fix a menu backdrop that a header with `backdrop-filter` shrank to the
+  header (it now goes on `<body>`), and a drawer that was still hidden when it took focus, so focus
+  stayed on its button and Escape did nothing.
+
 - Write down the storefront principle: Commerce is the engine, and every UI pattern it ships can be
   turned off, restyled, rearranged or replaced. [The architecture](docs/storefront-architecture.md#commerce-is-the-engine-its-ui-patterns-are-optional)
   and `AGENTS.md` now carry a checklist new storefront UI must pass, and

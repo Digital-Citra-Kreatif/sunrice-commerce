@@ -87,6 +87,9 @@ return [
         'mini_cart_drawer' => true,
         // The listing filters as a drawer on small screens; false: shown in the page above the products.
         'filter_drawer' => true,
+        // The side the cart and filter drawers slide in from: 'right' or 'left'. A theme's menu drawer
+        // (data-commerce-nav) takes data-commerce-drawer-side="left" on its panel.
+        'drawer_side' => ['mini_cart' => 'right', 'filters' => 'right'],
         // Listing filters, sort and pages update in place; false: each is a normal page load.
         'live_filters' => true,
         // The full-screen photo viewer on the product gallery; false: a photo links to its full size.

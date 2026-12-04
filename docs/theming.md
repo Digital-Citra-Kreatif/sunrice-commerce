@@ -156,6 +156,15 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-sheet-radius` | `12px` | Top corners of a `.commerce-dialog--sheet` dialog shown as a bottom sheet on phones (the wishlist share dialog) | `0` |
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
 
+### Drawers and dialogs
+
+| Token | Default | Controls | Example |
+| --- | --- | --- | --- |
+| `--commerce-backdrop` | `rgb(0 0 0 / .4)` | The backdrop behind the menu, filter and cart drawers and every dialog (the photo lightbox keeps its darker one) | `rgb(20 20 20 / .32)` |
+| `--commerce-drawer-width` | `420px` | The width of the cart and filter drawers (never wider than the screen) | `380px` |
+| `--commerce-drawer-duration` | `.25s` | The slide in and out. Reduced motion turns it off | `.2s` |
+| `--commerce-drawer-shadow` | `0 0 24px rgb(0 0 0 / .15)` | The drawer's shadow | `none` |
+
 ### Bottom navigation and buy bar
 
 | Token | Default | Controls | Example |
@@ -266,7 +275,8 @@ them on the same elements.
 | --- | --- | --- |
 | `commerce-listing` | `__header`, `__title`, `__toolbar`, `__views`, `__filters`, `__filter-button` | **JS**: `__views` links load in place |
 | `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__sort`, `__foot` | **JS**: `__parent` and `__branch` drive the category tree |
-| `commerce-filters-backdrop` | — | **JS**: added behind the filter drawer |
+| `commerce-listing--drawer` | — | **JS**: the filters are a drawer on small screens |
+| `commerce-drawer-backdrop` | `commerce-filters-backdrop`, `commerce-nav__backdrop` | **JS**: added to `<body>` behind an open filter or menu drawer, coloured by `--commerce-backdrop` |
 | `commerce-search` | `__feedback`, `__result` | The shop search and its live count |
 | `commerce-term` | `__banner`, `__description`, `__children` | Category, brand and tag headers |
 | `commerce-brands`, `commerce-brand` | `__list`, `__name`, `__count`; `__logo` | The brands page |
@@ -538,7 +548,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Cart drawer | `mini_cart_drawer`; `:drawer="false"`; `data-commerce-disable="mini-cart-drawer"` | `.commerce-drawer*` | `partials.mini-cart`, the `mini_cart.footer` slot, `cart.empty` | `GET commerce/api/cart?lines=N`, `commerce:cart-updated`, `data-commerce-mini-cart` | Lines built in JS | Switch done. Lines as a Blade partial (`partials.mini-cart-line`): in progress |
 | Bag count | `cart` feature | `.commerce-mini-cart__count`, `.commerce-bottom-nav__count` | Any element with the hook | `data-commerce-cart-count`, `commerce:cart-updated` | — | OK |
 | Bottom navigation | `bottom_nav.enabled`; `data-commerce-disable="bottom-nav"` | `--commerce-bottom-nav-*`, `.commerce-bottom-nav__*`, `__item--{key}` | `bottom_nav.items`, place the component | `commerce:sticky-bar`, `--commerce-sticky-space`, `data-commerce-cart-count` | `enabled` only covered Commerce's own layout | Done |
-| Filter drawer | `filter_drawer`; `data-commerce-disable="filter-drawer"` | `.commerce-listing--drawer`, `.commerce-filters*` | `<x-commerce::product-filter>`, `partials.filters`, `filter-option`, `filter-tree` | A plain GET form; `data-commerce-filters-*` | Always on; drawer CSS keyed off `.js`; backdrop built in JS | Switch done. Backdrop: [shared drawer](#shared-drawer) |
+| Filter drawer | `filter_drawer`; `data-commerce-disable="filter-drawer"` | `.commerce-listing--drawer`, `.commerce-filters*` | `<x-commerce::product-filter>`, `partials.filters`, `filter-option`, `filter-tree` | A plain GET form; `data-commerce-filters-*` | Always on; drawer CSS keyed off `.js` | Done, and on the [shared drawer](#shared-drawer) |
 | Live listing updates | `live_filters`; `data-commerce-disable="live-filters"` | `[aria-busy]` on the results | `partials.listing` | The page's own HTML, `commerce:listing` | Always on; no event after an update | Done |
 | Gallery lightbox | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
 | Gallery counter | `gallery_counter`; `data-commerce-disable="gallery-counter"` | `--commerce-gallery-counter-*` | As above | `commerce:gallery` (`index`, `count`) | No per-page switch | Done |
@@ -546,8 +556,8 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Add-to-cart, wishlist and compare toast | `add_toast`; `data-commerce-disable="add-toast"` | `.commerce-toast*` | `partials.toast`, the success-action `<template>`s | Cancel `commerce:toast`; `commerce:cart-updated` | Always on; shell built in JS | Done |
 | Quantity stepper | `quantity_stepper`; `data-commerce-disable="quantity-stepper"` | `.commerce-stepper*`, `__button--down`, `__button--up` | `partials.stepper-button` | `data-commerce-stepper`, `data-commerce-step` | Always on; buttons built in JS | Done |
 | Live search count | `live_search`; `data-commerce-disable="live-search"` | `.commerce-search__*` | `partials.product-search-feedback` | `GET commerce/api/product-search/count?q=` | Always on | Done |
-| Header menu drawer (a theme's `data-commerce-nav`) | Leave out the hooks | Theme CSS (`.commerce-nav*`) | The theme's header | The theme's own script | Doesn't dim the page like the filter drawer; no Commerce backdrop style | [Shared drawer](#shared-drawer) |
-| Dialogs (`<x-commerce::dialog>`: vouchers, size guide, product information, terms) | Per block (`accordion` or `popup`), `catalog.size_guide_presentation` | `.commerce-dialog*` | `components/dialog`, `product.information-block` | `data-commerce-dialog-open`, the no-JS disclosure | Sheets behave unlike drawers | [Shared drawer](#shared-drawer) |
+| Header menu drawer (a theme's `data-commerce-nav`) | Leave out the hooks | Theme CSS (`.commerce-nav*`), the [drawer tokens](#drawers-and-dialogs) | The theme's header; `data-commerce-drawer-side` | The theme's own script | Didn't dim the page; backdrop trapped in a header with `backdrop-filter`; Escape and focus failed while the slide ran | Done: the [shared drawer](#shared-drawer) |
+| Dialogs (`<x-commerce::dialog>`: vouchers, size guide, product information, terms) | Per block (`accordion` or `popup`), `catalog.size_guide_presentation` | `.commerce-dialog*` | `components/dialog`, `product.information-block` | `data-commerce-dialog-open`, the no-JS disclosure | Each had its own backdrop colour | Done: one `--commerce-backdrop` |
 | Store voucher badges and dialog | `vouchers` feature, `vouchers_slot` = `null` | `.commerce-voucher*`, `--commerce-voucher*` | `<x-commerce::vouchers>`, `partials.vouchers` | `data-commerce-voucher-open`, `data-commerce-voucher-copy` | — | OK |
 | Wishlist and compare buttons | `wishlist`, `compare` features | `.commerce-wishlist-button*`, `[aria-pressed]` | `<x-commerce::wishlist-button>`, `<x-commerce::compare-button>`, `partials.collection-button` | `data-commerce-collection*`, the wishlist and compare routes | — | OK |
 | Wishlist share action and dialog | `wishlist` feature | `.commerce-wishlist-share*` | `partials.wishlist-share` | `data-commerce-wishlist-share`, `data-commerce-share-*`, the share routes | No switch for sharing alone; its bottom sheet is not yet on the [shared drawer](#shared-drawer) | To do |
@@ -567,12 +577,27 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 
 ### Shared drawer
 
-The header menu (`data-commerce-nav`), the filter drawer, the cart drawer and the dialog sheets each
-open, dim and close a little differently today (the menu flyout doesn't dim the page). They are
-being turned into one drawer pattern: one backdrop with a colour and opacity token,
-Escape and backdrop-tap close, focus trap and return, scroll lock, an × close icon, a side option and
-reduced-motion handling, on native `<dialog>` where possible, with the same switches and docs as the
-rest. Until then, the switches above already turn the filter and cart drawers off.
+The header menu (a theme's `data-commerce-nav`), the filter drawer, the cart drawer and the dialogs
+behave as one drawer pattern:
+
+| | Menu and filter drawers (`panel()` in `commerce.js`) | Cart drawer and dialogs (native `<dialog>`) |
+| --- | --- | --- |
+| Backdrop | `.commerce-drawer-backdrop` on `<body>`, `--commerce-backdrop` | `::backdrop`, `--commerce-backdrop` |
+| Close | Escape anywhere, a tap on the backdrop, the × button (`data-commerce-filters-close`, `data-commerce-nav-close`) | Escape, a tap on the backdrop, the × button |
+| Focus | Moves to the first control on opening, stays inside, returns to the opener | The same, by the browser |
+| Scroll | The page is locked while open | The same (`html:has(…[open])`) |
+| Side | `data-commerce-drawer-side="left"` on the panel; the filters follow `storefront.drawer_side.filters` | `storefront.drawer_side.mini_cart` |
+| Motion | `--commerce-drawer-duration`; none with reduced motion | The same |
+
+The menu and filter drawers stay ordinary elements because they are part of the page on wide
+screens (the filter column, the menu bar); the cart drawer and dialogs are native modal `<dialog>`s.
+A drawer is visible as soon as it opens (only the slide takes time), so focus and Escape work during
+the animation. The backdrop goes on `<body>`, so a header with `backdrop-filter`, `filter` or
+`transform` can't trap it in its own box.
+
+**Off and replace.** `filter_drawer` and `mini_cart_drawer` turn the Commerce drawers off; a theme
+menu without the `data-commerce-nav` hooks gets no drawer behaviour. A theme drawer of its own can
+reuse the look with `.commerce-drawer-backdrop` and the tokens above.
 
 ## Build your own
 

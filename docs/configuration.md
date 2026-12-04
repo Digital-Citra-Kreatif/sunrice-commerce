@@ -48,6 +48,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.buy_bar` | `true` | The floating buy bar on product pages. |
 | `storefront.mini_cart_drawer` | `true` | The cart drawer the header bag link opens. `false`: the link goes to the cart page. |
 | `storefront.filter_drawer` | `true` | Listing filters as a drawer on small screens. `false`: in the page above the products. |
+| `storefront.drawer_side.mini_cart`, `storefront.drawer_side.filters` | `right` | The side the cart and filter drawers slide in from: `right` or `left`. |
 | `storefront.live_filters` | `true` | Filters, sort, views and pages update in place. `false`: normal page loads. |
 | `storefront.gallery_lightbox` | `true` | The full-screen photo viewer. `false`: a photo links to its full-size file. |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
