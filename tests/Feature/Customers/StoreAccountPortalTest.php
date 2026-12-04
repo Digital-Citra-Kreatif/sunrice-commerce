@@ -54,7 +54,8 @@ it('takes a guest cart through localized store signup and verification back to c
     expect(Blade::render('@include("commerce::storefront.partials.header-links")'))->toContain($login.'?return=%2Fen%2Fcart');
     $this->get('/en/checkout')->assertRedirect($login);
     $this->get($login)->assertOk()->assertSee($register)->assertSee($login.'/code')
-        ->assertDontSee(__('account::auth.login.code_hint'));
+        ->assertSee(__('account::auth.login.with_code'))
+        ->assertDontSee(codeSignupHeading(), false);
     $this->get($register)->assertOk()->assertSee($register);
     $this->post($register, [
         'name' => 'New customer', 'email' => 'new-customer@example.com',
@@ -90,8 +91,8 @@ it('keeps email-code sign-in for a legacy customer and leaves other entry points
     $this->get('/en/checkout')->assertRedirect($login);
     $this->post($login.'/code', ['email' => 'unknown@example.com'])->assertRedirect($login.'/code');
     Notification::assertNothingSent();
-    $this->get('/en/members/sign-in')->assertOk()->assertSee(__('account::auth.login.code_hint'));
-    $this->get('/en/members/portal/community/sign-in')->assertOk()->assertSee(__('account::auth.login.code_hint'))
+    $this->get('/en/members/sign-in')->assertOk()->assertSee(__('account::auth.login.with_code'));
+    $this->get('/en/members/portal/community/sign-in')->assertOk()->assertSee(__('account::auth.login.with_code'))->assertSee(codeSignupHeading(), false)
         ->assertDontSee('/en/members/portal/community/join');
 
     $this->post($login.'/code', ['email' => $user->email])->assertRedirect($login.'/code');

@@ -20,7 +20,8 @@ it('uses the application Accounts policy in place of the published storefront de
     expect(config('sunrice-account.portals.store'))->toBe(['registrationForm' => false]);
     $this->get('/en/checkout')->assertRedirect('/en/account/portal/store/login');
     $this->get('/en/account/portal/store/login')->assertOk()
-        ->assertSee(__('account::auth.login.code_hint'))
+        ->assertSee(__('account::auth.login.with_code'))
+        ->assertSee(codeSignupHeading(), false)
         ->assertDontSee('/en/account/portal/store/register');
     $this->get('/en/account/portal/store/register')->assertRedirect('/en/account/portal/store/login');
 });
