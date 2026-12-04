@@ -43,6 +43,15 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 
+### address_autofill
+
+| Key | Default | |
+| --- | --- | --- |
+| `address_autofill.pelias_url` | `COMMERCE_PELIAS_REVERSE_URL` or `null` | Full HTTPS Pelias reverse endpoint. Leave empty to disable the bundled resolver. |
+| `address_autofill.pelias_token` | `COMMERCE_PELIAS_TOKEN` or `null` | Optional server-side bearer token for the configured endpoint. |
+
+See [Use my location](checkout.md#use-my-location) for setup and testing.
+
 ### store-portal
 
 A fresh install publishes these values to `config/commerce/store-portal.php`. Application
