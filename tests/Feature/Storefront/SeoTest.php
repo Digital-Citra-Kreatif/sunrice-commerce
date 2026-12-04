@@ -81,7 +81,7 @@ it('points filtered and sorted listings at the unfiltered listing', function () 
     $entry = publishProduct(['variants' => [['id' => 'a', 'sku' => 'A', 'price' => 1000]]], title: 'Kaos Biru');
     $entry->terms()->attach($acme->id);
 
-    expect(canonicalOf($this->get('/products?brand[]='.$acme->id.'&sort=price&min_price=1')->assertOk()->getContent()))->toBe(url('/products'))
+    expect(canonicalOf($this->get('/products?brand=acme&min_price=1&sort=price')->assertOk()->getContent()))->toBe(url('/products'))
         // A page past the last is not found (the CMS's rule for every paginated page), so it's never indexed.
         ->and($this->get('/products?page=2&sort=price')->status())->toBe(404)
         ->and(canonicalOf($this->get('/brands/acme?sort=price')->assertOk()->getContent()))->toBe(url('/brands/acme'));

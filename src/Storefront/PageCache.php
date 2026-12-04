@@ -10,6 +10,7 @@ use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Site\Page;
 use Sunrice\Cms\Site\PageCache as SitePageCache;
 use Sunrice\Commerce\Cart\CompareList;
+use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Customers\CurrentCustomer;
 use Sunrice\Commerce\Feeds\ProductFeed;
 use Sunrice\Commerce\Wishlist\WishlistManager;
@@ -22,7 +23,8 @@ use Sunrice\Commerce\Wishlist\WishlistManager;
  * term pages, and any page showing a product, are kept for those visitors
  * for commerce.cache.product_pages_ttl seconds, and cleared when a product
  * sells out or comes back, runs low, or prices change (pricing rules,
- * flash sales).
+ * flash sales). Filtered listings are kept apart by their filters
+ * (keyFilters()).
  */
 final class PageCache
 {
@@ -32,8 +34,30 @@ final class PageCache
     public static function register(): void
     {
         app(SitePageCache::class)
-            ->skipWhen(fn (Request $request, ?Page $page): bool => ! self::cacheable($request, $page))
+            ->skipWhen(function (Request $request, ?Page $page): bool {
+                // Asked before the page's key is made: the listing filters tell kept pages apart.
+                self::keyFilters();
+
+                return ! self::cacheable($request, $page);
+            })
             ->lifetimeUsing(fn (Request $request, ?Page $page): ?int => self::showsProducts($request, $page) ? self::productPagesTtl() : null);
+    }
+
+    /**
+     * The listing filters' parameters (brand, color, min_price, in_stock,
+     * sort, view…: Catalog\FilterUrls) join `sunrice-cms.cache.query`, so a
+     * filtered listing is kept apart from the unfiltered one. Listings
+     * read() the ones they use; a clean address is the only one kept
+     * (old and untidy ones redirect).
+     */
+    public static function keyFilters(): void
+    {
+        $query = config('sunrice-cms.cache.query', []);
+        $query = is_array($query) ? $query : [];
+        $missing = array_diff(app(FilterUrls::class)->cacheParams(), $query);
+        if ($missing !== []) {
+            config(['sunrice-cms.cache.query' => array_values([...$query, ...$missing])]);
+        }
     }
 
     public static function cacheable(Request $request, ?Page $page): bool

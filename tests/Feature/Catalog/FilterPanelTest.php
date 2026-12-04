@@ -56,7 +56,7 @@ it('makes every section an accordion, opening the first few and any with a filte
     config(['commerce.storefront.filters.open_sections' => 1]);
     expect(filterSections(filterPage('/products?in_stock=1')))->toBe([
         'category' => true, 'brand' => false, 'price' => false, 'availability' => true,
-    ])->and(filterSections(filterPage("/products?brand[]={$this->nusa->id}&min_price=50")))->toBe([
+    ])->and(filterSections(filterPage('/products?brand=nusa&min_price=50')))->toBe([
         'category' => true, 'brand' => true, 'price' => true, 'availability' => false,
     ]);
 
@@ -89,17 +89,17 @@ it('keeps the sort in the form when the component stands alone', function () {
 });
 
 it('offers Clear all, keeping the search and the sort when the sort is in the toolbar', function () {
-    $document = filterPage("/products?q=kaos&sort=-price&brand[]={$this->acme->id}");
+    $document = filterPage('/products?brand=acme&sort=-price&q=kaos');
     $clear = $document->querySelector('[data-commerce-filters-clear]');
 
     expect($clear->textContent)->toBe('Hapus semua')
-        ->and(urldecode((string) parse_url($clear->getAttribute('href'), PHP_URL_QUERY)))->toBe('q=kaos&sort=-price')
+        ->and(urldecode((string) parse_url($clear->getAttribute('href'), PHP_URL_QUERY)))->toBe('sort=-price&q=kaos')
         ->and($document->querySelector('[data-commerce-filters-badge]')->textContent)->toBe('1')
         ->and(filterPage('/products?sort=-price')->querySelector('[data-commerce-filters-clear]'))->toBeNull();
 });
 
 it('gives the drawer a "Show N products" label, a Filters count and its side', function () {
-    $document = filterPage("/products?brand[]={$this->acme->id}");
+    $document = filterPage('/products?brand=acme');
     $listing = $document->querySelector('[data-commerce-listing]');
 
     expect($document->querySelector('[data-commerce-listing-results] [data-commerce-show-label]')->getAttribute('data-commerce-show-label'))->toBe('Tampilkan 2 produk')
@@ -164,11 +164,11 @@ it('shows short attribute sets as one-line chips and long ones as a checkbox lis
     app(StoreSettings::class)->saveSection('catalog', [...app(StoreSettings::class)->section('catalog'), 'attribute_taxonomies' => ['seats', 'fabrics']]);
 
     $document = filterPage('/products');
-    $seats = $document->querySelector('[data-commerce-filter-section="attr[seats]"] fieldset');
+    $seats = $document->querySelector('[data-commerce-filter-section="seat"] fieldset');
     expect($seats->getAttribute('class'))->toContain('commerce-filters__options--boxes')
         ->and(trim($seats->querySelector('.commerce-filters__option')->textContent))->toMatch('/^2-Seater\s+1$/')
-        ->and($document->querySelector('[data-commerce-filter-section="attr[fabrics]"] fieldset')->getAttribute('class'))->not->toContain('--boxes')
-        ->and($document->querySelector('[data-commerce-filter-section="attr[fabrics]"] .commerce-filters__count')->textContent)->toBe('(1)');
+        ->and($document->querySelector('[data-commerce-filter-section="fabric"] fieldset')->getAttribute('class'))->not->toContain('--boxes')
+        ->and($document->querySelector('[data-commerce-filter-section="fabric"] .commerce-filters__count')->textContent)->toBe('(1)');
 
     $apply = $document->querySelector('[data-commerce-filters-apply]');
     expect(trim($apply->textContent))->toBe('Terapkan')

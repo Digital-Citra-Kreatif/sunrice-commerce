@@ -98,6 +98,33 @@ bottom navigation) instead of `--commerce-buy-bar-space` alone. A theme that set
 padding for the buy bar keeps working. If it also adds the bottom navigation, pad with
 `var(--commerce-sticky-space)` instead.
 
+## Clean filter addresses
+
+Listing filters are written `?brand=acme,nusa&color=oak&in_stock=1` (see
+[Filter addresses](catalog.md#filter-addresses)). Old addresses (`brand[]=14`,
+`attr[colors][]=18`) keep working and 301 to the clean one, so bookmarks, ads and search results
+still land on the right page.
+
+- Run `php artisan migrate` (the `commerce_term_slugs` table keeps renamed slugs working).
+- Attribute filters are named after their taxonomy: `attr[colors][]` becomes `color`. Set
+  `commerce.catalog.filter_urls.params` to choose other names (`['colors' => 'colour']`).
+- Filter checkboxes now carry slugs, and attribute sections are
+  `data-commerce-filter-section="color"` (was `attr[colors]`), so the remembered open sections start
+  over once.
+- Links you build yourself from `request()` parameters (`url()->query()`, `http_build_query()`,
+  `request()->only(['brand', 'attr'])`) still work but redirect once. Build them with
+  `app(\Sunrice\Commerce\Catalog\FilterUrls::class)->url(...)` instead, and read the filters with
+  `->current()` (a `FilterState`) rather than `request('brand')` or `request()->boolean('in_stock')`.
+- `ProductFilter::param()` returns the new names (`color`, not `attr[colors]`); use
+  `$isAttribute($taxonomy)` instead of `str_starts_with($name, 'attr[')`, `$value($term)` instead of
+  `$term['id']` for a checkbox's value, and `$leavesOut($taxonomy)` for the page's own facet.
+- A theme script that writes filter addresses itself should read the form's
+  `data-commerce-filter-params` and `data-commerce-filter-separator` (see `filterParams()` in
+  `commerce.js`) and accept a redirected response (`response.url`) rather than reject it.
+- If you published templates, merge `partials/filters.blade.php`, `partials/filter-option.blade.php`,
+  `partials/active-filters.blade.php`, `partials/listing.blade.php` and `commerce.js` (the listing
+  filters). Published copies keep working: their old addresses redirect.
+
 ## Filter panel defaults (0.6)
 
 The listing's filters change for every store:

@@ -558,20 +558,106 @@ to change them (see [templates.md](templates.md)).
 
 | Parameter | Filter |
 | --- | --- |
-| `category`, `brand`, `tag` | Term slugs or ids; one or several (`category[]=shoes`) |
-| `attr[colors][]` | Terms of an attribute taxonomy |
+| `category`, `brand`, `tag` | Term slugs, several joined by commas: `brand=acme,nusa` |
+| `color`, `size`, `material`… | Terms of an attribute taxonomy, named after it (`colors` → `color`): `color=oak,walnut` |
 | `q` | Title, summary or SKU (up to 100 characters) |
 | `min_price`, `max_price` | In whole currency units (`100000` is Rp100.000) |
 | `in_stock`, `on_sale` | `1` to keep only those |
 | `sort` | `featured` (default: featured first, then manual order, then newest), `newest`, `price`, `-price`, `best_selling`, `name` |
 
-For example `/products?category[]=shoes&min_price=100000&sort=price`. Only these parameters are
-read. While prices are hidden from the visitor, the price filter, the on-sale filter and price
-sorting are ignored.
+For example `/products/category/dining-chairs?brand=acme&color=oak,walnut&min_price=100000&in_stock=1&sort=price`.
+While prices are hidden from the visitor, the price filter, the on-sale filter and price sorting are
+ignored.
 
 The filter shows facet counts for categories, brands, tags and attributes, each counted over the
 other filters, plus the price bounds. Counts are cached for five minutes and refreshed when the
 catalog changes.
+
+### Filter addresses
+
+One class reads and writes every filter address: `Catalog\FilterUrls`. The filter form (with and
+without `commerce.js`), the active filter chips, page links, the sort, the grid and table views,
+`ProductQuery::fromRequest()`, the facets, the product search count API, the shop and term pages
+and the page cache all go through it, so the same filters always give the same address:
+
+- Terms by **slug**, in the visitor's language. A slug from another language, a term's
+  **former slug** (kept when an editor renames it), or an **id** still reads, and redirects to the
+  current slug. A slug that holds the separator is written as its id.
+- Each filter **once**, its values **sorted** and joined by the separator (`,`), in a fixed order:
+  categories, brands, tags, attributes (in the store's order), price, stock, sale, sort. The other
+  parameters follow as they came (`q`, `view`, `page`, `utm_*`, an extension's filters).
+- **Old addresses** (`brand[]=14`, `attr[colors][]=18`, `category=5`), a form sent without
+  JavaScript (`brand[]=acme&min_price=&sort=featured`), values out of order and unknown values
+  **301-redirect** to the clean address on GET, keeping the other parameters. The redirect never
+  points at an address that wouldn't read back as clean.
+
+```php
+use Sunrice\Commerce\Catalog\FilterState;
+use Sunrice\Commerce\Catalog\FilterUrls;
+
+$urls = app(FilterUrls::class);
+$state = $urls->current();                                   // this request's filters (FilterState)
+$urls->url($state->without('brands', $acme->id));            // a chip's remove link
+$urls->url($state->withoutOther(['page']), $categoryUrl);    // the same filters on another category
+$urls->url(new FilterState(terms: ['brands' => [$acme->id]], inStock: true), url('/products'));
+// → https://shop.test/products?brand=acme&in_stock=1
+$urls->param('colors');                                      // "color"
+ProductQuery::fromState($urls->parse('brand=acme,nusa&color=oak'))->count();
+```
+
+Configure it in `config/commerce.php` under `catalog.filter_urls`:
+
+| Key | Default | |
+| --- | --- | --- |
+| `slugs` | `true` | Terms by slug; `false` writes ids (`brand=14,15`) |
+| `separator` | `,` | Between a filter's values. One character, not a letter, digit, `-` or `_` |
+| `params` | `[]` | Parameter names by key: `category`, `brand`, `tag`, `min_price`, `max_price`, `in_stock`, `on_sale`, `sort`, or an attribute taxonomy's handle. `['in_stock' => 'stock', 'colors' => 'colour']`. The old names still read and redirect |
+| `redirect` | `true` | 301 old and untidy addresses to the clean one |
+| `noindex_from` | `2` | From how many filter values a listing is `noindex, follow` (`0`: never) |
+| `indexable` | `[]` | Keys (`brand`, an attribute's handle) whose single-value pages stay indexable |
+
+An attribute filter is named after its taxonomy's handle in the singular (`colors` → `color`,
+`product_materials` → `product-material`); when that name is taken by another filter or by `q`,
+`page`, `view` or `attr`, its dashed handle, then `attr-` and its handle.
+
+To adjust what is written, add a closure in a service provider. It gets parameter name => values
+(unencoded) and the state, and returns them. What it writes must read back the same, or old
+addresses aren't redirected to it:
+
+```php
+app(FilterUrls::class)->customize(function (array $query, FilterState $state): array {
+    unset($query['sort']);   // never carry the sort in links
+
+    return $query;
+});
+```
+
+**Search engines.** A listing's canonical is its own address without filters (the CMS's rule), so
+filtered views aren't indexed as copies. With `noindex_from` filter values or more (by default two:
+`?brand=acme&color=oak`, or `?brand=acme,nusa`), the page also gets `X-Robots-Tag: noindex, follow`
+(and `<meta name="robots" content="noindex">` in Commerce's layout), so crawlers follow its links
+but leave the combination out. A single value of an `indexable` filter (`'indexable' => ['brand']`,
+`?brand=acme`) is left indexable, with a `Link: <…?brand=acme>; rel="canonical"` header. The HTML
+`<link rel="canonical">` comes from `<x-sunrice-cms::seo>`, which can't be told another address yet,
+so check that both agree before turning `indexable` on.
+
+**Page cache.** The filter parameters (and `view`) join `sunrice-cms.cache.query`, so a filtered
+listing is kept apart from the unfiltered one, and only its clean address is kept.
+
+**Path segments.** Filters stay in the query string. Addresses like
+`/products/category/dining-chairs/color/oak` would need routes inside the CMS's term pages, which
+Sunrice owns, so they aren't offered.
+
+### Term page addresses
+
+The term pages' paths are Sunrice's, not Commerce's. Commerce's structure gives the shared pages
+`/products/category/{slug}`, `/products/tag/{slug}` and `/brands/{slug}`. A store whose products
+collection has its own term pages (Structure → Taxonomies → *Product categories* → Collections →
+*Products* → **Term pages**) gets them under the collection: `{listing}/{handle}/{slug}`, which is
+`/products/product-categories/dining-chairs` by default. Set that collection's **Term page URL** to
+`/products/category/{slug}`, or `/{slug}` for `/dining-chairs` (each language can have its own).
+Sunrice doesn't redirect a collection's former term page URLs, so add a wildcard redirect under
+Structure → Redirects (`/products/product-categories/*` → `/products/category/*`) when you change it.
 
 In PHP, use `Catalog\ProductQuery`:
 

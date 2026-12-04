@@ -62,6 +62,24 @@
   matching products' entry ids as a subquery. See
   [Blade components](docs/blade-components.md#commercemega-menu) and
   [theming](docs/theming.md#mega-menu).
+- Clean listing filter addresses: `?brand=acme,nusa&color=oak,walnut&in_stock=1` instead of
+  `?brand[]=14&attr[colors][]=18&in_stock=1`. Terms by slug in the visitor's language, attribute
+  filters named after their taxonomy (`colors` → `color`), each filter once with its values sorted
+  and comma-joined, in a fixed order. One class, `Catalog\FilterUrls` (with `Catalog\FilterState`),
+  reads and writes them for the filter form, `commerce.js`, the chips, page links, the sort, the
+  grid and table views, `ProductQuery::fromRequest()` (and the new `ProductQuery::fromState()`), the
+  product search count API (which now also reads the filters), the term pages and the page cache.
+  Old addresses, ids, other languages' slugs and a term's former slugs (kept in the new
+  `commerce_term_slugs` table) still read and 301 to the clean address on GET, keeping `utm_*` and
+  other parameters. Combinations of filters are `noindex, follow`. Configure it under
+  `commerce.catalog.filter_urls` (`slugs`, `separator`, `params`, `redirect`, `noindex_from`,
+  `indexable`) and adjust it with `FilterUrls::customize()`. See
+  [Filter addresses](docs/catalog.md#filter-addresses). Templates changed: `partials/filters`,
+  `partials/filter-option`, `partials/active-filters`, `partials/listing`, and `commerce.js`. See
+  [Upgrading](docs/upgrading.md#clean-filter-addresses).
+- Fix the full-page cache serving the unfiltered listing for filtered, sorted or table-view
+  addresses: the filter parameters and `view` now tell kept pages apart.
+
 - Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
   and an optional maximum delivery distance per method. Commerce supports Google Routes or a
   host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).
