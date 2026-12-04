@@ -16,6 +16,7 @@ partials and their variables are in [templates.md](templates.md), and the compon
 - [Worked example: a whole store from one skin](#worked-example-a-whole-store-from-one-skin)
 - [Design tokens](#design-tokens)
 - [CSS classes](#css-classes)
+- [Form errors](#form-errors)
 - [JavaScript hooks](#javascript-hooks)
 - [Events](#events)
 - [Storefront UI patterns](#storefront-ui-patterns): switches, the audit
@@ -135,15 +136,19 @@ The value of every colour token should keep text readable on the background it i
 | `--commerce-fg` | `#1b1b1b` | Text, primary buttons, the lines that matter, focus outlines, toasts | `#2b1d14` |
 | `--commerce-muted` | `#666666` | Secondary text, the compare-at price, eyebrows, counts, inactive bottom navigation items | `#7a6a5d` |
 | `--commerce-line` | `#dddddd` | Hairlines and borders of cards, tables, groups and sections | `#e6d8c6` |
-| `--commerce-accent` | `#d7001d` | The accent button, sale colour (through `--commerce-sale`), error text, the bottom navigation count | `#b4532a` |
+| `--commerce-accent` | `#d7001d` | The accent button, sale colour (through `--commerce-sale`), the bottom navigation count | `#b4532a` |
 | `--commerce-accent-fg` | `#ffffff` | Text on the accent colour | `#fffaf3` |
 | `--commerce-sale` | `var(--commerce-accent)` | Sale prices and sale badges | `#c2410c` |
 | `--commerce-ok` | `#1a7f37` | "In stock" and success colour on the account pages | `#4d7c3a` |
 | `--commerce-warn` | `#9a5b00` | "Available on backorder" | `#a16207` |
+| `--commerce-error` | `#b3261e` | Field messages, error banners, the border of an invalid field, Account's danger colour. 6.5:1 on white | `#a8392b` |
+| `--commerce-error-bg` | `#fdf1f0` | The tint behind `.commerce-message--error` and `.commerce-notice--changed`. Keep `--commerce-error` at 4.5:1 on it | `#fbf1ee` |
+| `--commerce-error-ring` | `rgb(179 38 30 / .16)` | The soft 3px ring round an invalid field | `rgb(168 57 43 / .14)` |
+| `--commerce-error-icon` | an exclamation in a circle (SVG data URL) | The icon before each error message, used as a mask so it takes the text colour. Hide it with `.commerce-field__error::before { display: none; }` | `url("/icons/alert.svg")` |
 
 `commerce.css` also maps these onto the Account package's `--account-*` properties, so the sign-in
 and My Account pages follow the store's colours. Some states still use fixed colours: button hover
-shades the white grounds of payment logos, and the success, error and notice message backgrounds. Restyle them with their classes
+shades the white grounds of payment logos, and the success and notice message backgrounds. Restyle them with their classes
 (`.commerce-button--primary:hover`, `.commerce-message--success`).
 
 ### Type, shape and layout
@@ -156,6 +161,8 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-gutter` | `16px`, `32px` from 1024px | Side padding of the page and the buy bar. Full-width phone galleries pull out by this much | `20px` |
 | `--commerce-dialog-close-size` | `44px` | Width and height of the icon-only close button in `<x-commerce::dialog>` | `40px` |
 | `--commerce-sheet-radius` | `12px` | Top corners of a `.commerce-dialog--sheet` dialog shown as a bottom sheet on phones (the wishlist share dialog) | `0` |
+| `--commerce-focus-ring` | `2px solid var(--commerce-fg)` | The keyboard focus outline (`:focus-visible`) of inputs, selects, filters, buttons and links | `2px solid #6b6b6b` |
+| `--commerce-focus-offset` | `2px` | The gap between a focused control and its outline | `3px` |
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
 | `--commerce-filters-width` | `240px` | The listing's filter column on wide screens | `220px` |
 | `--commerce-filter-chip-radius` | `var(--commerce-radius)` | Corners of the one-line option chips (sizes) in the filters | `999px` |
@@ -265,7 +272,7 @@ them on the same elements.
 | `commerce-price` | `__amount`, `__compare`, `__tax`, `__suffix` | |
 | `commerce-badges`, `commerce-badge` | `--sale`, `--new`, `--featured`, `--out_of_stock`, `--backorder` | One modifier per badge type |
 | `commerce-stock` | `--in_stock`, `--out_of_stock`, `--backorder` | One modifier per stock status |
-| `commerce-message` | `--success`, `--error` | Flash messages |
+| `commerce-message` | `--success`, `--error` | Flash messages and form-level errors (`--error` has the icon). See [Form errors](#form-errors) |
 | `commerce-notice` | `--changed` | |
 | `commerce-toast` | `__message`, `__action`, `__cart`, `--error`, `--cart-success`, `--collection-success`, `--with-action` | **JS**: built by `commerce.js` |
 | `commerce-empty` | `__icon`, `__code`, `__title`, `__actions`, `--page` | Empty states |
@@ -273,7 +280,7 @@ them on the same elements.
 | `commerce-chips`, `commerce-chip` | `__clear` | Active filters |
 | `commerce-status` | `--{status}` (`--pending`, `--processing`, `--completed`, `--cancelled`…) | Order and return statuses |
 | `commerce-dialog` | `__header`, `__close`, `__body`, `--sheet` | `<x-commerce::dialog>`; `--sheet` makes it a bottom sheet under 600px |
-| `commerce-field` | `__error` | A labelled form field |
+| `commerce-field` | `__error` | A labelled form field; `__error` is its message, right under the input. See [Form errors](#form-errors) |
 | `commerce-pages` | — | Pagination. **JS**: the listing loads these links in place |
 
 ### Product cards and grids
@@ -353,6 +360,63 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-bottom-nav` | `__list`, `__item`, `__item--{key}`, `__link`, `__icon`, `__label`, `__count` | `[aria-current]` marks the current destination |
+
+## Form errors
+
+Every storefront form (checkout contact, address, shipping, payment and extension fields, the
+address dialog, the voucher field, reviews, stock alerts, the inquiry form, payment confirmation,
+returns, the address book, gift cards) shows its validation errors the same way, with no template
+copy:
+
+- **The message** comes from `partials.field-error`, right under its field:
+  `<span class="commerce-field__error" id="commerce-error-{field}" data-commerce-field-error>`. The id
+  is `commerce_field_error_id($name)` (dots and brackets become dashes).
+- **The input** gets `aria-invalid="true"` and `aria-describedby` pointing at that id from
+  `commerce_field_error_attributes($name)` ([helpers](helpers.md#commerce_field_error_id-and-commerce_field_error_attributes)),
+  rendered by the server, so it works without JavaScript.
+- **Problems that aren't one field's** (an empty cart, a review the shopper may not write) are a
+  `.commerce-message--error` banner with `role="alert"`.
+- **After a failed submit**, `commerce.js` moves focus to the first invalid field that is shown,
+  inside the open dialog when there is one: the address dialog opens on its first invalid field,
+  not its heading. A screen reader then reads the field and its message, so the messages have no
+  `role="alert"` of their own. Typing in a field drops its `aria-invalid` (the red border); the
+  message stays until the next submit.
+- **The wording** is friendlier than Laravel's defaults ("Choose a province." rather than "The
+  province field is required when shipping address.country is ID."). The lines are
+  `commerce::validation.fields` (by field and rule, `*` for any prefix) and
+  `commerce::validation.rules` (any field) in English and Indonesian. Change them by publishing the
+  translations, or set `validation.custom.{field}.{rule}` in the app's own `lang/{locale}/validation.php`:
+  a line there with the same field key wins.
+
+| Restyle | How |
+| --- | --- |
+| Colours | `--commerce-error`, `--commerce-error-bg`, `--commerce-error-ring` |
+| The icon | `--commerce-error-icon` (any SVG), or hide it: `.commerce-field__error::before, .commerce-message--error::before { display: none; }` |
+| The message | `.commerce-field__error` (a flex row: icon, text; 13px, regular weight, 6px under the field) |
+| An invalid field | `:is(input, select, textarea)[aria-invalid="true"]`: border colour and a 3px ring |
+| The banner | `.commerce-message--error` (tint, icon at the left, no heavy border) |
+| The focus ring | `--commerce-focus-ring`, `--commerce-focus-offset` |
+
+```css
+/* A theme: muted brick red, the icon off, the message in small caps. */
+:root {
+    --commerce-error: #a8392b;
+    --commerce-error-bg: #fbf1ee;
+    --commerce-error-ring: rgb(168 57 43 / .14);
+    --commerce-focus-ring: 2px solid #6b6b6b;
+}
+.commerce-field__error::before { display: none; }
+.commerce-field__error { font-variant: small-caps; }
+```
+
+To move a message (above the field, say), copy only `partials.field-error` and keep its `id` and
+`data-commerce-field-error`; the inputs keep pointing at it. To turn off the focus step, remove
+`data-commerce-field-error` in that copy. In a form of the theme's own, use the same partial and
+helper so it gets all of this.
+
+On phones (560px and narrower) the checkout address dialog fills the screen. A theme that prefers a
+sheet or a centred box restyles `.commerce-checkout-address-dialog` in a `@media (max-width: 560px)`
+block.
 
 ## JavaScript hooks
 
@@ -500,6 +564,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-countdown` | `partials.countdown` (ISO time) | Ticks every second (its own script) | Keep |
 | `data-commerce-order-cancel`, `data-commerce-order-cancel-dialog`, `data-commerce-order-cancel-fallback`, `data-commerce-open-order-cancel`, `data-commerce-keep-order` | order cancellation | The confirmation dialog | Keep |
 | `data-commerce-nav`, `data-commerce-nav-toggle`, `data-commerce-nav-close` | a theme's header menu | Drawer menu on small screens, mega panels (`.commerce-nav__item--parent`, `.commerce-nav__panel`, `.commerce-nav__link`) | For theme headers |
+| `data-commerce-field-error` | a field's message (`partials.field-error`) | After a failed submit, focus goes to the first invalid field | Keep |
 | `data-commerce-order`, `data-commerce-whatsapp`, `data-commerce-flash-sale`, `data-commerce-inquiry-variant` | order page, WhatsApp button, flash sale block, inquiry form | Markers; the WhatsApp button opens by itself with `data-open` | Optional |
 
 ## Events

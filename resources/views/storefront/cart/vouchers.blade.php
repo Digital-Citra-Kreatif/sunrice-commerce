@@ -53,7 +53,7 @@
             <button type="submit" class="commerce-button commerce-button--secondary">{{ __('commerce::storefront.cart.apply') }}</button>
         </div>
         @if ($voucherError)
-            <p class="commerce-field__error" id="cart-voucher-error" role="alert">{{ $voucherError }}</p>
+            <p class="commerce-field__error" id="cart-voucher-error" data-commerce-field-error>{{ $voucherError }}</p>
         @endif
     </form>
     <p class="commerce-visually-hidden" role="status" data-commerce-voucher-status>{{ $voucherMessage }}</p>

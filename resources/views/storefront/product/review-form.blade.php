@@ -21,7 +21,7 @@
     @endif
     <details class="commerce-reviews__write" @if ($errors->hasAny(['review', 'rating', 'title', 'body'])) open @endif>
         <summary class="commerce-link commerce-link--action">{{ __('commerce::storefront.reviews.'.($ownReview ? 'edit' : 'write')) }}</summary>
-        @include($L::view('partials.field-error'), ['name' => 'review'])
+        @error('review')<p class="commerce-message commerce-message--error" role="alert">{{ $message }}</p>@enderror
         <form method="POST" action="{{ commerce_url('commerce.reviews.store', ['product' => $product->id]) }}" class="commerce-reviews__form">
             @csrf <x-honeypot />
             <fieldset class="commerce-field commerce-reviews__stars">
@@ -30,7 +30,7 @@
                     @foreach (range(1, 5) as $rating)
                         <label>
                             <input class="commerce-visually-hidden" type="radio" name="rating" value="{{ $rating }}" required
-                                aria-label="{{ trans_choice('commerce::storefront.reviews.stars', $rating) }}" @checked((int) old('rating', $ownReview?->rating) === $rating)>
+                                aria-label="{{ trans_choice('commerce::storefront.reviews.stars', $rating) }}" {{ commerce_field_error_attributes('rating') }} @checked((int) old('rating', $ownReview?->rating) === $rating)>
                             <span aria-hidden="true"></span>
                         </label>
                     @endforeach
@@ -38,10 +38,10 @@
                 @include($L::view('partials.field-error'), ['name' => 'rating'])
             </fieldset>
             <label class="commerce-field" for="review-title"><span>{{ __('commerce::storefront.reviews.review_title') }}</span>
-                <input id="review-title" name="title" value="{{ old('title', $ownReview?->title) }}" maxlength="150">
+                <input id="review-title" name="title" value="{{ old('title', $ownReview?->title) }}" maxlength="150" {{ commerce_field_error_attributes('title') }}>
                 @include($L::view('partials.field-error'), ['name' => 'title'])</label>
             <label class="commerce-field" for="review-body"><span>{{ __('commerce::storefront.reviews.body') }} *</span>
-                <textarea id="review-body" name="body" rows="4" minlength="10" maxlength="5000" required>{{ old('body', $ownReview?->body) }}</textarea>
+                <textarea id="review-body" name="body" rows="4" minlength="10" maxlength="5000" required {{ commerce_field_error_attributes('body') }}>{{ old('body', $ownReview?->body) }}</textarea>
                 @include($L::view('partials.field-error'), ['name' => 'body'])</label>
             <button type="submit" class="commerce-button commerce-button--primary">{{ __('commerce::storefront.reviews.'.($ownReview ? 'save_changes' : 'submit')) }}</button>
         </form>

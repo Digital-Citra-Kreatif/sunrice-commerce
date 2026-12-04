@@ -3,7 +3,7 @@
 <div class="commerce-checkout__place">
     @if ($termsUrl)
         @php($termsTrigger = ($termsContent ?? null) ? ' data-commerce-open-terms aria-haspopup="dialog" aria-controls="checkout-terms-dialog"' : '')
-        <label class="commerce-check"><input type="checkbox" name="terms" value="1" @checked($data->get('terms')) required>
+        <label class="commerce-check"><input type="checkbox" name="terms" value="1" @checked($data->get('terms')) required {{ commerce_field_error_attributes('terms') }}>
             <span>{!! __('commerce::checkout.terms', ['link' => '<a href="'.e($termsUrl).'" target="_blank" rel="noopener"'.$termsTrigger.'>'.e(__('commerce::checkout.terms_link')).'</a>']) !!}</span>
         </label>
         @include($L::view('partials.field-error'), ['name' => 'terms'])

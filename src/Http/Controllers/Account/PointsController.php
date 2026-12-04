@@ -13,6 +13,7 @@ use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\ValidationMessages;
 
 /** My Account → Points: the balance, how points are earned, the history and redeeming a gift card. */
 class PointsController
@@ -20,7 +21,7 @@ class PointsController
     /** A gift card code becomes points (GiftCards::redeem). */
     public function redeem(Request $request, GiftCards $cards, MoneyFormatter $money): RedirectResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:40']]);
+        $data = $request->validate(['code' => ['required', 'string', 'max:40']], ValidationMessages::all());
         $customer = app(CurrentCustomer::class)->get();
         abort_if($customer === null, 403);
         $card = $cards->redeem($customer, $data['code']);

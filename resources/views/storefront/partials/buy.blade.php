@@ -44,12 +44,14 @@
                     <legend>{{ __('commerce::storefront.gift_card.title') }}</legend>
                     <p class="commerce-muted">{{ __('commerce::storefront.gift_card.intro') }}</p>
                     <label class="commerce-field"><span>{{ __('commerce::storefront.gift_card.name') }}</span>
-                        <input type="text" name="gift_card[name]" value="{{ old('gift_card.name') }}" maxlength="120" autocomplete="off"></label>
+                        <input type="text" name="gift_card[name]" value="{{ old('gift_card.name') }}" maxlength="120" autocomplete="off" {{ commerce_field_error_attributes('gift_card.name') }}>
+                        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'gift_card.name'])</label>
                     <label class="commerce-field"><span>{{ __('commerce::storefront.gift_card.email') }}</span>
-                        <input type="email" name="gift_card[email]" value="{{ old('gift_card.email') }}" maxlength="190" autocomplete="off">
+                        <input type="email" name="gift_card[email]" value="{{ old('gift_card.email') }}" maxlength="190" autocomplete="off" {{ commerce_field_error_attributes('gift_card.email') }}>
                         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'gift_card.email'])</label>
                     <label class="commerce-field"><span>{{ __('commerce::storefront.gift_card.message') }}</span>
-                        <textarea name="gift_card[message]" rows="3" maxlength="{{ \Sunrice\Commerce\Loyalty\GiftCardRecipient::MESSAGE_MAX }}">{{ old('gift_card.message') }}</textarea></label>
+                        <textarea name="gift_card[message]" rows="3" maxlength="{{ \Sunrice\Commerce\Loyalty\GiftCardRecipient::MESSAGE_MAX }}" {{ commerce_field_error_attributes('gift_card.message') }}>{{ old('gift_card.message') }}</textarea>
+                        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'gift_card.message'])</label>
                 </fieldset>
             @endif
             @include(\Sunrice\Commerce\Storefront\Layout::view('product.buy-controls'))

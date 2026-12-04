@@ -3,6 +3,40 @@
 declare(strict_types=1);
 
 return [
+    // Lihat lang/en/validation.php.
+    'fields' => [
+        'email' => ['required' => 'Masukkan alamat email Anda.', 'email' => 'Masukkan alamat email seperti nama@contoh.com.'],
+        'name' => ['required' => 'Masukkan nama Anda.'],
+        'phone' => ['required' => 'Masukkan nomor telepon Anda.'],
+        'terms' => ['accepted' => 'Centang kotaknya untuk menyetujui ketentuan.', 'required' => 'Centang kotaknya untuk menyetujui ketentuan.'],
+        '*address.name' => ['required' => 'Masukkan nama penerima.'],
+        '*address.phone' => ['required' => 'Masukkan nomor telepon untuk kurir.'],
+        '*address.company' => ['required' => 'Masukkan nama perusahaan.'],
+        '*address.country' => ['required' => 'Pilih negara.'],
+        '*address.province_code' => ['required' => 'Pilih provinsi.', 'required_if' => 'Pilih provinsi.'],
+        '*address.city_code' => ['required' => 'Pilih kota/kabupaten.', 'required_if' => 'Pilih kota/kabupaten.'],
+        '*address.district_code' => ['required' => 'Pilih kecamatan.', 'required_if' => 'Pilih kecamatan.'],
+        '*address.village_code' => ['required' => 'Pilih kelurahan/desa.', 'required_if' => 'Pilih kelurahan/desa.'],
+        '*address.city' => ['required' => 'Masukkan kota.', 'required_unless' => 'Masukkan kota.'],
+        '*address.line1' => ['required' => 'Masukkan alamat jalan.'],
+        '*address.postal_code' => ['required' => 'Masukkan kode pos.'],
+        'dropship.name' => ['required' => 'Masukkan nama pengirim.'],
+        'dropship.phone' => ['required' => 'Masukkan nomor telepon pengirim.'],
+        'rating' => ['required' => 'Pilih nilai 1 sampai 5 bintang.'],
+        'body' => ['required' => 'Tulis beberapa kata tentang produk ini.', 'min' => 'Tulis minimal :min karakter.'],
+        'sender_name' => ['required' => 'Masukkan nama pemilik rekening pengirim.'],
+        'amount' => ['required' => 'Masukkan jumlah yang Anda transfer.'],
+        'transferred_at' => ['required' => 'Masukkan tanggal transfer.', 'before_or_equal' => 'Tanggal transfer tidak boleh di masa depan.'],
+        'account' => ['required' => 'Pilih rekening tujuan transfer.'],
+        'proof' => ['required' => 'Tambahkan foto atau PDF bukti transfer.'],
+        'variant' => ['required' => 'Pilih salah satu opsi.'],
+        'code' => ['required' => 'Masukkan kodenya.'],
+        'gift_card.email' => ['email' => 'Masukkan alamat email seperti nama@contoh.com.'],
+    ],
+    'rules' => [
+        'required_if' => ':Attribute wajib diisi.',
+        'required_unless' => ':Attribute wajib diisi.',
+    ],
     'country' => 'Pilih negara dari daftar.',
     'region' => 'Pilih ulang provinsi, kota, kecamatan dan kelurahan: datanya tidak cocok.',
     'voucher' => [

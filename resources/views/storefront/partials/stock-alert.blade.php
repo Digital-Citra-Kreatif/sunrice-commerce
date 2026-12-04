@@ -11,7 +11,7 @@
         <p class="commerce-stock-alert__title">{{ __('commerce::storefront.stock_alert.title') }}</p>
         @if ($product->isVariable())
             <label class="commerce-field" data-commerce-stock-alert-variant><span>{{ __('commerce::storefront.stock_alert.variant') }}</span>
-                <select name="variant" required>
+                <select name="variant" required {{ commerce_field_error_attributes('variant', null, 'commerce-error-stock-alert-variant') }}>
                     @foreach ($soldOut as $variant)
                         <option value="{{ $variant->id }}" @selected($selected === $variant->id)>{{ $variant->title }}</option>
                     @endforeach
@@ -21,10 +21,10 @@
         @endif
         @if ($customer === null)
             <label class="commerce-field"><span>{{ __('commerce::storefront.stock_alert.email') }}</span>
-                <input type="email" name="email" value="{{ old('email') }}" maxlength="255" required autocomplete="email"></label>
+                <input type="email" name="email" value="{{ old('email') }}" maxlength="255" required autocomplete="email" {{ commerce_field_error_attributes('email', null, 'commerce-error-stock-alert-email') }}></label>
         @endif
-        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'variant'])
-        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'email'])
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'variant', 'id' => 'commerce-error-stock-alert-variant'])
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'email', 'id' => 'commerce-error-stock-alert-email'])
         <button type="submit" class="commerce-button commerce-button--outline">{{ __('commerce::storefront.stock_alert.submit') }}</button>
     </form>
 @endif

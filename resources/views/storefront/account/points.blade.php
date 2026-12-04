@@ -30,7 +30,7 @@
         <h2>{{ __('commerce::account.points.gift_card.title') }}</h2>
         <p class="commerce-muted">{{ __('commerce::account.points.gift_card.intro') }}</p>
         <label class="commerce-field"><span>{{ __('commerce::account.points.gift_card.code') }}</span>
-            <input type="text" name="code" value="{{ old('code') }}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM" required maxlength="40">
+            <input type="text" name="code" value="{{ old('code') }}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM" required maxlength="40" {{ commerce_field_error_attributes('code') }}>
             @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'code'])
         </label>
         <button type="submit" class="commerce-button">{{ __('commerce::account.points.gift_card.submit') }}</button>

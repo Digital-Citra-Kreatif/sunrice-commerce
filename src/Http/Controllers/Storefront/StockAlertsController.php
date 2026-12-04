@@ -11,6 +11,7 @@ use Illuminate\Routing\Controller;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\CurrentCustomer;
 use Sunrice\Commerce\StockAlerts\Actions\SubscribeToStockAlert;
+use Sunrice\Commerce\Support\ValidationMessages;
 
 /** POST /stock-alerts: "email me when it's back" for a sold-out variant (honeypot, 20 an hour per address). */
 class StockAlertsController extends Controller
@@ -21,7 +22,7 @@ class StockAlertsController extends Controller
         $data = $request->validate([
             'variant' => ['required', 'integer'],
             'email' => [$customer === null ? 'required' : 'nullable', 'email', 'max:255'],
-        ]);
+        ], ValidationMessages::all());
         $variant = Variant::query()->with('product')->find($data['variant']);
         abort_if($variant === null, 404);
         $subscribe->handle($variant, (string) ($customer->email ?? $data['email']), $customer);

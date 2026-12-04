@@ -16,6 +16,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 - [`commerce_store_name`](#commerce_store_name)
 - [`commerce_values`](#commerce_values)
 - [`commerce_body_classes`](#commerce_body_classes)
+- [`commerce_field_error_id` and `commerce_field_error_attributes`](#commerce_field_error_id-and-commerce_field_error_attributes)
 - [ProductView](#productview)
 - [The Commerce facade](#the-commerce-facade)
 
@@ -32,6 +33,8 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 | `commerce_store_name()` | `string`: the store's name |
 | `commerce_values(EntryTranslation\|Term\|TermTranslation $item)` | `array`: an entry's or term's fields as templates get them |
 | `commerce_body_classes()` | `list<string>`: the store's `<body>` classes on its own pages |
+| `commerce_field_error_id(string $name)` | `string`: the id of a field's validation message |
+| `commerce_field_error_attributes(string $name, ?string $describedBy = null, ?string $id = null)` | `HtmlString`: `aria-invalid` and `aria-describedby` for an input with an error |
 
 ## commerce_money
 
@@ -189,6 +192,30 @@ On the store's own pages (cart, checkout, account…), `page-commerce` and the p
 ```blade
 <body @bodyClass(commerce_body_classes())>
 ```
+
+## commerce_field_error_id and commerce_field_error_attributes
+
+```php
+commerce_field_error_id(string $name): string
+commerce_field_error_attributes(string $name, ?string $describedBy = null, ?string $id = null): HtmlString
+```
+
+They tie an input to its validation message, which `partials.field-error` prints right under the
+field. `commerce_field_error_id('shipping_address.name')` is `commerce-error-shipping_address-name`:
+the message's id. `commerce_field_error_attributes()` prints `aria-invalid="true"` and
+`aria-describedby` pointing at that id when the field has an error, and nothing otherwise. Pass
+`$describedBy` for ids the input is always described by (a hint), and `$id` when the message was
+given its own id (two forms with the same field name on one page):
+
+```blade
+<label class="commerce-field"><span>{{ __('Email') }}</span>
+    <input type="email" name="email" {{ commerce_field_error_attributes('email', 'email-hint') }}>
+    <small id="email-hint">{{ __('We send the receipt here.') }}</small>
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'email'])
+</label>
+```
+
+The styles and the focus step that use them are in [theming.md](theming.md#form-errors).
 
 ## ProductView
 

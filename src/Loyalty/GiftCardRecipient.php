@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Loyalty;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Sunrice\Commerce\Catalog\Models\Variant;
+use Sunrice\Commerce\Support\ValidationMessages;
 
 /**
  * Who a gift card in the cart is for: the product form's optional
@@ -39,7 +40,7 @@ final class GiftCardRecipient
             'gift_card.name' => ['nullable', 'string', 'max:120'],
             'gift_card.email' => ['required', 'string', 'email', 'max:190'],
             'gift_card.message' => ['nullable', 'string', 'max:'.self::MESSAGE_MAX],
-        ], [], [
+        ], ValidationMessages::all(), [
             'gift_card.name' => __('commerce::storefront.gift_card.name'), 'gift_card.email' => __('commerce::storefront.gift_card.email'), 'gift_card.message' => __('commerce::storefront.gift_card.message'),
         ])->validate()['gift_card'];
 
