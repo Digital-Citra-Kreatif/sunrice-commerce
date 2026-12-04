@@ -12,6 +12,7 @@ code, a choice); every amount is computed on the server from the catalog and the
 - [Pricing rules](#pricing-rules)
 - [Flash sales](#flash-sales)
 - [Vouchers and automatic discounts](#vouchers-and-automatic-discounts)
+- [Store vouchers on product pages](#store-vouchers-on-product-pages)
 - [Loyalty points](#loyalty-points)
 - [Taxes](#taxes)
 - [Staff prices in manual orders, edits and quotes](#staff-prices-in-manual-orders-edits-and-quotes)
@@ -296,6 +297,52 @@ The admin list shows each voucher's code (or "Automatic"), discount, uses (again
 discount given, end date and status (Active, Scheduled, Expired, Used up, Off), and filters codes
 from automatic discounts. Vouchers can be created, edited, switched off and deleted. Orders keep a
 snapshot of the discount, so deleting a used voucher doesn't change them.
+
+## Store vouchers on product pages
+
+Turn on **Show on product pages** on a voucher or automatic discount (Shop → Vouchers; off by
+default, so codes you only give to some people stay private) to list it to shoppers as a store
+voucher: compact badges by the price ("Diskon Rp10RB", "Gratis Ongkir Min. Rp100RB") that open
+its details. **Terms** on the voucher are shown in those details. Settings → Catalog →
+**Show store vouchers** chooses where: on product pages (the default), on product pages and
+product cards, or nowhere. Cards show up to **Vouchers per product card** (2) and "+N". The
+vouchers module must be on. The component is `<x-commerce::vouchers>`
+([blade-components.md](blade-components.md#commercevouchers)).
+
+A product lists a voucher when:
+
+- it is active and not deleted, it has started and not ended, and it has uses left in total;
+- the product is sold by cart and its price is shown to the visitor;
+- at least one of the product's active variants passes its **Only for** and **Except** targets
+  (the product, the variant, or one of its categories, brands or tags, subcategories included), as
+  checkout checks each cart line, and for Buy X get Y, that variant is in "Buy from" or "Get from";
+  with **Not for items already on sale**, that variant must also be at full price (not in a flash
+  sale, not below its compare-at price);
+- the visitor can use it: **Everyone**, **First order only** (guests, and customers without an
+  earlier order), and for signed-in customers **Signed-in customers**, their **roles** and
+  **These customers**. A customer who reached **Uses per customer** no longer sees it.
+
+Minimum spend and items, payment, shipping and destination conditions don't hide a voucher (they
+depend on the cart); the details list them. Checkout still checks every condition when the code is
+entered.
+
+**Labels** come from the type, with amounts in short form (`commerce_money_compact()`): amount off
+("Diskon Rp10RB", "Rp10K off"), amount off each item, percent off with its maximum ("Diskon 10% s.d.
+Rp50RB"), free shipping (with the most it covers) and Buy X get Y, followed by the minimum spend
+("Min. Rp100RB"). The texts are the translations `commerce::storefront.vouchers.*`.
+
+**Performance.** `Promotions\Vouchers\StoreVouchers` keeps the listed vouchers, with their targets
+and categories expanded, in one cache entry, read once per request. A listing page loads its
+products' categories and brands in one query (only when a listed voucher targets them), and the
+visitor's own checks run once per request, so cards don't add queries per product. Saving,
+deleting or hiding a listed voucher, and one being used up or given back, clears that entry and
+the [full-page cache](templates.md#full-page-cache); a voucher starting or ending on a schedule
+shows within the page cache lifetime. Cached pages are the ones a guest sees: signed-in customers,
+whose vouchers can differ, always get fresh pages.
+
+```php
+app(\Sunrice\Commerce\Promotions\Vouchers\StoreVouchers::class)->forProduct(commerce_product($entry)); // StoreVoucher[]
+```
 
 ## Loyalty points
 

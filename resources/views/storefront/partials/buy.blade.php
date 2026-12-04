@@ -23,6 +23,8 @@
         </div>
     @endif
 
+    <x-commerce::slot name="product.after_price" :entry="$product->entry" :product="$product" />
+
     @if ($product->tiers !== [])
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.bulk-pricing'), ['tiers' => $product->tiers])
     @endif

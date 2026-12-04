@@ -27,6 +27,14 @@ if (! function_exists('commerce_money')) {
     }
 }
 
+if (! function_exists('commerce_money_compact')) {
+    /** A short amount for badges, in the current language: 100000 → "Rp100RB" (id), "Rp100K" (en). */
+    function commerce_money_compact(int $amount, bool $withSymbol = true, bool $roundUp = false): string
+    {
+        return app(MoneyFormatter::class)->compact($amount, $withSymbol, $roundUp);
+    }
+}
+
 if (! function_exists('commerce_feature')) {
     /** Whether a store module is active (Settings → Store → Features). */
     function commerce_feature(string $feature): bool

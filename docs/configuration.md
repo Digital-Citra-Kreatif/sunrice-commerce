@@ -46,6 +46,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>` in Commerce's minimal store layout. |
 | `storefront.bottom_nav.items` | `home`, `shop`, `wishlist`, `cart`, `account` | The bottom navigation's items in order: built-in keys or `['label' => …, 'url' => …, 'icon' => …]`. |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
+| `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
 
 ### store-portal
 
@@ -169,7 +170,7 @@ Weights are always stored in grams and sizes in millimetres. `weight_unit` (`g`,
 and on the storefront compare table (`Support\Units`). Changing them converts nothing. The product
 CSV's `weight` column stays in grams.
 | `features` (Features) | One switch per module — see [features.md](features.md) |
-| `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields` |
+| `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields`, `store_vouchers` (`product`, `product_and_cards`, `off`), `store_vouchers_card_limit` |
 | `digital` (Digital products; catalog permission) | `delivery`, `grant_on`, `download_limit`, `expiry_days` |
 | `checkout` (Checkout) | `quote_requests`, `quote_request_roles`, `require_phone`, `company_fields`, `address_line2`, `require_postal_code`, `village_level`, `order_notes`, `dropshipper`, `minimum_order`, `terms_page`, `free_shipping_combines`, `customer_cancel`, `order_number_format`, `order_number_reset`, `quote_number_format`, `quote_number_reset`, `quote_valid_days`, `auto_complete_shipped`, `auto_complete_digital` |
 | `payments` (Payments page) | `methods.<key>` (each method's settings, `active`, `title`…), `order` — see [payments.md](payments.md) |

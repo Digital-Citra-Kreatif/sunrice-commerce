@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property bool $exclusive
  * @property int $priority
  * @property bool $active
+ * @property bool $show_on_storefront listed to shoppers (StoreVouchers)
  */
 class Voucher extends Model
 {
@@ -70,6 +71,7 @@ class Voucher extends Model
         'combinable' => 'boolean',
         'exclusive' => 'boolean',
         'active' => 'boolean',
+        'show_on_storefront' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -77,6 +79,15 @@ class Voucher extends Model
         static::saving(function (Voucher $voucher): void {
             $voucher->code = $voucher->code === null || $voucher->code === '' ? null : mb_strtoupper(trim($voucher->code));
         });
+        // What product pages list changes with any listed voucher (or one leaving the list).
+        $changed = function (Voucher $voucher): void {
+            if ($voucher->show_on_storefront || $voucher->getOriginal('show_on_storefront')) {
+                StoreVouchers::flush();
+            }
+        };
+        static::saved($changed);
+        static::deleted($changed);
+        static::restored($changed);
     }
 
     /** @return HasMany<VoucherTarget, $this> */

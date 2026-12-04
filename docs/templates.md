@@ -377,6 +377,8 @@ layout directly.
 | `partials.price` | `$product`, optional `$priceDisplay` (`range` or `from`). The body of `<x-commerce::price>`; product cards pass `commerce.storefront.card_price`. |
 | `partials.product-table` | `$products`: the current page of product entries. Override `resources/views/commerce/partials/product-table.blade.php` to customize the column headings and cells. Filters, sorting and pagination are handled by the listing. |
 | `partials.badges` | `$product`: sale, new, stock and featured badges. |
+| `partials.vouchers` | `$vouchers`, `$product`, `$compact`, `$limit`, `$id`. The body of `<x-commerce::vouchers>`: store voucher badges and their details dialog. |
+| `partials.product-vouchers` | `$product` or `$entry`. Renders `<x-commerce::vouchers>` in the product page's voucher slot while Settings → Catalog shows store vouchers. |
 | `partials.stock` | `$product`: "In stock", "Only 3 left"… |
 | `partials.variant-picker` | `$product`: one radio group per option. |
 | `partials.cta` | `$product`: WhatsApp, external shop or inquiry, when the product isn't sold by cart. |
@@ -518,6 +520,10 @@ attributes:
   a voucher updates both the voucher panel and totals. The checkout keeps the latest selections when
   requests overlap, announces progress via `data-commerce-checkout-status` and shows the
   `data-commerce-update` form button if refreshing fails.
+- **Store vouchers** (`[data-commerce-voucher-open]`): a badge opens the vouchers dialog
+  (`data-commerce-dialog-open`) and marks its voucher with `data-current`. Copy buttons
+  (`[data-commerce-voucher-copy]`, hidden until the browser can copy) copy the code, say
+  "Code copied" in place and announce it.
 - **Copy buttons** (`[data-commerce-copy-button]`): copy the `data-commerce-copy` value next to them
   (amounts, account numbers) to the clipboard.
 - **Gallery**: when the variant picker picks a variant with its own image, the gallery moves to
@@ -661,7 +667,7 @@ On Sunrice versions with full-page cache control, you can keep Sunrice's full-pa
   the home page), are cached for anonymous visitors for `commerce.cache.product_pages_ttl` seconds
   (default 300; `0` leaves them out). They're cleared at once when a product sells out, runs low or
   comes back in stock, when a product is saved, and when pricing rules or flash sales change or a
-  flash sale starts or ends. A stock count shown on the page ("Only 3 left") and a pricing rule
+  flash sale starts or ends, or a voucher listed on product pages changes or gets used up. A stock count shown on the page ("Only 3 left") and a pricing rule
   that starts or ends on a schedule catch up within the lifetime. Prices, stock and the totals check
   at checkout always use live data.
 

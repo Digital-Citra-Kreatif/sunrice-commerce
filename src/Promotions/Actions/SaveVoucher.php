@@ -40,6 +40,10 @@ class SaveVoucher
             ['handle' => 'automatic', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Automatic discount (no code)'],
             ['handle' => 'code', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'text', 'label' => 'Code', 'translatable' => false, 'validation' => ['regex:/^[A-Za-z0-9_-]*$/', 'max:64']],
             ['handle' => 'active', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
+            ['handle' => 'show_on_storefront', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Show on product pages',
+                'instructions' => 'List it as a store voucher on the products it applies to, for shoppers who can use it. Off: only people you give the code to know it.'],
+            ['handle' => 'description', 'section' => 'Voucher', 'width' => 50, 'type' => 'textarea', 'label' => 'Terms', 'translatable' => false,
+                'instructions' => 'Shown to shoppers in the voucher details.', 'config' => ['max' => 500]],
             ['handle' => 'type', 'section' => 'Discount', 'width' => 50, 'type' => 'select', 'label' => 'Discount', 'required' => true, 'config' => ['options' => $options([
                 'percent' => 'Percent off', 'fixed_cart' => 'Amount off the order', 'fixed_item' => 'Amount off each item', 'free_shipping' => 'Free shipping', 'buy_x_get_y' => 'Buy X get Y',
             ])]],
@@ -91,7 +95,8 @@ class SaveVoucher
             : [];
         $bxgy = (array) $voucher->bxgy + ['buy_qty' => 2, 'get_qty' => 1, 'get_type' => 'free', 'get_value' => 0];
         $values = [
-            'name' => $voucher->name, 'automatic' => $voucher->automatic, 'code' => $voucher->code, 'active' => $voucher->active, 'type' => $voucher->type,
+            'name' => $voucher->name, 'automatic' => $voucher->automatic, 'code' => $voucher->code, 'active' => $voucher->active,
+            'show_on_storefront' => (bool) $voucher->show_on_storefront, 'description' => $voucher->description, 'type' => $voucher->type,
             'percent' => $voucher->type === 'percent' ? $voucher->value / 100 : null,
             'amount' => in_array($voucher->type, ['fixed_cart', 'fixed_item', 'free_shipping'], true) && $voucher->value > 0 ? $voucher->value : null,
             'max_discount' => $voucher->max_discount,
@@ -159,6 +164,8 @@ class SaveVoucher
             $voucher->fill([
                 'name' => $values['name'], 'automatic' => (bool) $values['automatic'], 'code' => $values['automatic'] ? null : $values['code'],
                 'active' => (bool) $values['active'], 'type' => $values['type'], 'value' => $value,
+                'show_on_storefront' => (bool) ($values['show_on_storefront'] ?? false),
+                'description' => filled($values['description'] ?? null) ? trim((string) $values['description']) : null,
                 'max_discount' => $values['type'] === 'percent' ? $values['max_discount'] : null, 'bxgy' => $bxgy,
                 'starts_at' => $values['dates']['start'] ?? null, 'ends_at' => $values['dates']['end'] ?? null,
                 'min_subtotal' => $values['min_subtotal'], 'max_subtotal' => $values['max_subtotal'], 'subtotal_basis' => $values['subtotal_basis'] ?: 'cart',

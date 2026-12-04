@@ -91,6 +91,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Promotions\PriceRules\RuleMatcher::class);
         $this->app->scoped(Promotions\FlashSales\ActiveSales::class);
         $this->app->scoped(Promotions\TargetMatcher::class);
+        $this->app->scoped(Promotions\Vouchers\StoreVouchers::class);
         $this->app->scoped(Cart\CartManager::class);
         $this->app->scoped(Customers\CurrentCustomer::class);
         $this->app->scoped(Wishlist\WishlistManager::class);
@@ -179,6 +180,10 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
+        Blade::component(View\Components\Vouchers::class, 'commerce::vouchers');
+        if (is_string($slot = config('commerce.storefront.vouchers_slot')) && $slot !== '') {
+            app(Storefront\Slots::class)->register($slot, 'commerce::storefront.partials.product-vouchers', 'vouchers');
+        }
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'commerce');
 
         // Product pages (and the shop's listings) when the app has no template of its own.

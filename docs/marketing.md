@@ -79,6 +79,10 @@ main language's. The email uses the store's frame, logo and brand color, like th
 | `{voucher_code}` | the email's voucher code (Details → Voucher code; create the voucher in Shop → Vouchers) |
 | `{unsubscribe_url}` | the unsubscribe page (every email already has an unsubscribe link at the bottom) |
 
+A voucher sent by email usually stays private: leave **Show on product pages** off on it. Turn it
+on for a voucher every shopper may know, and product pages list it as a store voucher too (see
+[Store vouchers on product pages](pricing.md#store-vouchers-on-product-pages)).
+
 **Preview** renders the email with the first matching customer; **Send me a test** sends it to you,
 with the subject marked `[Test]`. Neither needs saving first.
 
