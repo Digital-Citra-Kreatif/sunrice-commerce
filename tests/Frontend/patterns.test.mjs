@@ -263,6 +263,6 @@ test('toasts clone partials/toast, can be replaced with commerce:toast and annou
     const js = theme;
     assert.match(js, /template\[data-commerce-toast\]/);
     assert.match(js, /new CustomEvent\('commerce:toast', \{ bubbles: true, cancelable: true/);
-    assert.match(js, /dispatchEvent\(request\) === false\) return;/);
+    assert.match(js, /target\.dispatchEvent\(request\) === false\) return;/);
     assert.match(js, /if \(!isError && form && patternOff\('add-toast', form\)\) \{\s+announce\(message\);/);
 });

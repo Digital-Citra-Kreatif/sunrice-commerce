@@ -189,7 +189,8 @@
     function toast(message, isError, form) {
         // A theme replaces the toast by cancelling this event (detail: message, error, form) and showing its own.
         var request = new CustomEvent('commerce:toast', { bubbles: true, cancelable: true, detail: { message: message, error: Boolean(isError), form: form || null } });
-        if ((form?.dispatchEvent ? form : document).dispatchEvent(request) === false) return;
+        var target = form?.dispatchEvent ? form : document;
+        if (target.dispatchEvent && target.dispatchEvent(request) === false) return;
         // Off in config or around the form: add confirmations are announced, not shown; errors still show.
         if (!isError && form && patternOff('add-toast', form)) {
             announce(message);
