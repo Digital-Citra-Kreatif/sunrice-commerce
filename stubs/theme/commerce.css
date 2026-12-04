@@ -779,6 +779,7 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-wishlist-share__link { width: 100%; min-height: 44px; box-sizing: border-box; font-size: 14px; text-overflow: ellipsis; }
 .commerce-wishlist-share__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .commerce-wishlist-share__buttons .commerce-button { flex: 1 1 160px; }
+.commerce-wishlist-share__hint { margin: 0; font-size: 13px; color: var(--commerce-fg); }
 .commerce-wishlist-share__copy[data-commerce-copied] { background: var(--commerce-ok); border-color: var(--commerce-ok); }
 .commerce-wishlist-share__stop { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--commerce-line); }
 .commerce-wishlist-share__stop-ask { justify-self: start; padding-inline: 0; border: 0; background: none; color: var(--commerce-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

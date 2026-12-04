@@ -776,6 +776,53 @@
         syncToggles();
     });
 
+    // Copies text; resolves true once it is on the clipboard. navigator.clipboard needs a secure
+    // context (https or localhost), so on plain http it falls back to execCommand('copy'). When both
+    // fail it resolves false with `field` (an input or the element showing the text) selected, so the
+    // caller can ask the shopper to press Ctrl+C.
+    function selectForCopy(field) {
+        if (!field) return;
+        if (typeof field.select === 'function') {
+            field.focus({ preventScroll: true });
+            field.select();
+            return;
+        }
+        var range = document.createRange();
+        range.selectNodeContents(field);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+    function legacyCopy(text, field) {
+        var copied = false;
+        var helper = null;
+        if (field && typeof field.select === 'function' && field.value === text) {
+            selectForCopy(field);
+        } else {
+            // A modal dialog makes the rest of the page inert, so the helper goes inside it.
+            helper = document.createElement('textarea');
+            helper.value = text;
+            helper.setAttribute('readonly', '');
+            helper.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+            (field?.closest('dialog') || document.body).append(helper);
+            selectForCopy(helper);
+        }
+        try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+        helper?.remove();
+        if (!copied) selectForCopy(field);
+        return copied;
+    }
+    function copyText(text, field) {
+        if (window.isSecureContext && navigator.clipboard?.writeText) {
+            return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text, field); });
+        }
+        return Promise.resolve(legacyCopy(text, field));
+    }
+    function manualCopyHint(message) {
+        var keys = /Mac|iPhone|iPad|iPod/.test(navigator.userAgentData?.platform || navigator.platform || '') ? '⌘C' : 'Ctrl+C';
+        return (message || 'Press :keys to copy.').replace(':keys', keys);
+    }
+
     // Store vouchers: a badge opens the vouchers dialog (above) at its voucher; copy buttons say so in place (a toast would sit under the dialog).
     document.addEventListener('click', function (event) {
         var badge = event.target.closest?.('[data-commerce-voucher-open]');
@@ -786,19 +833,20 @@
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
     });
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
-    }
+    document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
     document.addEventListener('click', function (event) {
         var button = event.target.closest?.('[data-commerce-voucher-copy]');
-        if (!button || typeof navigator === 'undefined' || !navigator.clipboard) return;
+        if (!button) return;
         var label = button.dataset.label || button.textContent;
         button.dataset.label = label;
-        navigator.clipboard.writeText(button.dataset.commerceVoucherCopy).then(function () {
-            button.textContent = button.dataset.copied;
-            var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
-            if (status) status.textContent = button.dataset.copied;
-            setTimeout(function () { button.textContent = label; if (status) status.textContent = ''; }, 2000);
+        var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
+        var code = button.parentElement.querySelector('[data-commerce-voucher-code]');
+        copyText(button.dataset.commerceVoucherCopy, code).then(function (copied) {
+            if (copied) button.textContent = button.dataset.copied;
+            if (status) status.textContent = copied ? button.dataset.copied : manualCopyHint(button.dataset.copyManual);
+            // The Ctrl+C hint has to be seen, not only heard.
+            status?.classList.toggle('commerce-visually-hidden', copied);
+            setTimeout(function () { button.textContent = label; if (status && copied) status.textContent = ''; }, 2000);
         });
     });
 
@@ -807,8 +855,10 @@
         var button = event.target.closest('[data-commerce-copy-button]');
         if (!button) return;
         var source = button.previousElementSibling && button.previousElementSibling.closest('[data-commerce-copy]') ? button.previousElementSibling : button.parentElement.querySelector('[data-commerce-copy]');
-        if (!source || !navigator.clipboard) return;
-        navigator.clipboard.writeText(source.dataset.commerceCopy).then(function () { toast(button.dataset.copied || '✓'); });
+        if (!source) return;
+        copyText(source.dataset.commerceCopy, source).then(function (copied) {
+            toast(copied ? button.dataset.copied || '✓' : manualCopyHint(button.dataset.copyManual));
+        });
     });
 
     // Wishlist sharing: the header's Share action creates the link (the same form, sent as JSON) and
@@ -830,7 +880,8 @@
         var stop = dialog.querySelector('[data-commerce-share-stop]');
         var ask = stop.querySelector('[data-commerce-share-stop-ask]');
         var confirmBox = stop.querySelector('[data-commerce-share-stop-confirm]');
-        var copyText = copyLabel.textContent;
+        var copyLabelText = copyLabel.textContent;
+        var hint = dialog.querySelector('[data-commerce-share-hint]');
         var copiedTimer;
 
         function open() {
@@ -868,6 +919,7 @@
         function resetStop() {
             confirmBox.hidden = true;
             ask.hidden = false;
+            hint.hidden = true;
         }
 
         setShared(root.dataset.commerceShared === 'true' ? link.value : null);
@@ -884,26 +936,22 @@
         link.addEventListener('focus', function () { link.select(); });
         link.addEventListener('click', function () { link.select(); });
 
-        if (navigator.clipboard?.writeText || document.queryCommandSupported?.('copy')) copy.hidden = false;
+        copy.hidden = false;
         copy.addEventListener('click', function () {
-            function copied() {
+            copyText(link.value, link).then(function (copied) {
                 clearTimeout(copiedTimer);
+                hint.hidden = copied;
+                hint.textContent = copied ? '' : manualCopyHint(copy.dataset.copyManual);
+                live.textContent = '';
+                setTimeout(function () { live.textContent = copied ? copy.dataset.announce : hint.textContent; }, 50);
+                if (!copied) return;
                 copyLabel.textContent = copy.dataset.copied;
                 copy.setAttribute('data-commerce-copied', '');
-                live.textContent = '';
-                setTimeout(function () { live.textContent = copy.dataset.announce; }, 50);
                 copiedTimer = setTimeout(function () {
-                    copyLabel.textContent = copyText;
+                    copyLabel.textContent = copyLabelText;
                     copy.removeAttribute('data-commerce-copied');
                 }, 2000);
-            }
-            function selectAndCopy() {
-                link.focus();
-                link.select();
-                if (document.execCommand('copy')) copied();
-            }
-            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link.value).then(copied, selectAndCopy);
-            else selectAndCopy();
+            });
         });
 
         if (typeof navigator.share === 'function') native.hidden = false;

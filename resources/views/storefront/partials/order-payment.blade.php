@@ -21,7 +21,7 @@
                 <p class="commerce-payment__amount">
                     <strong @if ($copyAmount) data-commerce-copy="{{ $amount }}" @endif>{{ $money->format($amount) }}</strong>
                     @if ($copyAmount)
-                        <button type="button" class="commerce-link commerce-link--action" data-commerce-copy-button>{{ __('commerce::payments.copy') }}</button>
+                        <button type="button" class="commerce-link commerce-link--action" data-commerce-copy-button data-copied="{{ __('commerce::payments.copied') }}" data-copy-manual="{{ __('commerce::payments.copy_manual') }}">{{ __('commerce::payments.copy') }}</button>
                     @endif
                 </p>
             </div>

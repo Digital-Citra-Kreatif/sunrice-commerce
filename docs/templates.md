@@ -499,7 +499,8 @@ respects reduced motion).
   the link is on. The Share action then opens the dialog.
 - The share dialog, `<x-commerce::dialog>` with `commerce-dialog--sheet`: the privacy note as plain
   helper text, a read-only link field that selects itself on focus, **Copy link** (shows "Copied" for
-  two seconds and announces it in a polite live region), the device share sheet button where
+  two seconds and announces it in a polite live region; on plain http it falls back to
+  `execCommand('copy')`, and if that fails it selects the link and shows "Press Ctrl+C to copy."), the device share sheet button where
   `navigator.share` exists, and **Stop sharing** as a quiet text action that asks for confirmation
   first. Stopping closes the dialog, returns focus to Share and shows a toast. Without JavaScript the
   same content renders in the page (`data-commerce-dialog-fallback`) and Stop sharing posts straight

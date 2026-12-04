@@ -34,7 +34,8 @@
                 aria-describedby="commerce-wishlist-share-notice" data-commerce-share-link>
             <div class="commerce-wishlist-share__buttons">
                 <button type="button" class="commerce-button commerce-button--primary commerce-wishlist-share__copy" data-commerce-share-copy
-                    data-copied="{{ __('commerce::payments.copied') }}" data-announce="{{ __('commerce::storefront.wishlist.link_copied') }}" hidden>
+                    data-copied="{{ __('commerce::payments.copied') }}" data-announce="{{ __('commerce::storefront.wishlist.link_copied') }}"
+                    data-copy-manual="{{ __('commerce::payments.copy_manual') }}" hidden>
                     <span data-commerce-share-copy-label>{{ __('commerce::storefront.wishlist.copy_link') }}</span>
                 </button>
                 <button type="button" class="commerce-button commerce-button--secondary commerce-wishlist-share__native" data-commerce-share-native hidden>
@@ -42,6 +43,7 @@
                     {{ __('commerce::storefront.wishlist.share_via') }}
                 </button>
             </div>
+            <p class="commerce-wishlist-share__hint" data-commerce-share-hint hidden></p>
             <p class="commerce-visually-hidden" role="status" data-commerce-share-live></p>
             <form method="POST" action="{{ commerce_url('commerce.wishlist.share') }}" class="commerce-wishlist-share__stop" data-commerce-share-stop>
                 @csrf

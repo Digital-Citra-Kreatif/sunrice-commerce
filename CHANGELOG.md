@@ -53,11 +53,16 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   `share` and `link` icons and the `wishlist.share_action`, `share_title`, `shared_status`,
   `copy_link`, `link_copied`, `share_via`, `stop_confirm`, `keep_sharing` and `share_failed`
   strings. See [Wishlist sharing](docs/templates.md#wishlist-sharing).
+- Fix copy buttons on plain http: `navigator.clipboard` needs a secure context, so the wishlist
+  link the payment amount and account number buttons and the voucher code button now fall back to `execCommand('copy')`,
+  and when that fails too they select the text and say "Press Ctrl+C to copy." (⌘C on Apple
+  devices; `commerce::payments.copy_manual`).
 - Write down the rule for new storefront work in
   [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
 - Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
   `partials/product-gallery`, `partials/buy`, `partials/icon`, `wishlist`,
-  `partials/wishlist-share`; new `partials/bottom-nav`.
+  `partials/wishlist-share`, `partials/order-payment`, `payments/bank-transfer`; new
+  `partials/bottom-nav`.
 - Add store vouchers: `<x-commerce::vouchers>` lists the vouchers a shopper can use on a product
   as compact badges ("Diskon Rp10RB", "Gratis Ongkir Min. Rp100RB") that open a details dialog
   with terms, minimum spend, expiry and a copy-code button. Vouchers opt in with **Show on product

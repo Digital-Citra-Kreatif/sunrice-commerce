@@ -119,7 +119,7 @@ test('theme: wishlist sharing lives in a dialog that is a bottom sheet on phones
     assert.match(js, /headers: \{ Accept: 'application\/json'/);
     assert.match(js, /setShared\(json\.url\);\s*open\(\);/);
     assert.match(js, /typeof navigator\.share === 'function'\) native\.hidden = false/);
-    assert.match(js, /live\.textContent = copy\.dataset\.announce/);
+    assert.match(js, /live\.textContent = copied \? copy\.dataset\.announce : hint\.textContent/);
     assert.match(js, /ask\.hidden = true;\s*confirmBox\.hidden = false;/);
     assert.match(js, /dialog\.addEventListener\('close', resetStop\)/);
 });
