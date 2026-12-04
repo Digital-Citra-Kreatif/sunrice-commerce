@@ -515,12 +515,17 @@ Keep `product.size-guide` in the details group once. `#size-guide` is the fragme
 including pages without JavaScript. With the Commerce script and a popup, the link opens the
 dialog in place and focus returns to that link on close. With an accordion, or when the browser
 cannot open a modal, the link goes to the guide's disclosure. The guide HTML is rendered once.
+Table columns that are empty in every row (a "Notes" column nobody filled in) are left out of
+size guides and information blocks; tables with merged cells are shown as written.
 
 For another dialog, use `<x-commerce::dialog :id="$id" :title="$title">…</x-commerce::dialog>`
 with a unique ID. Put that same ID in `data-commerce-dialog-open` on its trigger. Give links a
 working `href` fallback, or render buttons with `hidden` so the script reveals them when the
-dialog can open. The component offers a labeled native modal, close button and scrollable body.
-Style `.commerce-dialog`, `.commerce-dialog__header`, `.commerce-dialog__body`, and
+dialog can open. The component offers a labeled native modal, an icon-only close button and a
+scrollable body. The close button (`.commerce-dialog__close`) is an X with `aria-label` "Close" ("Tutup"),
+a 44px tap target (`--commerce-dialog-close-size`) and a focus ring only for keyboard focus
+(`:focus-visible`); Escape and a click on the backdrop close the dialog too. Style `.commerce-dialog`,
+`.commerce-dialog__header`, `.commerce-dialog__close`, `.commerce-dialog__body`, and
 `.commerce-information__trigger` in the theme. Keep the updated Commerce JS and CSS loaded.
 Add the `commerce-dialog--sheet` class for a dialog that becomes a bottom sheet under 600px wide
 (full width, rounded top corners from `--commerce-sheet-radius`, safe-area padding, a slide-up that

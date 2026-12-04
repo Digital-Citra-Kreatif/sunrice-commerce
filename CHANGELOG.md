@@ -68,13 +68,20 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   `copy_link`, `link_copied`, `share_via`, `stop_confirm`, `keep_sharing` and `share_failed`
   strings. See [Wishlist sharing](docs/templates.md#wishlist-sharing).
 - Fix copy buttons on plain http: `navigator.clipboard` needs a secure context, so the wishlist
-  link the payment amount and account number buttons and the voucher code button now fall back to `execCommand('copy')`,
-  and when that fails too they select the text and say "Press Ctrl+C to copy." (⌘C on Apple
-  devices; `commerce::payments.copy_manual`).
+  link, the payment amount and account number buttons and the voucher code button now fall back to
+  `execCommand('copy')`, and when that fails too they select the text and say "Press Ctrl+C to
+  copy." (⌘C on Apple devices; `commerce::payments.copy_manual`).
+- Make the close control of `<x-commerce::dialog>` (size guide, product information popups, the
+  wishlist share dialog) an icon-only X: `.commerce-dialog__close` with `aria-label` "Close"/"Tutup", a 44px tap target
+  (`--commerce-dialog-close-size`), no border, and a focus ring only on keyboard focus. It no longer
+  has the `commerce-button commerce-button--secondary` classes, so move theme rules that targeted
+  those to `.commerce-dialog__close`. Escape and backdrop clicks still close the dialog.
+- Hide table columns that are empty in every row in size guides and product information
+  (`Catalog\HtmlTables::withoutEmptyColumns()`).
 - Write down the rule for new storefront work in
   [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
 - Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
-  `partials/product-gallery`, `partials/buy`, `partials/icon`, `wishlist`,
+  `partials/product-gallery`, `partials/buy`, `partials/icon`, `components/dialog`, `wishlist`,
   `partials/wishlist-share`, `partials/order-payment`, `payments/bank-transfer`; new
   `partials/bottom-nav`.
 - Add store vouchers: `<x-commerce::vouchers>` lists the vouchers a shopper can use on a product
