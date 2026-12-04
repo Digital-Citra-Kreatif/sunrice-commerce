@@ -44,21 +44,22 @@ See the [storefront architecture](storefront-architecture.md#starter-packages-an
 
 ```bash
 php artisan commerce:starter --list
-php artisan commerce:starter sela --dry-run
-php artisan commerce:starter sela
+php artisan commerce:starter kain --dry-run
+php artisan commerce:starter kain
 ```
 
 `commerce:starter` with no arguments also lists the slugs registered by installed packages.
-`sunrice-commerce:starter` is an alias. Install a compatible starter package with Composer in
-the host app first, following its own installation and package discovery instructions. For Sela,
-see the [Sela Composer install guide](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter).
-The listing can show an installation hint for Sela separately from the registered slugs.
+`sunrice-commerce:starter` is an alias. Install a starter package with Composer in the host app
+first: KAIN and Sela are in `digital-citra-kreatif/sunrice-commerce-starter`, installed from its Git
+repository ([Starter themes](installation.md#starter-themes)). While KAIN or Sela isn't registered,
+the listing and an unknown `kain` or `sela` slug print where to get them.
 
 The command runs the registered importer and returns its exit code. An unknown slug or unavailable
 importer exits with an error. Pass `--dry-run` to preview and `--demo` to opt in to demo data
-when the package's prerequisites are met. For Sela, follow its separate activation steps and
-use a disposable local or testing app for demo data. To preview that demo, run
-`php artisan commerce:starter sela --demo --dry-run` after meeting the demo prerequisites.
+when the package's prerequisites are met. The importer owns its activation steps
+(`KAIN_STOREFRONT=true` or `SELA_STOREFRONT=true`) and demo checks; use a disposable local or
+testing app for demo data, and preview it first with
+`php artisan commerce:starter kain --demo --dry-run`.
 
 ### Register a starter package
 

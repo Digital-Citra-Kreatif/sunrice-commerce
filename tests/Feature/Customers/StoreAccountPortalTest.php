@@ -11,6 +11,7 @@ use Sunrice\Account\Facades\Account;
 use Sunrice\Account\Notifications\LoginCodeNotification;
 use Sunrice\Account\Notifications\ResetPasswordNotification;
 use Sunrice\Account\Notifications\VerifyEmailNotification;
+use Sunrice\Account\View\FormErrors;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -158,7 +159,9 @@ it('signs in a known Google customer through checkout and declines a new identit
         return '/members/sign-in/google/callback?'.http_build_query(['code' => 'google-code', 'state' => session('state')]);
     };
 
-    $this->get($callback())->assertRedirect($login)->assertSessionHasErrors('email');
+    // Account 0.3 reports a refused sign-in under `auth` (View\FormErrors::FORM); 0.2 under `email`.
+    $formError = class_exists(FormErrors::class) ? FormErrors::FORM : 'email';
+    $this->get($callback())->assertRedirect($login)->assertSessionHasErrors($formError);
     $this->assertGuest('account');
     expect(User::query()->count())->toBe(1);
 

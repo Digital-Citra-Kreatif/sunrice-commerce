@@ -1,6 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-04)
+
+**Commerce is the engine; its storefront UI is optional.** 0.6 moves the KAIN theme out to
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter)
+(`commerce:starter kain`), gives every storefront pattern a switch and a documented way to restyle
+or replace it, and adds an optional mega menu, clean filter addresses, the bottom navigation, a
+richer buy bar and cart drawer, free-shipping progress, store vouchers on product pages,
+accessible form errors and template override tracking (`commerce:overrides`). It works with
+`sunrice/account` 0.2 and 0.3.
+
+**Upgrading from 0.5**: `composer require sunrice/commerce:^0.6 -W`, then `php artisan migrate`
+(adds `commerce_term_slugs`), `commerce:publish-assets`, `sunrice:sync-permissions`,
+`commerce:seed-roles` and `view:clear`. Scripts that ran `commerce:install --starter` run
+`commerce:starter kain` from the starter package instead. Run `commerce:overrides` to find
+published templates to merge. See [Upgrading from 0.5](docs/upgrading.md#upgrading-from-05) for
+the removed and renamed hooks and the Account 0.3 sign-in error key.
+
+- Allow `sunrice/account` 0.3 (`^0.2.2 || ^0.3`). Account 0.3 reports a refused sign-in under an
+  `auth` error key instead of `email`; Commerce doesn't read it, and CI tests both 0.2 and 0.3. See
+  [Account 0.3 sign-in errors](docs/upgrading.md#account-03-sign-in-errors).
+- `commerce:starter --list`, and `commerce:starter kain` or `sela` while that starter isn't
+  installed, now say both KAIN and Sela are in `digital-citra-kreatif/sunrice-commerce-starter` and
+  link its install steps (it used to name Sela only).
+- Installation docs checked on a fresh Laravel 13 app with and without the starter: the admin user
+  (`sunrice:make-admin`), the welcome route, the starter's Git repository, `KAIN_STOREFRONT` and
+  the demo's prerequisites, and an [Upgrading from 0.5](docs/upgrading.md#upgrading-from-05) guide.
 
 - Fix three storefront CSS bugs a theme had to work around. The mega menu's phone backdrop now goes
   inside `.commerce-mega`, next to the drawer, so its `calc(var(--commerce-mega-z) + 5)` is valid

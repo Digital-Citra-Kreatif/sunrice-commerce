@@ -4,19 +4,26 @@ An e-commerce package for [Sunrice CMS](https://github.com/Digital-Citra-Kreatif
 
 ## Quick start
 
+In a Laravel 13 app:
+
 ```bash
-composer require sunrice/commerce
-php artisan sunrice:install --plugins   # the Sunrice panel, with the Accounts and Commerce plugins on it
+composer require sunrice/commerce:^0.6
+php artisan sunrice:install --plugins   # the Sunrice panel with the Accounts and Commerce plugins, and the migrations
 php artisan account:install             # customer accounts (sunrice/account, installed with commerce)
-php artisan commerce:install --demo
+php artisan commerce:install --demo     # the store, with Commerce's small demo
+php artisan sunrice:make-admin          # your admin user
 ```
 
-Your panel provider ends up with both plugins; add the Users screen that lists staff only:
+The panel provider (`app/Providers/AdminPanelProvider.php`) ends up with the three plugins; add the
+Users screen that lists staff only:
 
 ```php
-$panel->userResource(AccountUserResource::class)
-    ->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(CommercePlugin::make());
+$panel->userResource(\Sunrice\Account\Admin\AccountUserResource::class)
+    ->plugin(AccountPlugin::make())->plugin(CmsPlugin::make())->plugin(CommercePlugin::make());
 ```
+
+Remove Laravel's welcome route from `routes/web.php` so the CMS homepage shows at `/`; the Shop is
+at `/products` and the admin at `/admin`.
 
 Every order belongs to a customer account. Visitors can browse and fill a cart freely, then sign
 in or use the explicit signup form when they check out on a fresh store. See the
@@ -25,8 +32,13 @@ in or use the explicit signup form when they check out on a fresh store. See the
 Then run the scheduler and a queue worker, set up mail, and open the admin → **Shop → Dashboard**:
 a checklist leads you through the rest. Details in [docs/installation.md](docs/installation.md).
 
+Commerce bundles no site theme. For a complete store (KAIN, Sela) install a starter from
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter) and run
+`php artisan commerce:starter kain`: see [Starter themes](docs/installation.md#starter-themes).
+Upgrading from 0.5? See [Upgrading from 0.5](docs/upgrading.md#upgrading-from-05).
+
 Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
-`sunrice/account` 0.2.2+ and SQLite, MySQL or PostgreSQL. The admin bundle is prebuilt.
+`sunrice/account` 0.2.2+ (0.2 or 0.3) and SQLite, MySQL or PostgreSQL. The admin bundle is prebuilt.
 
 ## Documentation
 

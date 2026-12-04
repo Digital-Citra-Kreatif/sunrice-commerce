@@ -32,7 +32,7 @@ class SampleShopStarterProvider extends ServiceProvider
 it('lists an empty registry and explains the Composer prerequisite', function () {
     $this->artisan('commerce:starter')
         ->expectsOutput('No Commerce starters are registered. Install a compatible starter package according to its Composer instructions.')
-        ->expectsOutput('Sela is available separately as digital-citra-kreatif/sunrice-commerce-starter.')
+        ->expectsOutput('KAIN and Sela are in the starter package digital-citra-kreatif/sunrice-commerce-starter.')
         ->assertSuccessful();
 });
 
@@ -42,10 +42,10 @@ it('gives an error and guidance for an unknown starter', function (string $slug)
         ->expectsOutput('Run php artisan commerce:starter --list to see available starters.')
         ->assertExitCode(Command::FAILURE);
 
-    if ($slug === 'sela') {
-        $command->expectsOutput('Sela is available separately as digital-citra-kreatif/sunrice-commerce-starter.');
+    if (in_array($slug, ['kain', 'sela'], true)) {
+        $command->expectsOutput('KAIN and Sela are in the starter package digital-citra-kreatif/sunrice-commerce-starter.');
     }
-})->with(['unknown-shop', 'sela']);
+})->with(['unknown-shop', 'kain', 'sela']);
 
 it('rejects import options without a starter or listing with a starter', function (array $arguments) {
     $this->artisan('commerce:starter', $arguments)

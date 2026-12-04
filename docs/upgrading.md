@@ -19,6 +19,80 @@ php artisan view:clear
 
 `php artisan commerce:install` does all of this too, and is safe to run again.
 
+## Upgrading from 0.5
+
+0.6 is a storefront release: no data is changed or dropped, but the KAIN theme left Commerce,
+filter addresses changed, and several storefront hooks were renamed. In order:
+
+1. **Composer.** Commerce 0.6 allows `sunrice/account` 0.2 (0.2.2 or newer) and 0.3. If your app's
+   `composer.json` lists `sunrice/account` itself, widen it to `^0.2.2 || ^0.3` (or `^0.3`). If it
+   lists the old KAIN starter or `sunrice/commerce:^0.5`, change those too, then run:
+
+   ```bash
+   composer require sunrice/commerce:^0.6 -W
+   ```
+
+2. **The commands of [every upgrade](#every-upgrade)**, then `php artisan view:clear`. `migrate`
+   adds `commerce_term_slugs` (old and renamed filter slugs keep working), the product information
+   fields and the vouchers' `show_on_storefront` column.
+3. **KAIN.** If you used `commerce:install --starter`, or the store runs on Commerce's old KAIN
+   copies, read [the bundled starter theme moved out](#the-bundled-starter-theme-moved-out). Deploy
+   scripts that ran `commerce:install --starter` must run `commerce:install` and then
+   `commerce:starter kain`.
+4. **Account 0.3.** If Composer installed Account 0.3, read
+   [Account 0.3 sign-in errors](#account-03-sign-in-errors).
+5. **Filter addresses.** Old listing addresses 301 to clean ones. Links or scripts you build from
+   `brand[]` or `attr[…][]` should use `FilterUrls`; see [clean filter addresses](#clean-filter-addresses).
+6. **Published templates.** Run `php artisan commerce:overrides`. Copies from before 0.6 show as
+   `untracked`: compare each with the package file it names, merge, and record it with
+   `commerce:overrides --mark <path>` (see [Published templates](#published-templates)). The
+   sections below name every template that changed.
+7. **Your theme's CSS and scripts**: check the renamed and removed hooks below.
+
+### Removed and renamed in 0.6
+
+| Was | Now |
+| --- | --- |
+| `commerce:install --starter`, `--starter --demo` | Stops with instructions; `commerce:starter kain` from [sunrice-commerce-starter](installation.md#starter-themes) |
+| `resources/views/starter/**`, the `commerce-starter` publish tag, `Storefront\Templates::starter()` | In the starter package (`kain-views`) |
+| `Database\Seeders\StarterStoreSeeder`, `Starter\Artwork`, `Starter\Catalog` | The starter's `commerce:starter kain --demo`; `commerce:install --demo` seeds Commerce's own demo |
+| Site-shell rules in `commerce.css` (header bar, menu, footer, home, content and search pages) and the starter-only `storefront.theme.*` strings | In the starter package |
+| Filter parameters `brand[]=14`, `attr[colors][]=18` | `brand=acme`, `color=oak` (old ones redirect); `ProductFilter::param()` returns the new names |
+| `data-commerce-filter-section="attr[colors]"` | `data-commerce-filter-section="color"` |
+| The sort select in the filter form, Reset | The sort in the listing toolbar (`form="commerce-filters"`), Clear all |
+| Filter drawer styles under `.js` | Under `.js .commerce-listing--drawer` |
+| Voucher answers in `commerce.success` / `commerce.error` | `voucherError`, `voucherCode`, `voucherMessage` |
+| Cart line answers in `commerce.success` / `commerce.error` | `commerce.line` (`item`, `message`, `code`, `error`) |
+| Mini-cart drawer `data-label-*`, `data-commerce-drawer-more`, `-totals`, `-free-shipping` | Server-rendered lines and `data-commerce-drawer-summary` |
+| `<x-commerce::dialog>` close button with `commerce-button commerce-button--secondary` | `.commerce-dialog__close` |
+| Field errors with `role="alert"` in `--commerce-accent` | `--commerce-error` tokens; focus moves to the first invalid field |
+| Per-drawer backdrop colours, `.commerce-nav__backdrop` next to the menu | `--commerce-backdrop`; the menu backdrop is on `<body>` |
+| Fixed star colour `#e0a800` | `--commerce-review-star` and `--commerce-review-star-empty` on `:root` |
+| Indonesian "Mulai :price" | "Mulai dari :price" |
+| A line's price after order discounts in the cart and drawer | The price before them (`line_price`); `total` is unchanged |
+
+New in Commerce's minimal store layout: the bottom navigation on small screens
+(`commerce.storefront.bottom_nav.enabled`). Every storefront UI pattern has a switch; see
+[storefront UI switches](#storefront-ui-switches).
+
+## Account 0.3 sign-in errors
+
+`sunrice/account` 0.3 reports a refused sign-in (wrong password, too many attempts, an unverified
+email, Google refusing, the captcha) under an `auth` error key
+(`Sunrice\Account\View\FormErrors::FORM`) instead of `email`, shown as one banner above the form.
+Commerce's own templates don't read that key, so nothing changes for a store that didn't customise
+Account's pages. Otherwise:
+
+- Code or tests that read `$errors->first('email')` or `assertSessionHasErrors('email')` after a
+  refused sign-in read `auth`. Validation errors of the email field itself stay under `email`.
+- If you published Account's `partials/messages`, `partials/field-error`, `partials/aria` or
+  `partials/styles`, start again from the package's; if you published its translations, add
+  `validation.php`. Run `php artisan view:clear`.
+- Commerce's `commerce.css` sets Account's `--account-danger` to `--commerce-error`, so the account
+  pages' errors match the store's on both versions.
+
+See Account's [changelog](https://github.com/Digital-Citra-Kreatif/sunrice-account/blob/main/CHANGELOG.md).
+
 ## Published templates
 
 If you published the storefront templates (`--templates`, or `--starter` before 0.6), they don't change with an upgrade.
@@ -63,12 +137,21 @@ If it overrode the removed translation strings, its copies still work. If it rel
 copies, publish its strings from the starter package or copy them into `lang/vendor/commerce`.
 To move such a store to the maintained KAIN:
 
-1. Require the starter package with a constraint that allows Commerce 0.6 and load its service
-   provider. The KAIN starter registers `kain` once its Commerce constraint covers 0.6.
+1. Install the starter package from its Git repository (it isn't on Packagist); package discovery
+   loads its service providers, which register `kain` and `sela`:
+
+   ```bash
+   composer config repositories.sunrice-starter '{"type":"vcs","url":"https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter.git","no-api":true}'
+   composer require digital-citra-kreatif/sunrice-commerce-starter:dev-main
+   ```
+
 2. Run `php artisan commerce:starter kain --dry-run`, review what it will publish, and compare it
    with your published copies.
-3. Run `php artisan commerce:starter kain`. Its demo store (`--demo`) runs only in a local or
-   testing app with `KAIN_STOREFRONT=true`.
+3. Run `php artisan commerce:starter kain`, then set `KAIN_STOREFRONT=true` and run
+   `php artisan config:clear` to serve the maintained KAIN. Your own copies in `resources/views`
+   still win over its views, so delete the ones you didn't change. Its demo store (`--demo`) runs
+   only in a local or testing app on a store without products. See
+   [Starter themes](installation.md#starter-themes).
 
 Scripts that ran `commerce:install --starter` must change: the option now stops before installing
 anything and prints these steps. Run `commerce:install` (with `--templates` or `--demo` as
@@ -249,7 +332,7 @@ php artisan commerce:stats --rebuild
 ## Customer accounts on `sunrice/account`
 
 From this release, customer accounts are the Accounts plugin's and there is no guest checkout.
-Composer installs `sunrice/account` 0.2.2 or newer in the 0.2 series with Commerce. Version 0.2.2
+Commerce 0.5 installs `sunrice/account` 0.2.2 or newer in the 0.2 series (0.6 also allows 0.3). Version 0.2.2
 adds the [storefront signup policy](accounts.md#storefront-signup).
 Prepare the app before updating:
 
