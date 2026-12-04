@@ -12,6 +12,22 @@ that allows 0.6. `commerce:install --starter` now stops before installing anythi
 move, and `--demo` always seeds Commerce's own demo store. Published copies keep working. See
 [Upgrading](docs/upgrading.md#the-bundled-starter-theme-moved-out).
 
+- Add `php artisan commerce:overrides` (with `--json`, `--strict` and `--mark`): it lists the app's
+  copies of Commerce templates and flags those the package changed since they were copied.
+  Publishing now records each copied file's hash and the Commerce version in
+  `resources/commerce-overrides.json`; commit it with the templates. See
+  [tracking copied templates](docs/theming.md#tracking-copied-templates).
+- Add [docs/theming.md](docs/theming.md): the override ladder with a whole-store skin example, every
+  `--commerce-*` design token, the stable and internal CSS classes, every `data-commerce-*` hook and
+  `commerce:*` event, and the hooks a copied template must keep. Document the
+  `checkout-contact-fields`, `collection-button`, `filter-option`, `filter-tree` and
+  `product-search-feedback` partials.
+- Add `<x-commerce::product-gallery>` and `<x-commerce::product-card>` so a theme can place the
+  gallery and a single card without copying templates, and `Catalog\ProductGallery::forEntry()`
+  (the photo list the product page uses).
+- `commerce.css` uses `--commerce-bg` instead of a fixed white for inputs, secondary buttons, the
+  drawers, dialogs and variant values, so a skin's background colour reaches them. The default look
+  is unchanged.
 - Add `<x-commerce::bottom-nav>`, a mobile shopping bar with Home, Shop, Saved, Bag (with the live
   cart count) and Account. Its items are configurable (`commerce.storefront.bottom_nav.items`), it
   follows the wishlist, cart and accounts features and it reserves the bottom of the page, safe area

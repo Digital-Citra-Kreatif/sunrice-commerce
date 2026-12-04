@@ -6,6 +6,7 @@ namespace Sunrice\Commerce;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
@@ -171,6 +172,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\Slot::class, 'commerce::slot');
         Blade::component(View\Components\Product::class, 'commerce::product');
         Blade::component(View\Components\Price::class, 'commerce::price');
+        Blade::component(View\Components\ProductGallery::class, 'commerce::product-gallery');
+        Blade::component(View\Components\ProductCard::class, 'commerce::product-card');
         Blade::component(View\Components\Products::class, 'commerce::products');
         Blade::component(View\Components\ProductFilter::class, 'commerce::product-filter');
         Blade::component(View\Components\FlashSale::class, 'commerce::flash-sale');
@@ -504,6 +507,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Console\StatsCommand::class,
             Console\InstallCommand::class,
             Console\StarterCommand::class,
+            Console\OverridesCommand::class,
         ]);
     }
 
@@ -512,6 +516,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         // The admin bundle, and the storefront theme as it ships (a published, customized copy in public/commerce-theme wins).
         $this->publishes([__DIR__.'/../dist' => public_path('vendor/commerce'), __DIR__.'/../stubs/theme' => public_path('vendor/commerce/theme')], ['commerce-assets', 'laravel-assets']);
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
+        // Remember which package version each published template came from (commerce:overrides).
+        Event::listen(VendorTagPublished::class, fn (VendorTagPublished $event) => $this->app->make(Storefront\Overrides::class)->recordPublished($event->paths));
         $this->publishes([__DIR__.'/../stubs/config/store-portal.php' => config_path('commerce/store-portal.php')], 'commerce-store-portal');
         $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/commerce')], 'commerce-translations');
     }
