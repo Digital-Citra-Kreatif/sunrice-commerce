@@ -151,6 +151,7 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-radius` | `0` | Corners of buttons, inputs (in Commerce's layout), toast actions and the payment box on order pages | `10px` |
 | `--commerce-container` | `1440px` | Maximum width of `.commerce-main` (Commerce's store layout) | `1200px` |
 | `--commerce-gutter` | `16px`, `32px` from 1024px | Side padding of the page and the buy bar. Full-width phone galleries pull out by this much | `20px` |
+| `--commerce-dialog-close-size` | `44px` | Width and height of the icon-only close button in `<x-commerce::dialog>` | `40px` |
 | `--commerce-sheet-radius` | `12px` | Top corners of a `.commerce-dialog--sheet` dialog shown as a bottom sheet on phones (the wishlist share dialog) | `0` |
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
 
@@ -244,7 +245,7 @@ them on the same elements.
 | `commerce-breadcrumbs` | — | |
 | `commerce-chips`, `commerce-chip` | `__clear` | Active filters |
 | `commerce-status` | `--{status}` (`--pending`, `--processing`, `--completed`, `--cancelled`…) | Order and return statuses |
-| `commerce-dialog` | `__header`, `__body`, `--sheet` | `<x-commerce::dialog>`; `--sheet` makes it a bottom sheet under 600px |
+| `commerce-dialog` | `__header`, `__close`, `__body`, `--sheet` | `<x-commerce::dialog>`; `--sheet` makes it a bottom sheet under 600px |
 | `commerce-field` | `__error` | A labelled form field |
 | `commerce-pages` | — | Pagination. **JS**: the listing loads these links in place |
 

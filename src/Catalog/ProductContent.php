@@ -46,7 +46,7 @@ final class ProductContent
         return [
             'specifications' => $specifications,
             'faq' => $faq,
-            'size_guide' => is_string($html) && filled($html) ? $html : null,
+            'size_guide' => is_string($html) && filled($html) ? HtmlTables::withoutEmptyColumns($html) : null,
             'size_guide_presentation' => match ($presentation['size_guide_presentation'] ?? 'inherit') {
                 'inherit' => config('commerce.catalog.size_guide_presentation') === 'popup' ? 'popup' : 'accordion',
                 'popup' => 'popup',
@@ -68,7 +68,7 @@ final class ProductContent
             }
             $blocks[] = [
                 'title' => $row['title'],
-                'content' => $row['content'],
+                'content' => HtmlTables::withoutEmptyColumns($row['content']),
                 'presentation' => ($row['presentation'] ?? null) === 'popup' ? 'popup' : 'accordion',
             ];
         }

@@ -97,6 +97,9 @@ it('persists edits, ordering and removal of product information through the CMS 
     expect($document->querySelector('#commerce-information-1 button[data-commerce-dialog-open="commerce-information-1-dialog"][hidden]'))->not->toBeNull()
         ->and($document->querySelector('#commerce-information-1 details p')?->textContent)->toBe('Linen blend.')
         ->and($document->querySelector('#commerce-information-1-dialog[aria-labelledby="commerce-information-1-dialog-title"] [data-commerce-dialog-close][autofocus]'))->not->toBeNull()
+        ->and($document->querySelector('#commerce-information-1-dialog .commerce-dialog__header > button.commerce-dialog__close[aria-label="Tutup"] svg.commerce-icon--close[aria-hidden="true"]'))->not->toBeNull()
+        ->and(trim((string) $document->querySelector('#commerce-information-1-dialog [data-commerce-dialog-close]')?->textContent))->toBe('')
+        ->and($document->querySelector('#commerce-information-1-dialog [data-commerce-dialog-close].commerce-button'))->toBeNull()
         ->and($document->querySelector('details#commerce-information-2 > summary')?->textContent)->toBe('Care')
         ->and($document->querySelector('[data-commerce-add] [data-commerce-variant]'))->not->toBeNull();
     expect(substr_count($page->getContent(), 'Linen blend.'))->toBe(1);
@@ -230,4 +233,17 @@ it('appends variant-only photos once and maps each variant to its gallery slide'
     expect($thumbnails)->toHaveCount(2)
         ->and($thumbnails[0]->getAttribute('src'))->toContain('gallery-variant.png')
         ->and($thumbnails[1]->getAttribute('src'))->toContain('gallery-cover.png');
+});
+
+it('hides size guide table columns that no row fills in', function () {
+    saveCatalogContentProduct('Sofa', [
+        'size_guide' => '<table><thead><tr><th>Size</th><th>Weight</th><th>Notes</th></tr></thead>'
+            .'<tbody><tr><td>2-Seater</td><td>41 kg</td><td></td></tr><tr><td>3-Seater</td><td>48 kg</td><td></td></tr></tbody></table>',
+        'commerce_presentation' => ['size_guide_visibility' => 'show', 'size_guide_presentation' => 'popup'],
+    ]);
+
+    $page = $this->get('/products/sofa')->assertOk()->assertSee('48 kg')->assertDontSee('Notes');
+    $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+    expect($document->querySelectorAll('#size-guide th'))->toHaveCount(2)
+        ->and($document->querySelector('#size-guide-dialog [data-commerce-dialog-close][aria-label="Tutup"]'))->not->toBeNull();
 });
