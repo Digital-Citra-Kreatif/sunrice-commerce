@@ -1,6 +1,7 @@
 # Sunrice Commerce interface audit
 
-This is a source and flow review of the starter storefront and the Commerce admin. It covers
+This is a source and flow review of the storefront (as of the bundled starter theme, before 0.6
+moved it to sunrice-commerce-starter) and the Commerce admin. It covers
 catalog setup, promotions, product discovery and detail, cart and checkout, and post-purchase
 pages. The table distinguishes observed behavior from work still pending. Rendering in a
 custom published theme can differ from the starter templates.

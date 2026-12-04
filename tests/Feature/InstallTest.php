@@ -17,6 +17,7 @@ use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Regions\RegionImporter;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Starters\StarterRegistry;
 use Sunrice\Commerce\Tests\TestCase;
 use Workbench\App\Models\User;
 
@@ -124,7 +125,7 @@ it('explains where the starter theme went instead of installing with --starter',
 });
 
 it('does not ask for the starter package when it already registered kain', function () {
-    app(\Sunrice\Commerce\Starters\StarterRegistry::class)->register('kain', 'kain:import');
+    app(StarterRegistry::class)->register('kain', 'kain:import');
 
     $this->artisan('commerce:install', ['--starter' => true, '--no-interaction' => true])
         ->expectsOutputToContain('php artisan commerce:starter kain')

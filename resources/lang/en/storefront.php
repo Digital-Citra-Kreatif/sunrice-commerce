@@ -223,6 +223,14 @@ return [
         'qty_rules' => ':product: choose a valid quantity.',
         'flash_sale_limit' => 'You can buy :count more of :product at the sale price.',
     ],
+    'bottom_nav' => [
+        'label' => 'Shopping',
+        'home' => 'Home',
+        'shop' => 'Shop',
+        'wishlist' => 'Saved',
+        'cart' => 'Bag',
+        'account' => 'Account',
+    ],
     'header' => [
         'label' => 'Store',
     ],

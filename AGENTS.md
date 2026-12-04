@@ -5,6 +5,8 @@
 ## Rules
 
 - Follow the [storefront ownership contract](docs/storefront-architecture.md). Fix shared shopping behavior in Commerce, identity behavior in Account, and theme-specific presentation in the starter. Compose native components and forms through supported extension points.
+- The rule for new storefront work: if a second store would want the behaviour, build it in Commerce behind a setting or component. If it's only the look or placement, it belongs in the starter. Themes restyle with CSS, components and slots; override a template only when the layout genuinely differs, and list each override. See [the rule for new work](docs/storefront-architecture.md#the-rule-for-new-work).
+- Commerce bundles no starter theme. Starters (KAIN, Sela) live in `sunrice-commerce-starter` and register with `StarterRegistry`; don't add site shells, sample stores or theme-only styles here.
 - One task per branch and pull request. Branch `task/<task-id>-<short-name>`, PR titled `[<task-id>] <name>`.
 - Only start a task when all its dependencies are merged. U-tasks live in `sunrice-cms`.
 - Use only Sunrice's public API (plus merged U-tasks). Missing something? Propose a U-task in the PR.

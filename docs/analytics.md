@@ -155,8 +155,8 @@ carts are counted while `analytics` is on.
 
 ## External analytics
 
-Set up GA4, Google Tag Manager or Meta Pixel in the host app or an extension. The starter
-theme dispatches `commerce:cart` and `commerce:cart-updated` on `document` when the add-to-cart
+Set up GA4, Google Tag Manager or Meta Pixel in the host app or an extension. The storefront
+theme (`commerce.js`) dispatches `commerce:cart` and `commerce:cart-updated` on `document` when the add-to-cart
 AJAX response includes a cart count. The cart snapshot is in `event.detail`. A rejected add can
 also return a cart snapshot. Use `Cart\Events\CartItemAdded` on the server to measure successful
 adds, including standard form submissions.

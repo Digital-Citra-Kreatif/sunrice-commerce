@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\ServiceProvider;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -87,7 +88,7 @@ it('publishes templates that the store then uses, and falls back without them', 
 
 it('no longer publishes a bundled starter theme', function () {
     expect(method_exists(Templates::class, 'starter'))->toBeFalse()
-        ->and(\Illuminate\Support\ServiceProvider::pathsToPublish(null, 'commerce-starter'))->toBe([])
+        ->and(ServiceProvider::pathsToPublish(null, 'commerce-starter'))->toBe([])
         ->and(is_dir(__DIR__.'/../../../resources/views/starter'))->toBeFalse();
 });
 

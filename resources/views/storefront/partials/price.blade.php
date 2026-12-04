@@ -1,4 +1,9 @@
-{{-- $product: Sunrice\Commerce\Catalog\ProductView --}}
+{{--
+    $product: Sunrice\Commerce\Catalog\ProductView. Optional $priceDisplay
+    (`range` or `from`) overrides the store's catalog.price_range for a
+    product whose variants cost different amounts; product cards pass
+    commerce.storefront.card_price.
+--}}
 <div class="commerce-price" data-commerce-price>
     @if ($product->price['hidden'])
         @if ($product->price['signIn'])
@@ -11,7 +16,7 @@
         @if ($compare || ($updateVariantPrice ?? false))
             <del class="commerce-price__compare" data-commerce-compare @unless ($compare) hidden @endunless>{{ $compare }}</del>
         @endif
-        <span class="commerce-price__amount" data-commerce-amount>{{ $variantPrice['price_formatted'] ?? $product->price['formatted'] }}</span>
+        <span class="commerce-price__amount" data-commerce-amount>{{ $variantPrice['price_formatted'] ?? $product->priceLabel($priceDisplay ?? null) }}</span>
         @php($taxSuffix = $product->price['taxSuffix'] ?? null)
         @if ($taxSuffix && (! ($hideIncludedTax ?? false) || $taxSuffix !== __('commerce::storefront.price.incl_tax')))
             <small class="commerce-price__tax">{{ $taxSuffix }}</small>

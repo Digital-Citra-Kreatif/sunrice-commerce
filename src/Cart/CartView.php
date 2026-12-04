@@ -63,6 +63,7 @@ class CartView implements JsonSerializable
         $state = app(Calculator::class)->calculate($lines, $ctx, (array) $cart->vouchers);
         $view = new self($cart, $state);
         $view->attach();
+        app(CartCount::class)->remember($cart, $view->count());
 
         return $view;
     }

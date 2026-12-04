@@ -78,3 +78,25 @@ test('theme: colours and the font are design tokens', () => {
         assert.match(css, new RegExp(`${token}: [^;]+;`));
     }
 });
+
+test('theme: one sticky bar at a time, with the page bottom kept clear for the taller one', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(js, /setStickyBar\(visible \? 'buy-bar' : ''\)/);
+    assert.match(js, /root\.dataset\.commerceSticky = name/);
+    assert.match(js, /bottomNav\.inert = hide/);
+    assert.match(js, /'--commerce-bottom-nav-space', \(visible \? bottomNav\.offsetHeight : 0\) \+ 'px'/);
+    assert.match(js, /Math\.max\(barHeight, bottomNavHeight\(\)\)/);
+    assert.match(js, /template\[data-commerce-buy-bar-extra\]/);
+    assert.match(css, /--commerce-sticky-space: max\(var\(--commerce-bottom-nav-space, 0px\), var\(--commerce-buy-bar-space, 0px\)\)/);
+    assert.match(css, /html\[data-commerce-sticky=buy-bar\] \.commerce-bottom-nav \{[^}]*visibility: hidden/);
+    assert.match(css, /body:has\(\.commerce-bottom-nav\) \{ padding-bottom: var\(--commerce-sticky-space\)/);
+    assert.match(css, /\.commerce-bottom-nav \{[^}]*env\(safe-area-inset-bottom\)/);
+    assert.match(css, /@media \(min-width: 1024px\) \{\n    \.commerce-bottom-nav \{ display: none; \}/);
+});
+
+test('theme: the gallery counts photos and announces the selected one', () => {
+    const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+    assert.match(js, /current\.textContent = String\(index \+ 1\)/);
+    assert.match(js, /new CustomEvent\('commerce:gallery', \{ bubbles: true, detail: \{ index: index, count: slides\.length \} \}\)/);
+    assert.match(css, /\.commerce-gallery__counter \{[^}]*position: absolute/);
+});

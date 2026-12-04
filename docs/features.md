@@ -149,7 +149,7 @@ now off still shows its saved instructions.
 | `digital` | File uploads in the product editor are refused and the Digital products settings section is hidden. Download links already granted keep working. |
 | `brands` | The brands index (`/brands`) and brand pages answer 404, published brand templates included; the brand filter and its `brand` parameter are ignored. |
 | `inventory` | Stock is not counted: only each variant's manual stock status matters, and orders don't take stock. Shop → Inventory is hidden. Stock quantities are kept. |
-| `cart` | Cart pages and the cart JSON endpoints answer 404; `<x-commerce::cart>` and `<x-commerce::mini-cart>` render nothing. Nothing can be added to a cart, and product buttons show the store's call to action instead. Checkout and Vouchers become inactive. |
+| `cart` | Cart pages and the cart JSON endpoints answer 404; `<x-commerce::cart>` and `<x-commerce::mini-cart>` render nothing, and `<x-commerce::bottom-nav>` drops its Bag. Nothing can be added to a cart, and product buttons show the store's call to action instead. Checkout and Vouchers become inactive. |
 | `orders` | Shop → Orders is hidden; the order, pay and quote pages and My Account → Orders answer 404. Checkout, Documents, Payments, Shipping and Digital products become inactive. |
 | `checkout` | `/checkout` answers 404 and the Checkout settings section is hidden. |
 | `documents` | Invoice and packing slip downloads answer 404 and their links are hidden; the Documents settings section is hidden. |
@@ -160,9 +160,9 @@ now off still shows its saved instructions.
 | `pricing_rules` | Pricing rules and products' own bulk prices stop applying, and the tier table is not shown. Shop → Pricing rules is hidden. |
 | `flash_sales` | Sale prices stop applying; `/flash-sale` and sale pages answer 404; `<x-commerce::flash-sale>` renders nothing. Shop → Flash sales is hidden. |
 | `vouchers` | The voucher endpoints answer 404, codes already on a cart are reported as not found, and automatic discounts stop. Shop → Vouchers is hidden. |
-| `accounts` | The store's My Account pages (orders, quotes, downloads, points, addresses) answer 404, and the store treats every visitor as signed out. Checkout and Loyalty points become inactive, because every order belongs to an account. The Accounts plugin's own sign-in and profile pages are not the store's to switch off. |
+| `accounts` | The store's My Account pages (orders, quotes, downloads, points, addresses) answer 404, and the store treats every visitor as signed out. Checkout and Loyalty points become inactive, because every order belongs to an account. `<x-commerce::bottom-nav>` drops Account. The Accounts plugin's own sign-in and profile pages are not the store's to switch off. |
 | `loyalty` | Orders stop earning, checkout stops offering payment with points, My Account → Points and Shop → Loyalty points answer 404; balances are kept. |
-| `wishlist` | Wishlist pages answer 404 and `<x-commerce::wishlist-button>` renders nothing. |
+| `wishlist` | Wishlist pages answer 404, `<x-commerce::wishlist-button>` renders nothing and `<x-commerce::bottom-nav>` drops Saved. |
 | `compare` | Compare pages answer 404 and `<x-commerce::compare-button>` renders nothing. |
 | `marketing` | Shop → Marketing is hidden and its pages answer 404; scheduled campaigns and automations wait. Tracking and unsubscribe links in emails already sent keep working. |
 | `analytics` | Shop → Reports and the dashboard figures are hidden; product views are not recorded. |

@@ -51,6 +51,10 @@
                 </fieldset>
             @endif
             @include(\Sunrice\Commerce\Storefront\Layout::view('product.buy-controls'))
+            @if (app(\Sunrice\Commerce\Storefront\Slots::class)->views('product.buy_bar') !== [])
+                {{-- Added to the sticky buy bar by commerce.js (the product.buy_bar slot). --}}
+                <template data-commerce-buy-bar-extra><x-commerce::slot name="product.buy_bar" :entry="$product->entry" :product="$product" /></template>
+            @endif
             @if (Route::has('commerce.cart'))
                 @include(\Sunrice\Commerce\Storefront\Layout::view('partials.add-recovery'))
             @endif

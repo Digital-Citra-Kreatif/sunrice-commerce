@@ -1071,6 +1071,32 @@
         window.addEventListener('popstate', function () { navigate(new URL(window.location.href), 'history'); });
     });
 
+    // The mobile bottom navigation (<x-commerce::bottom-nav>): one sticky bar at a time. While the
+    // product page's buy bar shows, <html data-commerce-sticky="buy-bar"> hides the navigation; the page
+    // keeps --commerce-sticky-space (the taller of the two) at the bottom, so nothing jumps.
+    var bottomNav = document.querySelector('[data-commerce-bottom-nav]');
+    function bottomNavHeight() {
+        return bottomNav ? Math.ceil(bottomNav.getBoundingClientRect().height) : 0;
+    }
+    function setStickyBar(name) {
+        var root = document.documentElement;
+        if ((root.dataset.commerceSticky || '') === name) return;
+        if (name) root.dataset.commerceSticky = name; else delete root.dataset.commerceSticky;
+        if (bottomNav) {
+            var hide = name !== '';
+            if (hide && bottomNav.contains(document.activeElement)) document.activeElement.blur();
+            bottomNav.inert = hide;
+        }
+        document.dispatchEvent(new CustomEvent('commerce:sticky-bar', { detail: { bar: name || 'bottom-nav' } }));
+    }
+    if (bottomNav && typeof ResizeObserver === 'function') {
+        // Measured, so a theme can change its height; hidden (display: none on wide screens) it takes no space.
+        new ResizeObserver(function () {
+            var visible = getComputedStyle(bottomNav).display !== 'none';
+            document.documentElement.style.setProperty('--commerce-bottom-nav-space', (visible ? bottomNav.offsetHeight : 0) + 'px');
+        }).observe(bottomNav);
+    }
+
     // Use the original form to submit from the floating controls on product pages.
     document.querySelectorAll('.commerce-product [data-commerce-buy-controls]').forEach(function (controls) {
         if (typeof IntersectionObserver !== 'function' || typeof ResizeObserver !== 'function') return;
@@ -1092,6 +1118,15 @@
         var quantity = buttons.querySelector('input[name=quantity]');
         quantity.removeAttribute('name');
         bar.appendChild(buttons);
+        // Extra content for the bar (the product.buy_bar slot: a cart link, the price…).
+        var extra = form.querySelector('template[data-commerce-buy-bar-extra]');
+        if (extra && extra.content.childElementCount) {
+            var extras = document.createElement('div');
+            extras.className = 'commerce-buy-bar__extra';
+            extras.appendChild(extra.content.cloneNode(true));
+            bar.appendChild(extras);
+            bar.classList.add('commerce-buy-bar--extra');
+        }
         page.after(bar);
         buyBars.set(form, bar);
 
@@ -1104,6 +1139,7 @@
             }
             bar.inert = !visible;
             bar.classList.toggle('is-visible', visible);
+            setStickyBar(visible ? 'buy-bar' : '');
             button.setAttribute('aria-disabled', sourceButton.getAttribute('aria-disabled') || 'false');
         }
 
@@ -1140,8 +1176,10 @@
         var observer;
         function observeControls() {
             var top = Math.ceil(header?.getBoundingClientRect().height || 0);
-            var bottom = Math.ceil(bar.getBoundingClientRect().height);
-            document.documentElement.style.setProperty('--commerce-buy-bar-space', bottom + 'px');
+            var barHeight = Math.ceil(bar.getBoundingClientRect().height);
+            document.documentElement.style.setProperty('--commerce-buy-bar-space', barHeight + 'px');
+            // The controls count as in view once clear of whichever bar covers the bottom.
+            var bottom = Math.max(barHeight, bottomNavHeight());
             observer?.disconnect();
             observer = new IntersectionObserver(function (entries) {
                 inView = entries[0].intersectionRatio >= 0.95;
@@ -1152,6 +1190,7 @@
         var resizer = new ResizeObserver(observeControls);
         resizer.observe(bar);
         if (header) resizer.observe(header);
+        if (bottomNav) resizer.observe(bottomNav);
     });
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
@@ -1193,13 +1232,22 @@
         if (!slides.length) return;
         var thumbs = Array.from(gallery.querySelectorAll('[data-commerce-thumb]'));
         var photoMap = JSON.parse(gallery.dataset.commerceGallery || '{}');
+        gallery.style.setProperty('--commerce-gallery-count', String(slides.length));
         var lightbox = gallery.querySelector('[data-commerce-gallery-lightbox]');
         var zoom = lightbox?.querySelector('[data-commerce-gallery-zoom]');
         var product = gallery.closest('.commerce-product');
+        var current = gallery.querySelector('[data-commerce-gallery-current]');
         var active = 0;
+        var announced = -1;
 
         function mark(index) {
             active = index;
+            if (current) current.textContent = String(index + 1);
+            gallery.style.setProperty('--commerce-gallery-index', String(index));
+            if (index !== announced) {
+                announced = index;
+                gallery.dispatchEvent(new CustomEvent('commerce:gallery', { bubbles: true, detail: { index: index, count: slides.length } }));
+            }
             thumbs.forEach(function (thumb, i) {
                 if (i === index) thumb.setAttribute('aria-current', 'true');
                 else thumb.removeAttribute('aria-current');

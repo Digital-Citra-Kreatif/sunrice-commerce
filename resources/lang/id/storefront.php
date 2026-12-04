@@ -11,7 +11,7 @@ return [
     'price' => [
         'incl_tax' => 'termasuk pajak',
         'excl_tax' => 'belum termasuk pajak',
-        'from' => 'Mulai :price',
+        'from' => 'Mulai dari :price',
         'sale' => 'Promo',
         'new' => 'Baru',
         'featured' => 'Unggulan',
@@ -222,6 +222,14 @@ return [
         'digital_quantity_limit' => 'Hanya satu unit :product per pesanan.',
         'qty_rules' => ':product: pilih jumlah yang valid.',
         'flash_sale_limit' => 'Anda bisa membeli :count lagi :product dengan harga promo.',
+    ],
+    'bottom_nav' => [
+        'label' => 'Navigasi belanja',
+        'home' => 'Beranda',
+        'shop' => 'Belanja',
+        'wishlist' => 'Disimpan',
+        'cart' => 'Keranjang',
+        'account' => 'Akun',
     ],
     'header' => [
         'label' => 'Toko',
