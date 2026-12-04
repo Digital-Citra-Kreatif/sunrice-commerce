@@ -8,6 +8,7 @@ components the templates use, see [blade-components.md](blade-components.md). Fo
 ## Contents
 
 - [Storefront ownership and extension contract](storefront-architecture.md)
+- [Theming: tokens, classes, hooks and events](theming.md)
 - [Which pages commerce renders](#which-pages-commerce-renders)
 - [The store layout](#the-store-layout)
 - [Publishing templates](#publishing-templates)
@@ -164,22 +165,36 @@ folders use `commerce.catalog.*_taxonomy` (defaults `product_categories`, `brand
 
 ## Choosing an override
 
-| What to change | Entry point |
-| --- | --- |
-| Store colors, typography, or surface styles | Add a [CSS skin](#css-skins) after the default theme |
-| Site header, footer, or page frame | Set `commerce.storefront.layout` to your layout, or use a [starter theme](#starter-themes) |
-| A specific store page | Copy that file from `resources/views/storefront` in the package to `resources/views/commerce` in the app |
-| A product, catalog, category, or brand page | Use the corresponding [CMS template](#which-pages-commerce-renders) |
-| One shopping UI block | Copy the corresponding partial to the same relative path under `resources/views/commerce` |
-| Content inserted at a supported position | Register a [storefront slot](#storefront-slots) |
-| Text only | [Override the translation](#translations) |
-| Email templates or printed documents | See [emails.md](emails.md) and [documents.md](documents.md) |
+Work down this ladder and stop at the first step that can make the change. The full version, with
+a worked example that restyles a whole store from one skin, is in
+[theming.md](theming.md#the-override-ladder).
+
+1. **Tokens and skin CSS.** Set the [`--commerce-*` design tokens](theming.md#design-tokens) and
+   restyle the [stable classes](theming.md#css-classes) in a [CSS skin](#css-skins) or the theme's
+   stylesheet: colours, type, corners, spacing and the look of any block.
+2. **Component props and config.** Compose [Blade components](blade-components.md) such as
+   `<x-commerce::product-gallery>`, `<x-commerce::product>` and `<x-commerce::product-card>` in the
+   theme's layout and CMS templates, and set `commerce.storefront.*` options (`layout`,
+   `card_price`, `gallery_counter`, `bottom_nav`). Set `commerce.storefront.layout` or use a
+   [starter theme](#starter-themes) for the header, footer and page frame.
+3. **Slots.** Add content at a supported position with a [storefront slot](#storefront-slots).
+4. **Translations.** [Override the text](#translations).
+5. **Copy a template.** Only when the markup itself must differ. Copy the smallest file: one
+   partial to the same relative path under `resources/views/commerce`, a page, or the
+   [CMS template](#which-pages-commerce-renders) for product, shop and term pages. Keep the
+   [hooks a copy must keep](theming.md#what-a-copied-template-must-keep), list the copy in the
+   theme's docs and check it after upgrades with
+   [`commerce:overrides`](theming.md#tracking-copied-templates).
+
+Emails and printed documents have their own templates: see [emails.md](emails.md) and
+[documents.md](documents.md).
 
 For example, copy `resources/views/storefront/checkout/shipping-address.blade.php` from the
 package to `resources/views/commerce/checkout/shipping-address.blade.php` in your app and edit
 that copy. If your app already has a published checkout, cart, product, or account page, merge the
 updated `@include` calls into your copy to adopt the new overrides. Publishing without `--force`
-adds missing files and keeps existing copies. If the site uses full-page caching, clear the
+adds missing files and keeps existing copies. `php artisan commerce:overrides` lists your copies
+and flags those Commerce has changed since you copied them. If the site uses full-page caching, clear the
 storefront cache when checking a template change.
 
 ## Checkout and cart areas
@@ -416,6 +431,11 @@ layout directly.
 | `partials.pagination` | The page links (`$paginator->links(Layout::view('partials.pagination'))`). |
 | `partials.icon` | `$name`: a decorative line icon (search, user, heart, bag, menu, close, filter…). |
 | `partials.field-error` | `$name`: a field's validation message. |
+| `partials.checkout-contact-fields` | `$data` (CheckoutData), `$settings`, optional `$contactDefaults` (`name`, `phone`). The name and phone fields with their errors, shared by `checkout.contact` and the pickup contact in `checkout.shipping-address` (which passes the shipping address as defaults). The phone is required while `checkout.require_phone` is on. Keep the field names `name` and `phone`: the pickup switch copies them from the shipping address. |
+| `partials.collection-button` | `$collection` (`wishlist` or `compare`), `$productId`, `$selected`, `$icon`, `$selectedLabel` (the translation key used once selected: `saved` or `remove`), `$compact`. The shared add-or-remove form behind `partials.wishlist-button` and `partials.compare-button`: it posts to `commerce.{collection}.add` or `.remove` and carries the `data-commerce-collection` hooks that save without a reload. Restyle `.commerce-wishlist-button` or `.commerce-compare-button` rather than copying it. |
+| `partials.filter-option` | `$term` (`{id, name, slug, count, selected}`), `$label`, `$name` (the query-string name, such as `category` or `attr[colour]`), `$path` (the parent path for the screen reader label, or null), `$branch` (a parent category), `$isSwatches`, `$swatchOf()`. One checkbox of `partials.filters` with its swatch and count. A parent category's checkbox gets `data-commerce-filter-parent` and no count. |
+| `partials.filter-tree` | `$nodes` (each `{term, label, selected, children}`), `$parentPath`, `$L`, plus the `partials.filter-option` variables. The nested category facet: a parent's checkbox, a `<details class="commerce-filters__branch">` that opens while something inside is selected, and the children, sorted by name. Includes itself for each level. |
+| `partials.product-search-feedback` | — The live match count under the shop search (`role="status"`): `data-commerce-search-result`, `data-commerce-search-count` and the `data-commerce-search-link` "View results" link. Include it inside the search form that has `data-commerce-product-search`. |
 
 The storefront script fetches the selected catalog URL and replaces the filter panel and results in
 place. Keep `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`
@@ -492,7 +512,7 @@ bottom navigation and sticky bars).
 Its colours, corners and font are variables (`--commerce-bg`, `--commerce-surface`,
 `--commerce-fg`, `--commerce-muted`, `--commerce-line`, `--commerce-accent`, `--commerce-sale`,
 `--commerce-ok`, `--commerce-warn`, `--commerce-radius`, `--commerce-font`); see
-[starter themes](#starter-themes). Base element styles (fonts, inputs) only apply in Commerce's
+[the design tokens](theming.md#design-tokens) for all of them. Base element styles (fonts, inputs) only apply in Commerce's
 minimal store layout, whose `<html>` has the class `commerce-site`, so the store components fit
 into your own layout's look.
 
@@ -682,6 +702,10 @@ stores entry ids.
 
 You don't need to publish templates to restyle the store: the shipped theme is linked on every
 store page, and your own stylesheet can override the `commerce-*` classes and the variables below.
+
+Which classes are a stable styling surface, and which are internal, is listed in
+[theming.md](theming.md#css-classes), with every [design token](theming.md#design-tokens),
+[hook](theming.md#javascript-hooks) and [event](theming.md#events).
 
 **Classes** are BEM-ish and all start with `commerce-`: a block (`commerce-product`,
 `commerce-cart`, `commerce-card`, `commerce-filters`, `commerce-drawer`…), its elements

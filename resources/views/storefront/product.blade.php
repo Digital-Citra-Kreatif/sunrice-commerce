@@ -14,19 +14,7 @@
 @php
     $product = commerce_product($entry);
     $projectedProduct = $product && ! \Sunrice\Commerce\Catalog\LiveEntries::previewing($product->entry) ? $product->product : null;
-    $gallery = collect((commerce_values($entry)['gallery'] ?? null) ?? [])->filter(fn ($image) => is_object($image))->values();
-    $imagesById = $gallery->keyBy('id');
-    $variantsWithImages = collect($product?->variants ?? [])->filter(fn ($variant) => $variant['image']);
-    $extraImageIds = $variantsWithImages->pluck('image')->unique()->diff($imagesById->keys());
-    if ($extraImageIds->isNotEmpty()) {
-        $imagesById = $imagesById->union(\Sunrice\Admin\Media\Media::query()->whereKey($extraImageIds->all())->get()->keyBy('id'));
-    }
-    // Keep gallery order, then append each remaining variant image once in variant order.
-    $photoIds = $gallery->pluck('id')->concat($variantsWithImages->pluck('image'))->unique()->values();
-    $gallery = $photoIds->map(fn ($id) => $imagesById->get($id))->filter()->values();
-    $photoIndexes = $gallery->pluck('id')->flip();
-    $variantImages = $variantsWithImages->filter(fn ($variant) => $photoIndexes->has($variant['image']))
-        ->mapWithKeys(fn ($variant) => [$variant['id'] => $photoIndexes->get($variant['image'])])->all();
+    ['gallery' => $gallery, 'variantImages' => $variantImages] = \Sunrice\Commerce\Catalog\ProductGallery::forEntry($entry, $product);
 @endphp
 
 @push('head')

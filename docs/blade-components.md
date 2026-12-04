@@ -19,6 +19,8 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::slot`](#commerceslot)
 - [`commerce::product`](#commerceproduct)
 - [`commerce::price`](#commerceprice)
+- [`commerce::product-gallery`](#commerceproduct-gallery)
+- [`commerce::product-card`](#commerceproduct-card)
 - [`commerce::products`](#commerceproducts)
 - [`commerce::product-filter`](#commerceproduct-filter)
 - [`commerce::flash-sale`](#commerceflash-sale)
@@ -37,6 +39,8 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::slot>` | `name`, any others | Partials registered for the slot | Nothing is registered |
 | `<x-commerce::product>` | `entry` | `partials.buy` | The entry has no product |
 | `<x-commerce::price>` | `entry` or `product`, `price-display` | `partials.price` | No product |
+| `<x-commerce::product-gallery>` | `entry` | `partials.product-gallery` | — (no photos: only the video, if any) |
+| `<x-commerce::product-card>` | `entry` | `partials.product-card` | No product |
 | `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query` | `partials.products` | — (an empty message) |
 | `<x-commerce::product-filter>` | `query`, `without` | `partials.filters` | — |
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
@@ -118,6 +122,59 @@ or `min`) sets the default everywhere. Product cards can differ: set
 page keeps the range, or to `range` for the reverse. The default, `null`, follows the setting, so
 existing stores keep the range. `ProductView::priceLabel('from')` gives the same text in your own
 markup.
+
+## commerce::product-gallery
+
+The product page's gallery: the photos in order, then each variant photo not already in the
+gallery, with thumbnails, arrows, the "2 / 5" counter (`commerce.storefront.gallery_counter`), the
+`product.gallery_stage` slot, the lightbox and the product video. With `commerce.js` it moves to a
+variant's photo when the shopper picks that variant in the same `.commerce-product`.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `Sunrice\Cms\Models\EntryTranslation` | required | The product entry, as CMS templates get it |
+
+Use it to change where the gallery sits without copying `partials.product-gallery`, for example in
+the theme's product template:
+
+```blade
+<article class="commerce-product my-product">
+    <div class="my-product__media"><x-commerce::product-gallery :entry="$entry" /></div>
+    <div class="commerce-product__summary">
+        <h1 class="commerce-product__title">{{ $entry->title }}</h1>
+        <x-commerce::product :entry="$entry" />
+    </div>
+</article>
+```
+
+Keep the gallery and the buying block inside one `.commerce-product` so variant photos and the buy
+bar work. The partial gets `$entry`, `$gallery` (Media), `$variantImages` (variant id => photo
+index) and `$content` ([product content](templates.md#product-information-and-size-guide)). The
+same photo list is `Sunrice\Commerce\Catalog\ProductGallery::forEntry($entry, $product)`. Hooks
+and events are in [theming.md](theming.md#gallery).
+
+## commerce::product-card
+
+One product as listings show it: the photo (the second on hover), colour swatches and sizes,
+badges, title, price (`commerce.storefront.card_price`), rating and the wishlist heart. Use it for
+a grid or carousel of your own.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `Sunrice\Cms\Models\EntryTranslation` | required | The product entry |
+
+```blade
+<div class="commerce-grid my-carousel">
+    @foreach ($entries as $entry)
+        <x-commerce::product-card :entry="$entry" />
+    @endforeach
+</div>
+```
+
+It renders `partials.product-card`, the same card as `<x-commerce::products>`, so restyling
+`.commerce-card` ([stable classes](theming.md#product-cards-and-grids)) changes both. Load a
+listing's entries with `ProductQuery` so the cards add no queries
+([catalog.md](catalog.md)).
 
 ## commerce::products
 

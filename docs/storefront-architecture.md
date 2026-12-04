@@ -39,8 +39,9 @@ Apply it before writing code:
   partials and sets the `--commerce-*` properties in its stylesheet.
 - **Template overrides** are a last resort, for a layout that really differs. Each starter lists
   every Commerce template it overrides, with the reason, in its own docs, so an upgrade knows what
-  to compare. An override that only restyles or moves markup should become CSS, a slot or a
-  Commerce option.
+  to compare, and `php artisan commerce:overrides` flags the copies Commerce has changed since. An
+  override that only restyles or moves markup should become CSS, a slot or a Commerce option. The
+  tokens, stable classes, hooks and events a theme can rely on are listed in [theming.md](theming.md).
 
 ## Where to make a change
 
@@ -54,9 +55,9 @@ Apply it before writing code:
 | Add a mobile bottom navigation, a photo counter or "From" prices | Use Commerce's `<x-commerce::bottom-nav>`, `commerce.storefront.gallery_counter` and `commerce.storefront.card_price`, and restyle them in the starter. If something is missing, add an option, hook or slot in Commerce instead of overriding the template. |
 | Change a campaign image or journal copy | Edit and publish the CMS entry. Change the starter when the page composition or bundled sample content needs to change. |
 
-Start with the [Blade components](blade-components.md), choose a
-[template override](templates.md#choosing-an-override) or [CSS skin](templates.md#css-skins) for
-presentation, and use the documented [extension points](extending.md) for new behavior. Keep the
+Start with the [Blade components](blade-components.md), follow the
+[override ladder](theming.md#the-override-ladder) (tokens and a [CSS skin](templates.md#css-skins)
+first, a [template override](templates.md#choosing-an-override) last) for presentation, and use the documented [extension points](extending.md) for new behavior. Keep the
 native form actions, localized URLs, accessibility affordances and relevant `data-commerce-*` hooks
 when composing or overriding views. Commerce performs mutations and calculates prices and totals on
 the server. See the [theme assets](templates.md#theme-assets),

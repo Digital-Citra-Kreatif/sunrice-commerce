@@ -25,7 +25,11 @@ If you published the storefront templates (`--templates`, or `--starter` before 
 Compare yours with the package's after reading the changelog: each template starts with a comment
 listing the variables it gets, and the changelog names templates that changed. The storefront
 prefers the published copies under `resources/views/commerce/` and `public/commerce-theme/`.
-Merge changes into these copies if you have customized them. To replace the published templates
+Merge changes into these copies if you have customized them. `php artisan commerce:overrides` lists
+the copies Commerce changed since you made them (`outdated`), with the package file to compare
+against. After merging, `commerce:overrides --mark <path>` records the copy as up to date
+([tracking copied templates](theming.md#tracking-copied-templates)). Copies published before
+Commerce 0.6 show as `untracked` until you mark them once. To replace the published templates
 and theme with the package versions:
 
 ```bash
