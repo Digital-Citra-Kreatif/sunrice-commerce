@@ -12,6 +12,7 @@ return [
     'unique_code' => 'Kode unik',
     'copy' => 'Salin',
     'copied' => 'Tersalin',
+    'copy_manual' => 'Tekan :keys untuk menyalin.',
     'holder' => 'Atas nama',
     'exact_amount' => 'Transfer tepat :amount (angka terakhir membantu kami menemukan pembayaran Anda).',
     'cod' => 'Bayar tunai ke kurir saat pesanan tiba.',

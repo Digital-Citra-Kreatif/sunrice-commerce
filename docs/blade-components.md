@@ -19,11 +19,15 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::slot`](#commerceslot)
 - [`commerce::product`](#commerceproduct)
 - [`commerce::price`](#commerceprice)
+- [`commerce::product-gallery`](#commerceproduct-gallery)
+- [`commerce::product-card`](#commerceproduct-card)
 - [`commerce::products`](#commerceproducts)
 - [`commerce::product-filter`](#commerceproduct-filter)
 - [`commerce::flash-sale`](#commerceflash-sale)
+- [`commerce::vouchers`](#commercevouchers)
 - [`commerce::cart`](#commercecart)
 - [`commerce::mini-cart`](#commercemini-cart)
+- [`commerce::bottom-nav`](#commercebottom-nav)
 - [`commerce::wishlist-button`](#commercewishlist-button)
 - [`commerce::compare-button`](#commercecompare-button)
 - [`commerce::reviews`](#commercereviews)
@@ -35,12 +39,16 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | --- | --- | --- | --- |
 | `<x-commerce::slot>` | `name`, any others | Partials registered for the slot | Nothing is registered |
 | `<x-commerce::product>` | `entry` | `partials.buy` | The entry has no product |
-| `<x-commerce::price>` | `entry` or `product` | `partials.price` | No product |
+| `<x-commerce::price>` | `entry` or `product`, `price-display` | `partials.price` | No product |
+| `<x-commerce::product-gallery>` | `entry` | `partials.product-gallery` | — (no photos: only the video, if any) |
+| `<x-commerce::product-card>` | `entry` | `partials.product-card` | No product |
 | `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query` | `partials.products` | — (an empty message) |
 | `<x-commerce::product-filter>` | `query`, `without` | `partials.filters` | — |
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
+| `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
 | `<x-commerce::mini-cart>` | — | `partials.mini-cart` | `cart` is off |
+| `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available |
 | `<x-commerce::wishlist-button>` | `entry` | `partials.wishlist-button` | `wishlist` is off, or no product |
 | `<x-commerce::compare-button>` | `entry` | `partials.compare-button` | `compare` is off, or no product |
 | `<x-commerce::reviews>` | `entry` | `partials.reviews` | `reviews` is off, or no product |
@@ -100,13 +108,75 @@ prices" (linked to sign-in) or "Price on request".
 | --- | --- | --- | --- |
 | `entry` | `?Sunrice\Cms\Models\Entry` | `null` | The product entry |
 | `product` | `?ProductView` | `null` | A product view you already have; wins over `entry` |
+| `price-display` | `?string` | `null` | `range` or `from` for a product whose variants cost different amounts; `null` follows the store setting |
 
 ```blade
 <x-commerce::price :entry="$entry" />
+<x-commerce::price :entry="$entry" price-display="from" />   {{-- From Rp99.000 / Mulai dari Rp99.000 --}}
 
 @php($product = commerce_product($entry))
 <x-commerce::price :product="$product" />
 ```
+
+The store setting **Catalog → Price of variable products** (`catalog.price_range`: `range`, `from`
+or `min`) sets the default everywhere. Product cards can differ: set
+`commerce.storefront.card_price` to `from` to show "From Rp99.000" on cards while the product
+page keeps the range, or to `range` for the reverse. The default, `null`, follows the setting, so
+existing stores keep the range. `ProductView::priceLabel('from')` gives the same text in your own
+markup.
+
+## commerce::product-gallery
+
+The product page's gallery: the photos in order, then each variant photo not already in the
+gallery, with thumbnails, arrows, the "2 / 5" counter (`commerce.storefront.gallery_counter`), the
+`product.gallery_stage` slot, the lightbox and the product video. With `commerce.js` it moves to a
+variant's photo when the shopper picks that variant in the same `.commerce-product`.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `Sunrice\Cms\Models\EntryTranslation` | required | The product entry, as CMS templates get it |
+
+Use it to change where the gallery sits without copying `partials.product-gallery`, for example in
+the theme's product template:
+
+```blade
+<article class="commerce-product my-product">
+    <div class="my-product__media"><x-commerce::product-gallery :entry="$entry" /></div>
+    <div class="commerce-product__summary">
+        <h1 class="commerce-product__title">{{ $entry->title }}</h1>
+        <x-commerce::product :entry="$entry" />
+    </div>
+</article>
+```
+
+Keep the gallery and the buying block inside one `.commerce-product` so variant photos and the buy
+bar work. The partial gets `$entry`, `$gallery` (Media), `$variantImages` (variant id => photo
+index) and `$content` ([product content](templates.md#product-information-and-size-guide)). The
+same photo list is `Sunrice\Commerce\Catalog\ProductGallery::forEntry($entry, $product)`. Hooks
+and events are in [theming.md](theming.md#gallery).
+
+## commerce::product-card
+
+One product as listings show it: the photo (the second on hover), colour swatches and sizes,
+badges, title, price (`commerce.storefront.card_price`), rating and the wishlist heart. Use it for
+a grid or carousel of your own.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `Sunrice\Cms\Models\EntryTranslation` | required | The product entry |
+
+```blade
+<div class="commerce-grid my-carousel">
+    @foreach ($entries as $entry)
+        <x-commerce::product-card :entry="$entry" />
+    @endforeach
+</div>
+```
+
+It renders `partials.product-card`, the same card as `<x-commerce::products>`, so restyling
+`.commerce-card` ([stable classes](theming.md#product-cards-and-grids)) changes both. Load a
+listing's entries with `ProductQuery` so the cards add no queries
+([catalog.md](catalog.md)).
 
 ## commerce::products
 
@@ -197,6 +267,52 @@ The running flash sale with its countdown and products, linking to its page. Not
 The countdown shows only when the sale has it on. The partial gets `$sale`, `$products` (product
 entries) and `$limit`. See [pricing.md](pricing.md) for flash sales.
 
+## commerce::vouchers
+
+The store vouchers a shopper can use on a product ("Store vouchers" / "Voucher Toko"): a row of
+compact badges such as "Diskon Rp10RB" or "Gratis Ongkir Min. Rp100RB". A badge is a button that
+opens a dialog (the native `<x-commerce::dialog>`) with every listed voucher's name, terms,
+conditions, minimum spend, end date, and its code with a **Copy code** button (automatic discounts
+say they apply by themselves). Without JavaScript the details are a disclosure below the badges.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `?Sunrice\Cms\Models\Entry` | `null` | The product entry |
+| `product` | `?ProductView` | `null` | A product view you already have; wins over `entry` |
+| `compact` | bool | `false` | For product cards: badges only, linking to the product, no dialog |
+| `limit` | `?int` | all; on cards Settings → Catalog → **Vouchers per product card** (2) | Badges shown before "+N" |
+
+```blade
+<x-commerce::vouchers :entry="$entry" />
+
+{{-- In a product card --}}
+<x-commerce::vouchers :product="commerce_product($entry)" :compact="true" :limit="3" />
+```
+
+A voucher is listed when **Show on product pages** is on in Shop → Vouchers, it is active and
+running with uses left, it applies to the product (its **Only for**, **Except**, Buy X get Y
+targets, and **Not for items already on sale**), and the current shopper can use it (its customer
+rule and per-customer limit). Products whose prices are hidden or that aren't sold by cart list
+none. See [pricing.md](pricing.md#store-vouchers-on-product-pages) for the rules, caching and
+labels.
+
+Where it shows by default:
+
+- **Product pages**: in the storefront slot `commerce.storefront.vouchers_slot`
+  (`product.after_price`, right below the price in the buying block), while Settings → Catalog →
+  **Show store vouchers** is "On product pages" (the default) or "… and product cards". Set the
+  config to another slot, for example `product.after_summary`, or to `null` and place the
+  component in your own template.
+- **Product cards**: the compact badges below the price, only with "On product pages and product
+  cards" (off by default).
+
+The partial gets `$vouchers` (`Promotions\Vouchers\StoreVoucher` objects with `label()`,
+`minimum()`, `text()`, `conditions()`, `expiry()`, `code`, `name`, `terms`, `type`), `$product`,
+`$compact`, `$limit` and `$id`. Style it with `.commerce-vouchers`, `.commerce-voucher-badge`
+(modifier per type, such as `--free_shipping`; `__label`, `__min`), `.commerce-voucher` in the
+dialog and the `--commerce-voucher` and `--commerce-voucher-shipping` colours; keep
+`data-commerce-dialog-open`, `data-commerce-voucher-open` and `data-commerce-voucher-copy`.
+
 ## commerce::cart
 
 The cart page's body: lines with quantity and remove buttons, the voucher field (while `vouchers`
@@ -237,6 +353,40 @@ account and wishlist links.
 
 The drawer lists the first 10 lines (`commerce.cart.preview_lines`) and then "and 3 more", a link
 to the cart page. The total is the whole cart's.
+
+## commerce::bottom-nav
+
+The shopping bar along the bottom of small screens: Home, Shop, Saved (the wishlist), Bag (the
+cart, with its live count) and Account. Commerce's own store layout renders it; put it in your
+theme's layout, after the page content:
+
+```blade
+<x-commerce::bottom-nav />
+<x-commerce::bottom-nav :items="['home', 'shop', 'cart', ['label' => 'Stores', 'url' => '/stores', 'icon' => 'store']]" />
+```
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `items` | `?array` | `commerce.storefront.bottom_nav.items` | Built-in keys (`home`, `shop`, `wishlist`, `cart`, `account`) or custom items: `label` (a translation key works), `url`, `icon` (a `partials.icon` name) and optional `key` |
+
+- **Feature gates**: `wishlist`, `cart` and `account` show only while the `wishlist`, `cart` and
+  `accounts` features are on. `shop` needs the product collection's listing page.
+- **Destinations**: Home is the current language's home page and Shop is the product listing. Saved
+  and Bag link to the wishlist and cart pages. Account goes to My Account for a signed-in customer
+  and to sign-in through the store portal for anyone else.
+- **Current page**: the link gets `aria-current="page"` on its own page and `aria-current="true"`
+  below it (a product inside Shop, an order inside Account).
+- **Cart count**: `data-commerce-cart-count`, hidden at 0. `commerce.js` updates it after every add,
+  like the mini cart's.
+- **One sticky bar**: on a product page, `commerce.js` hides the navigation while the buy bar shows
+  and brings it back when the buy form is in view. The page keeps the taller bar's height
+  (`--commerce-sticky-space`) clear at the bottom, safe area included, so nothing jumps.
+- It is hidden from 1024px up. Set `commerce.storefront.bottom_nav.enabled` to `false` to leave
+  it out of Commerce's store layout.
+
+Restyle it with CSS: the `commerce-bottom-nav__*` classes (each item has
+`commerce-bottom-nav__item--{key}`) and the `--commerce-bottom-nav-*` custom properties. See
+[Bottom navigation and the buy bar](templates.md#bottom-navigation-and-the-buy-bar).
 
 ## commerce::wishlist-button
 

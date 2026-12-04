@@ -10,9 +10,9 @@ use Sunrice\Cms\Models\Collection;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\CommercePlugin;
 use Sunrice\Commerce\Database\Seeders\DemoStoreSeeder;
-use Sunrice\Commerce\Database\Seeders\StarterStoreSeeder;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Starters\StarterRegistry;
 use Sunrice\Commerce\Storefront\StoreAccount;
 
 /**
@@ -24,8 +24,8 @@ class InstallCommand extends Command
 {
     protected $signature = 'commerce:install
         {--templates : Publish the storefront templates (resources/views/cms and resources/views/commerce) and theme (public/commerce-theme)}
-        {--starter : Publish the starter theme: the storefront templates plus the site layout, header, footer, home, content, search and 404 pages}
-        {--demo : Add a demo store (products, payments, shipping, a voucher, a flash sale and an order); with --starter, the apparel store the starter theme shows}
+        {--starter : Removed: starter themes now live in sunrice-commerce-starter (php artisan commerce:starter kain)}
+        {--demo : Add a demo store (products, payments, shipping, a voucher, a flash sale and an order)}
         {--no-regions : Skip importing Indonesian regions}
         {--regions=district : How deep to import regions: province, city, district or village}
         {--force : Overwrite published config and templates}';
@@ -34,6 +34,10 @@ class InstallCommand extends Command
 
     public function handle(): int
     {
+        if ($this->option('starter')) {
+            return $this->starterMoved();
+        }
+
         if (! $this->panelReady()) {
             return self::FAILURE;
         }
@@ -61,27 +65,40 @@ class InstallCommand extends Command
             $this->components->task("Regions (down to {$level})", fn () => $this->callSilently('commerce:regions:import', ['--level' => $level]) === self::SUCCESS);
         }
 
-        if ($this->option('starter')) {
-            $this->components->task('Starter theme', fn () => $this->callSilently('vendor:publish', ['--tag' => 'commerce-starter', '--force' => $force]) === self::SUCCESS);
-        } elseif ($this->option('templates')) {
+        if ($this->option('templates')) {
             $this->components->task('Storefront templates', fn () => $this->callSilently('vendor:publish', ['--tag' => 'commerce-templates', '--force' => $force]) === self::SUCCESS);
         }
 
         if ($this->option('demo')) {
-            $starter = (bool) $this->option('starter');
-            $this->components->task($starter ? 'Starter store (demo products, customer and orders)' : 'Demo store', function () use ($starter) {
-                app($starter ? StarterStoreSeeder::class : DemoStoreSeeder::class)->run();
+            $this->components->task('Demo store', function () {
+                app(DemoStoreSeeder::class)->run();
 
                 return true;
             });
-            if ($starter) {
-                $this->components->twoColumnDetail('Demo customer', StarterStoreSeeder::CUSTOMER_EMAIL.' / '.StarterStoreSeeder::CUSTOMER_PASSWORD);
-            }
         }
 
         $this->nextSteps();
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The bundled KAIN starter theme left Commerce in 0.6: starter themes are
+     * separate packages that register an importer with StarterRegistry. Stop
+     * before installing anything, so a script never assumes the theme is there.
+     */
+    private function starterMoved(): int
+    {
+        $this->components->error('commerce:install --starter was removed: Commerce no longer bundles a starter theme.');
+        $registered = $this->laravel->make(StarterRegistry::class)->command('kain') !== null;
+        $this->components->bulletList(array_values(array_filter([
+            'Starter themes (KAIN, Sela) now live in digital-citra-kreatif/sunrice-commerce-starter: https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter',
+            $registered ? null : 'Install a version of it that supports Commerce 0.6 with Composer and load its service provider; it registers the kain starter.',
+            'Run php artisan commerce:install (with --templates or --demo if you want them) for the store itself.',
+            'Then run php artisan commerce:starter kain (--dry-run previews it). Its demo store (--demo) runs only in a local or testing app with KAIN_STOREFRONT=true.',
+        ])));
+
+        return self::FAILURE;
     }
 
     private function shouldPublishStorePortal(): bool

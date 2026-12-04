@@ -12,6 +12,7 @@ return [
     'unique_code' => 'Unique code',
     'copy' => 'Copy',
     'copied' => 'Copied',
+    'copy_manual' => 'Press :keys to copy.',
     'holder' => 'Account holder',
     'exact_amount' => 'Transfer exactly :amount (the last digits help us find your payment).',
     'cod' => 'Pay the courier in cash when your order arrives.',

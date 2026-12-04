@@ -43,7 +43,7 @@ workbench:
 
 # One KEY=value per line, as in a .env file.
 env:
-  - APP_NAME=KAIN
+  - APP_NAME="Sunrice Commerce"
   - 'AUTH_MODEL="Workbench\\App\\Models\\User"'
   - DB_CONNECTION=sqlite
   - SESSION_DRIVER=file

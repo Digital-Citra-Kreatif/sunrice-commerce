@@ -17,6 +17,7 @@ use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Regions\RegionImporter;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Starters\StarterRegistry;
 use Sunrice\Commerce\Tests\TestCase;
 use Workbench\App\Models\User;
 
@@ -110,4 +111,24 @@ it('installs the basic demo when the region import is skipped on a fresh store',
     expect(app(StoreSettings::class)->get('general.address.region.country'))->toBe('ID')
         ->and(app(StoreSettings::class)->get('general.address.region.city_code'))->toBeNull()
         ->and(Order::query()->sole()->shipping_address['country'] ?? null)->toBe('ID');
+});
+
+it('explains where the starter theme went instead of installing with --starter', function () {
+    $this->artisan('commerce:install', ['--starter' => true, '--demo' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('commerce:install --starter was removed')
+        ->expectsOutputToContain('sunrice-commerce-starter')
+        ->expectsOutputToContain('Install a version of it that supports Commerce 0.6')
+        ->expectsOutputToContain('php artisan commerce:starter kain')
+        ->assertFailed();
+
+    expect(Variant::query()->exists())->toBeFalse();
+});
+
+it('does not ask for the starter package when it already registered kain', function () {
+    app(StarterRegistry::class)->register('kain', 'kain:import');
+
+    $this->artisan('commerce:install', ['--starter' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('php artisan commerce:starter kain')
+        ->doesntExpectOutputToContain('Install a version of it')
+        ->assertFailed();
 });

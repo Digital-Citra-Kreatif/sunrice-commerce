@@ -42,6 +42,11 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.paths.*` | `cart`, `checkout`, `order`, `confirm-payment`, `quote`, `wishlist`, `compare`, `brands`, `flash-sale`, `downloads`, `go`, `commerce/api`, `commerce/webhooks` | URL segments of the store's pages (translated paths per language come from Sunrice). The account address is the account package's (`sunrice-account.paths.prefix`, or Settings → Accounts) |
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
+| `storefront.card_price` | `null` | How product cards show a product whose variants cost different amounts: `range`, `from` ("From Rp99.000") or `null` for the store setting `catalog.price_range`. |
+| `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>` in Commerce's minimal store layout. |
+| `storefront.bottom_nav.items` | `home`, `shop`, `wishlist`, `cart`, `account` | The bottom navigation's items in order: built-in keys or `['label' => …, 'url' => …, 'icon' => …]`. |
+| `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
+| `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
 
 ### address_autofill
 
@@ -128,6 +133,7 @@ See [webhooks.md](webhooks.md).
 | Key | Default | |
 | --- | --- | --- |
 | `shipping.volumetric_divisor` | `6000` | L×W×H (cm) ÷ this = volumetric weight (kg) |
+| `shipping.google_routes.api_key` | `COMMERCE_GOOGLE_ROUTES_API_KEY` | Server credential for the opt-in [road distance method](shipping.md#road-distance-shipping). |
 | `shipping.couriers.*` | JNE, J&T, SiCepat, AnterAja, POS, Ninja, Lion, ID Express, GoSend, Grab | Courier presets for shipments: `key => ['name' => …, 'tracking_url' => '…{tracking}…']` |
 
 ### documents
@@ -174,7 +180,7 @@ Weights are always stored in grams and sizes in millimetres. `weight_unit` (`g`,
 and on the storefront compare table (`Support\Units`). Changing them converts nothing. The product
 CSV's `weight` column stays in grams.
 | `features` (Features) | One switch per module — see [features.md](features.md) |
-| `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields` |
+| `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields`, `store_vouchers` (`product`, `product_and_cards`, `off`), `store_vouchers_card_limit` |
 | `digital` (Digital products; catalog permission) | `delivery`, `grant_on`, `download_limit`, `expiry_days` |
 | `checkout` (Checkout) | `quote_requests`, `quote_request_roles`, `require_phone`, `company_fields`, `address_line2`, `require_postal_code`, `village_level`, `order_notes`, `dropshipper`, `minimum_order`, `terms_page`, `free_shipping_combines`, `customer_cancel`, `order_number_format`, `order_number_reset`, `quote_number_format`, `quote_number_reset`, `quote_valid_days`, `auto_complete_shipped`, `auto_complete_digital` |
 | `payments` (Payments page) | `methods.<key>` (each method's settings, `active`, `title`…), `order` — see [payments.md](payments.md) |

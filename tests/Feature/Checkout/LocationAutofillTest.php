@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Contracts\ReverseGeocoder;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Regions\Geocoding\GeocodedAddress;
 use Sunrice\Commerce\Regions\Region;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Shipping\Contracts\RouteDistance;
+use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Support\Address;
 
 beforeEach(function () {
     Http::preventStrayRequests();
@@ -43,7 +47,7 @@ it('renders one localized action only with a usable resolver in a secure shippin
     expect(substr_count($english->getContent(), 'data-commerce-use-location'))->toBe(1);
 });
 
-it('maps a Pelias candidate without retaining coordinates and uses the confirmed address for rates and ordering', function () {
+it('maps a Pelias candidate without retaining coordinates and uses the confirmed address for road distance and ordering', function () {
     buyer();
     $cart = cartWith([[$this->mug, 1]]);
     config(['commerce.address_autofill.pelias_url' => $this->provider, 'commerce.address_autofill.pelias_token' => 'fake-token']);
@@ -70,11 +74,26 @@ it('maps a Pelias candidate without retaining coordinates and uses the confirmed
     });
     expect($cart->fresh()->checkout)->toBeNull();
 
-    $input = checkoutInput(['shipping_address' => [...$fields, 'line1' => $fields['line1'].' 5']]);
-    $refresh = $this->postJson('/en/checkout/refresh', $input)->assertOk()->assertJsonPath('totals.shipping.amount', 10000);
+    app(Commerce::class)->shippingOriginUsing(fn () => ['country' => 'ID', 'city' => 'Bandung', 'line1' => 'Jl. Toko 10']);
+    $distance = ShippingMethod::query()->where('type', 'flat')->firstOrFail()->zone->methods()->create([
+        'type' => 'distance', 'title' => ['en' => 'Local courier'], 'active' => true,
+        'settings' => ['price_per_km' => 2500, 'base_fee' => 5000],
+    ]);
+    $routing = Mockery::mock(RouteDistance::class);
+    $routing->shouldReceive('meters')->twice()->withArgs(fn (Address $origin, Address $destination): bool => $origin->get('line1') === 'Jl. Toko 10' && $destination->get('line1') === 'Jalan Sarijadi 5'
+        && $destination->get('latitude') === null && $destination->get('longitude') === null
+    )->andReturn(2375);
+    app()->instance(RouteDistance::class, $routing);
+
+    $rate = "distance:{$distance->id}:default";
+    $input = checkoutInput(['shipping_rate' => $rate, 'shipping_address' => [...$fields, 'line1' => $fields['line1'].' 5']]);
+    $refresh = $this->postJson('/en/checkout/refresh', $input)->assertOk()
+        ->assertJsonCount(2, 'rates')->assertJsonPath('selected_rate', $rate)->assertJsonPath('totals.shipping.amount', 10938);
     $this->post('/en/checkout', [...$input, 'action' => 'place', 'totals_hash' => $refresh->json('hash')])
         ->assertRedirect()->assertSessionHasNoErrors();
-    expect(Order::query()->sole()->shipping_address['line1'])->toBe('Jalan Sarijadi 5');
+    $order = Order::query()->sole();
+    expect($order->shipping_address['line1'])->toBe('Jalan Sarijadi 5')
+        ->and($order->shipping_total)->toBe(10938);
 });
 
 it('returns only the shared Indonesian parent when municipality names or candidates are ambiguous', function (array $features, string $status) {

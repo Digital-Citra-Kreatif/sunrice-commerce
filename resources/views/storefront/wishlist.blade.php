@@ -9,17 +9,19 @@
     @php($L = \Sunrice\Commerce\Storefront\Layout::class)
     @include($L::view('partials.assets'))
     <section class="commerce-wishlist">
-        <h1 class="commerce-page-title">{{ $readOnly && filled($ownerName ?? null)
-            ? __('commerce::storefront.wishlist.owner_title', ['name' => $ownerName])
-            : __('commerce::storefront.wishlist.title') }}
-            @if ($products->isNotEmpty())<span class="commerce-page-title__meta">{{ trans_choice('commerce::storefront.theme.products_count', $products->count(), ['count' => $products->count()]) }}</span>@endif
-        </h1>
         @php($sharedNotice = __('commerce::storefront.wishlist.shared'))
+        <div class="commerce-wishlist__header">
+            <h1 class="commerce-page-title">{{ $readOnly && filled($ownerName ?? null)
+                ? __('commerce::storefront.wishlist.owner_title', ['name' => $ownerName])
+                : __('commerce::storefront.wishlist.title') }}
+                @if ($products->isNotEmpty())<span class="commerce-page-title__meta">{{ trans_choice('commerce::storefront.theme.products_count', $products->count(), ['count' => $products->count()]) }}</span>@endif
+            </h1>
+            @if (! $readOnly && ($shareUrl || $products->isNotEmpty()))
+                @php($sharesName = $wishlist?->customer_id !== null)
+                @include($L::view('partials.wishlist-share'), ['sharedNotice' => $sharesName ? __('commerce::storefront.wishlist.shared_with_name') : $sharedNotice])
+            @endif
+        </div>
         @include($L::view('partials.messages'), ['showSuccess' => ! $shareUrl || session('commerce.success') !== $sharedNotice])
-        @if (! $readOnly && ($shareUrl || $products->isNotEmpty()))
-            @php($sharesName = $wishlist?->customer_id !== null)
-            @include($L::view('partials.wishlist-share'), ['sharedNotice' => $sharesName ? __('commerce::storefront.wishlist.shared_with_name') : $sharedNotice])
-        @endif
         @if ($products->isEmpty())
             @include($L::view('partials.empty'), ['title' => __('commerce::storefront.wishlist.empty'), 'text' => __('commerce::storefront.theme.wishlist_empty_text'), 'icon' => 'heart',
                 'action' => ['url' => app(\Sunrice\Commerce\Storefront\ShoppingDestination::class)->url(), 'label' => __('commerce::storefront.cart.continue')]])

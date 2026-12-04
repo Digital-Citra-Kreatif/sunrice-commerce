@@ -38,7 +38,7 @@ return [
     | URL paths of the store pages (without a language prefix; other languages
     | get Sunrice's /{locale} prefix). `layout` is the site layout store pages
     | extend: by default the CMS's site layout, resources/views/cms/layout
-    | (its starter templates' or the starter theme's); when it doesn't exist,
+    | (its starter templates' or a Commerce starter's); when it doesn't exist,
     | commerce's minimal layout is used.
     |
     */
@@ -64,6 +64,23 @@ return [
         ],
         'layout' => 'cms.layout',
         'skin' => null, // Optional public-relative CSS file, loaded after the theme stylesheet.
+        // How product cards show a product whose variants cost different amounts:
+        // 'range' (Rp 10.000 – Rp 25.000), 'from' (From Rp 10.000), or null to follow
+        // the store setting Catalog → Price of variable products (catalog.price_range).
+        'card_price' => null,
+        // The mobile bottom navigation (<x-commerce::bottom-nav />): its items in order.
+        // Built in: home, shop, wishlist, cart, account; or ['label' => …, 'url' => …, 'icon' => …].
+        // wishlist, cart and account show only while their feature is on. `enabled` adds it to
+        // Commerce's own store layout; a theme's layout places the component itself.
+        'bottom_nav' => [
+            'enabled' => true,
+            'items' => ['home', 'shop', 'wishlist', 'cart', 'account'],
+        ],
+        // The "2 / 5" photo counter on the product gallery.
+        'gallery_counter' => true,
+        // The storefront slot product pages list store vouchers in (<x-commerce::vouchers>);
+        // null to leave it out and place the component in your own templates.
+        'vouchers_slot' => 'product.after_price',
     ],
 
     // Server-side provider. An empty URL disables checkout location autofill.
@@ -215,6 +232,9 @@ return [
 
     'shipping' => [
         'volumetric_divisor' => 6000,
+        'google_routes' => [
+            'api_key' => env('COMMERCE_GOOGLE_ROUTES_API_KEY'),
+        ],
         'couriers' => [
             'jne' => ['name' => 'JNE', 'tracking_url' => 'https://www.jne.co.id/tracking-package?awb={tracking}'],
             'jnt' => ['name' => 'J&T Express', 'tracking_url' => 'https://jet.co.id/track?awb={tracking}'],
@@ -335,6 +355,8 @@ return [
             'reviews_approval' => 'manual',
             'price_range' => 'range',
             'attribute_taxonomies' => [],
+            'store_vouchers' => 'product',
+            'store_vouchers_card_limit' => 2,
         ],
         'checkout' => [
             'quote_requests' => 'off',

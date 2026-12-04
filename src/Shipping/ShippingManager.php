@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Sunrice\Commerce\Contracts\ShippingQuoter;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Shipping\Types\DistanceBased;
 use Sunrice\Commerce\Shipping\Types\FlatRate;
 use Sunrice\Commerce\Shipping\Types\FreeShipping;
 use Sunrice\Commerce\Shipping\Types\LocalPickup;
@@ -23,7 +24,7 @@ use Throwable;
  */
 class ShippingManager implements ShippingQuoter
 {
-    protected const BUILT_IN = [FreeShipping::class, FlatRate::class, WeightBased::class, LocalPickup::class];
+    protected const BUILT_IN = [FreeShipping::class, FlatRate::class, WeightBased::class, LocalPickup::class, DistanceBased::class];
 
     public function __construct(protected ZoneMatcher $zones, protected ShippingTypes $types) {}
 

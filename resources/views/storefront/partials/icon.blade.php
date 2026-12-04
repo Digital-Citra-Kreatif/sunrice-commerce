@@ -1,7 +1,8 @@
 {{--
     A 24 px line icon (inline SVG, decorative: give its link or button a
     text label). $name: search, user, heart, bag, menu, close, filter,
-    chevron, arrow, compare, check, truck, store, trash.
+    chevron, arrow, compare, check, truck, store, trash, home, grid,
+    share, link.
 --}}
 <svg class="commerce-icon commerce-icon--{{ $name }}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true" focusable="false">
     @switch($name)
@@ -18,6 +19,10 @@
         @case('compare')<path d="M7 4v16M17 4v16M3 8h8M13 16h8"/>@break
         @case('check')<path d="m5 12 5 5 9-10"/>@break
         @case('truck')<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>@break
+        @case('home')<path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/>@break
+        @case('grid')<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>@break
+        @case('share')<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/>@break
+        @case('link')<path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L11.6 6.7M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.5-1.5" stroke-linecap="round" stroke-linejoin="round"/>@break
         @case('store')<path d="M4 9h16v11H4zM3 9l2-5h14l2 5M10 20v-6h4v6"/>@break
     @endswitch
 </svg>

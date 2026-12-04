@@ -6,6 +6,7 @@ namespace Sunrice\Commerce;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
@@ -84,12 +85,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Catalog\Catalog::class);
         $this->app->scoped(Catalog\ProductDefaults::class);
         $this->app->scoped(Catalog\StorefrontStructure::class);
+        $this->app->scoped(Cart\CartCount::class);
         $this->app->scoped(Catalog\ProductViewFactory::class);
         $this->app->scoped(Catalog\BundleComponents::class);
         $this->app->singleton(Catalog\ProductViewHooks::class);
         $this->app->scoped(Promotions\PriceRules\RuleMatcher::class);
         $this->app->scoped(Promotions\FlashSales\ActiveSales::class);
         $this->app->scoped(Promotions\TargetMatcher::class);
+        $this->app->scoped(Promotions\Vouchers\StoreVouchers::class);
         $this->app->scoped(Cart\CartManager::class);
         $this->app->scoped(Customers\CurrentCustomer::class);
         $this->app->scoped(Wishlist\WishlistManager::class);
@@ -117,6 +120,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Shipping\ShippingTypes::class);
         $this->app->singleton(Shipping\Couriers::class);
         $this->app->scoped(Shipping\ZoneMatcher::class);
+        $this->app->bind(Shipping\Contracts\RouteDistance::class, function ($app): Shipping\Contracts\RouteDistance {
+            $key = $app['config']->get('commerce.shipping.google_routes.api_key');
+
+            return is_string($key) && preg_match('/\A[a-zA-Z0-9_-]+\z/', $key)
+                ? new Shipping\GoogleRoutes($key)
+                : new Support\Nulls\NullRouteDistance;
+        });
+        $this->app->scoped(Shipping\RouteDistances::class);
         $this->app->bind(Contracts\ShippingQuoter::class, fn ($app) => $app->make(Features\Features::class)->active('shipping')
             ? $app->make(Shipping\ShippingManager::class)
             : $app->make(Support\Nulls\NullShippingQuoter::class));
@@ -174,14 +185,21 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\Slot::class, 'commerce::slot');
         Blade::component(View\Components\Product::class, 'commerce::product');
         Blade::component(View\Components\Price::class, 'commerce::price');
+        Blade::component(View\Components\ProductGallery::class, 'commerce::product-gallery');
+        Blade::component(View\Components\ProductCard::class, 'commerce::product-card');
         Blade::component(View\Components\Products::class, 'commerce::products');
         Blade::component(View\Components\ProductFilter::class, 'commerce::product-filter');
         Blade::component(View\Components\FlashSale::class, 'commerce::flash-sale');
         Blade::component(View\Components\Cart::class, 'commerce::cart');
         Blade::component(View\Components\MiniCart::class, 'commerce::mini-cart');
+        Blade::component(View\Components\BottomNav::class, 'commerce::bottom-nav');
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
+        Blade::component(View\Components\Vouchers::class, 'commerce::vouchers');
+        if (is_string($slot = config('commerce.storefront.vouchers_slot')) && $slot !== '') {
+            app(Storefront\Slots::class)->register($slot, 'commerce::storefront.partials.product-vouchers', 'vouchers');
+        }
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'commerce');
 
         // Product pages (and the shop's listings) when the app has no template of its own.
@@ -510,6 +528,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Console\StatsCommand::class,
             Console\InstallCommand::class,
             Console\StarterCommand::class,
+            Console\OverridesCommand::class,
         ]);
     }
 
@@ -518,7 +537,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         // The admin bundle, and the storefront theme as it ships (a published, customized copy in public/commerce-theme wins).
         $this->publishes([__DIR__.'/../dist' => public_path('vendor/commerce'), __DIR__.'/../stubs/theme' => public_path('vendor/commerce/theme')], ['commerce-assets', 'laravel-assets']);
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
-        $this->publishes(Storefront\Templates::starter(), 'commerce-starter');
+        // Remember which package version each published template came from (commerce:overrides).
+        Event::listen(VendorTagPublished::class, fn (VendorTagPublished $event) => $this->app->make(Storefront\Overrides::class)->recordPublished($event->paths));
         $this->publishes([__DIR__.'/../stubs/config/store-portal.php' => config_path('commerce/store-portal.php')], 'commerce-store-portal');
         $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/commerce')], 'commerce-translations');
     }

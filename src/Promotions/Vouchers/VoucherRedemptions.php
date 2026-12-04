@@ -48,6 +48,9 @@ class VoucherRedemptions
             if ($counted !== 1) {
                 return false;
             }
+            if ($locked->show_on_storefront && $locked->usage_limit !== null && $locked->times_used + 1 >= $locked->usage_limit) {
+                StoreVouchers::flush(); // used up: product pages stop listing it
+            }
             VoucherRedemption::query()->create([
                 'voucher_id' => $locked->id, 'order_id' => $orderId, 'customer_id' => $ctx->customerId(),
                 'email' => $ctx->email !== null ? mb_strtolower($ctx->email) : null, 'phone' => $ctx->phone,
@@ -65,6 +68,10 @@ class VoucherRedemptions
             $redemptions = VoucherRedemption::query()->where('order_id', $orderId)->whereNull('released_at')->lockForUpdate()->get();
             foreach ($redemptions as $redemption) {
                 $redemption->forceFill(['released_at' => now()])->save();
+                $voucher = DB::table('commerce_vouchers')->where('id', $redemption->voucher_id)->first(['times_used', 'usage_limit', 'show_on_storefront']);
+                if ($voucher !== null && $voucher->show_on_storefront && $voucher->usage_limit !== null && (int) $voucher->times_used >= (int) $voucher->usage_limit) {
+                    StoreVouchers::flush(); // available again
+                }
                 DB::table('commerce_vouchers')->where('id', $redemption->voucher_id)->where('times_used', '>', 0)->decrement('times_used');
             }
         });

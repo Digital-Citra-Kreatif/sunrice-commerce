@@ -2,8 +2,84 @@
 
 ## Unreleased
 
+- Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
+  and an optional maximum delivery distance per method. Commerce supports Google Routes or a
+  host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).
 - Add optional browser location autofill for editable delivery addresses, backed by a configurable
   Pelias resolver and a reusable reverse geocoder contract. See [Use my location](docs/checkout.md#use-my-location).
+
+**Breaking (0.6)**: Commerce no longer bundles the KAIN starter theme. `resources/views/starter`,
+the `commerce-starter` publish tag, `Templates::starter()`, `StarterStoreSeeder` (with
+`Starter\Artwork` and `Starter\Catalog`), the site-shell rules of `commerce.css` and the
+starter-only `storefront.theme.*` strings are gone. KAIN now lives in
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter) and
+installs with `php artisan commerce:starter kain`. Its starter package needs a Commerce constraint
+that allows 0.6. `commerce:install --starter` now stops before installing anything and explains the
+move, and `--demo` always seeds Commerce's own demo store. Published copies keep working. See
+[Upgrading](docs/upgrading.md#the-bundled-starter-theme-moved-out).
+
+- Add `php artisan commerce:overrides` (with `--json`, `--strict` and `--mark`): it lists the app's
+  copies of Commerce templates and flags those the package changed since they were copied.
+  Publishing now records each copied file's hash and the Commerce version in
+  `resources/commerce-overrides.json`; commit it with the templates. See
+  [tracking copied templates](docs/theming.md#tracking-copied-templates).
+- Add [docs/theming.md](docs/theming.md): the override ladder with a whole-store skin example, every
+  `--commerce-*` design token, the stable and internal CSS classes, every `data-commerce-*` hook and
+  `commerce:*` event, and the hooks a copied template must keep. Document the
+  `checkout-contact-fields`, `collection-button`, `filter-option`, `filter-tree` and
+  `product-search-feedback` partials.
+- Add `<x-commerce::product-gallery>` and `<x-commerce::product-card>` so a theme can place the
+  gallery and a single card without copying templates, and `Catalog\ProductGallery::forEntry()`
+  (the photo list the product page uses).
+- `commerce.css` uses `--commerce-bg` instead of a fixed white for inputs, secondary buttons, the
+  drawers, dialogs and variant values, so a skin's background colour reaches them. The default look
+  is unchanged.
+- Add `<x-commerce::bottom-nav>`, a mobile shopping bar with Home, Shop, Saved, Bag (with the live
+  cart count) and Account. Its items are configurable (`commerce.storefront.bottom_nav.items`), it
+  follows the wishlist, cart and accounts features and it reserves the bottom of the page, safe area
+  included. Commerce's store layout renders it (`commerce.storefront.bottom_nav.enabled`). See
+  [Blade components](docs/blade-components.md#commercebottom-nav).
+- Show one sticky bar at a time: on a product page the buy bar replaces the bottom navigation once
+  the buy form has scrolled up past the screen, and the navigation returns when the form is back. The page keeps
+  `--commerce-sticky-space` clear, so nothing jumps. Add `html[data-commerce-sticky]`, the
+  `commerce:sticky-bar` event and the `product.buy_bar` slot for content in the bar. See
+  [Bottom navigation and the buy bar](docs/templates.md#bottom-navigation-and-the-buy-bar).
+- Add a "2 / 5" photo counter to the product gallery (`commerce.storefront.gallery_counter`), the
+  `commerce:gallery` event (`index`, `count`) and the `product.gallery_stage` slot.
+- Let product cards show "From {lowest price}" for products whose variants cost different amounts
+  (`commerce.storefront.card_price`: `from`, `range` or `null` for the store setting), add
+  `price-display` to `<x-commerce::price>` and `$priceDisplay` to `partials.price`, and add
+  `ProductView::priceLabel()`. The default still shows the range. The Indonesian text is now
+  "Mulai dari :price".
+- Tidy the wishlist share block: a quiet **Share** action and a **Shared** state now sit in the
+  wishlist header, and the link, privacy note, **Copy link** (with "Copied" feedback), the device share
+  sheet and **Stop sharing** (with a confirm step) open in a share dialog that becomes a bottom sheet
+  on phones. Without JavaScript the link still shows in the page. The share route answers JSON
+  requests with `shared`, `url` and `message`. Add the `commerce-dialog--sheet` dialog class, the
+  `share` and `link` icons and the `wishlist.share_action`, `share_title`, `shared_status`,
+  `copy_link`, `link_copied`, `share_via`, `stop_confirm`, `keep_sharing` and `share_failed`
+  strings. See [Wishlist sharing](docs/templates.md#wishlist-sharing).
+- Fix copy buttons on plain http: `navigator.clipboard` needs a secure context, so the wishlist
+  link the payment amount and account number buttons and the voucher code button now fall back to `execCommand('copy')`,
+  and when that fails too they select the text and say "Press Ctrl+C to copy." (⌘C on Apple
+  devices; `commerce::payments.copy_manual`).
+- Write down the rule for new storefront work in
+  [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
+- Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
+  `partials/product-gallery`, `partials/buy`, `partials/icon`, `wishlist`,
+  `partials/wishlist-share`, `partials/order-payment`, `payments/bank-transfer`; new
+  `partials/bottom-nav`.
+- Add store vouchers: `<x-commerce::vouchers>` lists the vouchers a shopper can use on a product
+  as compact badges ("Diskon Rp10RB", "Gratis Ongkir Min. Rp100RB") that open a details dialog
+  with terms, minimum spend, expiry and a copy-code button. Vouchers opt in with **Show on product
+  pages** and get shopper-facing **Terms** (`php artisan migrate`). Product pages show them in the
+  new `product.after_price` slot (`commerce.storefront.vouchers_slot`); product cards can show them
+  too (Settings → Catalog → **Show store vouchers**, off for cards by default). Eligibility follows
+  the voucher's dates, uses, targets, sale exclusion, customer rule and per-customer limit; the
+  list is cached and cleared with the full-page cache when a listed voucher changes. Adds
+  `commerce_money_compact()` / `MoneyFormatter::compact()`. Templates changed: `partials/buy`,
+  `partials/product-card`; new `partials/vouchers`, `partials/product-vouchers`. See
+  [Store vouchers](docs/pricing.md#store-vouchers-on-product-pages).
 
 ## 0.5.0 (2026-12-02)
 

@@ -7,7 +7,7 @@ SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
 ## Contents
 
 - [Install](#install)
-- [Optional starter packages](#optional-starter-packages)
+- [Starter themes](#starter-themes)
 - [What the installer does](#what-the-installer-does)
 - [Run the scheduler and a queue worker](#run-the-scheduler-and-a-queue-worker)
 - [Mail](#mail)
@@ -66,58 +66,29 @@ To change the storefront's markup, publish the templates as well:
 php artisan commerce:install --templates
 ```
 
-### Optional starter packages
+### Starter themes
 
-Use `php artisan commerce:starter --list` to discover registered starter packages.
-Install the package with Composer in your app before running its importer.
-See [commerce:starter](commands.md#commercestarter) for import commands and package registration.
-
-### The starter store
-
-For a complete, ready-to-use shop, install the **starter theme** with its demo data:
+Commerce ships plain storefront views and a minimal layout. Complete site themes, such as KAIN (a
+clothing store) and Sela, are starter packages in
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter).
+Install the package with Composer, load its service provider, then:
 
 ```bash
-php artisan commerce:install --starter --demo
-php artisan storage:link        # product images are Sunrice assets on the public disk
+php artisan commerce:starter --list         # the starters the installed packages register
+php artisan commerce:starter kain --dry-run # check the prerequisites and preview the import
+php artisan commerce:starter kain           # import the theme
+php artisan storage:link                    # sample images are Sunrice assets on the public disk
 ```
 
-The starter demo uses Indonesian districts for its saved addresses and orders. Keep the default
-region import, or import through district level before running it with `--no-regions`.
+Each starter owns its sample data and its demo gate. KAIN's demo store (`--demo`) runs only in a
+local or testing app with `KAIN_STOREFRONT=true`, as Sela's does with its own switch. See
+[commerce:starter](commands.md#commercestarter) for import commands and package registration.
 
-Keep uploaded digital products on the private downloads disk. See
-[Digital products](catalog.md#digital-products) for how customers receive those files.
+`commerce:install --starter` was removed in 0.6. It now stops and points here. See
+[Upgrading](upgrading.md#the-bundled-starter-theme-moved-out).
 
-`--starter` publishes everything `--templates` does plus the site around the store: Sunrice's
-layout, a header with the department menu, search and cart, a footer, the home page, content
-pages, search results and the 404 page ([templates.md](templates.md#the-starter-theme)). With
-`--demo` it seeds `StarterStoreSeeder`, a clothing store called KAIN:
-
-- about 50 products in women, men and kids categories (two levels), with colour and size
-  variants, placeholder artwork (SVG garments in each colour), sale and bulk prices, low and
-  sold-out stock, three bundles, a downloadable lookbook and a digital gift card (redeemed for
-  loyalty points: the starter store switches Loyalty on, with earning at 0%);
-- brands, tags, and `colors` and `sizes` attribute taxonomies (colours have a `swatch` hex field);
-- a running flash sale, the vouchers `HALOKAIN` (10% on a first order), `HEMAT50` (Rp50.000 off
-  from Rp400.000) and `ONGKIRGRATIS` (free shipping), and a pricing rule (10% off three kids'
-  T-shirts);
-- shipping zones for Java & Bali and the rest of Indonesia (by weight, express, free over a
-  threshold, store pickup), bank transfer, QRIS and cash on delivery;
-- the pages Home, About and Help, the published legal pages, and the `main` and `footer` menus;
-- a demo customer with two addresses, six orders (completed, shipped, processing, digital,
-  cancelled and awaiting payment) and a wishlist.
-
-| Login | Email | Password |
-| --- | --- | --- |
-| Demo customer (storefront, `/account`) | `customer@example.com` | `password` |
-| Admin (workbench only, `/admin`) | `admin@example.com` | `Sunrice-Demo-2026!` |
-
-On your own site the admin is your existing Sunrice user. Run the seeder on its own with
-`php artisan db:seed --class="Sunrice\Commerce\Database\Seeders\StarterStoreSeeder"`. It is safe
-to run again: it only adds what is missing. Product names are English; other text follows the
-site's main language (Indonesian or English).
-
-In the package's workbench, `vendor/bin/testbench workbench:build` seeds the starter
-store and `vendor/bin/testbench serve` shows it with the starter theme.
+In the package's workbench, `vendor/bin/testbench workbench:build` seeds the demo store and
+`vendor/bin/testbench serve` shows it in Commerce's minimal store layout.
 
 See [commands.md](commands.md#commerceinstall) for every option. The installer is safe to run again
 (after an upgrade, for example): it only adds what is missing.
@@ -132,8 +103,8 @@ See [commands.md](commands.md#commerceinstall) for every option. The installer i
    exists) and the `shop` menu (`commerce:scaffold`).
 5. Syncs permissions and creates the **Shop Manager** and **Customer** roles.
 6. Imports Indonesian regions for addresses and shipping zones (it asks; `--no-regions` skips it).
-7. With `--templates`, publishes the storefront templates. With `--starter`, publishes the starter theme.
-8. With `--demo`, adds the demo store (the starter store with `--starter`).
+7. With `--templates`, publishes the storefront templates.
+8. With `--demo`, adds the demo store.
 9. Prints the next steps.
 
 ## Run the scheduler and a queue worker

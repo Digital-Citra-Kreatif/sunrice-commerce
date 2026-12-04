@@ -20,6 +20,29 @@ calculates checkout from the cart and uses the Account session to enforce order 
 [feature gates](features.md) and
 [storefront routes and templates](templates.md#which-pages-commerce-renders).
 
+## The rule for new work
+
+> If a second store would want the behaviour, build it in Commerce behind a setting or component.
+> If it's only the look or placement, it belongs in the starter. Themes restyle with CSS,
+> components and slots; override a template only when the layout genuinely differs, and list each
+> override.
+
+Apply it before writing code:
+
+- **Behaviour another store would reuse** goes in Commerce with a setting, a config option or a
+  component, and accessible default markup. Examples are a mobile bottom navigation with the live
+  cart count, the swap between that navigation and the sticky buy bar, a gallery photo counter and
+  "From" prices. Commerce exposes markup hooks (`data-commerce-*`, `commerce-*__*` classes), CSS
+  custom properties, events and slots so a theme can restyle it without copying templates.
+- **Look and placement** stay in the starter: colours, type, spacing, icons, which component goes
+  where in the layout, and copy. A starter composes `<x-commerce::…>` components, registers slot
+  partials and sets the `--commerce-*` properties in its stylesheet.
+- **Template overrides** are a last resort, for a layout that really differs. Each starter lists
+  every Commerce template it overrides, with the reason, in its own docs, so an upgrade knows what
+  to compare, and `php artisan commerce:overrides` flags the copies Commerce has changed since. An
+  override that only restyles or moves markup should become CSS, a slot or a Commerce option. The
+  tokens, stable classes, hooks and events a theme can rely on are listed in [theming.md](theming.md).
+
 ## Where to make a change
 
 | Change | Where it belongs |
@@ -29,11 +52,12 @@ calculates checkout from the cart and uses the Account session to enforce order 
 | Fix cart badge updates, mini-cart behavior or cart feedback that affects multiple themes | Fix it in Commerce so themes using the native components and hooks inherit it. Keep theme-specific spacing, styling and placement in the starter. |
 | Move the account link into a menu or drawer | Change the starter's labels, placement and styling. Use the Account session and native Account links for sign-in and profile. Link to Commerce's registered shop sections for destinations such as Orders. |
 | Change how sign-in, verification or recovery works | Upstream shared identity and authentication behavior to Sunrice Account. Configure store-specific policy through Account's portal settings. |
+| Add a mobile bottom navigation, a photo counter or "From" prices | Use Commerce's `<x-commerce::bottom-nav>`, `commerce.storefront.gallery_counter` and `commerce.storefront.card_price`, and restyle them in the starter. If something is missing, add an option, hook or slot in Commerce instead of overriding the template. |
 | Change a campaign image or journal copy | Edit and publish the CMS entry. Change the starter when the page composition or bundled sample content needs to change. |
 
-Start with the [Blade components](blade-components.md), choose a
-[template override](templates.md#choosing-an-override) or [CSS skin](templates.md#css-skins) for
-presentation, and use the documented [extension points](extending.md) for new behavior. Keep the
+Start with the [Blade components](blade-components.md), follow the
+[override ladder](theming.md#the-override-ladder) (tokens and a [CSS skin](templates.md#css-skins)
+first, a [template override](templates.md#choosing-an-override) last) for presentation, and use the documented [extension points](extending.md) for new behavior. Keep the
 native form actions, localized URLs, accessibility affordances and relevant `data-commerce-*` hooks
 when composing or overriding views. Commerce performs mutations and calculates prices and totals on
 the server. See the [theme assets](templates.md#theme-assets),
@@ -44,12 +68,10 @@ the server. See the [theme assets](templates.md#theme-assets),
 [Sunrice Commerce Starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter) is the
 home for independent starter sites. Keep each starter's views, styles, samples and importer isolated
 under its own identity and slug. Put shared visual patterns in that repo once two starters reuse
-them. Sela (`sela`) is the existing starter with a registry mapping. KAIN is the bundled
-[Commerce demo and reference storefront](installation.md#the-starter-store), available through
-`commerce:install --starter --demo`. A future KAIN export could become a second independently
-importable starter. The multi-starter layout is the agreed direction. The matching
-`docs/storefront-architecture.md` in the starter repo will describe the starter-side contract when
-its companion documentation PR lands.
+them, and move shared behaviour into Commerce ([the rule for new work](#the-rule-for-new-work)).
+Sela (`sela`) and KAIN (`kain`) are the starters there. Commerce no longer bundles a starter: KAIN
+moved out in 0.6, and `commerce:install --starter` now stops and points to
+`commerce:starter kain` ([upgrading](upgrading.md#the-bundled-starter-theme-moved-out)).
 
 Install the compatible starter package in the host app with Composer and load its Laravel service
 provider before using `php artisan commerce:starter`. The provider registers the Artisan importer

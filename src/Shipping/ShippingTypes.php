@@ -15,6 +15,7 @@ class ShippingTypes
         'free' => Types\FreeShipping::class,
         'flat' => Types\FlatRate::class,
         'weight' => Types\WeightBased::class,
+        'distance' => Types\DistanceBased::class,
         'pickup' => Types\LocalPickup::class,
     ];
 

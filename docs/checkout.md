@@ -286,12 +286,12 @@ matching. Keep credentials server-side and treat both coordinates and provider r
 transient data.
 
 A future multilocation integration could share this reverse resolver for positions that shoppers
-explicitly request. A future free-shipping radius rule needs a separate forward geocoder or other
-trusted source for coordinates of the final verified delivery address. The available contract goes
-from a position to address candidates. The rule would compare that confirmed destination to the
-same cart-specific origin used for shipping quotes (`ShippingOrigins::forState()` or the
-`Commerce::shippingOriginUsing()` callback) and re-evaluate on address or origin changes, including
-when the order is placed.
+explicitly request. [Road distance shipping](shipping.md#road-distance-shipping) calculates its
+rate from the confirmed postal address and the cart's shipping origin. It uses a separate routing
+provider. A future free-shipping radius rule can use that route distance for a road-based cutoff,
+or use a forward geocoder or other trusted source for destination coordinates if the rule measures
+a straight-line radius. Re-evaluate the rule when the address or origin changes and when the
+order is placed.
 
 ## Shipping and payment choice
 
@@ -422,8 +422,8 @@ Staff mark the order paid from the admin once payment is settled in the chat.
 | Limiter | Limit | Used by |
 | --- | --- | --- |
 | `commerce-checkout` | 20 a minute per IP | `POST /checkout`, `POST /order/{key}/pay` |
-| `commerce-cart` | 120 a minute per shopper (their account, else their session) and IP; 600 a minute per IP | `POST /checkout/location` | `commerce.checkout.location` | JSON: suggests editable delivery fields from a device position when a reverse geocoder is available. |
-| `POST /checkout/refresh`, returning from a payment page, adding, changing and removing cart lines, the wishlist and compare list, removing a voucher, cart points, account address changes, cancelling an order, returns, buying again, accepting or declining a quote, the cart JSON API |
+| `commerce-checkout-location` | 6 a minute per account; 30 a minute per IP | `POST /checkout/location` |
+| `commerce-cart` | 120 a minute per shopper (their account, else their session) and IP; 600 a minute per IP | `POST /checkout/refresh`, returning from a payment page, adding, changing and removing cart lines, the wishlist and compare list, removing a voucher, cart points, account address changes, cancelling an order, returns, buying again, accepting or declining a quote, the cart JSON API |
 | `commerce-voucher` | 10 a minute per cart and IP; 20 a minute per IP | Applying a voucher code |
 | `commerce-confirm` | 10 an hour per order and IP; 30 an hour per IP | Submitting a payment confirmation |
 

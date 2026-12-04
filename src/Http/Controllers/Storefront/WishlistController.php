@@ -63,11 +63,22 @@ class WishlistController
         return $this->respond($request, __('commerce::storefront.wishlist.removed'), true, $wishlists);
     }
 
-    public function share(Request $request, WishlistManager $wishlists): RedirectResponse
+    /** Turns the current visitor's share link on or off; JSON callers get `shared`, `url` and `message`. */
+    public function share(Request $request, WishlistManager $wishlists): RedirectResponse|JsonResponse
     {
-        $wishlists->share($request->boolean('on', true));
+        $on = $request->boolean('on', true);
+        $wishlist = $wishlists->share($on);
+        $message = __('commerce::storefront.wishlist.'.($on ? 'shared' : 'unshared'));
 
-        return back()->with('commerce.success', __('commerce::storefront.wishlist.'.($request->boolean('on', true) ? 'shared' : 'unshared')));
+        if ($request->expectsJson()) {
+            return response()->json([
+                'shared' => $on,
+                'url' => $on ? StorefrontRoutes::url('commerce.wishlist.shared', ['token' => $wishlist->share_token]) : null,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('commerce.success', $message);
     }
 
     /** @return Collection<int, EntryTranslation> */

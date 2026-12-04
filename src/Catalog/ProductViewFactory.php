@@ -18,6 +18,7 @@ use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Pricing\PricingContext;
 use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
 use Sunrice\Commerce\Promotions\Tiers;
+use Sunrice\Commerce\Promotions\Vouchers\StoreVouchers;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\PageCache;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -148,6 +149,7 @@ class ProductViewFactory
             }
         }
         app(ProductDefaults::class)->preload($products->pluck('entry_id')->map(fn ($id) => (int) $id)->values()->all());
+        app(StoreVouchers::class)->remember($products->pluck('entry_id')->map(fn ($id) => (int) $id)->values()->all());
         $bundles = $products->filter(fn (Product $p) => $p->isBundle())->values();
         if ($bundles->isNotEmpty()) {
             $bundles->load('bundleItems.variant.product');

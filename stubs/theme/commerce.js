@@ -941,13 +941,210 @@
         syncToggles();
     });
 
+    // Copies text; resolves true once it is on the clipboard. navigator.clipboard needs a secure
+    // context (https or localhost), so on plain http it falls back to execCommand('copy'). When both
+    // fail it resolves false with `field` (an input or the element showing the text) selected, so the
+    // caller can ask the shopper to press Ctrl+C.
+    function selectForCopy(field) {
+        if (!field) return;
+        if (typeof field.select === 'function') {
+            field.focus({ preventScroll: true });
+            field.select();
+            return;
+        }
+        var range = document.createRange();
+        range.selectNodeContents(field);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+    function legacyCopy(text, field) {
+        var copied = false;
+        var helper = null;
+        if (field && typeof field.select === 'function' && field.value === text) {
+            selectForCopy(field);
+        } else {
+            // A modal dialog makes the rest of the page inert, so the helper goes inside it.
+            helper = document.createElement('textarea');
+            helper.value = text;
+            helper.setAttribute('readonly', '');
+            helper.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+            (field?.closest('dialog') || document.body).append(helper);
+            selectForCopy(helper);
+        }
+        try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+        helper?.remove();
+        if (!copied) selectForCopy(field);
+        return copied;
+    }
+    function copyText(text, field) {
+        if (window.isSecureContext && navigator.clipboard?.writeText) {
+            return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text, field); });
+        }
+        return Promise.resolve(legacyCopy(text, field));
+    }
+    function manualCopyHint(message) {
+        var keys = /Mac|iPhone|iPad|iPod/.test(navigator.userAgentData?.platform || navigator.platform || '') ? '⌘C' : 'Ctrl+C';
+        return (message || 'Press :keys to copy.').replace(':keys', keys);
+    }
+
+    // Store vouchers: a badge opens the vouchers dialog (above) at its voucher; copy buttons say so in place (a toast would sit under the dialog).
+    document.addEventListener('click', function (event) {
+        var badge = event.target.closest?.('[data-commerce-voucher-open]');
+        if (!badge) return;
+        var target = document.getElementById(badge.dataset.commerceVoucherOpen);
+        if (!target) return;
+        target.closest('[data-commerce-dialog-content]')?.querySelectorAll('[data-current]').forEach(function (el) { el.removeAttribute('data-current'); });
+        target.setAttribute('data-current', '');
+        requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
+    });
+    document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest?.('[data-commerce-voucher-copy]');
+        if (!button) return;
+        var label = button.dataset.label || button.textContent;
+        button.dataset.label = label;
+        var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
+        var code = button.parentElement.querySelector('[data-commerce-voucher-code]');
+        copyText(button.dataset.commerceVoucherCopy, code).then(function (copied) {
+            if (copied) button.textContent = button.dataset.copied;
+            if (status) status.textContent = copied ? button.dataset.copied : manualCopyHint(button.dataset.copyManual);
+            // The Ctrl+C hint has to be seen, not only heard.
+            status?.classList.toggle('commerce-visually-hidden', copied);
+            setTimeout(function () { button.textContent = label; if (status && copied) status.textContent = ''; }, 2000);
+        });
+    });
+
     // Copy buttons next to amounts and account numbers.
     document.addEventListener('click', function (event) {
         var button = event.target.closest('[data-commerce-copy-button]');
         if (!button) return;
         var source = button.previousElementSibling && button.previousElementSibling.closest('[data-commerce-copy]') ? button.previousElementSibling : button.parentElement.querySelector('[data-commerce-copy]');
-        if (!source || !navigator.clipboard) return;
-        navigator.clipboard.writeText(source.dataset.commerceCopy).then(function () { toast(button.dataset.copied || '✓'); });
+        if (!source) return;
+        copyText(source.dataset.commerceCopy, source).then(function (copied) {
+            toast(copied ? button.dataset.copied || '✓' : manualCopyHint(button.dataset.copyManual));
+        });
+    });
+
+    // Wishlist sharing: the header's Share action creates the link (the same form, sent as JSON) and
+    // opens the share dialog: copy with "Copied" feedback, the device share sheet where there is one,
+    // and Stop sharing behind a confirm step. Without a modal dialog the forms post as normal.
+    document.querySelectorAll('[data-commerce-wishlist-share]').forEach(function (root) {
+        var dialogId = root.dataset.commerceWishlistShare;
+        var openDialog = storefrontDialogs.get(dialogId);
+        var dialog = document.getElementById(dialogId);
+        var trigger = root.querySelector('[data-commerce-share-trigger]');
+        if (!openDialog || !trigger || !dialog) return;
+
+        var status = root.querySelector('[data-commerce-share-status]');
+        var link = dialog.querySelector('[data-commerce-share-link]');
+        var copy = dialog.querySelector('[data-commerce-share-copy]');
+        var copyLabel = copy.querySelector('[data-commerce-share-copy-label]');
+        var native = dialog.querySelector('[data-commerce-share-native]');
+        var live = dialog.querySelector('[data-commerce-share-live]');
+        var stop = dialog.querySelector('[data-commerce-share-stop]');
+        var ask = stop.querySelector('[data-commerce-share-stop-ask]');
+        var confirmBox = stop.querySelector('[data-commerce-share-stop-confirm]');
+        var copyLabelText = copyLabel.textContent;
+        var hint = dialog.querySelector('[data-commerce-share-hint]');
+        var copiedTimer;
+
+        function open() {
+            openDialog(trigger);
+            (copy.hidden ? link : copy).focus();
+        }
+
+        function setShared(url) {
+            root.dataset.commerceShared = url ? 'true' : 'false';
+            status.hidden = !url;
+            link.value = url || '';
+            if (url) {
+                trigger.dataset.commerceDialogOpen = dialogId;
+                trigger.setAttribute('aria-haspopup', 'dialog');
+                trigger.setAttribute('aria-controls', dialogId);
+            } else {
+                delete trigger.dataset.commerceDialogOpen;
+                trigger.removeAttribute('aria-haspopup');
+                trigger.removeAttribute('aria-controls');
+            }
+        }
+
+        function send(form, button) {
+            button.disabled = true;
+            return fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            }).then(function (response) {
+                return response.ok ? response.json() : Promise.reject(response);
+            }).finally(function () { button.disabled = false; });
+        }
+
+        function resetStop() {
+            confirmBox.hidden = true;
+            ask.hidden = false;
+            hint.hidden = true;
+        }
+
+        setShared(root.dataset.commerceShared === 'true' ? link.value : null);
+
+        trigger.form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (trigger.dataset.commerceDialogOpen) { open(); return; }
+            send(trigger.form, trigger).then(function (json) {
+                setShared(json.url);
+                open();
+            }).catch(function () { toast(root.dataset.failed, true); });
+        });
+
+        link.addEventListener('focus', function () { link.select(); });
+        link.addEventListener('click', function () { link.select(); });
+
+        copy.hidden = false;
+        copy.addEventListener('click', function () {
+            copyText(link.value, link).then(function (copied) {
+                clearTimeout(copiedTimer);
+                hint.hidden = copied;
+                hint.textContent = copied ? '' : manualCopyHint(copy.dataset.copyManual);
+                live.textContent = '';
+                setTimeout(function () { live.textContent = copied ? copy.dataset.announce : hint.textContent; }, 50);
+                if (!copied) return;
+                copyLabel.textContent = copy.dataset.copied;
+                copy.setAttribute('data-commerce-copied', '');
+                copiedTimer = setTimeout(function () {
+                    copyLabel.textContent = copyLabelText;
+                    copy.removeAttribute('data-commerce-copied');
+                }, 2000);
+            });
+        });
+
+        if (typeof navigator.share === 'function') native.hidden = false;
+        native.addEventListener('click', function () {
+            navigator.share({ title: document.title, url: link.value }).catch(function () {});
+        });
+
+        ask.addEventListener('click', function (event) {
+            event.preventDefault();
+            ask.hidden = true;
+            confirmBox.hidden = false;
+            confirmBox.querySelector('[data-commerce-share-stop-cancel]').focus();
+        });
+        stop.querySelector('[data-commerce-share-stop-cancel]').addEventListener('click', function () {
+            resetStop();
+            ask.focus();
+        });
+        stop.addEventListener('submit', function (event) {
+            event.preventDefault();
+            send(stop, event.submitter || ask).then(function (json) {
+                setShared(null);
+                dialog.close();
+                toast(json.message);
+            }).catch(function () { toast(root.dataset.failed, true); });
+        });
+        dialog.addEventListener('close', resetStop);
+
+        if (root.hasAttribute('data-commerce-share-open')) open();
     });
 
     // The mini cart drawer: a <dialog> listing the cart's first lines (focus stays inside; Escape closes and focus returns to the link).
@@ -1236,6 +1433,32 @@
         window.addEventListener('popstate', function () { navigate(new URL(window.location.href), 'history'); });
     });
 
+    // The mobile bottom navigation (<x-commerce::bottom-nav>): one sticky bar at a time. While the
+    // product page's buy bar shows, <html data-commerce-sticky="buy-bar"> hides the navigation; the page
+    // keeps --commerce-sticky-space (the taller of the two) at the bottom, so nothing jumps.
+    var bottomNav = document.querySelector('[data-commerce-bottom-nav]');
+    function bottomNavHeight() {
+        return bottomNav ? Math.ceil(bottomNav.getBoundingClientRect().height) : 0;
+    }
+    function setStickyBar(name) {
+        var root = document.documentElement;
+        if ((root.dataset.commerceSticky || '') === name) return;
+        if (name) root.dataset.commerceSticky = name; else delete root.dataset.commerceSticky;
+        if (bottomNav) {
+            var hide = name !== '';
+            if (hide && bottomNav.contains(document.activeElement)) document.activeElement.blur();
+            bottomNav.inert = hide;
+        }
+        document.dispatchEvent(new CustomEvent('commerce:sticky-bar', { detail: { bar: name || 'bottom-nav' } }));
+    }
+    if (bottomNav && typeof ResizeObserver === 'function') {
+        // Measured, so a theme can change its height; hidden (display: none on wide screens) it takes no space.
+        new ResizeObserver(function () {
+            var visible = getComputedStyle(bottomNav).display !== 'none';
+            document.documentElement.style.setProperty('--commerce-bottom-nav-space', (visible ? bottomNav.offsetHeight : 0) + 'px');
+        }).observe(bottomNav);
+    }
+
     // Use the original form to submit from the floating controls on product pages.
     document.querySelectorAll('.commerce-product [data-commerce-buy-controls]').forEach(function (controls) {
         if (typeof IntersectionObserver !== 'function' || typeof ResizeObserver !== 'function') return;
@@ -1257,6 +1480,15 @@
         var quantity = buttons.querySelector('input[name=quantity]');
         quantity.removeAttribute('name');
         bar.appendChild(buttons);
+        // Extra content for the bar (the product.buy_bar slot: a cart link, the price…).
+        var extra = form.querySelector('template[data-commerce-buy-bar-extra]');
+        if (extra && extra.content.childElementCount) {
+            var extras = document.createElement('div');
+            extras.className = 'commerce-buy-bar__extra';
+            extras.appendChild(extra.content.cloneNode(true));
+            bar.appendChild(extras);
+            bar.classList.add('commerce-buy-bar--extra');
+        }
         page.after(bar);
         buyBars.set(form, bar);
 
@@ -1269,6 +1501,7 @@
             }
             bar.inert = !visible;
             bar.classList.toggle('is-visible', visible);
+            setStickyBar(visible ? 'buy-bar' : '');
             button.setAttribute('aria-disabled', sourceButton.getAttribute('aria-disabled') || 'false');
         }
 
@@ -1305,11 +1538,18 @@
         var observer;
         function observeControls() {
             var top = Math.ceil(header?.getBoundingClientRect().height || 0);
-            var bottom = Math.ceil(bar.getBoundingClientRect().height);
-            document.documentElement.style.setProperty('--commerce-buy-bar-space', bottom + 'px');
+            var barHeight = Math.ceil(bar.getBoundingClientRect().height);
+            document.documentElement.style.setProperty('--commerce-buy-bar-space', barHeight + 'px');
+            // The controls count as in view once clear of whichever bar covers the bottom.
+            var bottom = Math.max(barHeight, bottomNavHeight());
             observer?.disconnect();
             observer = new IntersectionObserver(function (entries) {
-                inView = entries[0].intersectionRatio >= 0.95;
+                var entry = entries[0];
+                // With the bottom navigation on screen, the buy bar takes over only once the buy form has
+                // scrolled up past the top: before the shopper reaches the form, the navigation stays.
+                var notReached = bottomNavHeight() > 0 && entry.rootBounds
+                    && entry.boundingClientRect.top >= entry.rootBounds.bottom;
+                inView = entry.intersectionRatio >= 0.95 || notReached;
                 updateBar();
             }, { rootMargin: '-' + top + 'px 0px -' + bottom + 'px', threshold: 0.95 });
             observer.observe(controls);
@@ -1317,6 +1557,7 @@
         var resizer = new ResizeObserver(observeControls);
         resizer.observe(bar);
         if (header) resizer.observe(header);
+        if (bottomNav) resizer.observe(bottomNav);
     });
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
@@ -1358,13 +1599,22 @@
         if (!slides.length) return;
         var thumbs = Array.from(gallery.querySelectorAll('[data-commerce-thumb]'));
         var photoMap = JSON.parse(gallery.dataset.commerceGallery || '{}');
+        gallery.style.setProperty('--commerce-gallery-count', String(slides.length));
         var lightbox = gallery.querySelector('[data-commerce-gallery-lightbox]');
         var zoom = lightbox?.querySelector('[data-commerce-gallery-zoom]');
         var product = gallery.closest('.commerce-product');
+        var current = gallery.querySelector('[data-commerce-gallery-current]');
         var active = 0;
+        var announced = -1;
 
         function mark(index) {
             active = index;
+            if (current) current.textContent = String(index + 1);
+            gallery.style.setProperty('--commerce-gallery-index', String(index));
+            if (index !== announced) {
+                announced = index;
+                gallery.dispatchEvent(new CustomEvent('commerce:gallery', { bubbles: true, detail: { index: index, count: slides.length } }));
+            }
             thumbs.forEach(function (thumb, i) {
                 if (i === index) thumb.setAttribute('aria-current', 'true');
                 else thumb.removeAttribute('aria-current');

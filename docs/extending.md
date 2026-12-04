@@ -227,6 +227,10 @@ types are cached for ten minutes per request.
 - `TracksShipments::track(Shipment): TrackingInfo` — `commerce:tick` checks open shipments with a
   tracking number at most once an hour; `TrackingInfo(..., delivered: true)` marks the parcel
   delivered (`ShipmentDelivered`).
+- Bind `Shipping\Contracts\RouteDistance` to supply a driving distance provider for the
+  [road distance method](shipping.md#provider-contract-and-local-verification). Return nonnegative
+  integer meters from `meters(Address $origin, Address $destination)` and throw
+  `Shipping\RouteDistanceUnavailable` when a route cannot be quoted.
 
 ## Cart lines
 
@@ -380,7 +384,10 @@ The partial gets the slot's variables. Templates render slots with
 | `head` | `<head>` of the store layout | — |
 | `product.after_summary` | Product page, after the title and excerpt | `$entry` |
 | `product.before_add_to_cart` | Before the price and buy form | `$entry` |
+| `product.after_price` | In the buying block, after the price and flash sale strip; Commerce lists [store vouchers](blade-components.md#commercevouchers) here (`commerce.storefront.vouchers_slot`) | `$entry`, `$product` (ProductView) |
 | `product.after_add_to_cart` | After the buy form | `$entry` |
+| `product.buy_bar` | Inside the sticky buy bar, after the copied controls (put in a `<template>` in the buy form) | `$entry`, `$product` (ProductView) |
+| `product.gallery_stage` | Inside the product gallery's photo stage | `$entry`, `$gallery` |
 | `cart.after_items` | Cart, after the lines | `$cart` (CartView) |
 | `cart.totals_after` | Cart, after the totals | `$cart` |
 | `mini_cart.footer` | Mini-cart drawer footer | — |

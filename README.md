@@ -36,7 +36,7 @@ Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
 | Modules | [Features](docs/features.md) · [Catalog](docs/catalog.md) · [Pricing](docs/pricing.md) |
 | Selling | [Checkout](docs/checkout.md) · [Orders](docs/orders.md) · [Payments](docs/payments.md) · [Shipping](docs/shipping.md) · [Regions](docs/regions.md) |
 | Customers and output | [Accounts](docs/accounts.md) · [Emails](docs/emails.md) · [Marketing emails](docs/marketing.md) · [Documents](docs/documents.md) |
-| Storefront | [Architecture](docs/storefront-architecture.md) · [Templates](docs/templates.md) · [Blade components](docs/blade-components.md) · [Helpers](docs/helpers.md) · [Interface audit](docs/interface-audit.md) |
+| Storefront | [Architecture](docs/storefront-architecture.md) · [Templates](docs/templates.md) · [Theming](docs/theming.md) · [Blade components](docs/blade-components.md) · [Helpers](docs/helpers.md) · [Interface audit](docs/interface-audit.md) |
 | Insights and integrations | [Analytics](docs/analytics.md) · [AI agents](docs/ai-agents.md) · [Webhooks](docs/webhooks.md) |
 | Extending | [Extending](docs/extending.md) · [Building an extension package](docs/extension-package.md) |
 

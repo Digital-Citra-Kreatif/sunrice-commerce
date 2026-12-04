@@ -21,11 +21,15 @@ php artisan view:clear
 
 ## Published templates
 
-If you published the storefront templates (`--templates` or `--starter`), they don't change with an upgrade.
+If you published the storefront templates (`--templates`, or `--starter` before 0.6), they don't change with an upgrade.
 Compare yours with the package's after reading the changelog: each template starts with a comment
 listing the variables it gets, and the changelog names templates that changed. The storefront
 prefers the published copies under `resources/views/commerce/` and `public/commerce-theme/`.
-Merge changes into these copies if you have customized them. To replace the published templates
+Merge changes into these copies if you have customized them. `php artisan commerce:overrides` lists
+the copies Commerce changed since you made them (`outdated`), with the package file to compare
+against. After merging, `commerce:overrides --mark <path>` records the copy as up to date
+([tracking copied templates](theming.md#tracking-copied-templates)). Copies published before
+Commerce 0.6 show as `untracked` until you mark them once. To replace the published templates
 and theme with the package versions:
 
 ```bash
@@ -34,6 +38,63 @@ php artisan vendor:publish --tag=commerce-templates --force   # overwrites; comm
 
 If you also published translations, merge any new keys into your language files. See
 [Storefront templates and translations](templates.md#translations).
+
+## The bundled starter theme moved out
+
+0.6 removes the KAIN starter theme from Commerce. Starter themes now live in
+[sunrice-commerce-starter](https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter) and
+register an importer with `StarterRegistry`. These are gone from Commerce:
+
+- `resources/views/starter/**` (the site layout, header, footer, home, content, search and 404
+  pages) and the `commerce-starter` publish tag;
+- `Storefront\Templates::starter()`;
+- `commerce:install --starter`, and the KAIN store that `--starter --demo` seeded
+  (`Database\Seeders\StarterStoreSeeder` and its `Starter\Artwork` and `Starter\Catalog`);
+- the site-shell rules of `commerce.css` (header bar, menu, footer, home page, content and search
+  pages) and the `storefront.theme.*` strings only those views used (`skip`, `menu`,
+  `main_menu`, `search_placeholder`, `shop_now`, `promise_*`, `benefit_*`, `not_found_*` and so on).
+
+`commerce.js` keeps the `data-commerce-nav` menu drawer, because other themes use it.
+`commerce:install --demo` still seeds Commerce's own demo store.
+
+**A store that published the starter theme** keeps working: its copies in `resources/views/cms`,
+`resources/views/commerce`, `resources/views/errors` and `public/commerce-theme` don't change.
+If it overrode the removed translation strings, its copies still work. If it relied on Commerce's
+copies, publish its strings from the starter package or copy them into `lang/vendor/commerce`.
+To move such a store to the maintained KAIN:
+
+1. Require the starter package with a constraint that allows Commerce 0.6 and load its service
+   provider. The KAIN starter registers `kain` once its Commerce constraint covers 0.6.
+2. Run `php artisan commerce:starter kain --dry-run`, review what it will publish, and compare it
+   with your published copies.
+3. Run `php artisan commerce:starter kain`. Its demo store (`--demo`) runs only in a local or
+   testing app with `KAIN_STOREFRONT=true`.
+
+Scripts that ran `commerce:install --starter` must change: the option now stops before installing
+anything and prints these steps. Run `commerce:install` (with `--templates` or `--demo` as
+before) and then `commerce:starter kain`.
+
+## Bottom navigation, buy bar and prices (0.6)
+
+Commerce's minimal store layout now renders `<x-commerce::bottom-nav>` on small screens. Set
+`commerce.storefront.bottom_nav.enabled` to `false` to keep the old page. The Indonesian "From"
+price now reads "Mulai dari :price" (it was "Mulai :price").
+
+If you published templates, merge into your copies:
+
+- `layouts/store.blade.php` (the bottom navigation), `partials/price.blade.php`
+  (`$priceDisplay`), `partials/product-card.blade.php` (`commerce.storefront.card_price`),
+  `partials/product-gallery.blade.php` (the counter and `product.gallery_stage` slot),
+  `partials/buy.blade.php` (the `product.buy_bar` template) and `partials/icon.blade.php`
+  (`home`, `grid`);
+- `commerce.css` (tokens `--commerce-bottom-nav-height` and `--commerce-sticky-space`, the
+  gallery counter, buy bar extras and section 15) and `commerce.js` (the gallery counter and
+  event, the buy bar extras and the bottom navigation).
+
+The buy bar's page padding now uses `--commerce-sticky-space` (the taller of the buy bar and the
+bottom navigation) instead of `--commerce-buy-bar-space` alone. A theme that set its own bottom
+padding for the buy bar keeps working. If it also adds the bottom navigation, pad with
+`var(--commerce-sticky-space)` instead.
 
 ## Product information and size guide
 
@@ -45,6 +106,15 @@ If you published product templates or storefront assets, merge the updated
 `partials/product-details.blade.php`, `product/size-guide.blade.php`, the new `product/information*.blade.php`
 partials, and the dialog changes in `commerce.js` and `commerce.css` into your copies. See
 [the trigger contract](templates.md#product-information-and-size-guide) for existing shortcuts.
+
+## Store vouchers
+
+`php artisan migrate` adds `show_on_storefront` to vouchers, off for every existing voucher, so
+nothing is listed until you turn on **Show on product pages** on the vouchers shoppers may see.
+If you published templates or the theme, merge the new `partials/vouchers.blade.php` and
+`partials/product-vouchers.blade.php`, the `product.after_price` slot in `partials/buy.blade.php`,
+the compact vouchers in `partials/product-card.blade.php`, and the voucher rules in `commerce.css`
+and `commerce.js` into your copies. See [Store vouchers](pricing.md#store-vouchers-on-product-pages).
 
 ## Statistics
 

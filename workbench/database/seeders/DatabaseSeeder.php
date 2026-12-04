@@ -9,7 +9,7 @@ use Spatie\Permission\Models\Role;
 use Sunrice\Commerce\Support\Staff;
 use Workbench\App\Models\User;
 
-/** The workbench store: a super admin (admin@example.com / Sunrice-Demo-2026!) and the starter store (customer@example.com / password). */
+/** The workbench store: a super admin (admin@example.com / Sunrice-Demo-2026!) and commerce's demo store. */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void

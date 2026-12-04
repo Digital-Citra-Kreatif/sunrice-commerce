@@ -13,6 +13,7 @@
 | [`commerce:regions:import`](#commerceregionsimport) | Imports Indonesian regions | — |
 | [`commerce:seed-roles`](#commerceseed-roles) | Creates or updates the store roles | — |
 | [`commerce:publish-assets`](#commercepublish-assets) | Publishes the admin bundle | — |
+| [`commerce:overrides`](#commerceoverrides) | Lists the app's copies of Commerce templates and flags outdated ones | — |
 
 The scheduled commands are registered for you; run Laravel's scheduler every minute
 ([installation.md](installation.md#run-the-scheduler-and-a-queue-worker)).
@@ -20,7 +21,7 @@ The scheduled commands are registered for you; run Laravel's scheduler every min
 ## commerce:install
 
 ```bash
-php artisan commerce:install [--templates] [--starter] [--demo] [--no-regions] [--regions=district] [--force]
+php artisan commerce:install [--templates] [--demo] [--no-regions] [--regions=district] [--force]
 ```
 
 Publishes the config and assets, migrates, scaffolds the store, syncs permissions and roles,
@@ -31,8 +32,8 @@ On a fresh store it also publishes the [storefront signup policy](accounts.md#st
 | Option | |
 | --- | --- |
 | `--templates` | Also publish the storefront templates (to `resources/views/cms` and `resources/views/commerce`) and the theme (to `public/commerce-theme`) |
-| `--starter` | Publish the starter theme instead: the templates plus the site layout, header, footer, home, content, search and 404 pages ([templates.md](templates.md#the-starter-theme)) |
-| `--demo` | Add the demo store (once); with `--starter`, the starter clothing store with a demo customer ([installation.md](installation.md#the-starter-store)) |
+| `--starter` | Removed in 0.6. Stops before installing anything and explains that starter themes live in sunrice-commerce-starter: run `commerce:starter kain` once that package is installed ([upgrading](upgrading.md#the-bundled-starter-theme-moved-out)) |
+| `--demo` | Add the demo store (once) ([installation.md](installation.md#install)) |
 | `--no-regions` | Don't import regions (it asks otherwise; non-interactive runs import) |
 | `--regions=` | How deep: `province`, `city`, `district` (default) or `village` |
 | `--force` | Overwrite the published config and templates |
@@ -153,6 +154,29 @@ away are given back, so build custom roles for narrower access.
 Copies the prebuilt admin bundle to `public/vendor/commerce` and the fallback storefront theme to
 `public/vendor/commerce/theme`. Run it after every upgrade
 ([upgrading.md](upgrading.md)).
+
+## commerce:overrides
+
+```bash
+php artisan commerce:overrides [--json] [--strict]
+php artisan commerce:overrides --mark [<path>...]
+```
+
+Lists every copy of a Commerce template in the app (`resources/views/commerce/…`, the product,
+shop and term CMS templates, `public/commerce-theme/…` and `resources/views/vendor/commerce/…`) with
+a status: `identical`, `customized`, `outdated` (the package changed the file since it was copied),
+`untracked` (no record of what it was copied from) or `custom` (no package file at that path).
+Publishing records each copied file's hash and the Commerce version in
+`resources/commerce-overrides.json`; commit it with the templates. See
+[tracking copied templates](theming.md#tracking-copied-templates).
+
+| Option | |
+| --- | --- |
+| `--json` | Print `commerce_version`, `manifest`, `overrides` (`path`, `package`, `status`, `recorded_version`) and `counts` as JSON |
+| `--strict` | Exit with status 1 when a copy is `outdated`, for CI |
+| `--mark` | Record the package files as they are now for the given paths, or for every `outdated` and `untracked` copy without paths. Run it after merging the package's changes into a copy |
+
+Run it after every upgrade ([upgrading.md](upgrading.md#published-templates)).
 
 ## Load testing the package
 

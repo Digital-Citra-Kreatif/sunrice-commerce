@@ -44,6 +44,61 @@ it('keeps a guest wishlist and shares it read-only', function () {
     expect($wishlist->items()->count())->toBe(1);
 });
 
+it('puts a quiet Share action in the wishlist header and the link in a share dialog', function () {
+    $this->withCredentials()->post('/wishlist/items', ['product' => $this->mugId]);
+    $this->withCookies(['commerce_wishlist' => Wishlist::query()->value('token')]);
+
+    $private = $this->get('/wishlist')->assertOk()->assertSeeInOrder([
+        'class="commerce-wishlist__header"', 'class="commerce-page-title"', 'data-commerce-wishlist-share="commerce-wishlist-share-dialog"',
+        'data-commerce-shared="false"', 'data-commerce-share-trigger', 'Bagikan</span>', 'class="commerce-grid commerce-grid--wide"',
+    ], false)->getContent();
+    // Private: the header says nothing about sharing, the in-page link stays hidden and Share is the form's submit button.
+    expect($private)->toMatch('/data-commerce-share-status\s+hidden/')
+        ->toMatch('/data-commerce-dialog-fallback="commerce-wishlist-share-dialog"[^>]*\s+hidden\s*>/')
+        ->not->toMatch('/data-commerce-share-trigger\s+data-commerce-dialog-open/')
+        ->toContain('<dialog id="commerce-wishlist-share-dialog" class="commerce-dialog commerce-dialog--sheet commerce-wishlist-share__dialog"')
+        ->toContain('Bagikan wishlist Anda');
+
+    $this->post('/wishlist/share', ['on' => 1])->assertRedirect();
+    $url = url('/wishlist/shared/'.Wishlist::query()->value('share_token'));
+    $shared = $this->get('/wishlist')->assertOk()->assertSee('Dibagikan')->getContent();
+    // Shared: the Shared state, the trigger opens the dialog, and the dialog opens itself after a no-JS share.
+    expect($shared)->not->toMatch('/data-commerce-share-status\s+hidden/')
+        ->toContain('data-commerce-shared="true"')
+        ->toContain('data-commerce-share-open')
+        ->toMatch('/data-commerce-share-trigger\s+data-commerce-dialog-open="commerce-wishlist-share-dialog"/')
+        ->toContain('value="'.$url.'"')
+        ->toContain('aria-describedby="commerce-wishlist-share-notice" data-commerce-share-link')
+        ->toContain('<p class="commerce-wishlist-share__note" id="commerce-wishlist-share-notice">')
+        ->toContain('role="status" data-commerce-share-live')
+        ->toContain('data-commerce-share-stop-confirm hidden')
+        ->toContain('Tetap bagikan')
+        ->not->toContain('commerce-message--success');
+
+    $this->flushSession();
+    expect($this->get('/wishlist')->getContent())->not->toContain('data-commerce-share-open');
+});
+
+it('creates and stops the share link as JSON for the share dialog', function () {
+    $other = Wishlist::query()->create(['token' => str_repeat('o', 64), 'share_token' => 'other']);
+    $this->withCredentials()->post('/wishlist/items', ['product' => $this->mugId]);
+    $wishlist = Wishlist::query()->whereKeyNot($other->id)->sole();
+    $this->withCookies(['commerce_wishlist' => $wishlist->token]);
+
+    $this->postJson('/wishlist/share', ['on' => 1])->assertOk()->assertExactJson([
+        'shared' => true,
+        'url' => url("/wishlist/shared/{$wishlist->share_token}"),
+        'message' => __('commerce::storefront.wishlist.shared'),
+    ]);
+    expect($wishlist->refresh()->is_shared)->toBeTrue()->and($other->refresh()->is_shared)->toBeFalse();
+    $this->get("/wishlist/shared/{$wishlist->share_token}")->assertOk();
+
+    $this->postJson('/wishlist/share', ['on' => 0])->assertOk()
+        ->assertJson(['shared' => false, 'url' => null, 'message' => __('commerce::storefront.wishlist.unshared')]);
+    expect($wishlist->refresh()->is_shared)->toBeFalse();
+    $this->get("/wishlist/shared/{$wishlist->share_token}")->assertNotFound();
+});
+
 it('renders collection shortcuts and accepts both add and remove in AJAX form posts', function () {
     $this->get('/products/mug')->assertOk()
         ->assertSee('data-commerce-collection="wishlist"', false)

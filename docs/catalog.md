@@ -232,7 +232,7 @@ and video**. YouTube links use an embedded player. Other HTTPS sources open as l
 
 Run migrations when upgrading. The existing product blueprint gains the display and video group and
 sortable gallery while keeping existing field handles and saved content. Update published product
-and compare templates and the starter stylesheet to pick up the storefront changes.
+and compare templates and the theme stylesheet to pick up the storefront changes.
 
 Products can also be **featured** (`featured`): they sort first in the default listing order and
 get the `featured` badge.
