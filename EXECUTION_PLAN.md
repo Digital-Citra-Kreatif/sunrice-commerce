@@ -1162,7 +1162,9 @@ record the actor and source, numbers follow the formats, and the currency lock i
   `create_commerce_shipping_methods_table`.
 - Contract `ShippingMethodType` (plus `TracksShipments`).
 - `ShippingRequest`, `Package`, `ShippingRate`.
-- Built-ins `FreeShipping`, `FlatRate`, `WeightBased`, `LocalPickup`.
+- Built-ins `FreeShipping`, `FlatRate`, `WeightBased`, `LocalPickup`, `DistanceBased`.
+- `RouteDistance` provides integer road meters for `DistanceBased`, with a Google Routes adapter
+  and request-scoped reuse.
 - `ZoneMatcher` and `ShippingManager`; the Calculator's `Shipping` stage becomes real.
 - Settings section Shipping: page `Commerce/Settings/Shipping` with the zones list and editor
   (region picker, methods with their settings schema), courier presets.

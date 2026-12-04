@@ -226,6 +226,9 @@ return [
 
     'shipping' => [
         'volumetric_divisor' => 6000,
+        'google_routes' => [
+            'api_key' => env('COMMERCE_GOOGLE_ROUTES_API_KEY'),
+        ],
         'couriers' => [
             'jne' => ['name' => 'JNE', 'tracking_url' => 'https://www.jne.co.id/tracking-package?awb={tracking}'],
             'jnt' => ['name' => 'J&T Express', 'tracking_url' => 'https://jet.co.id/track?awb={tracking}'],

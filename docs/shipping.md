@@ -1,7 +1,7 @@
 # Shipping
 
 Shipping prices come from zones and their methods. A zone says where (countries, and in Indonesia
-provinces, cities and districts); its methods say how much (free, flat, by weight, pickup, or a
+provinces, cities and districts); its methods say how much (free, flat, by weight, road distance, pickup, or a
 carrier's live rates from an extension). Shipments record what was sent and how to track it.
 
 ## Contents
@@ -10,6 +10,7 @@ carrier's live rates from an extension). Shipments record what was sent and how 
 - [Zones and how they match](#zones-and-how-they-match)
 - [Methods](#methods)
 - [Method types](#method-types)
+- [Road distance shipping](#road-distance-shipping)
 - [Rates and the rate id](#rates-and-the-rate-id)
 - [Digital-only orders](#digital-only-orders)
 - [Shipping discounts](#shipping-discounts)
@@ -79,6 +80,7 @@ zone's own methods.
 | Free shipping | `free` | `requires`: `always`, `min_subtotal` (with `min_subtotal`, after discounts) or `voucher` | `0`, when the condition holds; otherwise no rate |
 | Flat rate | `flat` | `cost` per order, `per_item` | `cost + per_item × units shipped` |
 | By weight | `weight` | `mode`: `per_kg` or `table`; see below | |
+| Road distance | `distance` | `price_per_km`, optional `base_fee`, `minimum_fee` and `max_distance_km` | Base fee plus proportional road distance charge, subject to the minimum and maximum settings |
 | Local pickup | `pickup` | `cost` (usually free), `locations` (name, address, instructions; 1 to 30) | One rate per location |
 
 **By weight** uses the weight of the lines that ship (variant weights in grams).
@@ -102,6 +104,69 @@ zone's own methods.
 keeps no shipping address, and the location is saved in the order's `meta.pickup`. The order
 still counts as something to fulfil.
 
+## Road distance shipping
+
+In **Settings → Store → Shipping**, open the delivery zone and add an active **Road distance**
+method. Set the checkout title in the languages your store uses and enter the **Price per
+kilometer** in your store currency. **Base fee** and **Minimum shipping fee** default to zero.
+Leave **Maximum delivery distance** blank for unlimited distance, or enter a positive number of
+kilometers with a decimal point and up to three decimal places. For example, `12.375` means
+12,375 meters. The cutoff is inclusive. Zone matching, subtotal and weight conditions apply as
+usual.
+
+Commerce charges `max(minimum_fee, base_fee + round_half_up(price_per_km × meters / 1000))`.
+Amounts are integer minor units. The distance component is rounded once to the nearest minor
+unit, with halves rounded up. With `Rp2.500/km`, a `Rp5.000` base, a `Rp8.000` minimum and
+a `12.375 km` limit, a 500 m route costs `Rp8.000` and a 2,375 m route costs `Rp10.938`.
+A 12,375 m route costs `Rp35.938`. At 12,376 m the method is unavailable. A route returned with
+an explicit zero distance uses the higher of the base and minimum fees.
+
+Commerce routes from the same shipping origin used by other methods, including a fulfillment
+branch supplied through [`Commerce::shippingOriginUsing()`](extending.md#shipping-origins).
+The origin can use its configured map point or its postal address. The destination comes from the
+shopper's active delivery address in checkout. A complete manually entered address works with
+location permission off. GPS and Pelias reverse geocoding can help fill in an address where
+available. This method measures a driving route between two locations. A delivery radius measures
+straight-line distance.
+
+### Google Routes setup
+
+1. Enable **Routes API** and billing in Google Cloud. Set `COMMERCE_GOOGLE_ROUTES_API_KEY`
+   in the host's server environment, or set `commerce.shipping.google_routes.api_key` via server
+   config. For an existing published config, add the key if needed and refresh Laravel's config
+   cache after changing it.
+2. Restrict the key to Routes API and the server's egress IP addresses. Keep it out of browser
+   configuration and outgoing request logs. [Google API security guidance](https://developers.google.com/maps/api-security-best-practices).
+3. Commerce calls **Compute Routes** over HTTPS with `DRIVE` and `TRAFFIC_UNAWARE`.
+   Google resolves postal waypoints inside this request. Compute Routes billing is per request
+   and depends on the features used. Google provides quota controls in Cloud Console.
+   [Compute Routes REST reference](https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes),
+   [address waypoints](https://developers.google.com/maps/documentation/routes/specify_location),
+   [usage and billing](https://developers.google.com/maps/documentation/routes/usage-and-billing).
+
+The adapter sends routing fields only. It declines partial and broad postal matches, missing
+distances and failed routes. Google can route a valid address only where its data supports a
+specific match. If the key is missing, a request fails or the route exceeds the cutoff, checkout
+omits the method and keeps other eligible rates. Placement recalculates and validates the chosen
+rate using the current address, origin and settings.
+
+Commerce reuses distance lookups only within the current request. It keeps the shipping charge
+with the order and discards the route response and distance. Review Google's data-handling and
+public policy requirements when enabling the adapter.
+[Routes API policies](https://developers.google.com/maps/documentation/routes/policies).
+
+### Provider contract and local verification
+
+Host apps can bind `Sunrice\Commerce\Shipping\Contracts\RouteDistance` to their own driving
+route provider in a Laravel service provider. Implement `meters(Address $origin, Address $destination): int`
+to return nonnegative integer meters and throw `Shipping\RouteDistanceUnavailable` for unavailable
+routes, using exception messages that contain no request data. The address values carry postal
+fields and may carry a trusted origin map point.
+
+Run `vendor/bin/pest tests/Feature/Shipping/DistanceShippingTest.php tests/Feature/Shipping/GoogleRoutesTest.php tests/Feature/Admin/ShippingAdminTest.php`
+for local verification. These tests use the native admin and checkout endpoints with a fake
+provider or HTTP fixtures and exercise placement, cutoff behavior and fallback rates.
+
 ## Rates and the rate id
 
 A `Shipping\ShippingRate` has an id of the form `type:methodId:service`:
@@ -110,6 +175,7 @@ A `Shipping\ShippingRate` has an id of the form `type:methodId:service`:
 | --- | --- |
 | `flat:3:default` | Flat method 3 |
 | `weight:7:default` | By-weight method 7 |
+| `distance:8:default` | Road-distance method 8 |
 | `pickup:9:loc0` | Pickup method 9, its first location |
 | `biteship:12:jne_reg` | An extension type with its own services |
 
