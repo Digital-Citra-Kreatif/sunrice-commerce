@@ -263,6 +263,10 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 .commerce-information__content img { max-width: 100%; height: auto; }
 .commerce-information__content table { overflow-wrap: normal; }
 html:has(.commerce-dialog[open], .commerce-drawer[open], .commerce-cart__remove-dialog[open], .commerce-checkout-address-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+/* Centre every Commerce <dialog> itself rather than rely on the browser's margin: auto, which a CSS reset
+   (Tailwind's preflight: * { margin: 0 }) removes. Element-level specificity: it beats a reset's * and
+   loses to any class, so the bottom sheet, the full-screen address dialog and the drawers keep theirs. */
+dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-dialog {
     box-sizing: border-box;
     width: min(720px, calc(100% - 24px));
@@ -287,9 +291,10 @@ html:has(.commerce-dialog[open], .commerce-drawer[open], .commerce-cart__remove-
 .commerce-dialog__body { overflow: auto; overscroll-behavior: contain; padding: 12px; }
 .commerce-dialog__body:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .commerce-dialog__body .commerce-information__content { max-width: none; overflow-x: visible; }
-/* .commerce-dialog--sheet: a centred dialog on wider screens, a bottom sheet on phones. */
+/* .commerce-dialog--sheet: a centred dialog on wider screens, a bottom sheet on phones. Two classes, so the
+   sheet wins over a dialog's own width (.commerce-wishlist-share__dialog) wherever that comes in the file. */
 @media (max-width: 599px) {
-    .commerce-dialog--sheet { width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 48px); border-width: 1px 0 0; border-radius: var(--commerce-sheet-radius, 12px) var(--commerce-sheet-radius, 12px) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    .commerce-dialog.commerce-dialog--sheet { width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 48px); border-width: 1px 0 0; border-radius: var(--commerce-sheet-radius, 12px) var(--commerce-sheet-radius, 12px) 0 0; padding-bottom: env(safe-area-inset-bottom); }
     .commerce-dialog--sheet[open] { animation: commerce-sheet-in .2s ease-out; }
 }
 @keyframes commerce-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
@@ -1357,8 +1362,10 @@ html[data-commerce-disable~="bottom-nav"], html:has([data-commerce-disable~="bot
     .commerce-mega.is-ready .commerce-mega__drawer.is-open { transform: none; visibility: visible; transition: transform var(--commerce-drawer-duration) ease, visibility 0s; }
     .commerce-mega.is-ready .commerce-mega__drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: 0 -20px; padding: 0 8px 0 20px; border-bottom: 1px solid var(--commerce-mega-line); background: var(--commerce-mega-bg); font-weight: 700; }
     .commerce-mega__close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-    /* The shared .commerce-drawer-backdrop (--commerce-backdrop), between the panels and the drawer. */
-    .commerce-mega__backdrop { z-index: calc(var(--commerce-mega-z) + 5); }
+    /* The shared .commerce-drawer-backdrop (--commerce-backdrop), between the panels and the drawer. commerce.js
+       puts it inside .commerce-mega, next to the drawer: it reads the menu's --commerce-mega-z and shares the
+       drawer's stacking context (a sticky header with a z-index), so it never covers the drawer. */
+    .commerce-mega__backdrop { z-index: calc(var(--commerce-mega-z, 60) + 5); }
 }
 @media (prefers-reduced-motion: reduce) {
     .commerce-mega__panel, .commerce-mega__drawer, .commerce-mega__image, .commerce-mega .commerce-icon--chevron { transition: none !important; }

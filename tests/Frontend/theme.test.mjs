@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 // The storefront theme (stubs/theme/commerce.css) is plain CSS: check its rules as text.
@@ -44,7 +44,7 @@ test('lists the first lines in the drawer, then "and X more" to the cart page', 
 
 test('theme: drawers keep focus inside and close with Escape', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
-    assert.match(js, /function panel\(el, opener, backdropClass\)/);
+    assert.match(js, /function panel\(el, opener, backdropClass, backdropParent\)/);
     assert.match(js, /event\.key === 'Escape' && !event\.defaultPrevented\) close\(\);/);
     assert.match(js, /event\.key !== 'Tab'/);
     assert.match(js, /opener\.setAttribute\('aria-expanded', 'true'\)/);
@@ -298,4 +298,28 @@ test('theme: the listing follows the server to the clean address instead of relo
     assert.match(themeJs, /function fetchListing\(url, signal\)/);
     assert.match(themeJs, /landed\.pathname !== url\.pathname/);
     assert.doesNotMatch(themeJs, /response\.redirected\) throw/);
+});
+
+test('theme: the phone bottom sheet wins over a dialog\'s own width', () => {
+    const sheet = mediaBlock('(max-width: 599px)', '.commerce-dialog--sheet {');
+    // Two classes against the share dialog's one, so source order no longer matters.
+    assert.match(sheet, /\.commerce-dialog\.commerce-dialog--sheet \{ width: 100%; max-width: 100%; margin: auto 0 0;/);
+    assert.match(css, /\n\.commerce-wishlist-share__dialog \{ width: min\(480px, calc\(100% - 24px\)\); \}/);
+});
+
+test('theme: Commerce dialogs centre themselves, under a reset that zeroes margins', () => {
+    // dialog:where(...) is 0,0,1: above Tailwind preflight's * { margin: 0 }, below every class placement.
+    assert.match(css, /\ndialog:where\(\[class\*="commerce-"\]\) \{ margin: auto; \}/);
+    assert.match(css, /\.commerce-drawer \{ margin: 0 0 0 auto;/);
+    // Every <dialog> Commerce renders carries a commerce- class, so the rule reaches it.
+    const views = new URL('../../resources/views/', import.meta.url);
+    const files = readdirSync(views, { recursive: true }).filter((f) => f.endsWith('.blade.php'));
+    let count = 0;
+    for (const file of files) {
+        for (const [tag] of readFileSync(new URL(file, views), 'utf8').matchAll(/<dialog\s[^\n]*/g)) {
+            count++;
+            assert.match(tag, /class="[^"]*\bcommerce-|class\(\['commerce-/, `${file}: ${tag}`);
+        }
+    }
+    assert.ok(count >= 6);
 });

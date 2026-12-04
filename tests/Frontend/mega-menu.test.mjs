@@ -275,6 +275,21 @@ test('mega menu: a drawer on phones, whose Escape closes an open section first',
     assert.equal(p.focused(), p.toggle);
 });
 
+test('mega menu: the drawer backdrop sits next to the drawer, where --commerce-mega-z is defined', () => {
+    const p = page({ wide: false });
+    dispatch(p.toggle, 'click');
+    const backdrop = p.root.children.find((c) => /\bcommerce-mega__backdrop\b/.test(c.className));
+    assert.ok(backdrop, 'the backdrop is inside .commerce-mega, in the drawer\'s stacking context');
+    assert.match(backdrop.className, /\bcommerce-drawer-backdrop\b/);
+    assert.equal(p.root.parentNode.children.some((c) => /backdrop/.test(c.className)), false, 'not on <body>');
+    dispatch(backdrop, 'click');
+    assert.equal(p.drawer.classList.contains('is-open'), false);
+    assert.equal(p.root.children.includes(backdrop), false);
+    // Valid even where the token isn't set, and between the panels and the drawer.
+    assert.match(css, /\.commerce-mega__backdrop \{ z-index: calc\(var\(--commerce-mega-z, 60\) \+ 5\); \}/);
+    assert.match(css, /\.commerce-mega\.is-ready \.commerce-mega__drawer \{[^}]*z-index: calc\(var\(--commerce-mega-z\) \+ 10\)/);
+});
+
 test('mega menu: data-commerce-mega="off" leaves the menu to CSS', () => {
     const p = page({ off: true });
     assert.equal(p.root.classList.contains('is-ready'), false);
