@@ -1286,6 +1286,16 @@
         }
         document.dispatchEvent(new CustomEvent('commerce:sticky-bar', { detail: { bar: name || 'bottom-nav' } }));
     }
+    // Whether a product's inline buy controls count as in view (so the buy bar stays down): nearly all of
+    // them between the header (top) and whichever bar covers the bottom (bottom). With the bottom navigation
+    // on screen, a form still below the screen counts too: before the shopper reaches it, the navigation stays.
+    function controlsInView(rect, top, bottom, viewportHeight, navShown) {
+        var limit = viewportHeight - bottom;
+        if (navShown && rect.top >= limit) return true;
+        if (rect.height <= 0) return false;
+        var visible = Math.min(rect.bottom, limit) - Math.max(rect.top, top);
+        return visible / rect.height >= 0.95;
+    }
     if (bottomNav && typeof ResizeObserver === 'function') {
         // Measured, so a theme can change its height; hidden (display: none on wide screens) it takes no space.
         new ResizeObserver(function () {
@@ -1314,6 +1324,13 @@
         button.type = 'button';
         var quantity = buttons.querySelector('input[name=quantity]');
         quantity.removeAttribute('name');
+        // The product summary (partials/buy-bar): thumbnail, title, chosen variant and price, shown on wider screens.
+        var summaryTemplate = form.querySelector('template[data-commerce-buy-bar-summary]');
+        var summary = summaryTemplate?.content.firstElementChild?.cloneNode(true);
+        if (summary) {
+            bar.appendChild(summary);
+            bar.classList.add('commerce-buy-bar--summary');
+        }
         bar.appendChild(buttons);
         // Extra content for the bar (the product.buy_bar slot: a cart link, the price…).
         var extra = form.querySelector('template[data-commerce-buy-bar-extra]');
@@ -1327,9 +1344,52 @@
         page.after(bar);
         buyBars.set(form, bar);
 
+        // A variable product's option groups; one with nothing chosen yet sends the shopper back to it.
+        var picker = form.querySelector('[data-commerce-picker]');
+        function missingOption() {
+            return Array.from(picker?.querySelectorAll('fieldset') || []).find(function (group) {
+                return group.querySelector('input[type=radio]') && !group.querySelector('input[type=radio]:checked');
+            });
+        }
+
+        var images = {};
+        try { images = JSON.parse(summaryTemplate?.dataset.commerceBuyBarImages || '{}'); } catch (error) { images = {}; }
+        function updateSummary(variant) {
+            if (!summary) return;
+            var image = summary.querySelector('[data-commerce-buy-bar-image]');
+            var src = (variant && images.variants?.[variant.id]) || images.default;
+            if (image) {
+                if (src && image.getAttribute('src') !== src) image.src = src;
+                image.hidden = !src;
+            }
+            var chosen = summary.querySelector('[data-commerce-buy-bar-variant]');
+            if (chosen && picker) {
+                var labels = [];
+                picker.querySelectorAll('fieldset').forEach(function (group) {
+                    var checked = group.querySelector('input[type=radio]:checked');
+                    if (group.querySelector('input[type=radio]')) labels.push(checked ? checked.dataset.label || '' : null);
+                });
+                chosen.textContent = labels.includes(null) ? summaryTemplate.dataset.chooseLabel : labels.join(' · ');
+            }
+            // A copy of the price the picker keeps current, without its hooks (they stay unique to the form).
+            var price = summary.querySelector('[data-commerce-buy-bar-price]');
+            var source = form.closest('[data-commerce-product]')?.querySelector('[data-commerce-price]');
+            if (price && source) {
+                var copy = source.cloneNode(true);
+                [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(function (el) {
+                    Array.from(el.attributes).forEach(function (attribute) {
+                        if (attribute.name.startsWith('data-commerce') || attribute.name === 'id') el.removeAttribute(attribute.name);
+                    });
+                });
+                price.replaceChildren(copy);
+            }
+        }
+
         var inView = true;
         function updateBar() {
-            var visible = !inView && !sourceButton.disabled;
+            // While an option is still to be chosen the bar stays, and its button leads back to the picker.
+            var choosing = Boolean(missingOption());
+            var visible = !inView && (!sourceButton.disabled || choosing);
             if (!visible && bar.contains(document.activeElement)) {
                 var target = document.activeElement === button && !sourceButton.disabled ? sourceButton : sourceQuantity;
                 target.focus({ preventScroll: true });
@@ -1337,7 +1397,7 @@
             bar.inert = !visible;
             bar.classList.toggle('is-visible', visible);
             setStickyBar(visible ? 'buy-bar' : '');
-            button.setAttribute('aria-disabled', sourceButton.getAttribute('aria-disabled') || 'false');
+            button.setAttribute('aria-disabled', choosing ? 'false' : sourceButton.getAttribute('aria-disabled') || 'false');
         }
 
         function syncQuantity() {
@@ -1355,6 +1415,13 @@
             });
         });
         function addFromBar() {
+            var group = missingOption();
+            if (group) {
+                var reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                group.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+                group.querySelector('input[type=radio]:not(:disabled)')?.focus({ preventScroll: true });
+                return;
+            }
             if (sourceButton.disabled || sourceButton.getAttribute('aria-disabled') === 'true') return;
             if (!quantity.reportValidity()) return;
             form.requestSubmit(sourceButton);
@@ -1365,30 +1432,49 @@
             event.preventDefault();
             addFromBar();
         });
-        controls.closest('[data-commerce-product]')?.addEventListener('commerce:variant', syncQuantity);
+        controls.closest('[data-commerce-product]')?.addEventListener('commerce:variant', function (event) {
+            syncQuantity();
+            updateSummary(event.detail);
+            updateBar();
+        });
         new MutationObserver(updateBar).observe(sourceButton, { attributeFilter: ['disabled', 'aria-disabled'] });
         syncQuantity();
+        // The picker announced the first variant before this script ran: read it from the form.
+        var variantInput = form.querySelector('[data-commerce-variant]');
+        updateSummary(variantInput?.value ? { id: Number(variantInput.value) } : null);
 
         var header = document.querySelector('.commerce-header');
         var observer;
+        var edges = { top: 0, bottom: 0 };
+        // Decided from where the controls are now, not only from intersection changes: a jump (Home/End,
+        // an anchor, tapping the status bar) can skip from one side of the form to the other without one.
+        function checkPosition() {
+            inView = controlsInView(controls.getBoundingClientRect(), edges.top, edges.bottom, window.innerHeight, bottomNavHeight() > 0);
+            updateBar();
+        }
         function observeControls() {
             var top = Math.ceil(header?.getBoundingClientRect().height || 0);
             var barHeight = Math.ceil(bar.getBoundingClientRect().height);
             document.documentElement.style.setProperty('--commerce-buy-bar-space', barHeight + 'px');
             // The controls count as in view once clear of whichever bar covers the bottom.
             var bottom = Math.max(barHeight, bottomNavHeight());
+            edges = { top: top, bottom: bottom };
             observer?.disconnect();
-            observer = new IntersectionObserver(function (entries) {
-                var entry = entries[0];
-                // With the bottom navigation on screen, the buy bar takes over only once the buy form has
-                // scrolled up past the top: before the shopper reaches the form, the navigation stays.
-                var notReached = bottomNavHeight() > 0 && entry.rootBounds
-                    && entry.boundingClientRect.top >= entry.rootBounds.bottom;
-                inView = entry.intersectionRatio >= 0.95 || notReached;
-                updateBar();
-            }, { rootMargin: '-' + top + 'px 0px -' + bottom + 'px', threshold: 0.95 });
+            observer = new IntersectionObserver(checkPosition, { rootMargin: '-' + top + 'px 0px -' + bottom + 'px', threshold: [0, 0.95] });
             observer.observe(controls);
         }
+        var scrollFrame = 0;
+        function checkSoon() {
+            if (scrollFrame) return;
+            scrollFrame = requestAnimationFrame(function () {
+                scrollFrame = 0;
+                checkPosition();
+            });
+        }
+        window.addEventListener('scroll', checkSoon, { passive: true });
+        window.addEventListener('resize', checkSoon);
+        window.addEventListener('pageshow', checkSoon);
+        if ('onscrollend' in window) window.addEventListener('scrollend', checkPosition);
         var resizer = new ResizeObserver(observeControls);
         resizer.observe(bar);
         if (header) resizer.observe(header);

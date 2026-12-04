@@ -85,11 +85,13 @@ If you published templates, merge into your copies:
 - `layouts/store.blade.php` (the bottom navigation), `partials/price.blade.php`
   (`$priceDisplay`), `partials/product-card.blade.php` (`commerce.storefront.card_price`),
   `partials/product-gallery.blade.php` (the counter and `product.gallery_stage` slot),
-  `partials/buy.blade.php` (the `product.buy_bar` template) and `partials/icon.blade.php`
+  `partials/buy.blade.php` (the `product.buy_bar` template and the `partials.buy-bar` include for
+  the buy bar's product summary) and `partials/icon.blade.php`
   (`home`, `grid`);
 - `commerce.css` (tokens `--commerce-bottom-nav-height` and `--commerce-sticky-space`, the
-  gallery counter, buy bar extras and section 15) and `commerce.js` (the gallery counter and
-  event, the buy bar extras and the bottom navigation).
+  gallery counter, buy bar extras and summary, the `--commerce-buy-bar-*` tokens and section 15)
+  and `commerce.js` (the gallery counter and event, the buy bar extras and summary, the position
+  check after a jump scroll and the bottom navigation).
 
 The buy bar's page padding now uses `--commerce-sticky-space` (the taller of the buy bar and the
 bottom navigation) instead of `--commerce-buy-bar-space` alone. A theme that set its own bottom

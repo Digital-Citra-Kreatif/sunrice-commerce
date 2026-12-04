@@ -42,6 +42,16 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   `--commerce-sticky-space` clear, so nothing jumps. Add `html[data-commerce-sticky]`, the
   `commerce:sticky-bar` event and the `product.buy_bar` slot for content in the bar. See
   [Bottom navigation and the buy bar](docs/templates.md#bottom-navigation-and-the-buy-bar).
+- Show the product in the sticky buy bar on wider screens: a small photo (the selected variant's
+  own when it has one), the title, the chosen variant ("Choose options" while one is open) and the
+  live price on the left, the quantity and add button on the right, lined up with the page
+  container. It follows the variant picker with no extra requests; while an option is still open its
+  button leads to the picker. Phones keep the compact bar. The bar is quieter: a light stepper
+  border and a sentence-case button, set by `--commerce-buy-bar-*` tokens. Add
+  `partials/buy-bar.blade.php`, `ProductView::thumbnails()` and `ProductView::variantImages()`. See
+  [The product summary in the buy bar](docs/templates.md#the-product-summary-in-the-buy-bar).
+- Fix the buy bar staying up (and the bottom navigation hidden) after a scroll that jumps over the
+  buy form, such as tapping the status bar to go to the top: the bar now follows the form's position.
 - Add a "2 / 5" photo counter to the product gallery (`commerce.storefront.gallery_counter`), the
   `commerce:gallery` event (`index`, `count`) and the `product.gallery_stage` slot.
 - Let product cards show "From {lowest price}" for products whose variants cost different amounts

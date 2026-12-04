@@ -13,6 +13,7 @@ use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Cart\CartCount;
 use Sunrice\Commerce\Cart\CartView;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
+use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Facades\Commerce;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\Slots;
@@ -187,4 +188,59 @@ it('applies an explicit price display when the store shows only the lowest price
     $this->get('/products')->assertOk()->assertSee('Mulai dari Rp99.000');
     config(['commerce.storefront.card_price' => 'range']);
     $this->get('/products')->assertOk()->assertSee('Rp99.000 – Rp109.000');
+});
+
+it('puts the product summary for the sticky buy bar in the buy form, with each variant\'s own photo', function () {
+    $media = fn (string $name) => Media::query()->create([
+        'disk' => 'public', 'path' => $name, 'filename' => $name, 'mime_type' => 'image/png', 'size' => 10, 'sizes' => [],
+    ]);
+    $front = $media('bar-front.png');
+    $linen = $media('bar-oat-linen.png');
+    $input = ['title' => 'Bar Sofa', 'slug' => 'bar-sofa', 'data' => ['gallery' => [$front->id], 'product' => [
+        'type' => 'variable',
+        'options' => [
+            ['id' => 'size', 'name' => 'Size', 'values' => [['id' => 'three', 'label' => '3-Seater'], ['id' => 'two', 'label' => '2-Seater']]],
+            ['id' => 'cover', 'name' => 'Cover', 'values' => [['id' => 'oat', 'label' => 'Oat linen'], ['id' => 'grey', 'label' => 'Grey wool']]],
+        ],
+        'variants' => [
+            ['id' => 'v-oat', 'options' => ['size' => 'three', 'cover' => 'oat'], 'sku' => 'SOFA-OAT', 'price' => 9900000, 'image' => $linen->id],
+            ['id' => 'v-grey', 'options' => ['size' => 'two', 'cover' => 'grey'], 'sku' => 'SOFA-GREY', 'price' => 8900000],
+        ],
+    ]]];
+    app(PublishEntry::class)->handle(app(CreateEntry::class)->handle(productCollection(), $input)->fresh());
+
+    $html = $this->get('/products/bar-sofa')->assertOk()->getContent();
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $template = $document->querySelector('form[data-commerce-add] template[data-commerce-buy-bar-summary]');
+    expect($template)->not->toBeNull();
+
+    $summary = HTMLDocument::createFromString('<body>'.$template->innerHTML.'</body>', LIBXML_NOERROR);
+    $images = json_decode((string) $template->getAttribute('data-commerce-buy-bar-images'), true);
+    $variants = Variant::query()->pluck('id', 'sku');
+
+    expect(trim((string) $summary->querySelector('.commerce-buy-bar__title')?->textContent))->toBe('Bar Sofa')
+        ->and(trim((string) $summary->querySelector('[data-commerce-buy-bar-variant]')?->textContent))->toBe('3-Seater · Oat linen')
+        ->and($summary->querySelector('[data-commerce-buy-bar-image]')?->getAttribute('src'))->toContain('bar-oat-linen.png')
+        ->and($summary->querySelector('[data-commerce-buy-bar-image]')?->getAttribute('alt'))->toBe('')
+        ->and($summary->querySelector('[data-commerce-buy-bar-price]'))->not->toBeNull()
+        ->and($template->getAttribute('data-choose-label'))->toBe('Pilih opsi')
+        ->and($images['default'])->toContain('bar-front.png')
+        ->and(array_keys($images['variants']))->toBe([$variants['SOFA-OAT']])
+        ->and($images['variants'][$variants['SOFA-OAT']])->toContain('bar-oat-linen.png');
+    expect(trans('commerce::storefront.product.choose_options', [], 'en'))->toBe('Choose options');
+});
+
+it('leaves the variant line out of a simple product\'s buy bar summary, and the photo hidden without one', function () {
+    checkoutStore();
+
+    $html = $this->get('/products/mug')->assertOk()->getContent();
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $template = $document->querySelector('template[data-commerce-buy-bar-summary]');
+    $summary = HTMLDocument::createFromString('<body>'.$template?->innerHTML.'</body>', LIBXML_NOERROR);
+
+    expect($template)->not->toBeNull()
+        ->and($summary->querySelector('[data-commerce-buy-bar-variant]'))->toBeNull()
+        ->and($summary->querySelector('[data-commerce-buy-bar-image]')?->hasAttribute('hidden'))->toBeTrue()
+        ->and($summary->querySelector('[data-commerce-buy-bar-image]')?->hasAttribute('src'))->toBeFalse()
+        ->and(json_decode((string) $template?->getAttribute('data-commerce-buy-bar-images'), true))->toBe(['default' => null, 'variants' => []]);
 });

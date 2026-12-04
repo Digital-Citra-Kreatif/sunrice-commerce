@@ -43,6 +43,11 @@
     /* The bottom of the page kept clear for the sticky bars (section 15). commerce.js measures both bars. */
     --commerce-bottom-nav-height: 60px;
     --commerce-sticky-space: max(var(--commerce-bottom-nav-space, 0px), var(--commerce-buy-bar-space, 0px));
+    /* The sticky buy bar (section 14): quiet by default; a theme can set the button to uppercase here. */
+    --commerce-buy-bar-shadow: 0 -2px 12px rgb(0 0 0 / .04);
+    --commerce-buy-bar-stepper-border: var(--commerce-line);
+    --commerce-buy-bar-button-transform: none;
+    --commerce-buy-bar-controls-width: 420px;
 }
 @media (min-width: 1024px) { :root { --commerce-gutter: 32px; --commerce-header: 68px; } }
 
@@ -873,16 +878,33 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 :is(.commerce-add, .commerce-add__controls) > .commerce-add__button,
 .commerce-buy-bar .commerce-add__button { min-height: 46px; width: 100%; padding: 6px 10px; font-size: 12px; line-height: 1.25; text-align: center; }
 .commerce-add__qty .commerce-stepper input[type=number] { min-height: 44px; }
-.commerce-buy-bar { position: fixed; z-index: 45; inset: auto 0 0; padding: 8px max(var(--commerce-gutter), env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(var(--commerce-gutter), env(safe-area-inset-left)); border-top: 1px solid var(--commerce-line); background: var(--commerce-bg); box-shadow: 0 -4px 18px rgb(0 0 0 / .08); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(12px); transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+.commerce-buy-bar { position: fixed; z-index: 45; inset: auto 0 0; padding-block: 8px calc(8px + env(safe-area-inset-bottom)); padding-inline: max(var(--commerce-gutter), env(safe-area-inset-left), calc((100% - var(--commerce-container)) / 2 + var(--commerce-gutter))) max(var(--commerce-gutter), env(safe-area-inset-right), calc((100% - var(--commerce-container)) / 2 + var(--commerce-gutter))); border-top: 1px solid var(--commerce-line); background: var(--commerce-bg); box-shadow: var(--commerce-buy-bar-shadow); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(12px); transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
 .commerce-buy-bar.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
 .commerce-buy-bar__controls { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "quantity add"; gap: 12px; max-width: 480px; margin-inline: auto; }
 .commerce-buy-bar .commerce-add__qty > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.commerce-buy-bar .commerce-stepper input[type=number] { width: 44px; min-height: 44px; }
-.commerce-buy-bar .commerce-stepper__button { width: 44px; }
+.commerce-buy-bar .commerce-stepper { border-color: var(--commerce-buy-bar-stepper-border); }
+.commerce-buy-bar .commerce-stepper input[type=number] { width: 44px; min-height: 44px; background: transparent; }
+.commerce-buy-bar .commerce-stepper__button { width: 44px; background: transparent; }
+.commerce-buy-bar .commerce-add__button { font-size: 14px; font-weight: 600; letter-spacing: normal; text-transform: var(--commerce-buy-bar-button-transform); }
 .commerce-buy-bar .commerce-add__button[aria-disabled=true] { opacity: .4; cursor: not-allowed; }
 .commerce-buy-bar--extra { display: flex; align-items: center; gap: 12px; }
 .commerce-buy-bar--extra .commerce-buy-bar__controls { flex: 1; margin-inline: 0; }
 .commerce-buy-bar__extra { display: flex; align-items: center; gap: 8px; flex: none; }
+/* The product summary (partials/buy-bar): phones keep the compact bar, the controls alone across the width. */
+.commerce-buy-bar__summary { display: none; }
+@media (min-width: 768px) {
+    .commerce-buy-bar--summary { display: flex; align-items: center; gap: 24px; }
+    .commerce-buy-bar__summary { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
+    .commerce-buy-bar--summary .commerce-buy-bar__controls { flex: 0 1 var(--commerce-buy-bar-controls-width); margin-inline: auto 0; }
+    .commerce-buy-bar--summary .commerce-buy-bar__extra { order: 2; }
+}
+.commerce-buy-bar__image { flex: none; width: 40px; height: 50px; object-fit: cover; border-radius: var(--commerce-radius); background: var(--commerce-surface); }
+.commerce-buy-bar__text { display: grid; gap: 2px; min-width: 0; }
+.commerce-buy-bar__title, .commerce-buy-bar__variant { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.commerce-buy-bar__title { font-size: 14px; font-weight: 600; }
+.commerce-buy-bar__variant { font-size: 13px; color: var(--commerce-muted); }
+.commerce-buy-bar__price { flex: none; margin-inline-start: 12px; font-size: 15px; }
+.commerce-buy-bar__price .commerce-price { flex-wrap: nowrap; }
 @media (prefers-reduced-motion: reduce) {
     .commerce-buy-bar { transition: none; transform: none; }
 }
