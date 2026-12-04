@@ -45,10 +45,19 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   `price-display` to `<x-commerce::price>` and `$priceDisplay` to `partials.price`, and add
   `ProductView::priceLabel()`. The default still shows the range. The Indonesian text is now
   "Mulai dari :price".
+- Tidy the wishlist share block: a quiet **Share** action and a **Shared** state now sit in the
+  wishlist header, and the link, privacy note, **Copy link** (with "Copied" feedback), the device share
+  sheet and **Stop sharing** (with a confirm step) open in a share dialog that becomes a bottom sheet
+  on phones. Without JavaScript the link still shows in the page. The share route answers JSON
+  requests with `shared`, `url` and `message`. Add the `commerce-dialog--sheet` dialog class, the
+  `share` and `link` icons and the `wishlist.share_action`, `share_title`, `shared_status`,
+  `copy_link`, `link_copied`, `share_via`, `stop_confirm`, `keep_sharing` and `share_failed`
+  strings. See [Wishlist sharing](docs/templates.md#wishlist-sharing).
 - Write down the rule for new storefront work in
   [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
 - Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
-  `partials/product-gallery`, `partials/buy`, `partials/icon`; new `partials/bottom-nav`.
+  `partials/product-gallery`, `partials/buy`, `partials/icon`, `wishlist`,
+  `partials/wishlist-share`; new `partials/bottom-nav`.
 - Add store vouchers: `<x-commerce::vouchers>` lists the vouchers a shopper can use on a product
   as compact badges ("Diskon Rp10RB", "Gratis Ongkir Min. Rp100RB") that open a details dialog
   with terms, minimum spend, expiry and a copy-code button. Vouchers opt in with **Show on product

@@ -811,6 +811,129 @@
         navigator.clipboard.writeText(source.dataset.commerceCopy).then(function () { toast(button.dataset.copied || '✓'); });
     });
 
+    // Wishlist sharing: the header's Share action creates the link (the same form, sent as JSON) and
+    // opens the share dialog: copy with "Copied" feedback, the device share sheet where there is one,
+    // and Stop sharing behind a confirm step. Without a modal dialog the forms post as normal.
+    document.querySelectorAll('[data-commerce-wishlist-share]').forEach(function (root) {
+        var dialogId = root.dataset.commerceWishlistShare;
+        var openDialog = storefrontDialogs.get(dialogId);
+        var dialog = document.getElementById(dialogId);
+        var trigger = root.querySelector('[data-commerce-share-trigger]');
+        if (!openDialog || !trigger || !dialog) return;
+
+        var status = root.querySelector('[data-commerce-share-status]');
+        var link = dialog.querySelector('[data-commerce-share-link]');
+        var copy = dialog.querySelector('[data-commerce-share-copy]');
+        var copyLabel = copy.querySelector('[data-commerce-share-copy-label]');
+        var native = dialog.querySelector('[data-commerce-share-native]');
+        var live = dialog.querySelector('[data-commerce-share-live]');
+        var stop = dialog.querySelector('[data-commerce-share-stop]');
+        var ask = stop.querySelector('[data-commerce-share-stop-ask]');
+        var confirmBox = stop.querySelector('[data-commerce-share-stop-confirm]');
+        var copyText = copyLabel.textContent;
+        var copiedTimer;
+
+        function open() {
+            openDialog(trigger);
+            (copy.hidden ? link : copy).focus();
+        }
+
+        function setShared(url) {
+            root.dataset.commerceShared = url ? 'true' : 'false';
+            status.hidden = !url;
+            link.value = url || '';
+            if (url) {
+                trigger.dataset.commerceDialogOpen = dialogId;
+                trigger.setAttribute('aria-haspopup', 'dialog');
+                trigger.setAttribute('aria-controls', dialogId);
+            } else {
+                delete trigger.dataset.commerceDialogOpen;
+                trigger.removeAttribute('aria-haspopup');
+                trigger.removeAttribute('aria-controls');
+            }
+        }
+
+        function send(form, button) {
+            button.disabled = true;
+            return fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            }).then(function (response) {
+                return response.ok ? response.json() : Promise.reject(response);
+            }).finally(function () { button.disabled = false; });
+        }
+
+        function resetStop() {
+            confirmBox.hidden = true;
+            ask.hidden = false;
+        }
+
+        setShared(root.dataset.commerceShared === 'true' ? link.value : null);
+
+        trigger.form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (trigger.dataset.commerceDialogOpen) { open(); return; }
+            send(trigger.form, trigger).then(function (json) {
+                setShared(json.url);
+                open();
+            }).catch(function () { toast(root.dataset.failed, true); });
+        });
+
+        link.addEventListener('focus', function () { link.select(); });
+        link.addEventListener('click', function () { link.select(); });
+
+        if (navigator.clipboard?.writeText || document.queryCommandSupported?.('copy')) copy.hidden = false;
+        copy.addEventListener('click', function () {
+            function copied() {
+                clearTimeout(copiedTimer);
+                copyLabel.textContent = copy.dataset.copied;
+                copy.setAttribute('data-commerce-copied', '');
+                live.textContent = '';
+                setTimeout(function () { live.textContent = copy.dataset.announce; }, 50);
+                copiedTimer = setTimeout(function () {
+                    copyLabel.textContent = copyText;
+                    copy.removeAttribute('data-commerce-copied');
+                }, 2000);
+            }
+            function selectAndCopy() {
+                link.focus();
+                link.select();
+                if (document.execCommand('copy')) copied();
+            }
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link.value).then(copied, selectAndCopy);
+            else selectAndCopy();
+        });
+
+        if (typeof navigator.share === 'function') native.hidden = false;
+        native.addEventListener('click', function () {
+            navigator.share({ title: document.title, url: link.value }).catch(function () {});
+        });
+
+        ask.addEventListener('click', function (event) {
+            event.preventDefault();
+            ask.hidden = true;
+            confirmBox.hidden = false;
+            confirmBox.querySelector('[data-commerce-share-stop-cancel]').focus();
+        });
+        stop.querySelector('[data-commerce-share-stop-cancel]').addEventListener('click', function () {
+            resetStop();
+            ask.focus();
+        });
+        stop.addEventListener('submit', function (event) {
+            event.preventDefault();
+            send(stop, event.submitter || ask).then(function (json) {
+                setShared(null);
+                dialog.close();
+                toast(json.message);
+            }).catch(function () { toast(root.dataset.failed, true); });
+        });
+        dialog.addEventListener('close', resetStop);
+
+        if (root.hasAttribute('data-commerce-share-open')) open();
+    });
+
     // The mini cart drawer: a <dialog> listing the cart's first lines (focus stays inside; Escape closes and focus returns to the link).
     document.addEventListener('click', function (event) {
         var link = event.target.closest('[data-commerce-mini-cart]');
