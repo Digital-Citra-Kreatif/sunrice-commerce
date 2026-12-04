@@ -42,6 +42,31 @@ it('refuses users without the permission', function () {
     $this->get('/admin/commerce/settings/shipping')->assertForbidden();
 });
 
+it('configures an opt-in road distance method and validates the per-kilometer rate, fees and maximum', function () {
+    actingAsUserWith(['commerce.settings.shipping']);
+    $zone = ShippingZone::query()->create(['name' => 'Indonesia']);
+    $admin = "/admin/commerce/settings/shipping/zones/{$zone->id}/methods";
+    $settings = ['price_per_km' => 2500, 'base_fee' => 5000, 'minimum_fee' => 8000, 'max_distance_km' => '12.375'];
+    $values = ['title' => ['id' => 'Kurir Lokal', 'en' => 'Local courier'], 'active' => true, 'settings' => $settings];
+
+    $this->get("{$admin}/create?type=distance")->assertOk()->assertInertia(fn ($page) => $page->component('Commerce/Shared/SchemaForm'));
+    $this->post("{$admin}?type=distance", ['values' => $values])->assertRedirect('/admin/commerce/settings/shipping');
+    $method = ShippingMethod::query()->sole();
+    expect($method->type)->toBe('distance')->and($method->settings)->toMatchArray($settings);
+
+    foreach (['price_per_km' => [null, -1, 1.5], 'base_fee' => [-1], 'minimum_fee' => [-1, 1.5],
+        'max_distance_km' => ['0', '-1', '12.0001', '12,3', '1e2', '99999999999999999']] as $field => $invalid) {
+        foreach ($invalid as $value) {
+            $this->post("{$admin}?type=distance", ['values' => [...$values, 'settings' => [...$settings, $field => $value]]])
+                ->assertSessionHasErrors("values.settings.{$field}");
+        }
+    }
+    $this->put("/admin/commerce/settings/shipping/methods/{$method->id}", ['values' => [...$values, 'settings' => ['price_per_km' => 3000]]])
+        ->assertRedirect('/admin/commerce/settings/shipping')->assertSessionHasNoErrors();
+    expect($method->fresh()->setting('max_distance_km'))->toBeNull()
+        ->and($method->fresh()->setting('minimum_fee'))->toBeNull();
+});
+
 it('identifies fully and partly shadowed zones without treating the fallback as a match', function () {
     actingAsUserWith(['commerce.settings.shipping']);
     ShippingZone::query()->create(['name' => 'Elsewhere', 'everywhere_else' => true, 'position' => 0]);

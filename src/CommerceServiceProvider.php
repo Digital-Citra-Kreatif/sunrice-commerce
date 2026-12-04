@@ -113,6 +113,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Shipping\ShippingTypes::class);
         $this->app->singleton(Shipping\Couriers::class);
         $this->app->scoped(Shipping\ZoneMatcher::class);
+        $this->app->bind(Shipping\Contracts\RouteDistance::class, function ($app): Shipping\Contracts\RouteDistance {
+            $key = $app['config']->get('commerce.shipping.google_routes.api_key');
+
+            return is_string($key) && preg_match('/\A[a-zA-Z0-9_-]+\z/', $key)
+                ? new Shipping\GoogleRoutes($key)
+                : new Support\Nulls\NullRouteDistance;
+        });
+        $this->app->scoped(Shipping\RouteDistances::class);
         $this->app->bind(Contracts\ShippingQuoter::class, fn ($app) => $app->make(Features\Features::class)->active('shipping')
             ? $app->make(Shipping\ShippingManager::class)
             : $app->make(Support\Nulls\NullShippingQuoter::class));

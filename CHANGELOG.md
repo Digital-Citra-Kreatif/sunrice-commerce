@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
+  and an optional maximum delivery distance per method. Commerce supports Google Routes or a
+  host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).
+
 **Breaking (0.6)**: Commerce no longer bundles the KAIN starter theme. `resources/views/starter`,
 the `commerce-starter` publish tag, `Templates::starter()`, `StarterStoreSeeder` (with
 `Starter\Artwork` and `Starter\Catalog`), the site-shell rules of `commerce.css` and the

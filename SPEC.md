@@ -699,6 +699,11 @@ webhooks through the payment method contract. The core records the results.
       1.31 kg as 2 kg), with a minimum weight and optional volumetric weight (L×W×H ÷ divisor,
       default 6000);
     - a weight table (up to X kg costs Y).
+  - **Road distance**: opt in per zone with a per-kilometer price and optional base fee, minimum
+    shipping fee and inclusive maximum driving distance. Charge the base plus the proportional
+    distance fee rounded half up to a minor unit, with the minimum as a floor. Use the effective
+    shipping origin and the checkout delivery address. If a route is unavailable or exceeds the
+    limit, omit this method and keep other eligible methods. Recalculate at placement.
   - **Local pickup**: pickup locations with an address and instructions; no shipping address is
     needed.
 - So "free shipping", "a fixed price per province" and "a price per country" are all a zone plus a
