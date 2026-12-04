@@ -227,6 +227,10 @@ types are cached for ten minutes per request.
 - `TracksShipments::track(Shipment): TrackingInfo` — `commerce:tick` checks open shipments with a
   tracking number at most once an hour; `TrackingInfo(..., delivered: true)` marks the parcel
   delivered (`ShipmentDelivered`).
+- Bind `Shipping\Contracts\RouteDistance` to supply a driving distance provider for the
+  [road distance method](shipping.md#provider-contract-and-local-verification). Return nonnegative
+  integer meters from `meters(Address $origin, Address $destination)` and throw
+  `Shipping\RouteDistanceUnavailable` when a route cannot be quoted.
 
 ## Cart lines
 

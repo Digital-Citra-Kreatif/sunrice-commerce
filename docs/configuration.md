@@ -123,6 +123,7 @@ See [webhooks.md](webhooks.md).
 | Key | Default | |
 | --- | --- | --- |
 | `shipping.volumetric_divisor` | `6000` | L×W×H (cm) ÷ this = volumetric weight (kg) |
+| `shipping.google_routes.api_key` | `COMMERCE_GOOGLE_ROUTES_API_KEY` | Server credential for the opt-in [road distance method](shipping.md#road-distance-shipping). |
 | `shipping.couriers.*` | JNE, J&T, SiCepat, AnterAja, POS, Ninja, Lion, ID Express, GoSend, Grab | Courier presets for shipments: `key => ['name' => …, 'tracking_url' => '…{tracking}…']` |
 
 ### documents
