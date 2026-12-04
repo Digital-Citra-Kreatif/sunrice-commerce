@@ -260,3 +260,11 @@ test('theme: Apply reads "Apply" except in the drawer, where it shows the count'
     assert.match(small, /\.js \.commerce-listing--drawer \.commerce-filters__show:not\(:empty\) \+ \.commerce-filters__apply-label \{ display: none; \}/);
     assert.match(js, /querySelector\('\[data-commerce-filters-show\]'\)/);
 });
+
+test('theme: one star colour token for every rating', () => {
+    assert.match(css, /:where\(:root\) \{[^}]*--commerce-review-star: #956300;[^}]*--commerce-review-star-empty: var\(--commerce-review-star\);/);
+    assert.match(css, /\.commerce-rating \[aria-hidden\] \{ color: var\(--commerce-review-star\);/);
+    assert.match(css, /\.commerce-rating__empty \{ color: var\(--commerce-review-star-empty\); \}/);
+    assert.doesNotMatch(css, /#e0a800/);
+    assert.doesNotMatch(css, /\.commerce-reviews \{[^}]*--commerce-review-star:/);
+});

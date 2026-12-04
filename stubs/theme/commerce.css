@@ -58,6 +58,12 @@
     --commerce-drawer-duration: .25s;
     --commerce-drawer-shadow: 0 0 24px rgb(0 0 0 / .15);
 }
+/* Review stars: every rating (cards, the product heading, reviews and the review form) reads these.
+   Set them once, at :root or on any container. Zero specificity, so a skin's :root wins. */
+:where(:root) {
+    --commerce-review-star: #956300;
+    --commerce-review-star-empty: var(--commerce-review-star);
+}
 @media (min-width: 1024px) { :root { --commerce-gutter: 32px; --commerce-header: 68px; } }
 
 /* The account pages (sign in, register, profile, My Account's menu: the Accounts plugin's) in the store's colours.
@@ -1052,9 +1058,10 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 /* Reviews (<x-commerce::reviews>) */
 .commerce-rating { margin: 4px 0; color: var(--commerce-muted); font-size: 14px; }
 .commerce-rating a { color: inherit; }
-.commerce-rating [aria-hidden] { color: #e0a800; letter-spacing: 1px; }
+.commerce-rating [aria-hidden] { color: var(--commerce-review-star); letter-spacing: 1px; }
+.commerce-rating__empty { color: var(--commerce-review-star-empty); }
 .commerce-card__rating { margin: 2px 0 0; font-size: 13px; }
-.commerce-reviews { --commerce-review-star: #956300; margin: 48px 0; display: grid; gap: 20px; max-width: 760px; overflow-wrap: anywhere; container-type: inline-size; }
+.commerce-reviews { margin: 48px 0; display: grid; gap: 20px; max-width: 760px; overflow-wrap: anywhere; container-type: inline-size; }
 .commerce-reviews h2, .commerce-reviews__empty { margin: 0; }
 .commerce-reviews__layout { display: grid; gap: 24px; align-items: start; }
 .commerce-reviews__content { min-width: 0; display: grid; gap: 16px; }
@@ -1082,7 +1089,6 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-review__rating-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }
 .commerce-review__rating-row time { color: var(--commerce-muted); font-size: 12px; }
 .commerce-review .commerce-rating { margin: 0; }
-.commerce-review .commerce-rating [aria-hidden] { color: var(--commerce-review-star); }
 .commerce-review h3 { margin: 4px 0; font-size: 16px; }
 .commerce-review__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font-size: 13px; color: var(--commerce-muted); }
 .commerce-review__meta strong { color: var(--commerce-fg); }

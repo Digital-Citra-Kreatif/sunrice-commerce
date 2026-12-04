@@ -62,6 +62,12 @@ it('keeps a verified buyer review pending until approved, then shows it with the
     preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $page->getContent(), $scripts);
     $product = json_decode(collect($scripts[1])->first(fn (string $json) => str_contains($json, '"@type":"Product"')), true);
     expect($product['aggregateRating'])->toBe(['@type' => 'AggregateRating', 'ratingValue' => '4.0', 'reviewCount' => 1, 'bestRating' => '5', 'worstRating' => '1']);
+    // Empty stars are wrapped so --commerce-review-star-empty can colour them.
+    $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+    expect($document->querySelector('.commerce-product__title + .commerce-rating [aria-hidden]')?->textContent)->toBe('★★★★☆')
+        ->and($document->querySelector('.commerce-product__title + .commerce-rating .commerce-rating__empty')?->textContent)->toBe('☆')
+        ->and($document->querySelector('.commerce-review .commerce-rating .commerce-rating__empty')?->textContent)->toBe('☆')
+        ->and($document->querySelector('.commerce-reviews__score .commerce-rating__empty')?->textContent)->toBe('☆');
 });
 
 it('shows buyers\' reviews at once as verified purchases, and replaces a customer\'s earlier review', function () {

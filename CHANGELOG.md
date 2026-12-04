@@ -27,7 +27,12 @@
   (cancel it to show your own toast) and `commerce:listing` (after a live listing update). The
   filter drawer styles now need `.commerce-listing--drawer` on the listing as well as `html.js`. See
   [Build your own](docs/theming.md#build-your-own) and [upgrading](docs/upgrading.md#storefront-ui-switches).
-
+- Set the star colour once for every rating: `--commerce-review-star` and the new
+  `--commerce-review-star-empty` are declared at `:where(:root)` in `commerce.css`, and product
+  cards and the product heading read the token too, instead of a fixed `#e0a800` (cards' stars are
+  now the reviews' `#956300`, which reaches 3:1 contrast on white). Empty stars are wrapped in
+  `.commerce-rating__empty`. A theme that set the token on `.commerce-reviews` keeps working there;
+  set it on `:root` to reach the cards. See [Theming](docs/theming.md).
 - Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
   and an optional maximum delivery distance per method. Commerce supports Google Routes or a
   host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).
