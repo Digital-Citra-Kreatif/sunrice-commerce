@@ -20,6 +20,7 @@ partials and their variables are in [templates.md](templates.md), and the compon
 - [Events](#events)
 - [Storefront UI patterns](#storefront-ui-patterns): switches, the audit
 - [Build your own](#build-your-own)
+- [Mega menu](#mega-menu)
 - [What a copied template must keep](#what-a-copied-template-must-keep)
 - [Tracking copied templates](#tracking-copied-templates)
 
@@ -49,6 +50,7 @@ Some common changes and their step:
 | Gallery beside the summary on one page and full width on another | 2: place `<x-commerce::product-gallery>` and `<x-commerce::product>` in the theme's product template |
 | A product grid on the home page | 2: `<x-commerce::products>` or a loop of `<x-commerce::product-card>` |
 | A badge on the gallery photo, a link above the options | 3: `product.gallery_stage`, `product.after_summary` |
+| A category menu in the header, restyled or with its own query | 1: `--commerce-mega-*`; 2: `<x-commerce::mega-menu>` props or `commerce.storefront.mega_menu`; see [Mega menu](#mega-menu) |
 | "Bag" instead of "Cart" | 4 |
 | A product card with a different structure (price above the title, a quick-add form) | 5: copy `partials.product-card` |
 
@@ -499,6 +501,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-wishlist-share` (the dialog id), `data-commerce-shared`, `data-commerce-share-open`, `data-commerce-share-trigger`, `-status`, `-link`, `-copy`, `-copy-label`, `-native`, `-hint`, `-live`, `-stop`, `-stop-ask`, `-stop-confirm`, `-stop-cancel` | `partials.wishlist-share` | Creates the share link as JSON, opens the share dialog, copies, shares and stops sharing | Keep |
 | `data-commerce-countdown` | `partials.countdown` (ISO time) | Ticks every second (its own script) | Keep |
 | `data-commerce-order-cancel`, `data-commerce-order-cancel-dialog`, `data-commerce-order-cancel-fallback`, `data-commerce-open-order-cancel`, `data-commerce-keep-order` | order cancellation | The confirmation dialog | Keep |
+| `data-commerce-mega` (`on` or `off`), `data-commerce-mega-item`, `-key`, `-trigger`, `-panel`, `-drawer`, `-toggle`, `-close` | `<x-commerce::mega-menu>` | Hover, click and keyboard panels, the phone drawer; `.is-ready` on the menu, `.is-open` on the open item and the drawer | Keep |
 | `data-commerce-nav`, `data-commerce-nav-toggle`, `data-commerce-nav-close` | a theme's header menu | Drawer menu on small screens, mega panels (`.commerce-nav__item--parent`, `.commerce-nav__panel`, `.commerce-nav__link`) | For theme headers |
 | `data-commerce-order`, `data-commerce-whatsapp`, `data-commerce-flash-sale`, `data-commerce-inquiry-variant` | order page, WhatsApp button, flash sale block, inquiry form | Markers; the WhatsApp button opens by itself with `data-open` | Optional |
 
@@ -513,6 +516,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `commerce:sticky-bar` | `document` | `bar`: `buy-bar` or `bottom-nav` | The bottom bars swap |
 | `commerce:toast` | the form, else `document`, bubbles, cancelable | `message`, `error`, `form` | Before a toast shows. `preventDefault()` replaces it with yours |
 | `commerce:listing` | `[data-commerce-listing]`, bubbles | `url`, `source` (`filter`, `page`, `view`, `history`) | After a live listing update |
+| `commerce:mega-menu` | `[data-commerce-mega]`, bubbles | `open` (true or false), `key` (the item's) | A mega menu panel opens or closes |
 
 ```js
 document.addEventListener('commerce:cart-updated', (event) => {
@@ -792,6 +796,131 @@ document.addEventListener('commerce:toast', (event) => {
 - **Data:** `GET commerce/api/product-search/count?q=…` returns `{ count, message }`.
 - **Keep:** `data-commerce-product-search` on the form (the endpoint URL) and the hooks in
   `partials.product-search-feedback` for the native count.
+
+## Mega menu
+
+`<x-commerce::mega-menu>` ([component](blade-components.md#commercemega-menu),
+[partials](templates.md#mega-menu)) is the optional category menu for a theme header. Each rung of
+the ladder applies to it.
+
+**Tokens** (set them on `.commerce-mega`, or on a class you add to it):
+
+| Token | Default | Controls |
+| --- | --- | --- |
+| `--commerce-mega-columns` | `4` (the `columns` prop sets it inline) | Columns per panel |
+| `--commerce-mega-gap` | `32px` | Space between columns, and between the columns and the featured block |
+| `--commerce-mega-padding` | `32px` | Padding of a panel |
+| `--commerce-mega-max-width` | `var(--commerce-container)` | Width of a full panel's content |
+| `--commerce-mega-dropdown-width` | `560px` | Width of a `dropdown` panel |
+| `--commerce-mega-featured-width` | `280px` | Width of the featured block |
+| `--commerce-mega-bg`, `-fg`, `-muted`, `-line` | `var(--commerce-bg)`, `-fg`, `-muted`, `-line` | Panel and drawer colours, secondary links, borders |
+| `--commerce-mega-shadow` | `0 18px 40px rgba(0, 0, 0, .08)` | Panel shadow |
+| `--commerce-mega-radius` | `var(--commerce-radius)` | Corners of images and a dropdown panel |
+| `--commerce-mega-image-ratio` | `4 / 3` | Shape of column and promo images |
+| `--commerce-mega-item-gap` | `28px` | Space between the top items |
+| `--commerce-mega-offset` | `0px` | Extra distance from the menu to a panel, to start it at the header's lower edge |
+| `--commerce-mega-open-delay`, `--commerce-mega-close-delay` | `120ms`, `250ms` | Hover intent before opening, and the grace period after the mouse leaves (`commerce.js` reads them) |
+| `--commerce-mega-drawer-width` | `min(380px, 88vw)` | The drawer on phones |
+| `--commerce-mega-z` | `60` | Stacking of panels (the drawer sits 10 above) |
+
+`commerce.js` sets `--commerce-mega-left` and `--commerce-mega-span` on a `full` menu, so its panels
+span the window wherever the menu sits in the header.
+
+**Classes** (stable): `commerce-mega`, `--full`, `--dropdown`, `.is-ready` (JS) and `__toggle`,
+`__toggle-label`, `__drawer`, `__drawer-head`, `__drawer-title`, `__close`, `__backdrop`, `__list`,
+`__item`, `__item--{key}`, `__item--parent`, `__link`, `__link--button`, `__trigger`, `__panel`,
+`__panel-inner`, `__columns`, `__columns--flat` (children without links of their own), `__column`,
+`__column--{key}`, `__media`, `__image`, `__heading`, `__count`, `__links`, `__links-item`,
+`__sublink`, `__more`, `__all`, `__featured`, `__promo`, `__promo-image`, `__promo-title`,
+`__promo-text`. State: `.is-open` on the open item and the open drawer, `.is-current` and
+`[aria-current]` on the current page's item, column and link.
+
+**Layouts**: `layout="full"` (a full-width panel) or `layout="dropdown"` (under its item; the last
+two items open towards the left); `:columns="2"` to `"5"`; with or without `:images="true"`.
+
+### Worked example: furniture rooms with photos and a custom query
+
+A furniture store wants five rooms in its header, each panel with photos of the room's
+categories, only categories that have products, ordered by how many they have, and a "Sale" link.
+Featured categories (a `featured` toggle on the category blueprint) come first:
+
+```php
+// config/commerce.php
+'storefront' => [
+    'mega_menu' => [
+        'roots' => ['living', 'dining', 'bedroom', 'storage', 'lighting'],
+        'depth' => 2,              // the room, then its categories as photo tiles
+        'images' => true,
+        'hide_empty' => true,
+        'columns' => 5,
+    ],
+],
+```
+
+```php
+// AppServiceProvider::boot()
+use Illuminate\Database\Eloquent\Builder;
+use Sunrice\Commerce\Storefront\MegaMenu;
+
+app(MegaMenu::class)
+    // The query: archived categories never show (runs when the cache is built; bump `cache_key` after changing it).
+    ->modifyQueryUsing(fn (Builder $terms) => $terms->whereDoesntHave('translations', fn ($t) => $t->where('data->archived', true)))
+    // The tree: featured categories first in each room, and a promo on Living's panel (runs on every call).
+    ->modifyTreeUsing(function (array $rooms): array {
+        foreach ($rooms as &$room) {
+            usort($room['children'], fn ($a, $b) => (int) in_array($b['key'], ['sofas', 'beds'], true) <=> (int) in_array($a['key'], ['sofas', 'beds'], true));
+            if ($room['key'] === 'living') {
+                $room['featured'] = ['url' => '/collections/oslo', 'title' => 'The Oslo sofa', 'text' => 'New in linen', 'image' => '/img/oslo.jpg'];
+            }
+        }
+
+        return $rooms;
+    });
+```
+
+```blade
+{{-- resources/views/components/site-header.blade.php --}}
+<header class="site-header">
+    <a class="site-header__logo" href="/">Rumah</a>
+    <x-commerce::mega-menu class="site-header__menu" :label="__('Rooms')">
+        <x-slot:links><li class="commerce-mega__item"><a class="commerce-mega__link" href="/sale">Sale</a></li></x-slot:links>
+    </x-commerce::mega-menu>
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.header-links'))
+</header>
+```
+
+```css
+/* public/themes/rumah.css */
+.site-header__menu {
+    --commerce-mega-bg: #faf7f2;
+    --commerce-mega-shadow: none;
+    --commerce-mega-image-ratio: 1;
+    --commerce-mega-radius: 8px;
+    --commerce-mega-offset: 14px;   /* the header's padding below the menu */
+    --commerce-mega-open-delay: 80ms;
+}
+.site-header__menu .commerce-mega__heading { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+```
+
+To use a query of your own entirely, build the tree yourself and pass it: `<x-commerce::mega-menu
+:items="$rooms" />` (see [a prebuilt tree](blade-components.md#commercemega-menu)). For a query only
+one menu needs, pass `:query="fn ($terms) => $terms->where(…)"` (not cached). A class bound in the
+container replaces the whole data service:
+`$this->app->singleton(MegaMenu::class, MyMegaMenu::class)` with `build()`, `counts()` or
+`images()` overridden. An invokable class in `commerce.storefront.mega_menu.modifier` gets each tree
+like a `modifyTreeUsing()` hook, which keeps the hook in config.
+
+**Caching.** Every category of the taxonomy is read in a few queries (the terms with their
+translations, one count query, one media query, however many categories there are) and kept in the
+CMS site cache per host, language and catalog version. A saved or reordered category, a menu or a
+media file starts a new entry, and so does a product sync or a price rule (the catalog version).
+Each call then cuts its tree from that map, so props and tree hooks add no queries. `cache` (`true`:
+the CMS cache's TTL, seconds, or `false`) and `cache_key` are in `commerce.storefront.mega_menu`.
+
+**Building on the header hooks.** A theme header that already uses the `data-commerce-nav` hooks keeps
+working. To move to the component, replace the hand-built list with `<x-commerce::mega-menu>` and
+move the theme's panel rules to the `commerce-mega__*` classes; the drawer, Escape and panels then
+come from the component.
 
 ## What a copied template must keep
 

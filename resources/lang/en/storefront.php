@@ -283,6 +283,14 @@ return [
         'max_per_order' => 'You can buy up to :count of :product per order.',
         'flash_sale_limit' => 'You can buy :count more of :product at the sale price.',
     ],
+    'mega_menu' => [
+        'label' => 'Shop categories',
+        'open' => 'Menu',
+        'close' => 'Close menu',
+        'submenu' => ':name: show its categories',
+        'shop_all' => 'Shop all :name',
+        'more' => ':count more',
+    ],
     'bottom_nav' => [
         'label' => 'Shopping',
         'home' => 'Home',

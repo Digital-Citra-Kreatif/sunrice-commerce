@@ -1471,6 +1471,168 @@
         });
     }
 
+    // The mega menu (<x-commerce::mega-menu>): one panel open at a time, on hover after a short
+    // delay, on click and from the keyboard; a drawer below 1024px. data-commerce-mega="off" leaves
+    // a menu to CSS (:hover and :focus-within). Sends commerce:mega-menu (detail.open, detail.key).
+    function megaMenu(root) {
+        var wide = window.matchMedia('(min-width: 1024px)');
+        var openItem = null;
+        var timer = 0;
+        function delay(name, fallback) {
+            var value = window.getComputedStyle(root).getPropertyValue('--commerce-mega-' + name + '-delay').trim();
+            var ms = parseFloat(value);
+            if (isNaN(ms)) return fallback;
+            return /[^m]s$/.test(value) ? ms * 1000 : ms;
+        }
+        function children(el, selector) {
+            return Array.prototype.filter.call(el.children, function (child) { return child.matches(selector); });
+        }
+        function panelOf(item) { return children(item, '[data-commerce-mega-panel]')[0] || null; }
+        function triggerOf(item) { return children(item, '[data-commerce-mega-trigger]')[0] || null; }
+        function shown(el) { return el.offsetParent !== null || el.getClientRects().length > 0; }
+        // The top row's controls in order: each item's link and its panel button.
+        function topControls() {
+            var controls = [];
+            root.querySelectorAll('[data-commerce-mega-item]').forEach(function (item) {
+                children(item, 'a[href], button').forEach(function (c) { if (shown(c)) controls.push(c); });
+            });
+            return controls;
+        }
+        function panelLinks(panel) {
+            return Array.prototype.filter.call(panel.querySelectorAll('a[href], button:not([disabled])'), function (el) {
+                return el.getAttribute('tabindex') !== '-1' && shown(el);
+            });
+        }
+        function measure(panel) {
+            if (!wide.matches || !root.classList.contains('commerce-mega--full')) return;
+            var box = (panel.offsetParent || root).getBoundingClientRect();
+            root.style.setProperty('--commerce-mega-left', -box.left + 'px');
+            root.style.setProperty('--commerce-mega-span', document.documentElement.clientWidth + 'px');
+        }
+        function announce(item, isOpen) {
+            root.dispatchEvent(new CustomEvent('commerce:mega-menu', { bubbles: true, detail: { open: isOpen, key: item.getAttribute('data-commerce-mega-key') } }));
+        }
+        function expand(item, isOpen) {
+            item.classList.toggle('is-open', isOpen);
+            item.querySelectorAll(':scope > [data-commerce-mega-trigger]').forEach(function (b) { b.setAttribute('aria-expanded', String(isOpen)); });
+        }
+        function open(item) {
+            window.clearTimeout(timer);
+            if (openItem === item) return;
+            var panel = panelOf(item);
+            if (!panel) return;
+            if (openItem) close(openItem);
+            measure(panel);
+            expand(item, true);
+            openItem = item;
+            announce(item, true);
+        }
+        function close(item, focusBack) {
+            item = item || openItem;
+            if (!item) return;
+            if (item === openItem) { window.clearTimeout(timer); openItem = null; }
+            if (!item.classList.contains('is-open')) return;
+            expand(item, false);
+            announce(item, false);
+            if (focusBack) (triggerOf(item) || children(item, 'a[href]')[0]).focus();
+        }
+        function later(fn, ms) {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(fn, ms);
+        }
+
+        // Hover (a mouse on a wide screen): open after a short pause, switch at once while one is open.
+        root.addEventListener('pointerover', function (event) {
+            if (event.pointerType !== 'mouse' || !wide.matches) return;
+            var item = event.target.closest('[data-commerce-mega-item]');
+            if (!item || !root.contains(item)) return;
+            if (item === openItem) { window.clearTimeout(timer); return; }
+            if (!panelOf(item)) { if (openItem) later(function () { close(); }, delay('close', 250)); return; }
+            later(function () { open(item); }, openItem ? 0 : delay('open', 120));
+        });
+        root.addEventListener('pointerleave', function (event) {
+            if (event.pointerType !== 'mouse' || !wide.matches) return;
+            later(function () { close(); }, delay('close', 250));
+        });
+        // Click or Enter / Space on a panel's button toggles it.
+        root.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-commerce-mega-trigger]');
+            if (!button || !root.contains(button)) return;
+            var item = button.closest('[data-commerce-mega-item]');
+            event.preventDefault();
+            if (openItem === item) close(item); else open(item);
+        });
+        document.addEventListener('click', function (event) {
+            if (openItem && wide.matches && !root.contains(event.target)) close();
+        });
+        // Tabbing out of an item closes its panel.
+        root.addEventListener('focusout', function (event) {
+            if (openItem && event.relatedTarget && !openItem.contains(event.relatedTarget)) close();
+        });
+        // Keys (in the capture phase, so Escape closes a panel before the drawer around it).
+        root.addEventListener('keydown', function (event) {
+            var key = event.key;
+            var item = event.target.closest('[data-commerce-mega-item]');
+            if (!item || !root.contains(item)) return;
+            if (key === 'Escape') {
+                if (!openItem) return;
+                event.preventDefault();
+                event.stopPropagation();
+                close(openItem, true);
+                return;
+            }
+            if (!wide.matches) return;
+            var panel = event.target.closest('[data-commerce-mega-panel]');
+            var target = null;
+            if (!panel) {
+                var tops = topControls();
+                var i = tops.indexOf(event.target);
+                if (i < 0) return;
+                if (key === 'ArrowRight') target = tops[(i + 1) % tops.length];
+                else if (key === 'ArrowLeft') target = tops[(i - 1 + tops.length) % tops.length];
+                else if (key === 'Home') target = tops[0];
+                else if (key === 'End') target = tops[tops.length - 1];
+                else if ((key === 'ArrowDown' || key === 'ArrowUp') && panelOf(item)) {
+                    open(item);
+                    var links = panelLinks(panelOf(item));
+                    target = key === 'ArrowDown' ? links[0] : links[links.length - 1];
+                }
+            } else {
+                var all = panelLinks(panel);
+                var at = all.indexOf(event.target);
+                if (at < 0) return;
+                var columns = Array.prototype.slice.call(panel.querySelectorAll('.commerce-mega__column, .commerce-mega__featured, .commerce-mega__all'));
+                var column = columns.filter(function (c) { return c.contains(event.target); })[0];
+                var c = columns.indexOf(column);
+                function firstIn(el) { return el ? panelLinks(el).concat(el.matches('a[href]') ? [el] : [])[0] : null; }
+                if (key === 'ArrowDown') target = all[at + 1];
+                else if (key === 'ArrowUp') target = at > 0 ? all[at - 1] : (triggerOf(item) || children(item, 'a[href]')[0]);
+                else if (key === 'Home') target = all[0];
+                else if (key === 'End') target = all[all.length - 1];
+                else if (key === 'ArrowRight' && c >= 0) target = firstIn(columns[c + 1]);
+                else if (key === 'ArrowLeft' && c > 0) target = firstIn(columns[c - 1]);
+            }
+            if (target) {
+                event.preventDefault();
+                target.focus();
+            }
+        }, true);
+        // The drawer on small screens: the shared slide-in panel (focus kept inside, Escape, backdrop).
+        var drawer = root.querySelector('[data-commerce-mega-drawer]');
+        var toggle = root.querySelector('[data-commerce-mega-toggle]');
+        if (drawer && toggle) {
+            var slide = panel(drawer, toggle, 'commerce-mega__backdrop');
+            toggle.hidden = false;
+            toggle.addEventListener('click', slide.open);
+            root.querySelectorAll('[data-commerce-mega-close]').forEach(function (b) { b.hidden = false; b.addEventListener('click', slide.close); });
+            wide.addEventListener('change', function () { slide.close(); close(); });
+        }
+        window.addEventListener('resize', function () { if (openItem) measure(panelOf(openItem)); });
+        root.classList.add('is-ready');
+        return { open: open, close: close };
+    }
+    document.querySelectorAll('[data-commerce-mega]:not([data-commerce-mega="off"])').forEach(megaMenu);
+
     // Listing filters (partials.listing, partials.filters): a drawer on small screens opened by the
     // "Filters" button (its count follows the filters in use), with Clear all and a "Show N products"
     // button that counts before it applies and just closes when nothing changed. On wide screens a

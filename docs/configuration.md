@@ -51,6 +51,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.mini_cart_drawer_side` | `right` | The side the cart drawer slides in from: `right` or `left` (the filter drawer's is `storefront.filters.drawer_side`). |
 | `storefront.live_filters` | `true` | Filters, sort, views and pages update in place. `false`: normal page loads. |
 | `storefront.gallery_lightbox` | `true` | The full-screen photo viewer. `false`: a photo links to its full-size file. |
+| `storefront.mega_menu.*` | enabled, categories, depth 3, 8 links per column, `full`, 4 columns | `<x-commerce::mega-menu>`: `enabled`, `source`, `menu`, `taxonomy`, `roots`, `exclude`, `plain`, `depth`, `limit`, `order`, `hide_empty`, `counts`, `images`, `image_field`, `image_size`, `shop_all`, `layout`, `columns`, `interactive`, `cache`, `cache_key`, `modifier`. See [Blade components](blade-components.md#commercemega-menu). |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
 | `storefront.add_toast` | `true` | The toast after Add to cart, wishlist and compare. `false`: announced to screen readers only; errors still show. |
 | `storefront.live_search` | `true` | The live match count under the shop search. |

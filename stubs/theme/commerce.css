@@ -13,7 +13,7 @@
  *  5. Shared components      13. Wishlist, compare, brands, flash sales
  *  6. Product cards, grids   14. Product page
  *  7. Listings and filters   15. Bottom navigation and sticky bars
- *  8. Cart
+ *  8. Cart                   16. Mega menu
  *
  * Change the colours and the font in section 1. Base rules only apply in
  * a layout whose <html> has the class `commerce-site` (Commerce's own
@@ -1237,3 +1237,104 @@ html:has(.commerce-bottom-nav) .commerce-toast:not(.commerce-toast--cart-success
    <body> or any element around it (docs/theming.md#build-your-own): it takes no space. commerce.js skips the rest. */
 [data-commerce-disable~="bottom-nav"] .commerce-bottom-nav, [data-commerce-disable~="gallery-counter"] .commerce-gallery__counter { display: none; }
 html[data-commerce-disable~="bottom-nav"], html:has([data-commerce-disable~="bottom-nav"] .commerce-bottom-nav) { --commerce-bottom-nav-space: 0px; }
+
+/* 16. Mega menu ---------------------------------------------------------- */
+/* <x-commerce::mega-menu>: top items in a row from 1024px, each opening a panel of columns; a drawer
+   with the same links below that. commerce.js adds .is-ready and opens a panel with .is-open (hover
+   with a short delay, click, keyboard); without it (or data-commerce-mega="off") :hover and
+   :focus-within open the panels. Restyle with the --commerce-mega-* properties. A full-width panel
+   opens below the menu and spans the window (commerce.js measures --commerce-mega-left and
+   --commerce-mega-span); set --commerce-mega-offset to start it lower, at the header's edge. */
+.commerce-mega {
+    --commerce-mega-bg: var(--commerce-bg);
+    --commerce-mega-fg: var(--commerce-fg);
+    --commerce-mega-muted: var(--commerce-muted);
+    --commerce-mega-line: var(--commerce-line);
+    --commerce-mega-shadow: 0 18px 40px rgba(0, 0, 0, .08);
+    --commerce-mega-radius: var(--commerce-radius);
+    --commerce-mega-max-width: var(--commerce-container);
+    --commerce-mega-dropdown-width: 560px;
+    --commerce-mega-gap: 32px;
+    --commerce-mega-padding: 32px;
+    --commerce-mega-item-gap: 28px;
+    --commerce-mega-image-ratio: 4 / 3;
+    --commerce-mega-featured-width: 280px;
+    --commerce-mega-drawer-width: min(380px, 88vw);
+    --commerce-mega-open-delay: 120ms;
+    --commerce-mega-close-delay: 250ms;
+    --commerce-mega-z: 60;
+    color: var(--commerce-mega-fg);
+    font-family: var(--commerce-font);
+}
+.commerce-mega__list, .commerce-mega__links { margin: 0; padding: 0; list-style: none; }
+.commerce-mega__drawer-head, .commerce-mega__toggle { display: none; }
+.commerce-mega__item { display: flex; align-items: center; flex-wrap: wrap; }
+.commerce-mega__link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.commerce-mega__link[aria-current], .commerce-mega__item.is-current > .commerce-mega__link { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.commerce-mega__trigger { display: inline-grid; place-items: center; width: 24px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.commerce-mega .commerce-icon--chevron { width: 16px; height: 16px; transition: transform .15s ease; }
+.commerce-mega__item.is-open > .commerce-mega__trigger .commerce-icon--chevron, .commerce-mega__item.is-open > .commerce-mega__link--button .commerce-icon--chevron { transform: rotate(180deg); }
+.commerce-mega__panel { box-sizing: border-box; flex-basis: 100%; background: var(--commerce-mega-bg); color: var(--commerce-mega-fg); }
+.commerce-mega__panel-inner { display: grid; gap: var(--commerce-mega-gap); }
+.commerce-mega__columns { display: grid; grid-template-columns: repeat(var(--commerce-mega-columns, 4), minmax(0, 1fr)); gap: var(--commerce-mega-gap); align-content: start; }
+.commerce-mega__column { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.commerce-mega__media { display: block; overflow: hidden; border-radius: var(--commerce-mega-radius); background: var(--commerce-surface); aspect-ratio: var(--commerce-mega-image-ratio); }
+.commerce-mega__image { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.commerce-mega__column:hover .commerce-mega__image { transform: scale(1.03); }
+.commerce-mega__heading { font-weight: 700; color: inherit; text-decoration: none; }
+.commerce-mega__columns--flat .commerce-mega__heading { font-weight: 600; }
+.commerce-mega__links { display: grid; gap: 6px; }
+.commerce-mega__sublink, .commerce-mega__more { color: var(--commerce-mega-muted); text-decoration: none; }
+.commerce-mega__heading:hover, .commerce-mega__sublink:hover, .commerce-mega__more:hover, .commerce-mega__all:hover, .commerce-mega__sublink[aria-current] { color: var(--commerce-mega-fg); text-decoration: underline; text-underline-offset: 3px; }
+.commerce-mega__more { font-size: .9em; }
+.commerce-mega__count { color: var(--commerce-mega-muted); font-weight: 400; font-size: .85em; }
+.commerce-mega__all { display: inline-block; margin-top: var(--commerce-mega-gap); color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.commerce-mega__featured { display: grid; gap: 12px; align-content: start; }
+.commerce-mega__promo { display: grid; gap: 6px; color: inherit; text-decoration: none; }
+.commerce-mega__promo-image { width: 100%; aspect-ratio: var(--commerce-mega-image-ratio); object-fit: cover; border-radius: var(--commerce-mega-radius); }
+.commerce-mega__promo-title { font-weight: 700; }
+.commerce-mega__promo-text { color: var(--commerce-mega-muted); font-size: .9em; }
+
+@media (min-width: 1024px) {
+    .commerce-mega { position: relative; }
+    .commerce-mega__drawer { display: block; }
+    .commerce-mega__list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--commerce-mega-item-gap); }
+    .commerce-mega__item { flex-wrap: nowrap; }
+    .commerce-mega--dropdown .commerce-mega__item { position: relative; }
+    .commerce-mega__panel { position: absolute; z-index: var(--commerce-mega-z); top: calc(100% + var(--commerce-mega-offset, 0px)); left: var(--commerce-mega-left, 0px); width: var(--commerce-mega-span, 100%);
+        padding: var(--commerce-mega-padding) max(var(--commerce-gutter), calc((var(--commerce-mega-span, 100%) - var(--commerce-mega-max-width)) / 2));
+        border-top: 1px solid var(--commerce-mega-line); box-shadow: var(--commerce-mega-shadow);
+        visibility: hidden; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .15s ease, transform .15s ease, visibility 0s linear .15s; }
+    .commerce-mega--dropdown .commerce-mega__panel { top: 100%; left: 0; width: var(--commerce-mega-dropdown-width); max-width: calc(100vw - 2 * var(--commerce-gutter)); padding: calc(var(--commerce-mega-padding) * .75);
+        border: 1px solid var(--commerce-mega-line); border-radius: var(--commerce-mega-radius); }
+    .commerce-mega--dropdown .commerce-mega__item:nth-last-child(-n+2) > .commerce-mega__panel { left: auto; right: 0; }
+    .commerce-mega__panel-inner:has(> .commerce-mega__featured) { grid-template-columns: minmax(0, 1fr) var(--commerce-mega-featured-width); }
+    /* Open: with commerce.js .is-open; without it (or data-commerce-mega="off") hover and focus inside. */
+    .commerce-mega.is-ready .commerce-mega__item.is-open > .commerce-mega__panel,
+    .commerce-mega:not(.is-ready) .commerce-mega__item:is(:hover, :focus-within) > .commerce-mega__panel { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition: opacity .15s ease, transform .15s ease, visibility 0s; }
+    .commerce-mega:not(.is-ready) .commerce-mega__item:is(:hover, :focus-within) > .commerce-mega__trigger .commerce-icon--chevron { transform: rotate(180deg); }
+}
+
+@media (max-width: 1023.98px) {
+    .commerce-mega__list { display: grid; }
+    .commerce-mega__item { justify-content: space-between; border-bottom: 1px solid var(--commerce-mega-line); }
+    .commerce-mega__link { flex: 1; }
+    .commerce-mega__trigger { width: 44px; }
+    .commerce-mega__panel { display: none; padding: 4px 0 20px; }
+    .commerce-mega__columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .commerce-mega__columns:not(.commerce-mega__columns--flat) { grid-template-columns: minmax(0, 1fr); }
+    .commerce-mega__item.is-open > .commerce-mega__panel, .commerce-mega:not(.is-ready) .commerce-mega__item:focus-within > .commerce-mega__panel { display: block; }
+    .commerce-mega__all { margin-top: 16px; }
+    /* The drawer (commerce.js): off the screen until the menu button opens it. */
+    .commerce-mega.is-ready .commerce-mega__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+    .commerce-mega.is-ready .commerce-mega__drawer { position: fixed; inset: 0 auto 0 0; z-index: calc(var(--commerce-mega-z) + 10); width: var(--commerce-mega-drawer-width); overflow-y: auto; overscroll-behavior: contain;
+        padding: 0 20px max(20px, env(safe-area-inset-bottom)); background: var(--commerce-mega-bg); box-shadow: 8px 0 24px rgba(0, 0, 0, .15);
+        transform: translateX(-100%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
+    .commerce-mega.is-ready .commerce-mega__drawer.is-open { transform: none; visibility: visible; }
+    .commerce-mega.is-ready .commerce-mega__drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: 0 -20px; padding: 0 8px 0 20px; border-bottom: 1px solid var(--commerce-mega-line); background: var(--commerce-mega-bg); font-weight: 700; }
+    .commerce-mega__close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+    .commerce-mega__backdrop { position: fixed; inset: 0; z-index: calc(var(--commerce-mega-z) + 5); background: rgba(0, 0, 0, .4); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .commerce-mega__panel, .commerce-mega__drawer, .commerce-mega__image, .commerce-mega .commerce-icon--chevron { transition: none !important; }
+}

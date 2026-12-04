@@ -63,6 +63,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Support\MoneyFormatter::class);
         $this->app->scoped(Webhooks\Webhooks::class);
         $this->app->singleton(Storefront\Slots::class);
+        $this->app->singleton(Storefront\MegaMenu::class);
         $this->app->singleton(Shipping\ShippingOrigins::class);
         $this->app->singleton(Orders\AdminOrderScopes::class);
         $this->app->singleton(Catalog\CatalogFilters::class);
@@ -193,6 +194,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\Cart::class, 'commerce::cart');
         Blade::component(View\Components\MiniCart::class, 'commerce::mini-cart');
         Blade::component(View\Components\BottomNav::class, 'commerce::bottom-nav');
+        Blade::component(View\Components\MegaMenu::class, 'commerce::mega-menu');
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');

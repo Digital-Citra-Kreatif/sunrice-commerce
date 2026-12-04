@@ -316,6 +316,15 @@ class ProductQuery
     }
 
     /**
+     * The entry ids of the matching products, as a subquery
+     * (`whereIn('entry_id', $query->entryIds())`): what the mega menu counts.
+     */
+    public function entryIds(): QueryBuilder
+    {
+        return $this->filtered()->select('commerce_products.entry_id')->toBase();
+    }
+
+    /**
      * Facet counts over the filtered set, each without its own filter:
      * terms per taxonomy (categories, brands, tags, attributes) and price bounds.
      *

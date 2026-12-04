@@ -17,6 +17,7 @@ components the templates use, see [blade-components.md](blade-components.md). Fo
 - [My Account and order areas](#my-account-and-order-areas)
 - [Starter themes](#starter-themes)
 - [Bottom navigation and the buy bar](#bottom-navigation-and-the-buy-bar)
+- [Mega menu](#mega-menu)
 - [Translations](#translations)
 - [Template reference](#template-reference): pages, account pages, partials, payment partials
 - [Theme assets](#theme-assets): commerce.css, commerce.js
@@ -382,6 +383,31 @@ sends `commerce:gallery` with `detail.index` (from 0) and `detail.count`, and se
 `--commerce-gallery-index` and `--commerce-gallery-count` on itself. The `product.gallery_stage`
 slot (`$entry`, `$gallery`) adds to the photo stage, for example a badge or a share button.
 
+## Mega menu
+
+`<x-commerce::mega-menu>` is an optional category menu for a theme header
+([component and props](blade-components.md#commercemega-menu), [tokens, hooks and a worked
+example](theming.md#mega-menu)). Commerce's own minimal layout doesn't render it; a theme places it
+in its header, usually instead of a hand-built `data-commerce-nav` list. It renders five partials,
+each of which an app can copy alone to `resources/views/commerce/partials/mega-menu/`:
+
+| Partial | Renders | Copy it to |
+| --- | --- | --- |
+| `menu` | The `<nav data-commerce-mega>`, the phone menu button and drawer, the top list | Move the drawer head, add a search field |
+| `item` | A top item: its link, the panel's button, the panel | Put an icon before the label |
+| `panel` | The columns, the featured block and "Shop all" | Put the featured block first, drop "Shop all" |
+| `column` | A child: image, heading and count, its links, "N more" | Put the image under the links, show counts differently |
+| `featured` | The promo block | A different promo card |
+
+Keep the `data-commerce-mega-*` hooks, the `aria-expanded` and `aria-controls` buttons and the
+panel ids when copying. Restyling, more columns, another order or other data need no copy: use the
+tokens, props, slots and hooks first.
+
+Without JavaScript the labels stay links, a panel opens with `:hover` and `:focus-within`, and on
+phones the list shows in the page. To keep the markup but not the script, pass
+`:interactive="false"`; to leave the menu out everywhere, set
+`commerce.storefront.mega_menu.enabled` to `false`.
+
 ## Translations
 
 All storefront text is in translation files (`commerce::storefront.cart.title`…), in English and
@@ -443,6 +469,11 @@ layout directly.
 | `partials.assets` | — Links the published theme. Included once by every store page. |
 | `partials.captcha` | `$captcha`: the configured Sunrice widget HTML and its form error. Include inside the form. |
 | `partials.header-links` | — Account, wishlist, comparison and mini cart links for your header. |
+| `partials.mega-menu.menu` | `$items`, `$layout`, `$columns`, `$interactive`, `$menuId`, `$menuLabel`, `$attributes`; slots `$before`, `$after`, `$links`, `$featured`, `featured-{key}`. The body of `<x-commerce::mega-menu>`: the `<nav>`, the phone drawer and the top list. |
+| `partials.mega-menu.item` | `$item`, `$menuId`, `$slots`: a top item (its link, the panel button, the panel). |
+| `partials.mega-menu.panel` | `$item`, `$panelId`, `$slots`: the columns, the featured block and "Shop all". |
+| `partials.mega-menu.column` | `$column`: its image, heading link and count, its links and "N more". |
+| `partials.mega-menu.featured` | `$item`, `$slots`: the promo block (the item's `featured`, the `mega_menu.featured` storefront slot and the menu's featured slots). |
 | `partials.buy` | `$product` (ProductView). The body of `<x-commerce::product>`. |
 | `partials.bulk-pricing` | `$tiers`: resolved rows with `min_qty`, the formatted unit `price` and a discount `label`. Override `resources/views/commerce/partials/bulk-pricing.blade.php` to change the display. The buying block includes it when there are tiers to show. |
 | `partials.price` | `$product`, optional `$priceDisplay` (`range` or `from`). The body of `<x-commerce::price>`; product cards pass `commerce.storefront.card_price`. |
@@ -663,6 +694,8 @@ attributes:
   `[data-commerce-gallery-counter]` follows, and `commerce:gallery` reports the selected photo.
 - **Bottom navigation** (`[data-commerce-bottom-nav]`): hidden and inert while the buy bar shows;
   its height is kept in `--commerce-bottom-nav-space`.
+- **Mega menu** (`[data-commerce-mega]`): hover with an intent delay, click and keyboard panels, one
+  at a time, and the drawer on phones. See [Mega menu](#mega-menu).
 - **Menu and filters**: the menu drawer and mega panels of a header using `data-commerce-nav`, the
   filter drawer on small screens ("Show N products", close when unchanged), instant filtering on
   wide screens, the live sort, remembered filter sections, and quantity steppers (`[data-commerce-stepper]`; with
