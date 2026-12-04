@@ -94,6 +94,33 @@ return [
         'live_filters' => true,
         // The full-screen photo viewer on the product gallery; false: a photo links to its full size.
         'gallery_lightbox' => true,
+        // <x-commerce::mega-menu>: the category menu for a theme's header (docs/blade-components.md).
+        // `enabled` false renders nothing (and so commerce.js has nothing to drive); component props
+        // override each of these. Storefront\MegaMenu builds the data, cached per language.
+        'mega_menu' => [
+            'enabled' => true,
+            'source' => 'categories',   // or 'menu': the CMS menu named in `menu`, enriched with its categories
+            'menu' => null,
+            'taxonomy' => null,         // null: commerce.catalog.category_taxonomy
+            'roots' => null,            // top items: term ids or slugs in this order (null: the top categories)
+            'exclude' => [],            // term ids or slugs left out, with what's below them
+            'plain' => [],              // top items shown as a plain link, without a panel
+            'depth' => 3,               // 1: top items only, 2: + columns, 3: + the columns' links
+            'limit' => 8,               // links per column ("N more" links to the rest)
+            'order' => 'manual',        // manual (the CMS order), name, count
+            'hide_empty' => false,      // leave out categories without products
+            'counts' => false,          // show product counts
+            'images' => false,          // each column's category image
+            'image_field' => 'image',
+            'image_size' => 'medium',
+            'shop_all' => true,         // a "Shop all …" link per panel and column
+            'layout' => 'full',         // full (a full-width panel) or dropdown (under its item)
+            'columns' => 4,
+            'interactive' => true,      // false: no commerce.js behaviour, CSS :hover / :focus-within only
+            'cache' => true,            // true (the CMS cache's ttl), seconds, or false
+            'cache_key' => null,        // change it after changing a MegaMenu::modifyQueryUsing() hook
+            'modifier' => null,         // an invokable class: (array $items, array $options) => ?array
+        ],
         // The "2 / 5" photo counter on the product gallery.
         'gallery_counter' => true,
         // The toast after Add to cart, wishlist and compare; false: screen readers still hear it.

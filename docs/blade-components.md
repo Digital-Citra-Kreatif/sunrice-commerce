@@ -29,6 +29,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::mini-cart`](#commercemini-cart)
 - [`commerce::free-shipping-progress`](#commercefree-shipping-progress)
 - [`commerce::bottom-nav`](#commercebottom-nav)
+- [`commerce::mega-menu`](#commercemega-menu)
 - [`commerce::wishlist-button`](#commercewishlist-button)
 - [`commerce::compare-button`](#commercecompare-button)
 - [`commerce::reviews`](#commercereviews)
@@ -51,6 +52,8 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::mini-cart>` | `drawer` | `partials.mini-cart` | `cart` is off |
 | `<x-commerce::free-shipping-progress>` | `cart` | `partials.free-shipping-progress` | No free-shipping rule applies, `shipping` is off, nothing in the cart ships, or a price is on request |
 | `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available, or `storefront.bottom_nav.enabled` is `false` |
+| `<x-commerce::mega-menu>` | `items`, `source`, `menu`, `roots`, `exclude`, `plain`, `depth`, `limit`, `order`, `hide-empty`, `counts`, `images`, `shop-all`, `query`, `layout`, `columns`, `interactive`, `label`, `id` | `partials.mega-menu.menu` | `commerce.storefront.mega_menu.enabled` is off, or there is nothing to show |
+| `<x-commerce::mega-menu.panel>` | `item`, `id` | `partials.mega-menu.panel` | The item has no children |
 | `<x-commerce::wishlist-button>` | `entry` | `partials.wishlist-button` | `wishlist` is off, or no product |
 | `<x-commerce::compare-button>` | `entry` | `partials.compare-button` | `compare` is off, or no product |
 | `<x-commerce::reviews>` | `entry` | `partials.reviews` | `reviews` is off, or no product |
@@ -530,6 +533,111 @@ theme's layout, after the page content:
 Restyle it with CSS: the `commerce-bottom-nav__*` classes (each item has
 `commerce-bottom-nav__item--{key}`) and the `--commerce-bottom-nav-*` custom properties. See
 [Bottom navigation and the buy bar](templates.md#bottom-navigation-and-the-buy-bar).
+
+## commerce::mega-menu
+
+The store's category menu for a theme header: a row of top items on wide screens, each opening a
+panel of columns (a subcategory with its image, its own links and "Shop all"), and a drawer with
+the same links below 1024px. It is optional: nothing renders until a theme places it.
+
+```blade
+{{-- The top categories, three levels, from config --}}
+<x-commerce::mega-menu />
+
+{{-- These rooms only, with counts and photos, four columns --}}
+<x-commerce::mega-menu :roots="['living', 'dining', 'bedroom', 'storage', 'lighting']" :counts="true" :images="true" :hide-empty="true" :columns="4" />
+
+{{-- A CMS menu (Content → Menus), with each category link's count and image --}}
+<x-commerce::mega-menu source="menu" menu="main" layout="dropdown" :columns="2" />
+
+{{-- A tree from your own query: no Commerce query at all --}}
+<x-commerce::mega-menu :items="$rooms" />
+```
+
+| Attribute | Type | Default (`commerce.storefront.mega_menu.*`) | |
+| --- | --- | --- | --- |
+| `source` | `string` | `categories` | `categories` (the product category taxonomy) or `menu` (the CMS menu named in `menu`; category links in it get their counts and images) |
+| `menu` | `?string` | `null` | The CMS menu handle for `source="menu"` |
+| `taxonomy` | `?string` | `commerce.catalog.category_taxonomy` | Another hierarchical taxonomy |
+| `roots` | `array\|string\|null` | `null` (the top categories) | Top items: term ids or slugs (any language), in this order. A comma list works: `roots="living,dining"` |
+| `exclude` | `array\|string` | `[]` | Categories left out with what's below them (ids, slugs; for a menu also labels or URLs) |
+| `plain` | `array\|string` | `[]` | Top items shown as a plain link without a panel: the per-item off switch |
+| `depth` | `int` | `3` | `1` top items only, `2` with the panel's columns, `3` with each column's links |
+| `limit` | `int` | `8` | Links per column; the rest are behind an "N more" link to the column's category (`0`: all) |
+| `order` | `string` | `manual` | `manual` (the CMS order), `name` or `count` (most products first) |
+| `hide-empty` | `bool` | `false` | Leave out categories without listed products |
+| `counts` | `bool` | `false` | Show each category's product count, subcategories included, each product once |
+| `images` | `bool` | `false` | Show each column's category image (`image_field`, default `image`, at `image_size`, default `medium`) |
+| `shop-all` | `bool` | `true` | A "Shop all …" link per panel and per column |
+| `query` | `Closure` | — | `fn (Builder $terms, array $options)`: change this menu's categories query. Not cached |
+| `items` | `?array` | — | A prebuilt tree (see below): Commerce runs no query |
+| `layout` | `string` | `full` | `full`: the panel spans the window under the menu. `dropdown`: it opens under its item, `--commerce-mega-dropdown-width` wide |
+| `columns` | `int` | `4` | Columns per panel (1–6), as `--commerce-mega-columns` |
+| `interactive` | `bool` | `true` | `false` renders `data-commerce-mega="off"`: `commerce.js` leaves the menu alone and CSS `:hover` and `:focus-within` open the panels |
+| `label` | `?string` | "Shop categories" | The `<nav>`'s `aria-label` and the drawer title |
+| `id` | `?string` | `commerce-mega-1`… | Prefix of the drawer and panel ids |
+
+Other attributes (`class`, `data-*`) go on the `<nav>`.
+
+**Slots.** `$links` adds `<li class="commerce-mega__item">` entries after the top items (a "Sale"
+or "Stores" link). `$before` and `$after` go inside the drawer around the list (an account link on
+phones). `$featured` is shown in every panel, and `featured-{key}` only in that item's panel (the
+key is the category's slug, or `item-1`, `item-2`… for a prebuilt tree):
+
+```blade
+<x-commerce::mega-menu :roots="['living', 'dining']">
+    <x-slot name="featured-living">
+        <a class="promo" href="/collections/oslo"><img src="/img/oslo.jpg" alt=""> The Oslo sofa</a>
+    </x-slot>
+    <x-slot:links>
+        <li class="commerce-mega__item"><a class="commerce-mega__link" href="/sale">Sale</a></li>
+    </x-slot:links>
+</x-commerce::mega-menu>
+```
+
+A package can also register a partial for the `mega_menu.featured` storefront slot; it gets `$item`
+for each panel. An item's own `featured` (`url`, `title`, `text`, `image`), set by a tree hook or in a
+prebuilt tree, renders as a promo card.
+
+**A prebuilt tree.** Each item needs `label` and may have `url`, `children`, `count`, `image` (a URL
+or `url`, `alt`, `width`, `height`), `new_tab`, `all` (`true` for a "Shop all" link to its own URL,
+or `['label' => …, 'url' => …]`), `featured`, `key` and `panel` (`false`: a plain link). An item
+without a `url` becomes a button that opens its panel. Commerce marks the current page.
+
+**Behaviour** (`commerce.js`). On wide screens a panel opens when the mouse rests on its item for
+`--commerce-mega-open-delay` (120ms), switches at once while another is open and closes
+`--commerce-mega-close-delay` (250ms) after the mouse leaves. The button beside each label (or the
+label itself without a URL) opens it on click, Enter or Space. Only one panel is open. Escape closes
+it and returns focus to its button, and so do a click outside and tabbing out. Left and Right move
+along the top row, Home and End jump to its ends, and Down or Up open a panel at its first or last
+link. In a panel, Down and Up move through the links, Left and Right move between columns, and Up
+from the first link goes back to the button. The buttons carry `aria-expanded` and `aria-controls`.
+Below 1024px the menu button opens a drawer (focus stays inside, Escape and the backdrop close it,
+focus goes back to the button) and each button opens its section in place. Without JavaScript,
+every label is a link, a panel opens on hover and while focus is inside it, and on phones the list
+shows in the page.
+
+**Turning it off.** `commerce.storefront.mega_menu.enabled` = `false` renders nothing, so
+`commerce.js` has nothing to drive. `interactive="false"` (or the config key) keeps the markup and
+drops the script. `plain` turns one item's panel off.
+
+**Data without the component.** `Sunrice\Commerce\Storefront\MegaMenu` builds the tree for any
+header markup:
+
+```php
+$items = app(\Sunrice\Commerce\Storefront\MegaMenu::class)->tree(['roots' => ['living', 'dining'], 'counts' => true]);
+```
+
+Each item has `key`, `id` (the term's), `label`, `url`, `new_tab`, `count`, `image`, `panel`,
+`current` (`page`, `true` above the page shown, or `null`), `more` (links left out by `limit`), `all`
+and `children`. `categories()` returns the cached flat map of every category. Hooks and caching are in
+[theming.md](theming.md#mega-menu).
+
+Restyle it with the `--commerce-mega-*` properties and the `commerce-mega__*` classes
+([theming.md](theming.md#mega-menu)). Copy one part to change its markup:
+`partials.mega-menu.menu`, `item`, `panel`, `column` or `featured`
+([templates.md](templates.md#mega-menu)). `<x-commerce::mega-menu.panel :item="$item" id="…" />`
+renders one panel inside a theme's own header markup.
 
 ## commerce::wishlist-button
 

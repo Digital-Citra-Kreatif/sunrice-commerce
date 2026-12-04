@@ -283,6 +283,14 @@ return [
         'max_per_order' => 'Maksimal :count :product per pesanan.',
         'flash_sale_limit' => 'Anda bisa membeli :count lagi :product dengan harga promo.',
     ],
+    'mega_menu' => [
+        'label' => 'Kategori belanja',
+        'open' => 'Menu',
+        'close' => 'Tutup menu',
+        'submenu' => ':name: tampilkan kategorinya',
+        'shop_all' => 'Lihat semua :name',
+        'more' => ':count lainnya',
+    ],
     'bottom_nav' => [
         'label' => 'Navigasi belanja',
         'home' => 'Beranda',

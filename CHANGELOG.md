@@ -47,6 +47,21 @@
   now the reviews' `#956300`, which reaches 3:1 contrast on white). Empty stars are wrapped in
   `.commerce-rating__empty`. A theme that set the token on `.commerce-reviews` keeps working there;
   set it on `:root` to reach the cards. See [Theming](docs/theming.md).
+- Add `<x-commerce::mega-menu>`, an optional category menu for theme headers: a row of top items
+  with panels of columns (images, counts, "Shop all", a featured block) on wide screens and a
+  drawer on phones. Panels open on hover after a short delay, on click and from the keyboard (arrow
+  keys, Home, End, Escape), one at a time, and work without JavaScript. The data comes from the new
+  `Storefront\MegaMenu` service: product categories or a CMS menu, with roots, exclusions, depth,
+  per-column limits, ordering, empty-category hiding, product counts and images, cached per
+  language, plus `modifyQueryUsing()`, `modifyTreeUsing()` and a `modifier` class. Pass `items` to
+  render a tree from your own query. Configure it in `commerce.storefront.mega_menu` (its
+  `enabled` key is the `mega-menu` pattern switch; `data-commerce-disable="mega-menu"` turns it off
+  on part of a page; the phone drawer is the shared drawer), restyle it
+  with `--commerce-mega-*` tokens and `commerce-mega__*` classes, and copy any of its five partials.
+  `<x-commerce::mega-menu.panel>` renders one panel. `ProductQuery::entryIds()` returns the
+  matching products' entry ids as a subquery. See
+  [Blade components](docs/blade-components.md#commercemega-menu) and
+  [theming](docs/theming.md#mega-menu).
 - Add opt-in road-distance shipping with a per-kilometer price, optional base and minimum fees,
   and an optional maximum delivery distance per method. Commerce supports Google Routes or a
   host-bound route distance provider. See [Road distance shipping](docs/shipping.md#road-distance-shipping).
