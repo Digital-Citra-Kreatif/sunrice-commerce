@@ -293,6 +293,8 @@ test('the cart stepper disables − and + at the line’s min and max', () => {
         addEventListener(name, handler) { (this.listeners[name] ??= []).push(handler); }, dispatchEvent() {} });
     const buttons = [];
     const stepper = element({
+        dataset: {},
+        closest: () => null,
         querySelector: (selector) => selector === 'input[type=number]' ? input : null,
         querySelectorAll: (selector) => selector === '.commerce-stepper__button' ? buttons : [],
         insertBefore: (button) => { buttons.unshift(button); },

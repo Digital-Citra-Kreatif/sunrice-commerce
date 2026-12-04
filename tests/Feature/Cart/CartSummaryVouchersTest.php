@@ -122,7 +122,7 @@ it('can leave the voucher field out of the cart', function () {
 
 it('renders the drawer with its totals, progress and actions', function () {
     app()->setLocale('id');
-    $html = view('commerce::storefront.partials.mini-cart', ['count' => 3])->render();
+    $html = view('commerce::storefront.partials.mini-cart', ['count' => 3, 'drawer' => true])->render();
     $document = HTMLDocument::createFromString('<!doctype html><body>'.$html, LIBXML_NOERROR);
     $drawer = $document->querySelector('[data-commerce-drawer]');
 
