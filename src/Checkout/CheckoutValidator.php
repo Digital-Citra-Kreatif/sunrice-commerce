@@ -13,6 +13,7 @@ use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\AddressRules;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\ValidationMessages;
 
 /**
  * The checkout's rules (ARCHITECTURE.md §11.1), from the settings and the
@@ -37,7 +38,7 @@ class CheckoutValidator
     public function validate(CheckoutData $data, CalculationState $state, array $extra = []): void
     {
         $input = [...$data->toArray(), ...$extra];
-        $validator = Validator::make($input, $this->rules($data, $state), [], $this->attributes());
+        $validator = Validator::make($input, $this->rules($data, $state), ValidationMessages::all(), $this->attributes());
         $validator->after(function (ValidatorInstance $v) use ($data, $state): void {
             $this->after($v, $data, $state);
         });

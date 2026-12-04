@@ -7,15 +7,18 @@
         @if (in_array($field->handle, ['product', 'product_url', 'variant'], true))
             <input type="hidden" name="data[{{ $field->handle }}]" value="{{ match ($field->handle) { 'product' => $entry->title, 'product_url' => url($entry->url() ?? ''), default => '' } }}" @if ($field->handle === 'variant') data-commerce-inquiry-variant @endif>
         @else
-            <label class="commerce-field" for="form-{{ $component->form->handle }}-{{ $field->handle }}">
+            @php($inputId = 'form-'.$component->form->handle.'-'.$field->handle)
+            @php($error = $component->error($field->handle))
+            @php($invalid = $error ? new \Illuminate\Support\HtmlString('aria-invalid="true" aria-describedby="'.e($inputId).'-error"') : '')
+            <label class="commerce-field" for="{{ $inputId }}">
                 <span>{{ $field->labelIn() }}@if ($field->required) *@endif</span>
                 @if ($field->type === 'textarea')
-                    <textarea id="form-{{ $component->form->handle }}-{{ $field->handle }}" name="data[{{ $field->handle }}]" @required($field->required)>{{ $component->old($field->handle) }}</textarea>
+                    <textarea id="{{ $inputId }}" name="data[{{ $field->handle }}]" @required($field->required) {{ $invalid }}>{{ $component->old($field->handle) }}</textarea>
                 @else
-                    <input id="form-{{ $component->form->handle }}-{{ $field->handle }}" type="{{ $field->type === 'number' ? 'number' : (in_array('email', (array) ($field->config['validation'] ?? $field->toArray()['validation'] ?? []), true) ? 'email' : 'text') }}" name="data[{{ $field->handle }}]" value="{{ is_scalar($old = $component->old($field->handle)) ? $old : '' }}" @required($field->required)>
+                    <input id="{{ $inputId }}" type="{{ $field->type === 'number' ? 'number' : (in_array('email', (array) ($field->config['validation'] ?? $field->toArray()['validation'] ?? []), true) ? 'email' : 'text') }}" name="data[{{ $field->handle }}]" value="{{ is_scalar($old = $component->old($field->handle)) ? $old : '' }}" @required($field->required) {{ $invalid }}>
                 @endif
-                @if ($error = $component->error($field->handle))
-                    <span class="error">{{ $error }}</span>
+                @if ($error)
+                    <span class="commerce-field__error error" id="{{ $inputId }}-error" data-commerce-field-error>{{ $error }}</span>
                 @endif
             </label>
         @endif

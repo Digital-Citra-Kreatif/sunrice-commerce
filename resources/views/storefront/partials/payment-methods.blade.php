@@ -6,7 +6,7 @@
 <div class="commerce-payment-methods" data-commerce-payments>
     @forelse ($paymentMethods as $method)
         <label class="commerce-radio">
-            <input type="radio" name="payment_method" value="{{ $method['key'] }}" @checked($selected === $method['key'])>
+            <input type="radio" name="payment_method" value="{{ $method['key'] }}" @checked($selected === $method['key']) {{ commerce_field_error_attributes('payment_method') }}>
             <span class="commerce-radio__label">{{ $method['title'] }}</span>
             @if ($method['description'])<small class="commerce-radio__detail">{{ $method['description'] }}</small>@endif
             @if (! empty($method['logos']))

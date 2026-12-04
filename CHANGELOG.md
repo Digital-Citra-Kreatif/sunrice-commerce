@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Clear, accessible form errors by default in every storefront form, so themes no longer need to
+  add them. `partials.field-error` gives each message a stable id (`commerce_field_error_id()`) and
+  `data-commerce-field-error`, and inputs get `aria-invalid` and `aria-describedby` from the new
+  `commerce_field_error_attributes()` helper, rendered by the server. New tokens
+  `--commerce-error`, `--commerce-error-bg`, `--commerce-error-ring` and `--commerce-error-icon`
+  style `.commerce-field__error` (regular weight, an icon, under the field), `.commerce-message--error`
+  and invalid inputs (error border and a soft ring); `--commerce-focus-ring` and
+  `--commerce-focus-offset` are one `:focus-visible` ring for inputs, filters and buttons. Field
+  messages no longer have `role="alert"`: after a failed submit `commerce.js` focuses the first
+  invalid field, in the address dialog too (rather than its heading). Friendlier validation
+  wording in English and Indonesian (`commerce::validation.fields` and `.rules`), including the
+  region `required_if` messages. On phones the checkout address dialog fills the screen. Field
+  errors now use `--commerce-error` instead of `--commerce-accent`, and Account's
+  `--account-danger` follows it. See [Form errors](docs/theming.md#form-errors).
 - One [shared drawer](docs/theming.md#shared-drawer) for the menu, filter and cart drawers and the
   dialogs: one `--commerce-backdrop` token (plus `--commerce-drawer-width`, `-duration` and
   `-shadow`), Escape and backdrop-tap close, focus in and back, scroll lock, a side option

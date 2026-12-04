@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\ViewErrorBag;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Models\Term;
@@ -124,5 +126,36 @@ if (! function_exists('commerce_body_classes')) {
         }
 
         return ['page-commerce', 'commerce-'.str_replace('.', '-', substr(preg_replace('/\.locale$/', '', $name) ?? $name, strlen('commerce.')))];
+    }
+}
+
+if (! function_exists('commerce_field_error_id')) {
+    /**
+     * The id of a field's validation message (partials.field-error): `commerce-error-` and the
+     * field name in dot notation with every other character a dash, so `shipping_address.name`
+     * is `commerce-error-shipping_address-name`.
+     */
+    function commerce_field_error_id(string $name): string
+    {
+        return 'commerce-error-'.trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', $name), '-');
+    }
+}
+
+if (! function_exists('commerce_field_error_attributes')) {
+    /**
+     * The attributes that tie an input to its validation message: `aria-invalid="true"
+     * aria-describedby="commerce-error-…"` when the field has an error, else nothing (or only
+     * $describedBy, the ids the input is already described by). Print it in the input tag:
+     * `<input name="email" {{ commerce_field_error_attributes('email') }}>`.
+     *
+     * @param  string|null  $id  the message's id when partials.field-error was given one
+     */
+    function commerce_field_error_attributes(string $name, ?string $describedBy = null, ?string $id = null): HtmlString
+    {
+        $errors = app('view')->shared('errors') ?? session('errors');
+        $invalid = $errors instanceof ViewErrorBag && $errors->has($name);
+        $ids = trim(($describedBy ?? '').($invalid ? ' '.($id ?? commerce_field_error_id($name)) : ''));
+
+        return new HtmlString(trim(($invalid ? 'aria-invalid="true" ' : '').($ids !== '' ? 'aria-describedby="'.e($ids).'"' : '')));
     }
 }

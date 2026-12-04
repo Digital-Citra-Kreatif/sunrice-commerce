@@ -12,6 +12,7 @@ use Sunrice\Commerce\Customers\Models\Address;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\AddressRules;
+use Sunrice\Commerce\Support\ValidationMessages;
 
 /** Creates or updates an address-book entry (region chain validated); handles the defaults. */
 class SaveAddress
@@ -42,7 +43,7 @@ class SaveAddress
             'address.label' => ['nullable', 'string', 'max:60'],
             'address.default_shipping' => ['nullable', 'boolean'],
             'address.default_billing' => ['nullable', 'boolean'],
-        ]);
+        ], ValidationMessages::all());
         $validator->after(fn ($v) => AddressRules::after($v, 'address'));
         $validator->validate();
 

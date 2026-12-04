@@ -22,19 +22,20 @@
                 @csrf <x-honeypot />
                 <input type="hidden" name="order" value="{{ $order->order_key }}">
                 <label class="commerce-field"><span>{{ __('commerce::payments.confirm.sender_name') }} *</span>
-                    <input type="text" name="sender_name" value="{{ old('sender_name', $order->customer_name) }}" required>
+                    <input type="text" name="sender_name" value="{{ old('sender_name', $order->customer_name) }}" required {{ commerce_field_error_attributes('sender_name') }}>
                     @include($L::view('partials.field-error'), ['name' => 'sender_name'])</label>
                 <label class="commerce-field"><span>{{ __('commerce::payments.confirm.sender_bank') }}</span>
-                    <input type="text" name="sender_bank" value="{{ old('sender_bank') }}"></label>
+                    <input type="text" name="sender_bank" value="{{ old('sender_bank') }}" {{ commerce_field_error_attributes('sender_bank') }}>
+                    @include($L::view('partials.field-error'), ['name' => 'sender_bank'])</label>
                 <label class="commerce-field"><span>{{ __('commerce::payments.confirm.amount') }} *</span>
-                    <input type="number" name="amount" value="{{ old('amount', $payment->amount) }}" min="1" required inputmode="numeric">
+                    <input type="number" name="amount" value="{{ old('amount', $payment->amount) }}" min="1" required inputmode="numeric" {{ commerce_field_error_attributes('amount') }}>
                     @include($L::view('partials.field-error'), ['name' => 'amount'])</label>
                 <label class="commerce-field"><span>{{ __('commerce::payments.confirm.date') }} *</span>
-                    <input type="date" name="transferred_at" value="{{ old('transferred_at', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
+                    <input type="date" name="transferred_at" value="{{ old('transferred_at', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required {{ commerce_field_error_attributes('transferred_at') }}>
                     @include($L::view('partials.field-error'), ['name' => 'transferred_at'])</label>
                 @if ($accounts)
                     <label class="commerce-field"><span>{{ __('commerce::payments.confirm.account') }} *</span>
-                        <select name="account" required>
+                        <select name="account" required {{ commerce_field_error_attributes('account') }}>
                             @foreach ($accounts as $i => $account)
                                 <option value="{{ $i }}" @selected((string) old('account') === (string) $i)>{{ $account['bank'] }} · {{ $account['number'] }} · {{ $account['holder'] }}</option>
                             @endforeach
@@ -42,11 +43,12 @@
                         @include($L::view('partials.field-error'), ['name' => 'account'])</label>
                 @endif
                 <label class="commerce-field"><span>{{ __('commerce::payments.confirm.proof') }} @if ($proofRequired)*@endif</span>
-                    <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" @required($proofRequired)>
-                    <small>{{ __('commerce::payments.confirm.proof_help') }}</small>
+                    <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" @required($proofRequired) {{ commerce_field_error_attributes('proof', 'confirm-proof-help') }}>
+                    <small id="confirm-proof-help">{{ __('commerce::payments.confirm.proof_help') }}</small>
                     @include($L::view('partials.field-error'), ['name' => 'proof'])</label>
                 <label class="commerce-field"><span>{{ __('commerce::payments.confirm.note') }}</span>
-                    <textarea name="note" rows="2" maxlength="500">{{ old('note') }}</textarea></label>
+                    <textarea name="note" rows="2" maxlength="500" {{ commerce_field_error_attributes('note') }}>{{ old('note') }}</textarea>
+                    @include($L::view('partials.field-error'), ['name' => 'note'])</label>
                 @if (filled((string) ($captcha ?? '')))
                     {{ $captcha }}
                     @include($L::view('partials.field-error'), ['name' => 'captcha'])

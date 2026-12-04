@@ -38,7 +38,7 @@
             <label class="commerce-field">
                 <span>{{ __('commerce::checkout.address_picker.label') }}</span>
                 <input type="text" name="shipping_address[label]" value="{{ $data->get('shipping_address.label') }}"
-                    placeholder="{{ __('commerce::checkout.address_picker.label_example') }}" maxlength="60" autocomplete="off">
+                    placeholder="{{ __('commerce::checkout.address_picker.label_example') }}" maxlength="60" autocomplete="off" {{ commerce_field_error_attributes('shipping_address.label') }}>
                 @include($L::view('partials.field-error'), ['name' => 'shipping_address.label'])
             </label>
             @include($L::view('partials.address-fields'), [

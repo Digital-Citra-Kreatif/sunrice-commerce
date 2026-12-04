@@ -33,6 +33,15 @@
     --commerce-sale: var(--commerce-accent);
     --commerce-ok: #1a7f37;
     --commerce-warn: #9a5b00;
+    /* Form errors: text and borders (6.5:1 on white, 6:1 on its tint), the banner tint, the soft
+       ring round an invalid field and the icon before each message (a mask: it takes the colour). */
+    --commerce-error: #b3261e;
+    --commerce-error-bg: #fdf1f0;
+    --commerce-error-ring: rgb(179 38 30 / .16);
+    --commerce-error-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm-.75 3.25h1.5v5h-1.5v-5Zm0 6.25h1.5V12h-1.5v-1.5Z'/%3E%3C/svg%3E");
+    /* One keyboard focus ring for inputs, filters, buttons and links: outline and offset. */
+    --commerce-focus-ring: 2px solid var(--commerce-fg);
+    --commerce-focus-offset: 2px;
     --commerce-voucher: var(--commerce-accent);
     --commerce-voucher-shipping: var(--commerce-ok);
     --commerce-radius: 0;
@@ -74,7 +83,7 @@
 :root {
     --account-fg: var(--commerce-fg); --account-muted: var(--commerce-muted); --account-bg: var(--commerce-bg); --account-card: var(--commerce-bg);
     --account-line: var(--commerce-line); --account-field-line: #8a8a93; --account-accent: var(--commerce-fg); --account-on-accent: var(--commerce-bg);
-    --account-danger: var(--commerce-accent); --account-success: var(--commerce-ok);
+    --account-danger: var(--commerce-error); --account-success: var(--commerce-ok);
 }
 .account, .account-auth { box-sizing: border-box; }
 .account *, .account-auth *, .account *::before, .account-auth *::before, .account *::after, .account-auth *::after { box-sizing: border-box; }
@@ -85,11 +94,16 @@
 :where(.commerce-site) h1, :where(.commerce-site) h2, :where(.commerce-site) h3 { line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 .5em; }
 :where(.commerce-site) a { color: inherit; }
 :where(.commerce-site) img { max-width: 100%; height: auto; }
-.commerce-site :focus-visible { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
+.commerce-site :focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 :where(.commerce-site) :where(input:not([type=checkbox]):not([type=radio]), select, textarea) {
     width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #bdbdbd; border-radius: var(--commerce-radius); background: var(--commerce-bg); color: inherit; font: inherit;
 }
-:where(.commerce-site) :where(input, select, textarea):focus { outline: none; border-color: var(--commerce-fg); box-shadow: inset 0 0 0 1px var(--commerce-fg); }
+:where(.commerce-site) :where(input, select, textarea):focus { outline: none; }
+:where(.commerce-site) :where(input, select, textarea):focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
+/* An invalid field (aria-invalid, set by the server with its message): the error border and a soft ring. */
+:where(.commerce-site) :where(input:not([type=checkbox]):not([type=radio]), select, textarea)[aria-invalid="true"] { border-color: var(--commerce-error); box-shadow: 0 0 0 3px var(--commerce-error-ring); }
+:where(.commerce-site) :where(input[type=checkbox], input[type=radio])[aria-invalid="true"] { accent-color: var(--commerce-error); outline: 1px solid var(--commerce-error); outline-offset: 1px; }
+:where(.commerce-site) :where(input, select, textarea)[aria-invalid="true"]:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 :where(.commerce-site) :where(input[type=checkbox], input[type=radio]) { width: 18px; height: 18px; margin: 0; accent-color: var(--commerce-fg); flex: none; }
 :where(.commerce-site) button { font: inherit; }
 :where(.commerce-site) table { border-collapse: collapse; }
@@ -136,10 +150,15 @@
 .commerce-link--action:hover { text-decoration-thickness: 2px; }
 .commerce-message, .commerce-notice { padding: 12px 16px; border-left: 3px solid currentColor; margin: 12px 0; font-size: 14px; }
 .commerce-message--success { background: #eef7f0; color: #145c2a; }
-.commerce-message--error, .commerce-notice--changed { background: #fdeeee; color: #9b0013; }
+.commerce-message--error, .commerce-notice--changed { background: var(--commerce-error-bg); color: var(--commerce-error); }
+.commerce-message--error { position: relative; padding-left: 40px; }
+.commerce-message--error::before { content: ""; position: absolute; top: 14px; left: 16px; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--commerce-error-icon) center / contain no-repeat; mask: var(--commerce-error-icon) center / contain no-repeat; }
+.commerce-message--error a { color: inherit; }
 .commerce-notice { background: #fbf4e6; color: #6e4300; }
 .commerce-notice p, .commerce-notice ul { margin: 0; }
-.commerce-field__error { display: block; color: var(--commerce-accent); font-size: 13px; font-weight: 600; margin-top: 4px; }
+.commerce-field__error { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; color: var(--commerce-error); font-size: 13px; font-weight: 400; line-height: 18px; text-transform: none; letter-spacing: normal; }
+.commerce-field__error::before { content: ""; flex: none; width: 14px; height: 14px; margin-top: 2px; background: currentColor; -webkit-mask: var(--commerce-error-icon) center / contain no-repeat; mask: var(--commerce-error-icon) center / contain no-repeat; }
+.commerce-field > span.commerce-field__error { display: flex; margin-bottom: 0; font-weight: 400; font-size: 13px; }
 .commerce-toast { position: fixed; right: 16px; bottom: 16px; left: 16px; z-index: 80; max-width: 420px; margin-left: auto; padding: 14px 18px; background: var(--commerce-fg); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
 .commerce-toast:empty { display: none; }
 .commerce-toast--error { background: var(--commerce-accent); color: #fff; }
@@ -173,7 +192,7 @@
 .commerce-voucher-badge__min { font-weight: 600; }
 button.commerce-voucher-badge:hover { background: color-mix(in srgb, var(--voucher-color) 14%, var(--commerce-bg)); }
 button.commerce-voucher-badge--free_shipping:hover { background: color-mix(in srgb, var(--voucher-color) 86%, #000); }
-button.commerce-voucher-badge:focus-visible { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
+button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-vouchers--compact { gap: 4px; margin: 4px 0 0; text-decoration: none; }
 .commerce-vouchers--compact .commerce-voucher-badge { min-height: 0; padding: 2px 6px; font-size: 11px; cursor: inherit; }
 .commerce-voucher-badge--more { --voucher-color: var(--commerce-muted); }
@@ -403,7 +422,7 @@ html:has(.commerce-dialog[open], .commerce-drawer[open], .commerce-cart__remove-
 .commerce-filters__options--swatches { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .commerce-filters__options--swatches input, .commerce-filters__options--boxes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .commerce-filters__options--swatches .commerce-swatch { width: 24px; height: 24px; }
-.commerce-filters__options--swatches input:checked + .commerce-swatch { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
+.commerce-filters__options--swatches input:checked + .commerce-swatch { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-filters__options--swatches input:checked ~ .commerce-filters__name { font-weight: 700; }
 /* Short attribute sets (sizes, seats): one-line chips that wrap, label and a small count. */
 .commerce-filters__options--boxes { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -413,7 +432,7 @@ html:has(.commerce-dialog[open], .commerce-drawer[open], .commerce-cart__remove-
 .commerce-filters__options--boxes .commerce-filters__option:has(input:checked) { background: var(--commerce-fg); border-color: var(--commerce-fg); color: var(--commerce-bg); }
 .commerce-filters__options--boxes .commerce-filters__option:has(input:checked) .commerce-filters__count { color: inherit; opacity: .7; }
 .commerce-filters__options--boxes .commerce-filters__option:has(input:checked)::before { content: "✓"; font-size: 12px; }
-.commerce-filters__options input:focus-visible + .commerce-swatch, .commerce-filters__options--boxes .commerce-filters__option:has(input:focus-visible) { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
+.commerce-filters__options input:focus-visible + .commerce-swatch, .commerce-filters__options--boxes .commerce-filters__option:has(input:focus-visible) { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-filters__range { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .commerce-filters__toggles { gap: 12px; }
 .commerce-filters__availability { border-bottom: 1px solid var(--commerce-line); }
@@ -680,6 +699,9 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-checkout-terms-dialog header, .commerce-checkout-terms-dialog footer { flex-shrink: 0; }
 .commerce-checkout-address-dialog.commerce-checkout-terms-dialog footer { display: flex; }
 @media (max-width: 560px) {
+    /* Phones: the address dialog fills the screen, so the form has the whole width. */
+    .commerce-checkout-address-dialog:not(.commerce-checkout-terms-dialog) { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border: 0; }
+    .commerce-checkout-address-dialog:not(.commerce-checkout-terms-dialog) footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
     .commerce-checkout-address-dialog footer { display: grid; grid-template-columns: auto minmax(0, 1fr); }
     .commerce-checkout-address-dialog footer button { min-width: 0; padding-inline: 12px; white-space: normal; }
 }
@@ -880,7 +902,7 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-address-card__summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 16px; list-style: none; cursor: pointer; }
 .commerce-address-card__summary::-webkit-details-marker { display: none; }
 .commerce-address-card__summary:hover { background: var(--commerce-surface); }
-.commerce-address-card__summary:focus-visible { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
+.commerce-address-card__summary:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-address-card__summary::after { content: ""; grid-area: 1 / 2; width: 8px; height: 8px; margin: 0 4px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); }
 .commerce-address-card[open] .commerce-address-card__summary::after { transform: rotate(225deg); }
 .commerce-address-card__identity { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
@@ -1063,9 +1085,9 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-picker__value label { display: inline-grid; place-items: center; min-width: 52px; min-height: 44px; margin: 0; padding: 6px 12px; border: 1px solid var(--commerce-line); background: var(--commerce-bg); cursor: pointer; font-size: 14px; font-weight: 600; }
 .commerce-picker__value label:hover { border-color: var(--commerce-fg); }
 .commerce-picker__value input:checked + label { border-color: var(--commerce-fg); box-shadow: inset 0 0 0 1px var(--commerce-fg); }
-.commerce-picker__value input:focus-visible + label { outline: 2px solid var(--commerce-fg); outline-offset: 2px; }
+.commerce-picker__value input:focus-visible + label { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-picker__value label.commerce-picker__swatch { min-width: 0; width: 44px; height: 44px; padding: 0; background: var(--swatch, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); border: 0; }
-.commerce-picker__value input:checked + label.commerce-picker__swatch { outline: 2px solid var(--commerce-fg); outline-offset: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.commerce-picker__value input:checked + label.commerce-picker__swatch { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .commerce-picker__soldout { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .commerce-picker__value input[aria-describedby] + label { color: #9a9a9a; background-image: linear-gradient(to top right, transparent calc(50% - 1px), #9a9a9a calc(50% - 1px), #9a9a9a calc(50% + 1px), transparent calc(50% + 1px)); }
 .commerce-picker__value input[aria-describedby] + label.commerce-picker__swatch { background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ffffff calc(50% - 1px), #ffffff calc(50% + 1px), transparent calc(50% + 1px)); background-color: var(--swatch, transparent); opacity: .6; }

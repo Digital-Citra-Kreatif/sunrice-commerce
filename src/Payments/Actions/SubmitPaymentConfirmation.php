@@ -15,6 +15,7 @@ use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 use Sunrice\Commerce\Payments\PaymentResult;
 use Sunrice\Commerce\Payments\ProofFiles;
+use Sunrice\Commerce\Support\ValidationMessages;
 use Throwable;
 
 /**
@@ -48,7 +49,7 @@ class SubmitPaymentConfirmation
             'account' => $accounts === [] ? ['nullable'] : ['required', 'integer', 'min:0', 'max:'.(count($accounts) - 1)],
             'proof' => [$mode === 'required' ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.(int) config('commerce.payments.proof_max_kb', 5120)],
             'note' => ['nullable', 'string', 'max:500'],
-        ], [], ['sender_name' => __('commerce::payments.confirm.sender_name'), 'amount' => __('commerce::payments.confirm.amount'), 'proof' => __('commerce::payments.confirm.proof')])->validate();
+        ], ValidationMessages::all(), ['sender_name' => __('commerce::payments.confirm.sender_name'), 'amount' => __('commerce::payments.confirm.amount'), 'proof' => __('commerce::payments.confirm.proof')])->validate();
 
         $stored = $proof !== null ? $this->proofs->store($proof, $order->id) : null;
         try {

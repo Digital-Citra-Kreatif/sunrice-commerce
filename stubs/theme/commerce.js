@@ -27,6 +27,26 @@
         return input ? input.value : '';
     }
 
+    // Form errors. The server marks each invalid field aria-invalid and describes it by its message
+    // (partials.field-error). After a submit that came back with errors, focus goes to the first
+    // invalid field that can take it, in an open modal dialog when there is one (the rest is
+    // inert), so a screen reader reads the field and its message. Without JavaScript every
+    // message still shows under its field.
+    function firstInvalidField(scope) {
+        return Array.from(scope.querySelectorAll('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]'))
+            .find(function (field) {
+                return !field.disabled && field.getClientRects().length > 0 && !field.closest('[hidden], [inert], details:not([open])');
+            }) || null;
+    }
+
+    function focusFirstInvalid(scope) {
+        var field = firstInvalidField(scope || document.querySelector('dialog[open]') || document);
+        if (!field) return false;
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return true;
+    }
+
     function dismissOnBackdrop(dialog) {
         var pressedOnBackdrop = false;
         function isBackdrop(event) {
@@ -696,7 +716,7 @@
                 open.textContent = summary.hidden || activeId ? open.dataset.addLabel : open.dataset.changeLabel;
             }
 
-            function showEditor(startNew) {
+            function showEditor(startNew, forErrors) {
                 var draft = startNew && activeId ? {
                     country: activeAddress.country,
                     name: activeAddress.name || form.elements.name?.value,
@@ -707,6 +727,8 @@
                 error.hidden = true;
                 dialog.showModal();
                 locationAutofill?.reset(startNew || !activeId);
+                // Reopened for the server's errors: start at the first invalid field, not the heading.
+                if (forErrors) focusFirstInvalid(dialog);
             }
 
             var fallback = form.querySelector('[data-commerce-address-fallback]');
@@ -721,13 +743,17 @@
             dialog.addEventListener('close', function () { open.focus({ preventScroll: true }); });
             applyButton.addEventListener('click', function () {
                 var country = editor.querySelector('[data-commerce-country]').value;
-                var missing = fields.find(function (field) {
+                var missing = null;
+                fields.forEach(function (field) {
                     var key = field.name.slice('shipping_address['.length, -1);
                     var required = ['name', 'line1', 'country'].includes(key)
                         || (key === 'phone' && editor.dataset.phoneRequired === '1')
                         || (key === 'postal_code' && editor.dataset.postalRequired === '1')
                         || (country === 'ID' ? field.hasAttribute('data-commerce-region') : key === 'city');
-                    return required && !field.value.trim();
+                    if (required && !field.disabled && !field.value.trim()) {
+                        field.setAttribute('aria-invalid', 'true');
+                        missing ??= field;
+                    }
                 });
                 error.hidden = !missing;
                 if (missing) {
@@ -771,7 +797,7 @@
                 dialog.close();
                 refresh();
             });
-            if (editor.hasAttribute('data-commerce-address-errors') && !form.querySelector('[data-commerce-shipping-address]').hidden) showEditor(false);
+            if (editor.hasAttribute('data-commerce-address-errors') && !form.querySelector('[data-commerce-shipping-address]').hidden) showEditor(false, true);
 
             return function (option) {
                 if (!option?.dataset.address) {
@@ -2162,4 +2188,10 @@
         });
         mark(0);
     });
+
+    // A field the shopper edits drops its error styling (its message stays until the next submit).
+    document.addEventListener('input', function (event) {
+        if (event.isTrusted && event.target.getAttribute?.('aria-invalid') === 'true') event.target.removeAttribute('aria-invalid');
+    });
+    if (document.querySelector('[data-commerce-field-error]')) focusFirstInvalid();
 })();

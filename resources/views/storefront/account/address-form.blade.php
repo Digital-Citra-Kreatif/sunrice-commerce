@@ -6,7 +6,8 @@
         @csrf
         @if ($editing) @method('PUT') @endif
         <label class="commerce-field"><span>{{ __('commerce::account.addresses.label') }}</span>
-            <input type="text" name="address[label]" value="{{ old('address.label', $editing?->label) }}" maxlength="60">
+            <input type="text" name="address[label]" value="{{ old('address.label', $editing?->label) }}" maxlength="60" {{ commerce_field_error_attributes('address.label') }}>
+            @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'address.label'])
         </label>
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.address-fields'), ['prefix' => 'address', 'address' => $editing?->toAddress() ?? [], 'company' => true])
         <label class="commerce-check"><input type="checkbox" name="address[default_shipping]" value="1" @checked(old('address.default_shipping', $editing?->default_shipping))> {{ __('commerce::account.addresses.default_shipping') }}</label>
