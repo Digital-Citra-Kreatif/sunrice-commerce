@@ -22,6 +22,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::products`](#commerceproducts)
 - [`commerce::product-filter`](#commerceproduct-filter)
 - [`commerce::flash-sale`](#commerceflash-sale)
+- [`commerce::vouchers`](#commercevouchers)
 - [`commerce::cart`](#commercecart)
 - [`commerce::mini-cart`](#commercemini-cart)
 - [`commerce::bottom-nav`](#commercebottom-nav)
@@ -40,6 +41,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query` | `partials.products` | — (an empty message) |
 | `<x-commerce::product-filter>` | `query`, `without` | `partials.filters` | — |
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
+| `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
 | `<x-commerce::mini-cart>` | — | `partials.mini-cart` | `cart` is off |
 | `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available |
@@ -207,6 +209,52 @@ The running flash sale with its countdown and products, linking to its page. Not
 
 The countdown shows only when the sale has it on. The partial gets `$sale`, `$products` (product
 entries) and `$limit`. See [pricing.md](pricing.md) for flash sales.
+
+## commerce::vouchers
+
+The store vouchers a shopper can use on a product ("Store vouchers" / "Voucher Toko"): a row of
+compact badges such as "Diskon Rp10RB" or "Gratis Ongkir Min. Rp100RB". A badge is a button that
+opens a dialog (the native `<x-commerce::dialog>`) with every listed voucher's name, terms,
+conditions, minimum spend, end date, and its code with a **Copy code** button (automatic discounts
+say they apply by themselves). Without JavaScript the details are a disclosure below the badges.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `?Sunrice\Cms\Models\Entry` | `null` | The product entry |
+| `product` | `?ProductView` | `null` | A product view you already have; wins over `entry` |
+| `compact` | bool | `false` | For product cards: badges only, linking to the product, no dialog |
+| `limit` | `?int` | all; on cards Settings → Catalog → **Vouchers per product card** (2) | Badges shown before "+N" |
+
+```blade
+<x-commerce::vouchers :entry="$entry" />
+
+{{-- In a product card --}}
+<x-commerce::vouchers :product="commerce_product($entry)" :compact="true" :limit="3" />
+```
+
+A voucher is listed when **Show on product pages** is on in Shop → Vouchers, it is active and
+running with uses left, it applies to the product (its **Only for**, **Except**, Buy X get Y
+targets, and **Not for items already on sale**), and the current shopper can use it (its customer
+rule and per-customer limit). Products whose prices are hidden or that aren't sold by cart list
+none. See [pricing.md](pricing.md#store-vouchers-on-product-pages) for the rules, caching and
+labels.
+
+Where it shows by default:
+
+- **Product pages**: in the storefront slot `commerce.storefront.vouchers_slot`
+  (`product.after_price`, right below the price in the buying block), while Settings → Catalog →
+  **Show store vouchers** is "On product pages" (the default) or "… and product cards". Set the
+  config to another slot, for example `product.after_summary`, or to `null` and place the
+  component in your own template.
+- **Product cards**: the compact badges below the price, only with "On product pages and product
+  cards" (off by default).
+
+The partial gets `$vouchers` (`Promotions\Vouchers\StoreVoucher` objects with `label()`,
+`minimum()`, `text()`, `conditions()`, `expiry()`, `code`, `name`, `terms`, `type`), `$product`,
+`$compact`, `$limit` and `$id`. Style it with `.commerce-vouchers`, `.commerce-voucher-badge`
+(modifier per type, such as `--free_shipping`; `__label`, `__min`), `.commerce-voucher` in the
+dialog and the `--commerce-voucher` and `--commerce-voucher-shipping` colours; keep
+`data-commerce-dialog-open`, `data-commerce-voucher-open` and `data-commerce-voucher-copy`.
 
 ## commerce::cart
 

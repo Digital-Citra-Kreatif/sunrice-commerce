@@ -172,6 +172,12 @@ final class BuiltinSections
             ['handle' => 'price_range', 'type' => 'select', 'label' => 'Price of variable products', 'config' => ['options' => self::options([
                 'range' => 'Range (Rp10.000 – Rp25.000)', 'from' => 'From the lowest (From Rp10.000)', 'min' => 'Lowest only',
             ])]],
+            ['handle' => 'store_vouchers', 'section' => 'Store vouchers', 'type' => 'select', 'label' => 'Show store vouchers',
+                'instructions' => 'Vouchers marked "Show on product pages" (Shop → Vouchers), for the products and shoppers they apply to.',
+                'config' => ['options' => self::options(['product' => 'On product pages', 'product_and_cards' => 'On product pages and product cards', 'off' => 'Nowhere'])]],
+            ['handle' => 'store_vouchers_card_limit', 'section' => 'Store vouchers', 'type' => 'number', 'label' => 'Vouchers per product card',
+                'instructions' => 'More show as "+2".', 'condition' => ['field' => 'store_vouchers', 'operator' => 'equals', 'value' => 'product_and_cards'],
+                'config' => ['min' => 1, 'max' => 5], 'validation' => ['integer']],
             ['handle' => 'attribute_taxonomies', 'type' => 'select', 'label' => 'Attribute taxonomies', 'instructions' => 'Taxonomies that can be used as product options (e.g. Colors) and filters.', 'config' => ['options' => $taxonomies, 'multiple' => true]],
             ['handle' => 'compare_max', 'type' => 'number', 'label' => 'Products to compare at most', 'config' => ['min' => 2, 'max' => 6], 'validation' => ['integer']],
             ['handle' => 'compare_fields', 'type' => 'select', 'label' => 'Compare also', 'config' => ['multiple' => true, 'options' => self::options([

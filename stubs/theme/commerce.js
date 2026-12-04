@@ -776,6 +776,32 @@
         syncToggles();
     });
 
+    // Store vouchers: a badge opens the vouchers dialog (above) at its voucher; copy buttons say so in place (a toast would sit under the dialog).
+    document.addEventListener('click', function (event) {
+        var badge = event.target.closest?.('[data-commerce-voucher-open]');
+        if (!badge) return;
+        var target = document.getElementById(badge.dataset.commerceVoucherOpen);
+        if (!target) return;
+        target.closest('[data-commerce-dialog-content]')?.querySelectorAll('[data-current]').forEach(function (el) { el.removeAttribute('data-current'); });
+        target.setAttribute('data-current', '');
+        requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
+    });
+    if (navigator.clipboard) {
+        document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
+    }
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest?.('[data-commerce-voucher-copy]');
+        if (!button || !navigator.clipboard) return;
+        var label = button.dataset.label || button.textContent;
+        button.dataset.label = label;
+        navigator.clipboard.writeText(button.dataset.commerceVoucherCopy).then(function () {
+            button.textContent = button.dataset.copied;
+            var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
+            if (status) status.textContent = button.dataset.copied;
+            setTimeout(function () { button.textContent = label; if (status) status.textContent = ''; }, 2000);
+        });
+    });
+
     // Copy buttons next to amounts and account numbers.
     document.addEventListener('click', function (event) {
         var button = event.target.closest('[data-commerce-copy-button]');

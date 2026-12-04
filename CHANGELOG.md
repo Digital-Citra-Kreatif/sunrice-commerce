@@ -33,6 +33,17 @@ move, and `--demo` always seeds Commerce's own demo store. Published copies keep
   [the storefront architecture](docs/storefront-architecture.md#the-rule-for-new-work).
 - Templates changed: `layouts/store`, `partials/price`, `partials/product-card`,
   `partials/product-gallery`, `partials/buy`, `partials/icon`; new `partials/bottom-nav`.
+- Add store vouchers: `<x-commerce::vouchers>` lists the vouchers a shopper can use on a product
+  as compact badges ("Diskon Rp10RB", "Gratis Ongkir Min. Rp100RB") that open a details dialog
+  with terms, minimum spend, expiry and a copy-code button. Vouchers opt in with **Show on product
+  pages** and get shopper-facing **Terms** (`php artisan migrate`). Product pages show them in the
+  new `product.after_price` slot (`commerce.storefront.vouchers_slot`); product cards can show them
+  too (Settings → Catalog → **Show store vouchers**, off for cards by default). Eligibility follows
+  the voucher's dates, uses, targets, sale exclusion, customer rule and per-customer limit; the
+  list is cached and cleared with the full-page cache when a listed voucher changes. Adds
+  `commerce_money_compact()` / `MoneyFormatter::compact()`. Templates changed: `partials/buy`,
+  `partials/product-card`; new `partials/vouchers`, `partials/product-vouchers`. See
+  [Store vouchers](docs/pricing.md#store-vouchers-on-product-pages).
 
 ## 0.5.0 (2026-12-02)
 

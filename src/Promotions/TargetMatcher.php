@@ -55,8 +55,12 @@ class TargetMatcher
         }
     }
 
-    /** @return array<int, int> */
-    protected function termsOf(int $entryId): array
+    /**
+     * The term ids of a product entry (loaded with preload(), or now).
+     *
+     * @return array<int, int>
+     */
+    public function termsOf(int $entryId): array
     {
         $this->preload([$entryId]);
 

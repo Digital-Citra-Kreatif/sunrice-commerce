@@ -78,6 +78,9 @@ return [
         ],
         // The "2 / 5" photo counter on the product gallery.
         'gallery_counter' => true,
+        // The storefront slot product pages list store vouchers in (<x-commerce::vouchers>);
+        // null to leave it out and place the component in your own templates.
+        'vouchers_slot' => 'product.after_price',
     ],
 
     /*
@@ -343,6 +346,8 @@ return [
             'reviews_approval' => 'manual',
             'price_range' => 'range',
             'attribute_taxonomies' => [],
+            'store_vouchers' => 'product',
+            'store_vouchers_card_limit' => 2,
         ],
         'checkout' => [
             'quote_requests' => 'off',

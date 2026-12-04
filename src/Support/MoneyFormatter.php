@@ -49,6 +49,36 @@ class MoneyFormatter
         return ($amount < 0 ? '-' : '').$number;
     }
 
+    /**
+     * A short amount for badges: whole units below a thousand, then
+     * thousands, millions and billions with at most one decimal, in the
+     * current language (id: Rp10RB, Rp1,5JT; en: Rp10K, Rp1.5M). The
+     * suffixes and the decimal mark are commerce::storefront.money.*.
+     * Rounded down, so a discount is never overstated; $roundUp for
+     * minimums, so one is never understated.
+     */
+    public function compact(int $amount, bool $withSymbol = true, bool $roundUp = false): string
+    {
+        $f = $this->settings();
+        $units = intdiv(abs($amount), 10 ** $f['decimals']);
+        $number = null;
+        foreach ([1_000_000_000 => 'billion', 1_000_000 => 'million', 1_000 => 'thousand'] as $size => $name) {
+            if ($units >= $size) {
+                $tenths = intdiv($units * 10 + ($roundUp ? $size - 1 : 0), $size);
+                $number = intdiv($tenths, 10).($tenths % 10 !== 0 && $tenths < 1000 ? __('commerce::storefront.money.decimal').($tenths % 10) : '')
+                    .__('commerce::storefront.money.'.$name);
+                break;
+            }
+        }
+        $number ??= number_format($units, 0, '', $f['thousands']);
+        if ($withSymbol) {
+            $gap = $f['space'] ? ' ' : '';
+            $number = $f['position'] === 'left' ? $f['symbol'].$gap.$number : $number.$gap.$f['symbol'];
+        }
+
+        return ($amount < 0 ? '-' : '').$number;
+    }
+
     /** "Rp150.000", "150.000" or "150000" → 150000; null when it isn't an amount. */
     public function parse(string $text): ?int
     {

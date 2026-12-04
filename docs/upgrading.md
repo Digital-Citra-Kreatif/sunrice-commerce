@@ -103,6 +103,15 @@ If you published product templates or storefront assets, merge the updated
 partials, and the dialog changes in `commerce.js` and `commerce.css` into your copies. See
 [the trigger contract](templates.md#product-information-and-size-guide) for existing shortcuts.
 
+## Store vouchers
+
+`php artisan migrate` adds `show_on_storefront` to vouchers, off for every existing voucher, so
+nothing is listed until you turn on **Show on product pages** on the vouchers shoppers may see.
+If you published templates or the theme, merge the new `partials/vouchers.blade.php` and
+`partials/product-vouchers.blade.php`, the `product.after_price` slot in `partials/buy.blade.php`,
+the compact vouchers in `partials/product-card.blade.php`, and the voucher rules in `commerce.css`
+and `commerce.js` into your copies. See [Store vouchers](pricing.md#store-vouchers-on-product-pages).
+
 ## Statistics
 
 When a release changes how sales are counted, the changelog says so; recompute history with:

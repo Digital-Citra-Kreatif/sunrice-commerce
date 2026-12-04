@@ -424,6 +424,10 @@ and totals are sums of lines.
 - Code attempts are rate-limited per visitor.
 - **Admin**: a list with uses, discount given and revenue; create, edit, duplicate and deactivate.
   Deleting a used voucher keeps the snapshots in its orders.
+- **Store vouchers**: a voucher marked "Show on product pages" (off by default) is listed on the
+  products it applies to, to shoppers who can use it, as short badges by the price (type, amount,
+  minimum spend) that open its details (terms, conditions, expiry, code to copy). Product cards can
+  list them too (setting, off by default).
 
 **Taxes (`taxes`, off by default)**
 

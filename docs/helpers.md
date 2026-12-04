@@ -8,6 +8,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 
 - [Overview](#overview)
 - [`commerce_money`](#commerce_money)
+- [`commerce_money_compact`](#commerce_money_compact)
 - [`commerce_feature`](#commerce_feature)
 - [`commerce_url`](#commerce_url)
 - [`commerce_customer`](#commerce_customer)
@@ -23,6 +24,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 | Helper | Returns |
 | --- | --- |
 | `commerce_money(int $amount, bool $withSymbol = true)` | `string`: the amount in the store currency |
+| `commerce_money_compact(int $amount, bool $withSymbol = true, bool $roundUp = false)` | `string`: a short amount for badges (Rp100RB, Rp100K) |
 | `commerce_feature(string $feature)` | `bool`: whether a store module is on |
 | `commerce_url(string $name, array $parameters = [], ?string $locale = null)` | `string`: a store page URL in the visitor's language |
 | `commerce_customer()` | `?Authenticatable`: the account signed in to the storefront |
@@ -48,6 +50,23 @@ is an integer in the smallest unit.
 ```
 
 See [pricing.md](pricing.md).
+
+## commerce_money_compact
+
+```php
+commerce_money_compact(int $amount, bool $withSymbol = true, bool $roundUp = false): string
+```
+
+A short amount for badges, in the current language: whole units below a thousand, then thousands,
+millions and billions with at most one decimal. The suffixes and decimal mark are the translations
+`commerce::storefront.money.*` (Indonesian `RB`, `JT`, `M` and a comma; English `K`, `M`, `B` and a
+point); the symbol and its position are the store's. Amounts are rounded down, so a discount is
+never overstated; pass `$roundUp` for minimums. `MoneyFormatter::compact()` is the same.
+
+```blade
+{{ commerce_money_compact(10000) }}     {{-- id: Rp10RB, en: Rp10K --}}
+{{ commerce_money_compact(1500000) }}   {{-- id: Rp1,5JT, en: Rp1.5M --}}
+```
 
 ## commerce_feature
 
