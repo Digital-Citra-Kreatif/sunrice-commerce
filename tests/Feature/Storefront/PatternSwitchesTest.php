@@ -143,3 +143,14 @@ it('renders the quantity stepper buttons in Blade, hidden until commerce.js wire
     expect($off->querySelectorAll('[data-commerce-stepper] button'))->toHaveCount(0)
         ->and($off->querySelector('[data-commerce-stepper] input[name=quantity]'))->not->toBeNull();
 });
+
+it('slides the cart and filter drawers in from the configured side', function () {
+    patternShirt();
+    expect(patternPage(Blade::render('<x-commerce::mini-cart />'))->querySelector('dialog[data-commerce-drawer]')?->getAttribute('data-commerce-drawer-side'))->toBe('right')
+        ->and(patternPage($this->get('/products')->assertOk()->getContent())->querySelector('[data-commerce-filter-panel]')?->getAttribute('data-commerce-drawer-side'))->toBe('right');
+
+    config(['commerce.storefront.drawer_side' => ['mini_cart' => 'left', 'filters' => 'left']]);
+
+    expect(patternPage(Blade::render('<x-commerce::mini-cart />'))->querySelector('dialog[data-commerce-drawer]')?->getAttribute('data-commerce-drawer-side'))->toBe('left')
+        ->and(patternPage($this->get('/products')->assertOk()->getContent())->querySelector('[data-commerce-filter-panel]')?->getAttribute('data-commerce-drawer-side'))->toBe('left');
+});
