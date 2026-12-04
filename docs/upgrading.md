@@ -149,6 +149,48 @@ to the menu. A theme that styled `.commerce-nav__backdrop` or `.commerce-filters
 working; it no longer needs its own `position` and `inset`. `--commerce-filters-drawer-width`
 now defaults to `min(100% - 48px, var(--commerce-drawer-width))`.
 
+## Cart summary, free shipping and the drawer (0.6)
+
+Cart voucher forms now answer in the order summary. `POST /cart/vouchers` and
+`DELETE /cart/vouchers/{code}` redirect to `/cart#cart-vouchers` with `voucherError`,
+`voucherCode` or `voucherMessage` in the session instead of `commerce.success` /
+`commerce.error`; asked for JSON they return `message`, `error`, `summary` and `cart`. A theme that
+read those flash keys for vouchers should read the new ones, or use the native voucher block. The
+cart summary shows the voucher field again; set `commerce.storefront.cart_vouchers` to `false` to
+keep it at checkout only.
+
+Cart and drawer line totals now show the price before order discounts. The discount stays a row of
+the totals. The cart JSON's `total` per line is unchanged; display `line_price` instead.
+
+If you published templates or the theme, merge `cart/summary.blade.php`, the new
+`cart/vouchers.blade.php`, `cart/line.blade.php`, `partials/cart.blade.php`,
+`partials/checkout-vouchers.blade.php`, `partials/checkout-summary.blade.php`,
+`partials/mini-cart.blade.php` and the new `partials/free-shipping-progress.blade.php`,
+`partials/mini-cart-lines.blade.php`, `partials/mini-cart-line.blade.php` and
+`partials/mini-cart-summary.blade.php`, and the voucher, free-shipping and drawer rules in
+`commerce.css` and `commerce.js`. The drawer no longer builds its lines in JavaScript: a published
+`partials/mini-cart.blade.php` from 0.5 must be updated (or deleted) together with `commerce.js`,
+since its `data-label-*`, `data-commerce-drawer-more`, `-totals` and `-free-shipping` hooks are
+gone.
+
+Messages about one cart line moved from the top of the page to that line. `PATCH /cart/items/{item}`
+now redirects to `/cart#cart-line-{item}` with `commerce.line` in the session (`item`, `message`,
+`code`, `error`) instead of `commerce.success` / `commerce.error` (a missing line still uses
+`commerce.error`). Asking for more than the line can hold (stock, a sale's allowance, the per-order
+maximum) no longer refuses the change: it sets the most the line can hold and says so ("Only 2 of
+Kaos Kopi (M) left."). The cart API's item update answers the same way, with `line` in the JSON. The
+calculation's notices about one line (fewer left, a new price) show under it, and lines that had to
+leave the cart are listed above the lines, by name. Merge `cart/line.blade.php`,
+`partials/cart.blade.php`, `partials/mini-cart.blade.php` (the `data-commerce-drawer-status` live
+region), `partials/mini-cart-line.blade.php`, `partials/mini-cart-lines.blade.php` and the new
+`partials/cart-line-messages.blade.php` and `partials/cart-removed-lines.blade.php`. Refusals for more
+than the per-order maximum read "You can buy up to :count of :product per order."
+(`commerce::storefront.availability.max_per_order`).
+
+A theme that hardcoded a free-shipping bar can delete it: `<x-commerce::free-shipping-progress>`
+reads the threshold and regions from Settings → Shipping and Shop → Vouchers. Set
+`commerce.storefront.free_shipping_progress.cart` to `false` if your own copy should stay for now.
+
 ## Product information and size guide
 
 `php artisan migrate` adds the information repeater and size guide presentation selector to

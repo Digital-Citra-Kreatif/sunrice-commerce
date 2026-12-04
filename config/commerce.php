@@ -114,6 +114,18 @@ return [
             'instant' => true,
             'drawer_side' => 'right',
         ],
+        // The voucher field in the cart page's order summary (codes also apply at checkout).
+        'cart_vouchers' => true,
+        // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
+        // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
+        // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and
+        // the product page's sticky buy bar (the product.buy_bar slot).
+        'free_shipping_progress' => [
+            'cart' => true,
+            'mini_cart' => true,
+            'checkout' => false,
+            'buy_bar' => false,
+        ],
     ],
 
     // Server-side provider. An empty URL disables checkout location autofill.

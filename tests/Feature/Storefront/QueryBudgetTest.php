@@ -73,7 +73,8 @@ it('keeps the cart and checkout flat in the number of lines', function () {
     [$cartTwo, $checkoutTwo] = $measure(2);
     [$cartTen, $checkoutTen] = $measure(10);
 
-    expect($cartTen)->toBe($cartTwo)->toBeLessThanOrEqual(26)
+    // The cart's free-shipping progress reads the free-shipping vouchers once.
+    expect($cartTen)->toBe($cartTwo)->toBeLessThanOrEqual(27)
         // Checkout is signed in: the account, its customer record, saved addresses and points are read too.
         ->and($checkoutTen)->toBe($checkoutTwo)->toBeLessThanOrEqual(33);
 });

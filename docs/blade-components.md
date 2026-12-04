@@ -27,6 +27,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::vouchers`](#commercevouchers)
 - [`commerce::cart`](#commercecart)
 - [`commerce::mini-cart`](#commercemini-cart)
+- [`commerce::free-shipping-progress`](#commercefree-shipping-progress)
 - [`commerce::bottom-nav`](#commercebottom-nav)
 - [`commerce::wishlist-button`](#commercewishlist-button)
 - [`commerce::compare-button`](#commercecompare-button)
@@ -48,6 +49,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
 | `<x-commerce::mini-cart>` | `drawer` | `partials.mini-cart` | `cart` is off |
+| `<x-commerce::free-shipping-progress>` | `cart` | `partials.free-shipping-progress` | No free-shipping rule applies, `shipping` is off, nothing in the cart ships, or a price is on request |
 | `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available, or `storefront.bottom_nav.enabled` is `false` |
 | `<x-commerce::wishlist-button>` | `entry` | `partials.wishlist-button` | `wishlist` is off, or no product |
 | `<x-commerce::compare-button>` | `entry` | `partials.compare-button` | `compare` is off, or no product |
@@ -358,9 +360,10 @@ dialog and the `--commerce-voucher` and `--commerce-voucher-shipping` colours; k
 
 ## commerce::cart
 
-The cart page's body: lines with quantity and remove buttons, the voucher field (while `vouchers`
-is on), totals, the checkout button and up to four cross-sells. It renders the `cart.after_items`
-and `cart.totals_after` slots.
+The cart page's body: lines with quantity and remove buttons, the order summary (the voucher block
+while `vouchers` is on, the free-shipping progress, totals and the checkout button) and up to four
+cross-sells. It renders the `cart.after_items`, `cart.summary_before_totals` and
+`cart.totals_after` slots.
 
 | Attribute | Type | Default | |
 | --- | --- | --- | --- |
@@ -371,6 +374,30 @@ and `cart.totals_after` slots.
 ```
 
 The forms post to the cart routes and come back with a message. See [checkout.md](checkout.md).
+
+Line prices are before order discounts: a voucher is a row of the totals, not a lower line price.
+A line is struck through from its regular price only when the product itself costs less (a sale
+price or a flash sale). The product name links to the product page with the line's variant chosen
+(`?variant=`).
+
+**Vouchers in the order summary.** The summary's voucher block (`cart.vouchers`,
+`#cart-vouchers`) has the code field and each applied code as a chip with what it takes off
+("FURNI10 -Rp600.000", or "Free shipping") and a remove button. Answers stay in the block, never in
+the page's messages:
+
+- a refused code ("not found", minimum not met, expired…) is an error under the field, tied to it
+  with `aria-describedby` and `aria-invalid`, and the code stays in the field;
+- "Code FURNI10 applied." and "Code removed." go to a visually hidden live region
+  (`role="status"`, `data-commerce-voucher-status`);
+- notices about a code already in the cart (it stopped applying) show in the block too.
+
+Without JavaScript the forms post and come back to `#cart-vouchers` with the answer in the session
+(`voucherError`, `voucherCode`, `voucherMessage`). With `commerce.js` they post in the background:
+`POST /cart/vouchers` and `DELETE /cart/vouchers/{code}` answer JSON requests with `message`,
+`error`, `summary` (the summary's new HTML) and `cart`, and the script swaps the summary
+(`[data-commerce-summary]`), fills the live region and keeps focus on the field or the new chip. Set
+`commerce.storefront.cart_vouchers` to `false` to leave the field out of the cart (codes still apply
+at checkout).
 
 Lines are shown 25 at a time (`commerce.cart.per_page`), with page links below them (`?page=2`).
 The vouchers, totals and cross-sells are always those of the whole cart. Changing or removing a
@@ -396,8 +423,79 @@ The count is hidden while the cart is empty. The component also adds the cart dr
 adds; without it, the link goes to the cart page. `partials.header-links` includes it, with the
 account and wishlist links.
 
-The drawer lists the first 10 lines (`commerce.cart.preview_lines`) and then "and 3 more", a link
-to the cart page. The total is the whole cart's.
+The drawer's header is "Cart" with the item count and an icon-only close button. It lists the first
+10 lines (`commerce.cart.preview_lines`) and then "and 3 more", a link to the cart page. Each line
+has a square thumbnail (the variant's photo, else the product's first), the product name (up to
+two lines) and, on their own smaller lines, the variant ("Sage Linen / 3-Seater") and any line
+details, a quantity stepper and Remove, and the line's price before order discounts (struck through
+from the regular price only for a product sale). The thumbnail and name link to the product with
+that variant. Quantity changes and Remove save through the cart API and redraw the drawer; when the
+cart page is open behind it, the page reloads as the drawer closes.
+
+The lines and totals are Blade, rendered on the server: `partials.mini-cart-lines` lists one
+`partials.mini-cart-line` per line, and `partials.mini-cart-summary` has the totals. The cart API
+returns them with `?drawer=1` and `commerce.js` only swaps them in, so to change a line's layout
+copy `partials.mini-cart-line` alone (see [Templates](templates.md)). Without JavaScript the
+stepper and Remove post to the cart routes.
+
+The footer has the subtotal, each discount and the total after them, the
+[free-shipping progress](#commercefree-shipping-progress)
+(`commerce.storefront.free_shipping_progress.mini_cart`), then Checkout and View cart. An empty cart
+shows the empty state with a link to keep shopping. The totals are the whole cart's.
+
+## commerce::free-shipping-progress
+
+How much more the cart needs for free shipping, as one line of text over a thin bar: "Add
+Rp2.000.000 more for free shipping" ("Tambah Rp2.000.000 lagi untuk gratis ongkir"), then "You
+qualify for free shipping" ("Kamu dapat gratis ongkir") with a check once it's there.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `cart` | `?Sunrice\Commerce\Cart\CartView` | the visitor's cart | The cart to measure |
+| `live` | `bool` | `false` | Render a hidden, empty shell when no rule applies yet, so `commerce.js` can fill it after the shopper adds to the cart on the same page (the buy bar uses it) |
+
+```blade
+<x-commerce::free-shipping-progress :cart="$cart" />
+```
+
+The goal comes from the store's own rules (`Shipping\FreeShippingProgress`), never a number in a
+template:
+
+- **Free shipping methods** (Settings → Shipping) that are free always or from a minimum subtotal,
+  within the method's own limits (minimum and maximum subtotal, maximum weight). "Only with a
+  free-shipping voucher" methods don't count. Before the shopper gives an address every zone's
+  methods count; at checkout, only their zone's.
+- **Free-shipping vouchers** the shopper gets without typing (automatic), sees on product pages
+  ("Show on product pages", the message then says "with code ONGKIR"), or has entered. They are
+  checked as checkout checks them (dates, audience, uses, items); a minimum subtotal is the one
+  condition still to meet.
+
+The goal already reached wins, otherwise the one with the least left to add. Regions are named only
+when that rule is limited to them, from the rule itself: a zone's regions ("to Jawa Barat and DKI
+Jakarta"), or its name when it has more than three ("to Java & Bali"), or a voucher's destinations.
+A rule for anywhere (or the "everywhere else" zone) names none. The amount counts as the rule counts
+it: the subtotal after discounts.
+
+Commerce places it in four places, set in `commerce.storefront.free_shipping_progress`:
+
+| Key | Default | Where |
+| --- | --- | --- |
+| `cart` | `true` | The cart's order summary, above the totals, through the `cart.summary_before_totals` slot |
+| `mini_cart` | `true` | The mini-cart drawer's footer, above the buttons |
+| `checkout` | `false` | The checkout's order summary, above the totals (it follows the address) |
+| `buy_bar` | `false` | The product page's sticky buy bar, through the `product.buy_bar` slot; it updates when the shopper adds to the cart |
+
+To move it on the cart page, set `cart` to `false` and register the slot partial elsewhere,
+`Commerce::registerStorefrontSlot('cart.after_items', 'commerce::storefront.partials.cart-free-shipping')`,
+or place the component in your own template. With `commerce.js` it follows the cart: every
+`commerce:cart-updated` event carries `free_shipping` (also in the cart JSON), and the script
+updates the sentence and the bar, or hides it when no rule applies any more.
+
+The markup is `.commerce-free-shipping` (`--qualified` once there),
+`.commerce-free-shipping__message` (the amount in `<strong>`), `.commerce-free-shipping__track`
+(`role="progressbar"` with `aria-valuenow`) and `.commerce-free-shipping__fill`. Restyle it with
+`--commerce-progress-track`, `--commerce-progress-fill` and `--commerce-progress-height`
+([theming](theming.md#design-tokens)).
 
 ## commerce::bottom-nav
 

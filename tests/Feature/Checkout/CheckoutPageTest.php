@@ -179,15 +179,20 @@ it('applies and removes coupons in checkout before payment without discarding fo
     $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
     expect($document->querySelector('#checkout-vouchers details'))->toBeNull()
         ->and($document->querySelector('#order-notes.commerce-accordion > summary'))->not->toBeNull();
+    $this->get('/cart')->assertOk()->assertSee('data-commerce-voucher-form', false);
+    config(['commerce.storefront.cart_vouchers' => false]);
     $this->get('/cart')->assertOk()->assertDontSee('data-commerce-voucher-form', false);
 
-    $this->withCredentials()->postJson('/checkout/voucher', [...$input, 'voucher_code' => 'hemat'])
+    $applied = $this->withCredentials()->postJson('/checkout/voucher', [...$input, 'voucher_code' => 'hemat'])
         ->assertOk()->assertJsonPath('totals.total.amount', 55000);
+    // The code as a chip with what it takes off; "applied" for the live region, not a banner.
+    expect($applied->json('vouchers_html'))->toContain('<span class="commerce-voucher-chip__amount">-Rp5.000</span>')
+        ->toContain('role="status" data-commerce-voucher-status>Kode HEMAT dipakai.</p>')->not->toContain('commerce-notice');
     expect($cart->fresh()->vouchers)->toBe(['HEMAT'])
         ->and($cart->fresh()->checkout['notes'])->toBe('Titip di resepsionis');
     $invalid = $this->withCredentials()->postJson('/checkout/voucher', [...$input, 'voucher_code' => 'invalid'])
         ->assertOk()->assertJsonPath('totals.total.amount', 55000);
-    expect($invalid->json('vouchers_html'))->toContain('Kode INVALID tidak ditemukan.')
+    expect($invalid->json('vouchers_html'))->toContain('Kode INVALID tidak ditemukan.')->toContain('aria-describedby="checkout-voucher-error"')
         ->and($cart->fresh()->vouchers)->toBe(['HEMAT']);
     $this->post('/checkout/voucher', [...$input, 'remove_voucher' => 'HEMAT'])->assertRedirect('/checkout#checkout-vouchers');
     expect($cart->fresh()->vouchers)->toBe([]);
@@ -220,7 +225,7 @@ it('clears unchecked flags when refreshing a full checkout form and keeps them f
 it('keeps a hidden payment step for a free cart and supplies methods once shipping adds a charge', function () {
     cartWith([[$this->mug, 1]]);
     Voucher::query()->create(['name' => 'Free product', 'code' => 'FREE', 'type' => 'percent', 'value' => 10000]);
-    $this->post('/cart/vouchers', ['code' => 'FREE'])->assertRedirect()->assertSessionHas('commerce.success');
+    $this->post('/cart/vouchers', ['code' => 'FREE'])->assertRedirect()->assertSessionHas('voucherMessage');
     $free = $this->get('/checkout')->assertOk()
         ->assertSee('data-commerce-payments', false)
         ->assertDontSee('name="payment_method"', false);

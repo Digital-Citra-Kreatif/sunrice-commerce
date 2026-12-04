@@ -1,7 +1,17 @@
-{{-- $cart: the cart view with its calculation state. --}}
+{{--
+    $cart: the cart view with its calculation state. The voucher block (codes,
+    their errors and the "applied" announcement; commerce.storefront.cart_vouchers),
+    the cart.summary_before_totals slot (the free-shipping progress,
+    commerce.storefront.free_shipping_progress.cart) and the totals. commerce.js swaps the whole summary ([data-commerce-summary])
+    after a code is applied or removed.
+--}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
-<aside class="commerce-cart__summary" aria-labelledby="commerce-cart-summary">
+<aside class="commerce-cart__summary" aria-labelledby="commerce-cart-summary" data-commerce-summary>
     <h2 class="commerce-cart__summary-title" id="commerce-cart-summary">{{ __('commerce::storefront.theme.order_summary') }}</h2>
+    @if (commerce_feature('vouchers') && config('commerce.storefront.cart_vouchers', true) && \Illuminate\Support\Facades\Route::has('commerce.cart.voucher') && ! $cart->state->onRequest())
+        @include($L::view('cart.vouchers'))
+    @endif
+    <x-commerce::slot name="cart.summary_before_totals" :cart="$cart" />
     @include($L::view('partials.totals'), ['state' => $cart->state])
     <x-commerce::slot name="cart.totals_after" :cart="$cart" />
 

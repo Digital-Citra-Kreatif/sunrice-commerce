@@ -208,6 +208,11 @@ Shipping discounts run after shipping is priced (stage 60) and only when somethi
 See [pricing.md](pricing.md). Extensions add their own with
 `Commerce::registerShippingDiscountProvider()` ([extending.md](extending.md#pricing)).
 
+Shoppers see how close they are to free shipping in the cart and the mini-cart drawer:
+[`<x-commerce::free-shipping-progress>`](blade-components.md#commercefree-shipping-progress) reads
+the free methods' minimum subtotals (zone by zone, naming a zone's regions) and the free-shipping
+vouchers they can use, so the bar follows these settings without a number in a template.
+
 ## Couriers and tracking links
 
 Courier presets give shipments a name and a tracking URL with `{tracking}` replaced by the

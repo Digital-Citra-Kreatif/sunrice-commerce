@@ -878,7 +878,16 @@
                         address.finish(json.saved_address);
                         address = null;
                     }
-                    if (voucher) replaceFragment('[data-commerce-checkout-vouchers]', json.vouchers_html);
+                    if (voucher) {
+                        replaceFragment('[data-commerce-checkout-vouchers]', json.vouchers_html);
+                        // Filled after the swap, so screen readers announce "Code … applied.".
+                        var voucherStatus = form.querySelector('[data-commerce-checkout-vouchers] [data-commerce-voucher-status]');
+                        var announcement = voucherStatus?.textContent.trim();
+                        if (announcement) {
+                            voucherStatus.textContent = '';
+                            setTimeout(function () { voucherStatus.textContent = announcement; }, 50);
+                        }
+                    }
                     if (sent !== revision) return;
                     if (typeof json.hash !== 'string' || !json.hash) throw new Error('Checkout total is missing');
 
@@ -1193,7 +1202,169 @@
         if (root.hasAttribute('data-commerce-share-open')) open();
     });
 
-    // The mini cart drawer: a <dialog> listing the cart's first lines (focus stays inside; Escape closes and focus returns to the link).
+    // Free-shipping progress (<x-commerce::free-shipping-progress>) on the page: the sentence and the bar follow the
+    // cart JSON's free_shipping; hidden when no rule applies. The amount left is bold, as the server renders it.
+    // (The drawer's copy comes with the drawer's server-rendered HTML.)
+    function freeShippingMessage(el, goal) {
+        el.textContent = '';
+        var parts = goal.qualified ? [goal.message] : goal.message.split(goal.remaining.formatted);
+        parts.forEach(function (part, i) {
+            if (i > 0) {
+                var strong = document.createElement('strong');
+                strong.textContent = goal.remaining.formatted;
+                el.appendChild(strong);
+            }
+            el.appendChild(document.createTextNode(part));
+        });
+    }
+
+    function renderFreeShipping(el, goal) {
+        if (!goal) {
+            el.hidden = true;
+            return;
+        }
+        var message = el.querySelector('[data-commerce-free-shipping-message]');
+        var bar = el.querySelector('[data-commerce-free-shipping-bar]');
+        if (!message || !bar) return;
+        el.classList.toggle('commerce-free-shipping--qualified', !!goal.qualified);
+        freeShippingMessage(message, goal);
+        bar.setAttribute('aria-valuenow', String(goal.percent));
+        var fill = bar.querySelector('.commerce-free-shipping__fill');
+        if (fill) fill.style.width = goal.percent + '%';
+        el.hidden = false;
+    }
+
+    document.addEventListener('commerce:cart-updated', function (event) {
+        var cart = event.detail;
+        if (!cart || !('free_shipping' in cart)) return;
+        document.querySelectorAll('[data-commerce-free-shipping]').forEach(function (el) {
+            renderFreeShipping(el, cart.free_shipping);
+        });
+    });
+
+    // The cart's order summary: voucher codes apply and come off in the background, and the summary
+    // ([data-commerce-summary]) is swapped for the server's. "Code … applied." is put in the live region
+    // after the swap, so screen readers announce it; a refused code shows next to the field.
+    document.addEventListener('submit', function (event) {
+        var form = event.target.closest?.('[data-commerce-voucher-form]');
+        var summary = form?.closest('[data-commerce-summary]');
+        if (!summary || event.defaultPrevented || typeof fetch !== 'function') return;
+        event.preventDefault();
+        if (summary.hasAttribute('aria-busy')) return;
+        summary.setAttribute('aria-busy', 'true');
+        var removing = form.method.toLowerCase() === 'post' && form.querySelector('[name=_method]')?.value === 'DELETE';
+        fetch(form.action, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(12000),
+        })
+            .then(function (response) {
+                if (response.status >= 500 || response.status === 419) throw new Error('Voucher request failed');
+                return response.json();
+            })
+            .then(function (json) {
+                if (typeof json.summary !== 'string') throw new Error('No summary');
+                summary.outerHTML = json.summary;
+                var fresh = document.querySelector('[data-commerce-summary]');
+                var input = fresh?.querySelector('[data-commerce-cart-vouchers] input[name=code]');
+                if (json.error || removing) input?.focus({ preventScroll: true });
+                if (json.message) {
+                    var status = fresh?.querySelector('[data-commerce-voucher-status]');
+                    if (status) setTimeout(function () { status.textContent = json.message; }, 50);
+                    if (!removing) fresh?.querySelector('.commerce-voucher-chip__remove')?.focus({ preventScroll: true });
+                }
+                if (json.cart && Number.isInteger(json.cart.count)) updateMiniCart(json.cart);
+            })
+            .catch(function () {
+                summary.removeAttribute('aria-busy');
+                form.submit();
+            });
+    });
+
+    // The mini cart drawer: a <dialog> with the cart's first lines (focus stays inside; Escape closes and focus
+    // returns to the link). The lines and totals are server-rendered (partials.mini-cart-line, -lines and -summary):
+    // the cart API answers `?drawer=1` with their HTML and the script only swaps it in. A line's quantity and
+    // Remove forms are sent through the cart API, and the drawer is swapped again with the answer.
+    function drawerApi(link, drawer) {
+        var shown = parseInt(drawer.dataset.commerceDrawerLines, 10) || 10;
+        return link.dataset.commerceCartApi + (link.dataset.commerceCartApi.indexOf('?') === -1 ? '?' : '&') + 'lines=' + shown + '&drawer=1';
+    }
+
+    function renderDrawer(drawer, json) {
+        var cart = json.cart || json;
+        var html = json.drawer;
+        if (!html || typeof html.body !== 'string') throw new Error('Drawer HTML unavailable');
+        drawer.querySelector('[data-commerce-drawer-body]').innerHTML = html.body;
+        var summary = drawer.querySelector('[data-commerce-drawer-summary]');
+        if (summary) summary.innerHTML = html.summary || '';
+        var footer = drawer.querySelector('[data-commerce-drawer-footer], .commerce-drawer__footer');
+        if (footer) footer.hidden = cart.count === 0;
+    }
+
+    function drawerSave(drawer, form, submitter) {
+        var line = form.closest('[data-commerce-drawer-line]');
+        if (!line || drawer.hasAttribute('aria-busy')) return;
+        var id = line.dataset.commerceDrawerLine;
+        var quantity = 0;
+        if (form.hasAttribute('data-commerce-drawer-quantity')) {
+            var input = form.querySelector('[name=quantity]');
+            var step = parseFloat(input.step) || 1;
+            var direction = submitter && submitter.name === 'step' ? parseInt(submitter.value, 10) : 0;
+            quantity = (parseFloat(input.value) || 0) + direction * step;
+            // Above the line's max still goes to the server: it sets the most the line can hold and says why.
+            quantity = Math.max(parseFloat(input.min) || 1, quantity);
+        }
+        // Keep the keyboard where it was: the same control of the same line, else the close button.
+        var controls = Array.prototype.slice.call(line.querySelectorAll('a, button, input'));
+        var focused = controls.indexOf(submitter || document.activeElement);
+        var link = document.querySelector('[data-commerce-mini-cart]');
+        var url = (drawer.dataset.commerceDrawerItemApi || '').replace(/\/0(?=$|\?)/, '/' + id);
+        var shown = parseInt(drawer.dataset.commerceDrawerLines, 10) || 10;
+        drawer.setAttribute('aria-busy', 'true');
+        fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'drawer=1&lines=' + shown, {
+            method: quantity > 0 ? 'PATCH' : 'DELETE',
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: quantity > 0 ? JSON.stringify({ quantity: quantity }) : null,
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(12000),
+        })
+            .then(function (response) {
+                if (response.status >= 500 || response.status === 419) throw new Error('Cart update failed');
+                return response.json().then(function (json) {
+                    if (!json.cart || !Number.isInteger(json.cart.count)) throw new Error('Unexpected cart response');
+                    renderDrawer(drawer, json);
+                    updateMiniCart(json.cart);
+                    drawer.dataset.commerceDrawerChanged = '1';
+                    // A message about the line shows under it (server-rendered); announce it here, as a
+                    // live region swapped in with its text isn't read out. Other refusals get a toast.
+                    var status = drawer.querySelector('[data-commerce-drawer-status]');
+                    if (status) status.textContent = json.line ? json.line.message : '';
+                    if (!response.ok && json.message && !json.line) toast(json.message, true);
+                    var again = drawer.querySelector('[data-commerce-drawer-line="' + id + '"]');
+                    var target = again && focused >= 0 ? again.querySelectorAll('a, button, input')[focused] : null;
+                    if (target && target.disabled) target = again.querySelector('input');
+                    (target || drawer.querySelector('[data-commerce-drawer-close]'))?.focus({ preventScroll: true });
+                });
+            })
+            .catch(function () { window.location.href = link ? link.href : form.action; })
+            .finally(function () { drawer.removeAttribute('aria-busy'); });
+    }
+
+    document.querySelectorAll('[data-commerce-drawer]').forEach(function (drawer) {
+        drawer.addEventListener('submit', function (event) {
+            var form = event.target.closest('[data-commerce-drawer-quantity], [data-commerce-drawer-remove]');
+            if (!form) return;
+            event.preventDefault();
+            drawerSave(drawer, form, event.submitter);
+        });
+        drawer.addEventListener('change', function (event) {
+            var form = event.target.closest('[data-commerce-drawer-quantity]');
+            if (form && event.target.name === 'quantity') drawerSave(drawer, form, null);
+        });
+    });
+
     document.addEventListener('click', function (event) {
         var link = event.target.closest('[data-commerce-mini-cart]');
         var drawer = document.querySelector('[data-commerce-drawer]');
@@ -1201,51 +1372,10 @@
         // Switched off (or replaced by a theme's own flyout): the link goes to the cart page.
         if (patternOff('mini-cart-drawer', link)) return;
         event.preventDefault();
-        var body = drawer.querySelector('[data-commerce-drawer-body]');
-        var shown = parseInt(drawer.dataset.commerceDrawerLines, 10) || 10;
-        var api = link.dataset.commerceCartApi + (link.dataset.commerceCartApi.indexOf('?') === -1 ? '?' : '&') + 'lines=' + shown;
-        fetch(api, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+        fetch(drawerApi(link, drawer), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (json) {
-                var cart = json.cart || json;
-                body.textContent = '';
-                var empty = cart.count === 0;
-                var footer = drawer.querySelector('[data-commerce-drawer-footer], .commerce-drawer__footer');
-                if (footer) footer.hidden = empty;
-                if (empty) {
-                    var template = drawer.querySelector('[data-commerce-drawer-empty]');
-                    if (!template) throw new Error('Cart empty state unavailable');
-                    body.appendChild(template.content.cloneNode(true));
-                } else {
-                    var list = document.createElement('ul');
-                    list.className = 'commerce-drawer__lines';
-                    (cart.lines || []).slice(0, shown).forEach(function (line) {
-                        var li = document.createElement('li');
-                        var a = document.createElement('a');
-                        a.href = line.url || '#';
-                        a.textContent = line.quantity + ' × ' + line.title;
-                        var price = document.createElement('span');
-                        price.textContent = line.total.formatted;
-                        li.appendChild(a);
-                        li.appendChild(price);
-                        list.appendChild(li);
-                    });
-                    body.appendChild(list);
-                    var more = (cart.line_count || 0) - list.children.length;
-                    if (more > 0) {
-                        var rest = document.createElement('a');
-                        rest.className = 'commerce-drawer__more';
-                        rest.href = link.href;
-                        rest.textContent = (drawer.dataset.commerceDrawerMore || '+:count').replace(':count', more);
-                        body.appendChild(rest);
-                    }
-                    if (cart.totals) {
-                        var total = document.createElement('p');
-                        total.className = 'commerce-drawer__total';
-                        total.textContent = cart.totals.total.formatted;
-                        body.appendChild(total);
-                    }
-                }
+                renderDrawer(drawer, json);
                 drawer.showModal();
                 var close = drawer.querySelector('[data-commerce-drawer-close]');
                 if (close) close.focus();
@@ -1253,6 +1383,12 @@
             .catch(function () { window.location.href = link.href; });
         drawer.addEventListener('close', function onClose() {
             drawer.removeEventListener('close', onClose);
+            // Lines changed in the drawer while the cart page is open: show the page's new lines and totals.
+            if (drawer.dataset.commerceDrawerChanged && document.querySelector('[data-commerce-cart]')) {
+                window.location.reload();
+                return;
+            }
+            delete drawer.dataset.commerceDrawerChanged;
             link.focus();
         });
     });
@@ -1896,6 +2032,17 @@
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             });
         });
+        // − and + are disabled at the input's min and max (a cart line's max is what it can hold).
+        function bounds() {
+            var value = parseFloat(input.value) || 0;
+            var buttons = stepper.querySelectorAll('.commerce-stepper__button');
+            if (buttons.length < 2) return; // the stepper switched off (commerce.storefront.quantity_stepper)
+            buttons[0].disabled = input.min !== '' && value <= parseFloat(input.min);
+            buttons[buttons.length - 1].disabled = input.max !== '' && value >= parseFloat(input.max);
+        }
+        bounds();
+        input.addEventListener('input', bounds);
+        input.addEventListener('change', bounds);
         if (stepper.hasAttribute('data-commerce-autosubmit')) {
             var timer = null;
             input.addEventListener('change', function () {
@@ -1904,6 +2051,18 @@
             });
         }
     });
+
+    // Back on the cart after changing a line (#cart-line-12): focus its quantity, so the message under it (its
+    // aria-describedby) is read out with it.
+    (function () {
+        var match = /^#cart-line-(\d+)$/.exec(window.location?.hash || '');
+        var line = match && document.querySelector('[data-commerce-cart-line="' + match[1] + '"]');
+        var input = line && line.querySelector('input[name=quantity]');
+        if (!input || !input.hasAttribute('aria-describedby')) return;
+        // After the browser's own jump to the fragment, which would take focus back to the page.
+        function focusLine() { window.requestAnimationFrame(function () { input.focus({ preventScroll: true }); }); }
+        if (document.readyState === 'complete') focusLine(); else window.addEventListener('load', focusLine, { once: true });
+    })();
 
     // Product photos stay in order. Variant selection moves to the matching slide.
     document.querySelectorAll('[data-commerce-gallery]').forEach(function (gallery) {

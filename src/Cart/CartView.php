@@ -7,21 +7,27 @@ namespace Sunrice\Commerce\Cart;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use JsonSerializable;
+use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Fields\HydrationContext;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Cart\Models\CartItem;
+use Sunrice\Commerce\Catalog\Bundles;
 use Sunrice\Commerce\Catalog\LiveEntries;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
+use Sunrice\Commerce\Contracts\Inventory;
 use Sunrice\Commerce\Pricing\CalcLine;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Calculator;
 use Sunrice\Commerce\Pricing\PricingContext;
+use Sunrice\Commerce\Shipping\FreeShippingGoal;
+use Sunrice\Commerce\Shipping\FreeShippingProgress;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Taxes\TaxDisplay;
 
 /**
  * The cart as the customer sees it: lines with their product views,
@@ -32,6 +38,10 @@ class CartView implements JsonSerializable
 {
     /** @var array<int, array{item: CartItem, line: CalcLine, product: ?ProductView, entry: ?EntryTranslation}> */
     public array $lines = [];
+
+    protected ?FreeShippingGoal $freeShipping = null;
+
+    protected bool $freeShippingResolved = false;
 
     public function __construct(public readonly ?Cart $cart, public readonly CalculationState $state) {}
 
@@ -119,6 +129,117 @@ class CartView implements JsonSerializable
         }
     }
 
+    /** How far the cart is from free shipping (<x-commerce::free-shipping-progress>); null when no rule applies. */
+    public function freeShipping(): ?FreeShippingGoal
+    {
+        if (! $this->freeShippingResolved) {
+            $this->freeShippingResolved = true;
+            $this->freeShipping = app(FreeShippingProgress::class)->for($this->state);
+        }
+
+        return $this->freeShipping;
+    }
+
+    /**
+     * What each applied code takes off (discounts and shipping discounts), by code.
+     *
+     * @return array<string, int>
+     */
+    public function voucherAmounts(): array
+    {
+        $amounts = array_fill_keys($this->state->appliedCodes, 0);
+        foreach ($this->state->adjustments as $adjustment) {
+            $code = $adjustment->source['code'] ?? null;
+            if (is_string($code) && array_key_exists($code, $amounts)) {
+                $amounts[$code] += $adjustment->amount;
+            }
+        }
+
+        return $amounts;
+    }
+
+    /**
+     * The most a line can hold (stock or the per-order maximum, less the variant's other lines), for the
+     * stepper's `max` and its disabled +; null when nothing limits it.
+     *
+     * @param  array{item: CartItem, line: CalcLine}  $row
+     */
+    public function lineMax(array $row): ?int
+    {
+        $variant = $row['line']->variant;
+        $limits = array_filter([$variant->maxOrderQuantity()], fn (?int $max) => $max !== null);
+        $product = $variant->product;
+        $available = $product->isBundle() ? app(Bundles::class)->available($product) : app(Inventory::class)->available($variant);
+        if ($available !== PHP_INT_MAX) {
+            $others = array_sum(array_map(fn (array $other) => $other['item']->id !== $row['item']->id && $other['line']->variant->id === $variant->id ? $other['line']->quantity : 0, $this->lines));
+            $limits[] = max(0, $available - $others);
+        }
+        if ($limits === []) {
+            return null;
+        }
+        $limit = min($limits);
+        $min = max(1, $variant->minOrderQuantity());
+        $step = max(1, (int) $variant->qty_step);
+
+        // Never below what the line already holds: the calculation has lowered it to what can be bought.
+        return max($row['line']->quantity, $limit < $min ? $min : $min + intdiv($limit - $min, $step) * $step);
+    }
+
+    /**
+     * What to say under one line: the answer to its last change ($feedback, or the session's) and the
+     * calculation's notices about it (fewer left, a sale's limit, a new price).
+     *
+     * @param  array{item: CartItem, line: CalcLine}  $row
+     * @return array<int, array{code: string, message: string, error: bool}>
+     */
+    public function lineMessages(array $row, ?LineFeedback $feedback = null): array
+    {
+        $id = (int) $row['item']->id;
+        $feedback ??= LineFeedback::fromSession();
+        $messages = $feedback !== null && $feedback->item === $id ? [['code' => $feedback->code, 'message' => $feedback->message, 'error' => $feedback->error]] : [];
+        foreach ($this->state->notices as $notice) {
+            if (($notice['line'] ?? null) === 'i'.$id && ! in_array($notice['message'], array_column($messages, 'message'), true)) {
+                $messages[] = ['code' => $notice['code'], 'message' => $notice['message'], 'error' => false];
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Notices about lines no longer listed (the product was unpublished or sold out), each naming the
+     * product; they show above the lines.
+     *
+     * @return array<int, array{code: string, message: string}>
+     */
+    public function removedLineNotices(): array
+    {
+        $items = $this->cart?->items->keyBy(fn (CartItem $i) => 'i'.$i->id) ?? collect();
+        $notices = [];
+        foreach ($this->state->notices as $notice) {
+            if (! isset($notice['line']) || isset($this->state->lines[$notice['line']])) {
+                continue;
+            }
+            // "This product is no longer available." names nothing: say which.
+            $variant = $items->get($notice['line'])?->variant;
+            $title = $variant !== null ? LineTitle::of($variant) : '';
+            $notices[] = ['code' => $notice['code'], 'message' => $title !== '' && ! str_contains($notice['message'], $title) ? $title.': '.$notice['message'] : $notice['message']];
+        }
+
+        return $notices;
+    }
+
+    /**
+     * Notices about the whole cart, for the top of the page: not about one line (they show on it) or a
+     * code (the voucher block shows those).
+     *
+     * @return array<int, array{code: string, message: string}>
+     */
+    public function pageNotices(): array
+    {
+        return array_values(array_filter($this->state->notices, fn (array $n) => ! isset($n['line']) && ! isset($n['voucher']) && $n['code'] !== 'voucher_conditional'));
+    }
+
     public function isEmpty(): bool
     {
         return $this->lines === [];
@@ -153,6 +274,14 @@ class CartView implements JsonSerializable
         // A price on request isn't shown, nor sent: 0 with the words instead.
         $onRequest = ['amount' => 0, 'formatted' => __('commerce::storefront.cta.price_on_request')];
         $hideTotals = $this->state->onRequest();
+        $rows = $lines === null ? $this->lines : array_slice($this->lines, 0, max(0, $lines));
+        $images = $this->images($rows);
+        $taxDisplay = app(TaxDisplay::class);
+        // The line as the cart page shows it: before order discounts (vouchers are rows of the totals),
+        // struck through from its regular price when the product itself costs less.
+        $linePrice = fn (CalcLine $line) => $line->onRequest ? $onRequest : $format($taxDisplay->line($line, $line->subtotal));
+        $regularLinePrice = fn (CalcLine $line) => ! $line->onRequest && $line->regularUnitPrice > $line->unitPrice
+            ? $format($taxDisplay->line($line, $line->regularUnitPrice * $line->quantity)) : null;
 
         return [
             'count' => $this->count(),
@@ -161,7 +290,13 @@ class CartView implements JsonSerializable
                 'id' => $row['item']->id,
                 'variant_id' => $row['line']->variant->id,
                 'title' => $this->title($row['entry'], $row['line']),
-                'url' => $row['entry']?->url(),
+                'product_title' => (string) ($row['entry']->title ?? $row['entry']->draft_title ?? ''),
+                'variant_title' => $row['line']->variant->title !== '' ? $row['line']->variant->title : null,
+                'details' => app(LineDetails::class)->for($row['line']->meta),
+                'image' => $images[$row['item']->id] ?? null,
+                'url' => $this->lineUrl($row),
+                'line_price' => $linePrice($row['line']),
+                'regular_line_price' => $regularLinePrice($row['line']),
                 'sku' => $row['line']->variant->sku,
                 'quantity' => $row['line']->quantity,
                 'min_qty' => $row['line']->variant->minOrderQuantity(),
@@ -174,12 +309,52 @@ class CartView implements JsonSerializable
                 'subtotal' => $row['line']->onRequest ? $onRequest : $format($row['line']->subtotal),
                 'discount' => $row['line']->onRequest ? $onRequest : $format($row['line']->discount()),
                 'total' => $row['line']->onRequest ? $onRequest : $format($row['line']->net()),
-            ], $lines === null ? $this->lines : array_slice($this->lines, 0, max(0, $lines))),
+            ], $rows),
             'codes' => $this->state->appliedCodes,
             'on_request' => $hideTotals,
             'adjustments' => $hideTotals ? [] : array_map(fn ($a) => ['type' => $a->type, 'label' => $a->label, 'amount' => $format($a->amount), 'code' => $a->source['code'] ?? null], array_values($this->state->adjustments)),
             'totals' => array_map(fn (int $amount) => $hideTotals ? $onRequest : $format($amount), $this->state->totals),
             'notices' => $this->state->notices,
+            'free_shipping' => $this->freeShipping()?->toArray(),
         ];
+    }
+
+    /**
+     * The product page with the line's variant chosen.
+     *
+     * @param  array{item: CartItem, line: CalcLine, product: ?ProductView, entry: ?EntryTranslation}  $row
+     */
+    public function lineUrl(array $row): ?string
+    {
+        $url = $row['entry']?->url();
+        $variant = $row['line']->variant;
+        if ($url === null || ! ($row['product']?->isVariable() ?? false) || $variant->uid === '') {
+            return $url;
+        }
+
+        return $url.(str_contains($url, '?') ? '&' : '?').'variant='.rawurlencode($variant->uid);
+    }
+
+    /**
+     * Thumbnails of lines: the variant's photo, else the product's first.
+     *
+     * @param  array<int, array{item: CartItem, line: CalcLine, product: ?ProductView, entry: ?EntryTranslation}>  $rows
+     * @return array<int, string> cart item id => url
+     */
+    public function images(array $rows): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(fn (array $row) => $row['line']->variant->image_asset_id, $rows))));
+        $variantImages = $ids === [] ? collect() : Media::query()->whereKey($ids)->get()->filter->isImage()->keyBy('id');
+        $urls = [];
+        foreach ($rows as $row) {
+            $gallery = $row['entry'] !== null ? (commerce_values($row['entry'])['gallery'] ?? []) : [];
+            $image = $variantImages->get($row['line']->variant->image_asset_id)
+                ?? collect(is_iterable($gallery) ? $gallery : [])->first(fn (mixed $media): bool => $media instanceof Media && $media->isImage());
+            if ($image instanceof Media) {
+                $urls[(int) $row['item']->id] = $image->url('thumb');
+            }
+        }
+
+        return $urls;
     }
 }

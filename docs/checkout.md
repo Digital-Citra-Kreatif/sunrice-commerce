@@ -312,7 +312,10 @@ order is placed.
   checkout reveals the payment choice during the refresh without reloading the page.
 - Orders with nothing to ship (digital products) skip both the address and shipping.
 
-Customers apply and remove vouchers in checkout, before choosing a payment method; see [pricing.md](pricing.md).
+Customers apply and remove vouchers in checkout, before choosing a payment method, or earlier in the
+cart's order summary; applied codes show as chips with what they take off, and a refused code as an
+error under the field. See [pricing.md](pricing.md) and
+[`commerce::cart`](blade-components.md#commercecart).
 
 The storefront sends `_form=checkout` with a full form refresh so unchecked boxes are cleared.
 A partial refresh without this marker keeps values that the request omits.

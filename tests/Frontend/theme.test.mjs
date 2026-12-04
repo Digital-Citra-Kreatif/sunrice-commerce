@@ -34,10 +34,9 @@ test('scrolls a long cart inside the drawer, keeping its buttons in view', () =>
 
 test('lists the first lines in the drawer, then "and X more" to the cart page', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
-    assert.match(js, /'lines=' \+ shown/);
-    assert.match(js, /\.slice\(0, shown\)/);
-    assert.match(js, /cart\.line_count \|\| 0\) - list\.children\.length/);
-    assert.match(js, /commerceDrawerMore[^;]*\.replace\(':count', more\)/);
+    // The lines are server-rendered (partials.mini-cart-lines): the script asks for that many and swaps the HTML.
+    assert.match(js, /'lines=' \+ shown \+ '&drawer=1'/);
+    assert.match(js, /querySelector\('\[data-commerce-drawer-body\]'\)\.innerHTML = html\.body/);
     assert.match(css, /\.commerce-drawer__more \{/);
     assert.match(css, /\.commerce-summary__more summary \{/);
 });

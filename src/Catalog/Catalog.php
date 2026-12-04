@@ -114,7 +114,7 @@ class Catalog
             return new Availability('digital_quantity_limit');
         }
         if ($qty < $min || ($max !== null && $qty > $max) || ($qty - $min) % max(1, $variant->qty_step) !== 0) {
-            return new Availability('qty_rules', ['min' => $min, 'max' => $max, 'step' => $variant->qty_step]);
+            return new Availability('qty_rules', ['min' => $min, 'max' => $max, 'step' => $variant->qty_step, 'over_max' => $max !== null && $qty > $max]);
         }
         $available = $product->isBundle() ? app(Bundles::class)->available($product) : $this->inventory->available($variant);
         if ($available < $qty) {

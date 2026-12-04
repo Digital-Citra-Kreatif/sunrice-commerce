@@ -197,6 +197,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
         Blade::component(View\Components\Vouchers::class, 'commerce::vouchers');
+        Blade::component(View\Components\FreeShippingProgress::class, 'commerce::free-shipping-progress');
+        if (config('commerce.storefront.free_shipping_progress.cart', true)) {
+            app(Storefront\Slots::class)->register('cart.summary_before_totals', 'commerce::storefront.partials.cart-free-shipping', 'shipping');
+        }
+        if (config('commerce.storefront.free_shipping_progress.buy_bar', false)) {
+            app(Storefront\Slots::class)->register('product.buy_bar', 'commerce::storefront.partials.cart-free-shipping', 'shipping');
+        }
         if (is_string($slot = config('commerce.storefront.vouchers_slot')) && $slot !== '') {
             app(Storefront\Slots::class)->register($slot, 'commerce::storefront.partials.product-vouchers', 'vouchers');
         }

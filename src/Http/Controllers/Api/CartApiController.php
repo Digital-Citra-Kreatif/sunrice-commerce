@@ -10,13 +10,15 @@ use Sunrice\Commerce\Cart\Actions\AddToCart;
 use Sunrice\Commerce\Cart\Actions\ApplyVoucher;
 use Sunrice\Commerce\Cart\Actions\RemoveCartItem;
 use Sunrice\Commerce\Cart\Actions\RemoveVoucher;
-use Sunrice\Commerce\Cart\Actions\UpdateCartItem;
+use Sunrice\Commerce\Cart\Actions\SetCartItemQuantity;
 use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\CartView;
+use Sunrice\Commerce\Cart\LineFeedback;
 use Sunrice\Commerce\Cart\VariantFromOptions;
 use Sunrice\Commerce\Catalog\LiveEntries;
 use Sunrice\Commerce\Loyalty\GiftCardRecipient;
+use Sunrice\Commerce\Storefront\Layout;
 
 /**
  * {api}/cart — the cart as JSON for themes (mini cart, AJAX add to cart):
@@ -36,7 +38,9 @@ class CartApiController
     {
         $lines = $request->filled('lines') ? max(0, $request->integer('lines')) : null;
 
-        return response()->json(['cart' => CartView::for($this->carts()->current())->toArray($lines)])->header('Cache-Control', 'no-store');
+        $cart = CartView::for($this->carts()->current());
+
+        return response()->json(array_filter(['cart' => $cart->toArray($lines), 'drawer' => $this->drawer($request, $cart)]))->header('Cache-Control', 'no-store');
     }
 
     public function add(Request $request, AddToCart $add): JsonResponse
@@ -52,13 +56,24 @@ class CartApiController
         });
     }
 
-    public function update(Request $request, int $item, UpdateCartItem $update): JsonResponse
+    public function update(Request $request, int $item, SetCartItemQuantity $set): JsonResponse
     {
         $data = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:100000']], [
             'quantity.min' => __('commerce::storefront.cart.quantity_positive'),
         ]);
 
-        return $this->attempt(fn () => tap(__('commerce::storefront.cart.updated'), fn () => $update->handle($item, (int) $data['quantity'])));
+        // `line`: what to say under that line (the drawer shows it there): fewer than asked for, or why not.
+        try {
+            $feedback = $set->handle($item, (int) $data['quantity']);
+        } catch (CartException $e) {
+            $feedback = new LineFeedback($item, $e->getMessage(), $e->reason, error: true);
+            $cart = CartView::for($this->carts()->current());
+
+            return response()->json(array_filter(['message' => $e->getMessage(), 'reason' => $e->reason, 'line' => $feedback->toArray(), 'cart' => $cart,
+                'drawer' => $this->drawer($request, $cart, $feedback)]), 422);
+        }
+
+        return $this->cart($feedback->message ?? __('commerce::storefront.cart.updated'), $feedback);
     }
 
     public function remove(int $item, RemoveCartItem $remove): JsonResponse
@@ -86,14 +101,38 @@ class CartApiController
         try {
             $message = $action();
         } catch (CartException $e) {
-            return response()->json(['message' => $e->getMessage(), 'reason' => $e->reason, 'cart' => CartView::for($this->carts()->current())], 422);
+            $cart = CartView::for($this->carts()->current());
+
+            return response()->json(array_filter(['message' => $e->getMessage(), 'reason' => $e->reason, 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart)]), 422);
         }
 
         return $this->cart($message);
     }
 
-    protected function cart(?string $message = null): JsonResponse
+    protected function cart(?string $message = null, ?LineFeedback $line = null): JsonResponse
     {
-        return response()->json(array_filter(['message' => $message, 'cart' => CartView::for($this->carts()->current())]))->header('Cache-Control', 'no-store');
+        $cart = CartView::for($this->carts()->current());
+
+        return response()->json(array_filter(['message' => $message, 'line' => $line?->toArray(), 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart, $line)]))->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * The mini-cart drawer as HTML (`?drawer=1`): its body (partials.mini-cart-lines, a
+     * partials.mini-cart-line per line) and its totals (partials.mini-cart-summary), for
+     * commerce.js to swap in. `lines` limits the lines listed (commerce.cart.preview_lines).
+     *
+     * @return array{body: string, summary: string}|null
+     */
+    protected function drawer(Request $request, CartView $cart, ?LineFeedback $line = null): ?array
+    {
+        if (! $request->boolean('drawer')) {
+            return null;
+        }
+        $shown = $request->filled('lines') ? max(1, $request->integer('lines')) : max(1, (int) config('commerce.cart.preview_lines', 10));
+
+        return [
+            'body' => view(Layout::view('partials.mini-cart-lines'), ['cart' => $cart, 'shown' => $shown, 'feedback' => $line])->render(),
+            'summary' => view(Layout::view('partials.mini-cart-summary'), ['cart' => $cart])->render(),
+        ];
     }
 }
