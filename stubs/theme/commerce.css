@@ -978,7 +978,8 @@ html[data-commerce-sticky=buy-bar] .commerce-bottom-nav { transform: translateY(
 .commerce-bottom-nav__count { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
     background: var(--commerce-bottom-nav-count-bg, var(--commerce-accent)); color: var(--commerce-bottom-nav-count-fg, var(--commerce-accent-fg)); font-size: 11px; line-height: 18px; text-align: center; }
 .commerce-bottom-nav__count[hidden] { display: none; }
-html:has(.commerce-bottom-nav) .commerce-toast { bottom: calc(16px + var(--commerce-sticky-space)); }
+/* Bottom-anchored toasts clear the bars; the top-anchored add-to-cart and wishlist toasts stay as they are. */
+html:has(.commerce-bottom-nav) .commerce-toast:not(.commerce-toast--cart-success, .commerce-toast--collection-success) { bottom: calc(16px + var(--commerce-sticky-space)); }
 @media (min-width: 1024px) {
     .commerce-bottom-nav { display: none; }
     html:has(.commerce-bottom-nav) { --commerce-bottom-nav-space: 0px; }

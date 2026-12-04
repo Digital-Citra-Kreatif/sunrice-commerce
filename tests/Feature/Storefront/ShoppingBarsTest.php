@@ -177,3 +177,14 @@ it('reuses the cart view built in the request for the badge count, and recounts 
     expect($counts->of($cart->fresh()))->toBe(3)
         ->and($counts->of(null))->toBe(0);
 });
+
+it('applies an explicit price display when the store shows only the lowest price', function () {
+    app(StoreSettings::class)->saveSection('catalog', ['price_range' => 'min']);
+    shoppingBarsShirt();
+
+    $this->get('/products')->assertOk()->assertSee('Rp99.000')->assertDontSee('Mulai dari');
+    config(['commerce.storefront.card_price' => 'from']);
+    $this->get('/products')->assertOk()->assertSee('Mulai dari Rp99.000');
+    config(['commerce.storefront.card_price' => 'range']);
+    $this->get('/products')->assertOk()->assertSee('Rp99.000 – Rp109.000');
+});

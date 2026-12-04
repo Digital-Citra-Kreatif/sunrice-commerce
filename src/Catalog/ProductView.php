@@ -119,8 +119,9 @@ final class ProductView implements JsonSerializable
      */
     public function priceLabel(?string $display = null): string
     {
-        if ($this->price['hidden'] || ! $this->price['isRange'] || ! in_array($display, ['range', 'from'], true)
-            || $this->price['from'] === null || $this->price['to'] === null) {
+        // From and to, not isRange: isRange already follows the store setting, which may be `min`.
+        if ($this->price['hidden'] || ! in_array($display, ['range', 'from'], true)
+            || $this->price['from'] === null || $this->price['to'] === null || $this->price['from'] === $this->price['to']) {
             return $this->price['formatted'];
         }
         $money = app(MoneyFormatter::class);

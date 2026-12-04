@@ -100,3 +100,7 @@ test('theme: the gallery counts photos and announces the selected one', () => {
     assert.match(js, /new CustomEvent\('commerce:gallery', \{ bubbles: true, detail: \{ index: index, count: slides\.length \} \}\)/);
     assert.match(css, /\.commerce-gallery__counter \{[^}]*position: absolute/);
 });
+
+test('theme: the bottom navigation offsets only bottom-anchored toasts', () => {
+    assert.match(css, /html:has\(\.commerce-bottom-nav\) \.commerce-toast:not\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ bottom:/);
+});
