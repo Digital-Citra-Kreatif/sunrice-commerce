@@ -135,6 +135,7 @@ function listing(around = '') {
     const aside = element({ querySelector: () => null });
     const results = element();
     const status = element({ dataset: { loading: 'Updating' } });
+    // Blade renders .commerce-listing--drawer while the filter drawer is on; commerce.js drops it when a page turns it off.
     const root = inside(around, {
         querySelector: (selector) => ({
             '[data-commerce-filter-panel]': aside,
@@ -143,6 +144,7 @@ function listing(around = '') {
             '[data-commerce-listing-status]': status,
         }[selector] ?? null),
     });
+    root.classes.add('commerce-listing--drawer');
     return { root, button, aside };
 }
 
@@ -163,7 +165,7 @@ test('the filter drawer and live filter updates each turn off on their own', () 
     run({ nodes: { '[data-commerce-listing]': [noLive.root] } });
     assert.equal(noLive.button.hidden, false);
     assert.equal(noLive.root.listeners.submit, undefined);
-    assert.equal(noLive.root.listeners.click, undefined);
+    assert.ok(noLive.root.listeners.change, 'the sort and instant filters still submit, as a page load');
 });
 
 test('the gallery leaves photo clicks alone without the lightbox', () => {

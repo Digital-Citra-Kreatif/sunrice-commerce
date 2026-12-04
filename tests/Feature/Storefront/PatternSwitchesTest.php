@@ -144,13 +144,22 @@ it('renders the quantity stepper buttons in Blade, hidden until commerce.js wire
         ->and($off->querySelector('[data-commerce-stepper] input[name=quantity]'))->not->toBeNull();
 });
 
-it('slides the cart and filter drawers in from the configured side', function () {
+it('slides the cart drawer in from the configured side', function () {
+    expect(patternPage(Blade::render('<x-commerce::mini-cart />'))->querySelector('dialog[data-commerce-drawer]')?->getAttribute('data-commerce-drawer-side'))->toBe('right');
+
+    config(['commerce.storefront.mini_cart_drawer_side' => 'left']);
+
+    expect(patternPage(Blade::render('<x-commerce::mini-cart />'))->querySelector('dialog[data-commerce-drawer]')?->getAttribute('data-commerce-drawer-side'))->toBe('left');
+});
+
+it('marks the listing for the filter drawer only while it is on', function () {
     patternShirt();
-    expect(patternPage(Blade::render('<x-commerce::mini-cart />'))->querySelector('dialog[data-commerce-drawer]')?->getAttribute('data-commerce-drawer-side'))->toBe('right')
-        ->and(patternPage($this->get('/products')->assertOk()->getContent())->querySelector('[data-commerce-filter-panel]')?->getAttribute('data-commerce-drawer-side'))->toBe('right');
+    $root = patternPage($this->get('/products')->assertOk()->getContent())->querySelector('[data-commerce-listing]');
+    expect($root?->classList->contains('commerce-listing--drawer'))->toBeTrue();
 
-    config(['commerce.storefront.drawer_side' => ['mini_cart' => 'left', 'filters' => 'left']]);
+    config(['commerce.storefront.filter_drawer' => false]);
+    $root = patternPage($this->get('/products')->assertOk()->getContent())->querySelector('[data-commerce-listing]');
 
-    expect(patternPage(Blade::render('<x-commerce::mini-cart />'))->querySelector('dialog[data-commerce-drawer]')?->getAttribute('data-commerce-drawer-side'))->toBe('left')
-        ->and(patternPage($this->get('/products')->assertOk()->getContent())->querySelector('[data-commerce-filter-panel]')?->getAttribute('data-commerce-drawer-side'))->toBe('left');
+    expect($root?->classList->contains('commerce-listing--drawer'))->toBeFalse()
+        ->and($root?->classList->contains('commerce-listing'))->toBeTrue();
 });

@@ -129,6 +129,6 @@ test('one backdrop token dims the menu, filter and cart drawers and every dialog
 
 test('drawers slide from either side and respect reduced motion', () => {
     assert.match(css, /\.commerce-drawer\[data-commerce-drawer-side=left\] \{ margin: 0 auto 0 0; \}/);
-    assert.match(css, /\.commerce-listing__filters\[data-commerce-drawer-side=left\] \{ inset: 0 auto 0 0; transform: translateX\(-100%\); \}/);
+    assert.match(css, /\.js \.commerce-listing--drawer\[data-commerce-filters-side="left"\] > \.commerce-listing__filters \{ inset: 0 auto 0 0; transform: translateX\(-100%\); \}/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s+\.commerce-drawer\[open\] \{ animation: none; \}/);
 });
