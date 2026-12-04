@@ -2,7 +2,9 @@
     $entry, $gallery, $variantImages and $content. With commerce.js the gallery
     sends `commerce:gallery` (detail: index, count) when the selected photo
     changes and keeps the "2 / 5" counter (commerce.storefront.gallery_counter)
-    current. The product.gallery_stage slot adds to the photo stage.
+    current. The product.gallery_stage slot adds to the photo stage. The lightbox
+    (commerce.storefront.gallery_lightbox) opens a photo full screen; without it a
+    photo links to its full size.
 --}}
 <div class="commerce-product__gallery" data-commerce-gallery="{{ json_encode((object) $variantImages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
     @if ($gallery->isNotEmpty())
@@ -17,7 +19,7 @@
             @if ($gallery->count() > 1)
                 <button type="button" class="commerce-gallery__arrow commerce-gallery__arrow--prev" data-commerce-gallery-step="-1" aria-label="{{ __('commerce::storefront.theme.previous') }}" hidden><span aria-hidden="true">‹</span></button>
                 <button type="button" class="commerce-gallery__arrow commerce-gallery__arrow--next" data-commerce-gallery-step="1" aria-label="{{ __('commerce::storefront.theme.next') }}" hidden><span aria-hidden="true">›</span></button>
-                @if (config('commerce.storefront.gallery_counter', true))
+                @if (\Sunrice\Commerce\Storefront\Patterns::enabled('gallery-counter'))
                     {{-- The selected photo's number; commerce.js keeps it current. The thumbnails carry it for screen readers. --}}
                     <p class="commerce-gallery__counter" data-commerce-gallery-counter aria-hidden="true"><span data-commerce-gallery-current>1</span><span class="commerce-gallery__counter-separator"> / </span><span data-commerce-gallery-total>{{ $gallery->count() }}</span></p>
                 @endif
@@ -32,6 +34,7 @@
                 @endforeach
             </ul>
         @endif
+        @if (\Sunrice\Commerce\Storefront\Patterns::enabled('gallery-lightbox'))
         <dialog class="commerce-gallery__lightbox" data-commerce-gallery-lightbox aria-label="{{ __('commerce::storefront.theme.images') }}">
             <img data-commerce-gallery-zoom alt="">
             <button type="button" class="commerce-gallery__close" data-commerce-gallery-close aria-label="{{ __('commerce::storefront.cart.close') }}" autofocus><span aria-hidden="true">×</span></button>
@@ -40,6 +43,7 @@
                 <button type="button" class="commerce-gallery__arrow commerce-gallery__arrow--next" data-commerce-gallery-step="1" aria-label="{{ __('commerce::storefront.theme.next') }}" hidden><span aria-hidden="true">›</span></button>
             @endif
         </dialog>
+        @endif
     @endif
     @if ($video = $content['video'])
         <section class="commerce-product-video" aria-labelledby="product-video-title">

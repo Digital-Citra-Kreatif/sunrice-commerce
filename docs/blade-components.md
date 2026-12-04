@@ -47,8 +47,8 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
 | `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
-| `<x-commerce::mini-cart>` | — | `partials.mini-cart` | `cart` is off |
-| `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available |
+| `<x-commerce::mini-cart>` | `drawer` | `partials.mini-cart` | `cart` is off |
+| `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available, or `storefront.bottom_nav.enabled` is `false` |
 | `<x-commerce::wishlist-button>` | `entry` | `partials.wishlist-button` | `wishlist` is off, or no product |
 | `<x-commerce::compare-button>` | `entry` | `partials.compare-button` | `compare` is off, or no product |
 | `<x-commerce::reviews>` | `entry` | `partials.reviews` | `reviews` is off, or no product |
@@ -383,10 +383,12 @@ again" and merging a guest cart at sign-in (lines past the limit are left out, a
 
 ## commerce::mini-cart
 
-A link to the cart with the item count, for your header. It takes no attributes.
+A link to the cart with the item count, for your header. `:drawer="false"` makes this link go
+straight to the cart page (`commerce.storefront.mini_cart_drawer` does it for every link).
 
 ```blade
 <x-commerce::mini-cart />
+<x-commerce::mini-cart :drawer="false" />
 ```
 
 The count is hidden while the cart is empty. The component also adds the cart drawer (a

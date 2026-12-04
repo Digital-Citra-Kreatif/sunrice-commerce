@@ -18,6 +18,8 @@ partials and their variables are in [templates.md](templates.md), and the compon
 - [CSS classes](#css-classes)
 - [JavaScript hooks](#javascript-hooks)
 - [Events](#events)
+- [Storefront UI patterns](#storefront-ui-patterns): switches, the audit
+- [Build your own](#build-your-own)
 - [What a copied template must keep](#what-a-copied-template-must-keep)
 - [Tracking copied templates](#tracking-copied-templates)
 
@@ -156,7 +158,16 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-header` | `56px`, `68px` from 1024px | The height of the theme's sticky header. Sticky summaries (product, cart, checkout), the sticky filter column and scroll targets keep this much space at the top. Set it to the theme's header height | `72px` |
 | `--commerce-filters-width` | `240px` | The listing's filter column on wide screens | `220px` |
 | `--commerce-filter-chip-radius` | `var(--commerce-radius)` | Corners of the one-line option chips (sizes) in the filters | `999px` |
-| `--commerce-filters-drawer-width` | `min(100% - 48px, 420px)` | The filter drawer on small screens | `min(100% - 48px, 400px)` |
+| `--commerce-filters-drawer-width` | `min(100% - 48px, var(--commerce-drawer-width))` | The filter drawer on small screens | `min(100% - 48px, 400px)` |
+
+### Drawers and dialogs
+
+| Token | Default | Controls | Example |
+| --- | --- | --- | --- |
+| `--commerce-backdrop` | `rgb(0 0 0 / .4)` | The backdrop behind the menu, filter and cart drawers and every dialog (the photo lightbox keeps its darker one) | `rgb(20 20 20 / .32)` |
+| `--commerce-drawer-width` | `420px` | The width of the cart drawer, and of the filter drawer through `--commerce-filters-drawer-width` (never wider than the screen) | `380px` |
+| `--commerce-drawer-duration` | `.25s` | The slide in and out. Reduced motion turns it off | `.2s` |
+| `--commerce-drawer-shadow` | `0 0 24px rgb(0 0 0 / .15)` | The drawer's shadow | `none` |
 
 ### Bottom navigation and buy bar
 
@@ -268,7 +279,8 @@ them on the same elements.
 | --- | --- | --- |
 | `commerce-listing` | `__header`, `__title`, `__toolbar`, `__sort`, `__sort-apply`, `__views`, `__filters`, `__filter-button`, `__filter-count` | **JS**: `__views` links load in place |
 | `commerce-filters` | `__head`, `__title`, `__badge`, `__close`, `__body`, `__group`, `__options`, `__options--swatches`, `__options--boxes`, `__option`, `__name`, `__count`, `__parent`, `__branch`, `__children`, `__range`, `__toggles`, `__availability`, `__links`, `__sort`, `__foot`, `__clear`, `__show`, `__apply-label` | **JS**: `__parent` and `__branch` drive the category tree |
-| `commerce-filters-backdrop` | — | **JS**: added behind the filter drawer |
+| `commerce-listing--drawer` | — | The filters are a drawer on small screens (with `html.js`, while `storefront.filter_drawer` is on; `commerce.js` removes it under `data-commerce-disable="filter-drawer"`) |
+| `commerce-drawer-backdrop` | `commerce-filters-backdrop`, `commerce-nav__backdrop` | **JS**: added to `<body>` behind an open filter or menu drawer, coloured by `--commerce-backdrop` |
 | `commerce-search` | `__feedback`, `__result` | The shop search and its live count |
 | `commerce-term` | `__banner`, `__description`, `__children` | Category, brand and tag headers |
 | `commerce-brands`, `commerce-brand` | `__list`, `__name`, `__count`; `__logo` | The brands page |
@@ -387,7 +399,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-buy-bar-extra` | `<template>` in the add form | Extra content for the bar (the `product.buy_bar` slot) | Optional |
 | `data-commerce-buy-bar-summary` (with `data-commerce-buy-bar-images`, `data-choose-label`) | `<template>` in the add form (`partials.buy-bar`) | The bar's product summary: photo, title, chosen variant and price | Optional; without it the bar has only the controls |
 | `data-commerce-buy-bar-image`, `data-commerce-buy-bar-variant`, `data-commerce-buy-bar-price` | inside that template | Updated with each `commerce:variant`: the variant's photo, the chosen values ("Choose options" while one is open) and a copy of `[data-commerce-price]` | Keep inside the template |
-| `data-commerce-stepper` | a quantity input's wrapper | Adds − and + buttons | Keep for steppers |
+| `data-commerce-stepper` | a quantity input's wrapper | Wires its − and + buttons (`partials.stepper-button`, `data-commerce-step="-1"` / `"1"`), or adds them to older templates | Keep for steppers |
 | `data-commerce-bottom-nav` | the navigation `<nav>` | Measured, hidden and made inert while the buy bar shows | Keep |
 | `data-commerce-sticky` | `<html>`, set by `commerce.js` | `buy-bar` while the buy bar shows | Style hook |
 
@@ -396,7 +408,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | Hook | On | Does | |
 | --- | --- | --- | --- |
 | `data-commerce-listing` | the listing root | Filters, sorting, views and pages load in place and update the URL | Keep |
-| `data-commerce-filter-panel` | the filter column | Becomes the drawer on small screens | Keep |
+| `data-commerce-filter-panel` | the filter column | Becomes the drawer on small screens (the listing gets `.commerce-listing--drawer`) | Keep |
 | `data-commerce-listing-results` | the results | Replaced after each change | Keep |
 | `data-commerce-listing-status` | a live region | Announces the result count | Keep |
 | `data-commerce-filters` | the filter `<form>` (`id="commerce-filters"`) | Applies in place; with `data-commerce-filters-instant`, at once on wide screens | Keep |
@@ -451,6 +463,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 
 | Hook | On | Does | |
 | --- | --- | --- | --- |
+| `data-commerce-disable` | `<html>`, `<body>` or any element; Commerce's `<script>` tag | Turns [UI patterns](#switches) off there (space-separated names) | Optional |
+| `data-commerce-toast`, `data-commerce-toast-message` | `<template>` in `partials.toast`, its message | The toast `commerce.js` clones | Optional |
 | `data-commerce-dialog`, `data-commerce-dialog-body`, `data-commerce-dialog-close` | `<x-commerce::dialog>` | A native modal | Keep |
 | `data-commerce-dialog-open` | a trigger (the dialog id) | Opens that dialog | Keep |
 | `data-commerce-dialog-content`, `data-commerce-dialog-fallback` | product information | Content moved into the dialog; the no-JS disclosure | Keep |
@@ -470,6 +484,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `commerce:variant` | the picker, bubbles | The variant (`id`, `price_formatted`, `sku`, `stock`…, `initial` on page load), or `null` for no match | The shopper picks options |
 | `commerce:gallery` | `[data-commerce-gallery]`, bubbles | `index` (from 0), `count` | The selected photo changes |
 | `commerce:sticky-bar` | `document` | `bar`: `buy-bar` or `bottom-nav` | The bottom bars swap |
+| `commerce:toast` | the form, else `document`, bubbles, cancelable | `message`, `error`, `form` | Before a toast shows. `preventDefault()` replaces it with yours |
+| `commerce:listing` | `[data-commerce-listing]`, bubbles | `url`, `source` (`filter`, `page`, `view`, `history`) | After a live listing update |
 
 ```js
 document.addEventListener('commerce:cart-updated', (event) => {
@@ -483,6 +499,272 @@ document.addEventListener('commerce:sticky-bar', (event) => {
 State the theme can style: `html[data-commerce-sticky="buy-bar"]`, `.commerce-buy-bar.is-visible`,
 `[aria-current]` on gallery thumbnails and bottom navigation links, `[aria-pressed]` on wishlist and
 compare buttons, and `[hidden]` on everything `commerce.js` shows and hides.
+
+## Storefront UI patterns
+
+Commerce is the engine. The UI patterns it ships (the buy bar, the cart drawer, the bottom navigation
+and so on) are recommendations: a project can turn each one off, restyle it, rearrange it or replace
+it with its own ([the principle](storefront-architecture.md#commerce-is-the-engine-its-ui-patterns-are-optional)).
+
+### Switches
+
+Each pattern has a name and a `commerce.storefront.*` key, all on by default
+(`Sunrice\Commerce\Storefront\Patterns::SWITCHES`). Off in config means Commerce renders no markup
+for it, `commerce.js` does no work for it and no space is kept for it. The plain link or form
+underneath takes over.
+
+| Pattern name | Config key | Off means |
+| --- | --- | --- |
+| `buy-bar` | `storefront.buy_bar` | No floating buy bar on product pages; the bottom navigation stays |
+| `mini-cart-drawer` | `storefront.mini_cart_drawer` | No drawer `<dialog>`; the bag link goes to the cart page |
+| `bottom-nav` | `storefront.bottom_nav.enabled` | `<x-commerce::bottom-nav>` renders nothing, wherever it is placed |
+| `filter-drawer` | `storefront.filter_drawer` | On small screens the filters stay in the page above the products |
+| `live-filters` | `storefront.live_filters` | Filters, sort, views and pages are normal page loads |
+| `gallery-lightbox` | `storefront.gallery_lightbox` | No full-screen viewer; a photo links to its full-size file |
+| `gallery-counter` | `storefront.gallery_counter` | No "2 / 5" counter |
+| `add-toast` | `storefront.add_toast` | No toast after Add to cart, wishlist or compare. Screen readers still hear the message, and errors still show |
+| `live-search` | `storefront.live_search` | No live "12 products" count under the shop search |
+| `quantity-stepper` | `storefront.quantity_stepper` | No − and + buttons; the number input alone |
+
+**On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
+element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
+navigation and the counter and gives back their space:
+
+```blade
+{{-- A campaign landing page without the bottom bar and the add toast. --}}
+<body @bodyClass(commerce_body_classes()) data-commerce-disable="bottom-nav add-toast">
+
+{{-- One listing that keeps its filters in the page. --}}
+<div data-commerce-disable="filter-drawer live-filters">
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.listing'), ['query' => $query, 'without' => ''])
+</div>
+
+{{-- A header bag link that goes straight to the cart page. --}}
+<x-commerce::mini-cart :drawer="false" />
+```
+
+In PHP, `Patterns::enabled('buy-bar')` tells whether a pattern is on, and `Patterns::disabled()`
+gives the space-separated names that are off (Commerce prints them on its `<script>` tag as
+`data-commerce-disable`, so `commerce.js` knows them).
+
+### Audit
+
+Every storefront UI pattern Commerce ships, how a project restyles, rearranges, turns off and
+replaces it today, and what is still missing. "Feature" switches are the store's modules
+(Settings → Store → Features, [features.md](features.md)).
+
+| Pattern | Turn off | Restyle | Rearrange | Replace with your own | Gap | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Floating buy bar | `buy_bar`; `data-commerce-disable="buy-bar"` | `.commerce-buy-bar*`, `html[data-commerce-sticky]`, `--commerce-buy-bar-space` | `product.buy-controls`, `partials.buy-bar` (the summary), the `product.buy_bar` slot | `data-commerce-buy-controls`, `commerce:variant`, `commerce:sticky-bar` | The bar's shell (the wrapper and the copied controls) is still built in JS | Switch and summary template done. Shell as a Blade `<template>`: to do |
+| Cart drawer | `mini_cart_drawer`; `:drawer="false"`; `data-commerce-disable="mini-cart-drawer"` | `.commerce-drawer*` | `partials.mini-cart`, the `mini_cart.footer` slot, `cart.empty` | `GET commerce/api/cart?lines=N`, `commerce:cart-updated`, `data-commerce-mini-cart` | Lines built in JS | Switch done. Lines as a Blade partial (`partials.mini-cart-line`): in progress |
+| Bag count | `cart` feature | `.commerce-mini-cart__count`, `.commerce-bottom-nav__count` | Any element with the hook | `data-commerce-cart-count`, `commerce:cart-updated` | — | OK |
+| Bottom navigation | `bottom_nav.enabled`; `data-commerce-disable="bottom-nav"` | `--commerce-bottom-nav-*`, `.commerce-bottom-nav__*`, `__item--{key}` | `bottom_nav.items`, place the component | `commerce:sticky-bar`, `--commerce-sticky-space`, `data-commerce-cart-count` | `enabled` only covered Commerce's own layout | Done |
+| Filter drawer | `filter_drawer`; `data-commerce-disable="filter-drawer"` | `.commerce-listing--drawer`, `.commerce-filters*` | `<x-commerce::product-filter>`, `partials.filters`, `filter-option`, `filter-tree` | A plain GET form; `data-commerce-filters-*` | Always on; drawer CSS keyed off `.js` | Done, and on the [shared drawer](#shared-drawer) |
+| Live listing updates | `live_filters`; `data-commerce-disable="live-filters"` | `[aria-busy]` on the results | `partials.listing` | The page's own HTML, `commerce:listing` | Always on; no event after an update | Done |
+| Gallery lightbox | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
+| Gallery counter | `gallery_counter`; `data-commerce-disable="gallery-counter"` | `--commerce-gallery-counter-*` | As above | `commerce:gallery` (`index`, `count`) | No per-page switch | Done |
+| Gallery slides, thumbnails, arrows | Core | `.commerce-gallery__*`, `--commerce-gallery-index` | As above, the `product.gallery_stage` slot | `commerce:gallery`, `commerce:variant` | — | OK |
+| Add-to-cart, wishlist and compare toast | `add_toast`; `data-commerce-disable="add-toast"` | `.commerce-toast*` | `partials.toast`, the success-action `<template>`s | Cancel `commerce:toast`; `commerce:cart-updated` | Always on; shell built in JS | Done |
+| Quantity stepper | `quantity_stepper`; `data-commerce-disable="quantity-stepper"` | `.commerce-stepper*`, `__button--down`, `__button--up` | `partials.stepper-button` | `data-commerce-stepper`, `data-commerce-step` | Always on; buttons built in JS | Done |
+| Live search count | `live_search`; `data-commerce-disable="live-search"` | `.commerce-search__*` | `partials.product-search-feedback` | `GET commerce/api/product-search/count?q=` | Always on | Done |
+| Header menu drawer (a theme's `data-commerce-nav`) | Leave out the hooks | Theme CSS (`.commerce-nav*`), the [drawer tokens](#drawers-and-dialogs) | The theme's header; `data-commerce-drawer-side` | The theme's own script | Didn't dim the page; backdrop trapped in a header with `backdrop-filter`; Escape and focus failed while the slide ran | Done: the [shared drawer](#shared-drawer) |
+| Dialogs (`<x-commerce::dialog>`: vouchers, size guide, product information, terms) | Per block (`accordion` or `popup`), `catalog.size_guide_presentation` | `.commerce-dialog*` | `components/dialog`, `product.information-block` | `data-commerce-dialog-open`, the no-JS disclosure | Each had its own backdrop colour | Done: one `--commerce-backdrop` |
+| Store voucher badges and dialog | `vouchers` feature, `vouchers_slot` = `null` | `.commerce-voucher*`, `--commerce-voucher*` | `<x-commerce::vouchers>`, `partials.vouchers` | `data-commerce-voucher-open`, `data-commerce-voucher-copy` | — | OK |
+| Wishlist and compare buttons | `wishlist`, `compare` features | `.commerce-wishlist-button*`, `[aria-pressed]` | `<x-commerce::wishlist-button>`, `<x-commerce::compare-button>`, `partials.collection-button` | `data-commerce-collection*`, the wishlist and compare routes | — | OK |
+| Wishlist share action and dialog | `wishlist` feature | `.commerce-wishlist-share*` | `partials.wishlist-share` | `data-commerce-wishlist-share`, `data-commerce-share-*`, the share routes | No switch for sharing alone (its sheet is an `<x-commerce::dialog>` on the shared backdrop) | To do: a switch |
+| Compare table | `compare` feature | `.commerce-compare__*` | `partials.compare-table` | The compare page | — | OK |
+| Reviews and rating summary | `reviews` feature | `.commerce-reviews__*`, `.commerce-review__*`, `.commerce-card__rating` | `<x-commerce::reviews>`, `partials.reviews` | `ReviewsController` routes | Card rating has no switch of its own (hide `.commerce-card__rating`) | OK |
+| Size guide and product information | Leave the content empty; `accordion` or `popup` | `.commerce-size-guide`, `.commerce-information*` | `product.size-guide`, `product.information`, `product.information-block` | `data-commerce-dialog-*` | — | OK |
+| Stock line and back-in-stock form | `inventory`, `stock_alerts` features | `.commerce-stock*`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`), `data-commerce-stock-alert*` | — | OK |
+| Flash sale strip and countdown | `flash_sales` feature; per sale "show countdown" | `.commerce-flash*`, `.commerce-countdown` | `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time) | Countdown script inline in its partial | OK (the partial is the override point) |
+| Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
+| Bulk prices (quantity offers) | Only shown with tiers | `.commerce-tiers*` | `partials.bulk-pricing` | `data-commerce-tiers`, `ProductView::$tiers` | — | OK |
+| Variant picker and swatches | `variants` feature | `.commerce-picker*` | `partials.variant-picker` | `commerce:variant`, `data-commerce-picker` (variants JSON) | Script inline in its partial | OK (documented) |
+| Product card | Core | `.commerce-card*`, `card_price` | `<x-commerce::product-card>`, `partials.product-card` | `commerce_product()` | — | OK |
+| Checkout shipping and payment pickers | `shipping`, `payments` features | `.commerce-radio*`, `.commerce-shipping-methods*` | `partials.shipping-methods`, `partials.payment-methods` | `POST checkout/refresh` returns the fragments | — | OK |
+| Checkout location autofill | — | — | — | — | Not on main yet | Checked in its own change |
+| Free-shipping progress | — | — | — | — | Being built | Must pass the [checklist](storefront-architecture.md#checklist-for-new-storefront-ui) |
+| Cookie consent, chat widgets, recently viewed | Not shipped by Commerce | | | | | — |
+
+### Shared drawer
+
+The header menu (a theme's `data-commerce-nav`), the filter drawer, the cart drawer and the dialogs
+behave as one drawer pattern:
+
+| | Menu and filter drawers (`panel()` in `commerce.js`) | Cart drawer and dialogs (native `<dialog>`) |
+| --- | --- | --- |
+| Backdrop | `.commerce-drawer-backdrop` on `<body>`, `--commerce-backdrop` | `::backdrop`, `--commerce-backdrop` |
+| Close | Escape anywhere, a tap on the backdrop, the × button (`data-commerce-filters-close`, `data-commerce-nav-close`) | Escape, a tap on the backdrop, the × button |
+| Focus | Moves to the first control on opening, stays inside, returns to the opener | The same, by the browser |
+| Scroll | The page is locked while open | The same (`html:has(…[open])`) |
+| Side | `data-commerce-drawer-side="left"` on a menu panel; the filters follow `storefront.filters.drawer_side` (`data-commerce-filters-side` on the listing) | `storefront.mini_cart_drawer_side` |
+| Motion | `--commerce-drawer-duration`; none with reduced motion | The same |
+
+The menu and filter drawers stay ordinary elements because they are part of the page on wide
+screens (the filter column, the menu bar); the cart drawer and dialogs are native modal `<dialog>`s.
+A drawer is visible as soon as it opens (only the slide takes time), so focus and Escape work during
+the animation. The backdrop goes on `<body>`, so a header with `backdrop-filter`, `filter` or
+`transform` can't trap it in its own box.
+
+**Off and replace.** `filter_drawer` and `mini_cart_drawer` turn the Commerce drawers off; a theme
+menu without the `data-commerce-nav` hooks gets no drawer behaviour. A theme drawer of its own can
+reuse the look with `.commerce-drawer-backdrop` and the tokens above.
+
+## Build your own
+
+Turn the native pattern off, then build yours on the same data, events and hooks. Keep the hooks
+listed for each so the parts of Commerce that stay on keep working.
+
+### Cart drawer or flyout
+
+- **Off:** `'mini_cart_drawer' => false`, or `<x-commerce::mini-cart :drawer="false" />` for one link.
+- **Data:** `GET {{ commerce_url('commerce.api.cart') }}?lines=5` (JSON, `credentials: 'same-origin'`)
+  returns `{ cart: { count, line_count, lines: [{ id, title, url, quantity, unit_price, total… }],
+  totals: { total: { amount, formatted }… } } }`. `lines` limits the lines, `line_count` and the
+  totals stay the whole cart's. Change a line with `PATCH commerce/api/cart/items/{id}`
+  (`quantity`) or `DELETE commerce/api/cart/items/{id}`, with the `X-CSRF-TOKEN` header.
+- **Events:** `commerce:cart-updated` on `document` after every AJAX add, with the same cart.
+- **Keep:** `data-commerce-cart-count` on your badge (live count, hidden at 0) and
+  `data-commerce-mini-cart` with an `href` to the cart page on the link (the add form's recovery path
+  falls back to it).
+
+#### Worked example: a custom flyout
+
+```php
+// config/commerce.php
+'storefront' => [
+    'mini_cart_drawer' => false,
+],
+```
+
+```blade
+{{-- The header: Commerce's bag link (count included) now goes to /cart; the theme's script opens its flyout. --}}
+<x-commerce::mini-cart />
+<aside class="my-flyout" id="my-flyout" hidden aria-labelledby="my-flyout-title" tabindex="-1">
+    <h2 id="my-flyout-title">{{ __('commerce::storefront.cart.title') }}</h2>
+    <ul class="my-flyout__lines"></ul>
+    <template id="my-flyout-line"><li><a></a> <span></span></li></template>
+    <p class="my-flyout__total"></p>
+    <a class="commerce-button commerce-button--primary" href="{{ commerce_url('commerce.checkout') }}">{{ __('commerce::storefront.cart.checkout') }}</a>
+    <button type="button" data-my-flyout-close>{{ __('commerce::storefront.cart.close') }}</button>
+</aside>
+```
+
+```js
+const link = document.querySelector('[data-commerce-mini-cart]');
+const flyout = document.getElementById('my-flyout');
+
+function render(cart) {
+    const list = flyout.querySelector('.my-flyout__lines');
+    list.replaceChildren(...cart.lines.map((line) => {
+        const row = document.getElementById('my-flyout-line').content.firstElementChild.cloneNode(true);
+        row.querySelector('a').href = line.url;
+        row.querySelector('a').textContent = `${line.quantity} × ${line.title}`;
+        row.querySelector('span').textContent = line.total.formatted;
+        return row;
+    }));
+    flyout.querySelector('.my-flyout__total').textContent = cart.totals.total.formatted;
+}
+
+async function open() {
+    const response = await fetch(`${link.dataset.commerceCartApi}?lines=5`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    render((await response.json()).cart);
+    flyout.hidden = false;
+    flyout.focus();
+}
+
+link.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey) return; // a new tab still gets the cart page
+    event.preventDefault();
+    open().catch(() => { window.location.href = link.href; });
+});
+flyout.querySelector('[data-my-flyout-close]').addEventListener('click', () => { flyout.hidden = true; link.focus(); });
+// Open it after an add, with the cart the add returned.
+document.addEventListener('commerce:cart-updated', (event) => { render(event.detail); flyout.hidden = false; });
+```
+
+Commerce keeps the bag count current (`data-commerce-cart-count` inside the link) and the toast
+still confirms each add, unless you also set `'add_toast' => false`. Give the flyout your own focus
+trap and Escape handling, or wait for the [shared drawer](#shared-drawer).
+
+### Floating buy bar
+
+- **Off:** `'buy_bar' => false`, or `data-commerce-disable="buy-bar"` around the product.
+- **Data:** the buy form (`[data-commerce-add]`), its quantity and button inside
+  `[data-commerce-buy-controls]`, and the price (`[data-commerce-price]`). Submit with
+  `form.requestSubmit(button)` so the AJAX add, toast and recovery keep working.
+- **Events:** `commerce:variant` on the product for the picked variant. Tell the bottom navigation
+  to step aside by setting `document.documentElement.dataset.commerceSticky = 'buy-bar'` while
+  your bar shows (and removing it after), and set `--commerce-buy-bar-space` to your bar's height
+  so the page bottom stays clear. Listen to `commerce:sticky-bar` to react to Commerce's own bar.
+- **Keep:** `data-commerce-buy-controls`, `data-commerce-add`, `data-commerce-product`.
+
+### Bottom navigation
+
+- **Off:** `'bottom_nav' => ['enabled' => false]`, or `data-commerce-disable="bottom-nav"` on a page.
+- **Data:** your own links; `data-commerce-cart-count` on any element shows the live count.
+- **Events:** `commerce:sticky-bar` (`detail.bar` is `buy-bar` or `bottom-nav`) tells you when the
+  buy bar takes the bottom of the screen. Hide your bar then.
+- **Keep:** if your bar is fixed to the bottom, set `--commerce-bottom-nav-space` to its height so
+  `--commerce-sticky-space` keeps the page bottom and the toasts clear.
+
+### Filter drawer and live filters
+
+- **Off:** `'filter_drawer' => false` (filters stay in the page), `'live_filters' => false` (normal
+  page loads), or `data-commerce-disable="filter-drawer live-filters"` around one listing.
+- **Data:** the filter form is a GET form on the listing's own URL; its parameters are listed in
+  [catalog.md](catalog.md). Load `url + '?' + params` with `Accept: text/html` and take
+  `[data-commerce-listing-results]` and `[data-commerce-filter-panel]` from the response, as
+  `commerce.js` does.
+- **Events:** `commerce:listing` on the listing (`detail.url`, `detail.source`: `filter`, `page`,
+  `view` or `history`) after Commerce replaced the results in place.
+- **Keep:** `data-commerce-listing`, `data-commerce-listing-results`, `data-commerce-filter-panel`,
+  `data-commerce-filters` for the native live updates. With your own drawer, keep the
+  `data-commerce-filters-open` button hidden (Commerce shows it only for its drawer).
+
+### Gallery lightbox and counter
+
+- **Off:** `'gallery_lightbox' => false`, `'gallery_counter' => false`, or
+  `data-commerce-disable="gallery-lightbox gallery-counter"`.
+- **Data:** each slide is `<a data-commerce-gallery-image href="full-size URL">`. Your lightbox
+  listens for clicks on those links (call `event.preventDefault()`), and `commerce:gallery`
+  (`detail.index`, `detail.count`) tells you which photo is showing, for your own counter.
+- **Keep:** `data-commerce-gallery`, `data-commerce-gallery-image`, `.commerce-gallery__main` and
+  `data-commerce-thumb`, so the carousel, the thumbnails and variant photos keep working.
+
+### Add-to-cart toast
+
+- **Off:** `'add_toast' => false` or `data-commerce-disable="add-toast"`: no toast, the message is
+  announced to screen readers, errors still show.
+- **Replace:** cancel `commerce:toast`. It is sent on the form (or `document`), bubbles, and has
+  `detail.message`, `detail.error` and `detail.form`:
+
+```js
+document.addEventListener('commerce:toast', (event) => {
+    event.preventDefault();
+    myNotify(event.detail.message, { error: event.detail.error });
+});
+```
+
+- **Restyle or rearrange:** `.commerce-toast`, `.commerce-toast--cart-success`,
+  `.commerce-toast--collection-success`, `.commerce-toast--error`, and the markup in
+  `partials.toast` and the success-action `<template>`s (`partials.add-recovery`,
+  `partials.collection-button`).
+
+### Quantity stepper
+
+- **Off:** `'quantity_stepper' => false` or `data-commerce-disable="quantity-stepper"`.
+- **Rearrange:** the buttons are `partials.stepper-button` (`$step`, `$label`), hidden until
+  `commerce.js` wires them. Keep `data-commerce-step="-1"` and `data-commerce-step="1"`.
+- **Keep:** `data-commerce-stepper` around the number input, and `data-commerce-autosubmit` on cart
+  lines that save themselves.
+
+### Live search count
+
+- **Off:** `'live_search' => false` or `data-commerce-disable="live-search"`.
+- **Data:** `GET commerce/api/product-search/count?q=…` returns `{ count, message }`.
+- **Keep:** `data-commerce-product-search` on the form (the endpoint URL) and the hooks in
+  `partials.product-search-feedback` for the native count.
 
 ## What a copied template must keep
 

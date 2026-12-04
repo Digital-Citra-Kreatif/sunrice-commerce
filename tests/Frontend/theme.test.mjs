@@ -45,14 +45,14 @@ test('lists the first lines in the drawer, then "and X more" to the cart page', 
 test('theme: drawers keep focus inside and close with Escape', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(js, /function panel\(el, opener, backdropClass\)/);
-    assert.match(js, /event\.key === 'Escape'\) \{ close\(\); return; \}/);
+    assert.match(js, /event\.key === 'Escape' && !event\.defaultPrevented\) close\(\);/);
     assert.match(js, /event\.key !== 'Tab'/);
     assert.match(js, /opener\.setAttribute\('aria-expanded', 'true'\)/);
     assert.match(js, /\[data-commerce-nav-toggle\]/);
     assert.match(js, /\[data-commerce-filters-open\]/);
     // Without JavaScript the filter button stays hidden and the form is shown in the page.
     assert.match(js, /button\.hidden = false/);
-    assert.match(css, /\.js \.commerce-listing__filters \{[^}]*position: fixed/);
+    assert.match(css, /\.commerce-listing--drawer \.commerce-listing__filters \{[^}]*position: fixed/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__body \{[^}]*padding-inline: 5px;[^}]*overflow-y: auto;/);
     assert.match(css, /\.commerce-listing__filters \.commerce-filters__foot \{[^}]*flex-shrink: 0/);
 });

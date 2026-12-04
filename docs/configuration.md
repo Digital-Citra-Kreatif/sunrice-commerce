@@ -43,9 +43,23 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 | `storefront.card_price` | `null` | How product cards show a product whose variants cost different amounts: `range`, `from` ("From Rp99.000") or `null` for the store setting `catalog.price_range`. |
-| `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>` in Commerce's minimal store layout. |
+| `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>`: `false` renders nothing, in Commerce's minimal store layout and wherever a theme places it. |
 | `storefront.bottom_nav.items` | `home`, `shop`, `wishlist`, `cart`, `account` | The bottom navigation's items in order: built-in keys or `['label' => …, 'url' => …, 'icon' => …]`. |
+| `storefront.buy_bar` | `true` | The floating buy bar on product pages. |
+| `storefront.mini_cart_drawer` | `true` | The cart drawer the header bag link opens. `false`: the link goes to the cart page. |
+| `storefront.filter_drawer` | `true` | Listing filters as a drawer on small screens. `false`: in the page above the products. |
+| `storefront.mini_cart_drawer_side` | `right` | The side the cart drawer slides in from: `right` or `left` (the filter drawer's is `storefront.filters.drawer_side`). |
+| `storefront.live_filters` | `true` | Filters, sort, views and pages update in place. `false`: normal page loads. |
+| `storefront.gallery_lightbox` | `true` | The full-screen photo viewer. `false`: a photo links to its full-size file. |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
+| `storefront.add_toast` | `true` | The toast after Add to cart, wishlist and compare. `false`: announced to screen readers only; errors still show. |
+| `storefront.live_search` | `true` | The live match count under the shop search. |
+| `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
+
+Each storefront UI pattern can also be turned off on part of a page with
+`data-commerce-disable="buy-bar add-toast …"` on `<body>` or any element around it. See
+[storefront UI patterns](theming.md#storefront-ui-patterns) and
+[build your own](theming.md#build-your-own).
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
 | `storefront.filters.open_sections` | `3` | How many filter sections start open. Sections with a filter in use always do. |
 | `storefront.filters.instant` | `true` | On wide screens, apply a filter change at once (with `commerce.js`) and hide the Apply button. |

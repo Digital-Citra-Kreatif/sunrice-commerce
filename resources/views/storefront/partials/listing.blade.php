@@ -13,7 +13,8 @@
 @php($currentSort = in_array(request('sort'), \Sunrice\Commerce\Catalog\ProductQuery::SORTS, true) ? request('sort') : 'featured')
 @php($pricesVisible = app(\Sunrice\Commerce\Catalog\PriceVisibility::class)->visible())
 @php($side = config('commerce.storefront.filters.drawer_side') === 'left' ? 'left' : 'right')
-<div class="commerce-listing" data-commerce-listing data-commerce-filters-side="{{ $side }}">
+{{-- .commerce-listing--drawer: the filters are a drawer on small screens (commerce.storefront.filter_drawer). --}}
+<div @class(['commerce-listing', 'commerce-listing--drawer' => \Sunrice\Commerce\Storefront\Patterns::enabled('filter-drawer')]) data-commerce-listing data-commerce-filters-side="{{ $side }}">
     <span class="commerce-visually-hidden" role="status" data-commerce-listing-status
         data-loading="{{ __('commerce::storefront.listing.updating') }}"></span>
     <aside class="commerce-listing__filters" data-commerce-filter-panel>
