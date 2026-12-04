@@ -89,8 +89,9 @@ mobile bar, with no template copies. Put the stylesheet in `public/themes/kopi.c
     --commerce-bottom-nav-line: transparent;
     --commerce-gallery-counter-bg: rgb(43 29 20 / .8);
     --commerce-gallery-counter-fg: #fffaf3;
+    --commerce-review-star: #b4532a;
+    --commerce-review-star-empty: #d8c6b4;
 }
-.commerce-reviews { --commerce-review-star: #b4532a; }
 
 /* 2. Stable classes: shape and type. */
 .commerce-page-title, .commerce-product__title, .commerce-section__title, .commerce-listing__title {
@@ -209,7 +210,8 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-gallery-counter-fg` | `var(--commerce-fg)` | Counter text | `#ffffff` |
 | `--commerce-gallery-counter-radius` | `999px` | Counter corners | `4px` |
 | `--commerce-gallery-counter-inset` | `12px` | Distance from the photo's bottom-right corner | `8px` |
-| `--commerce-review-star` | `#956300` (on `.commerce-reviews`) | Star colour in ratings, the review form and pending reviews | `#b4532a` |
+| `--commerce-review-star` | `#956300` | Star colour in every rating: product cards, the product heading, the reviews, the review form and pending reviews. Set it once at `:root` | `#b4532a` |
+| `--commerce-review-star-empty` | `var(--commerce-review-star)` | The empty stars (☆) of a rating (`.commerce-rating__empty`) | `#d8c6b4` |
 
 ### Set by Commerce
 
@@ -313,7 +315,7 @@ them on the same elements.
 | `commerce-sku`, `commerce-extras`, `commerce-bundle` | `commerce-extras__title`, `__list`; `commerce-bundle__items` | |
 | `commerce-information` | `__trigger`, `__content` | Product information popups and accordions |
 | `commerce-stock-alert` | `__title` | "Tell me when it's back" |
-| `commerce-reviews`, `commerce-review` | `commerce-reviews__summary`, `__score`, `__stars`, `__breakdown`, `__write`, `__form`, `__empty`; `commerce-review__meta`, `__body`, `__reply`, `__verified`; `commerce-rating` | |
+| `commerce-reviews`, `commerce-review` | `commerce-reviews__summary`, `__score`, `__stars`, `__breakdown`, `__write`, `__form`, `__empty`; `commerce-review__meta`, `__body`, `__reply`, `__verified`; `commerce-rating`, `commerce-rating__empty` | |
 | `commerce-inquiry`, `commerce-related`, `commerce-product-video` | — | |
 
 ### Cart, mini-cart and checkout

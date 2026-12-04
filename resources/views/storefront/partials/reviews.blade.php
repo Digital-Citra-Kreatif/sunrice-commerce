@@ -5,7 +5,7 @@
     $ownReview is visible only to its signed-in buyer.
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
-@php($stars = fn (float $rating) => str_repeat('★', (int) round($rating)).str_repeat('☆', 5 - (int) round($rating)))
+@php($stars = fn (float $rating) => new \Illuminate\Support\HtmlString(str_repeat('★', (int) round($rating)).'<span class="commerce-rating__empty">'.str_repeat('☆', 5 - (int) round($rating)).'</span>'))
 <section class="commerce-reviews" id="reviews" aria-labelledby="reviews-title">
     <h2 id="reviews-title">{{ __('commerce::storefront.reviews.title') }}</h2>
     <div @class(['commerce-reviews__layout', 'commerce-reviews__layout--rated' => $product->rating_count > 0])>
