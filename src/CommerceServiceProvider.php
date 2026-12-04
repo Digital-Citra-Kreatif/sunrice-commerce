@@ -171,6 +171,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\Slot::class, 'commerce::slot');
         Blade::component(View\Components\Product::class, 'commerce::product');
         Blade::component(View\Components\Price::class, 'commerce::price');
+        Blade::component(View\Components\ProductGallery::class, 'commerce::product-gallery');
+        Blade::component(View\Components\ProductCard::class, 'commerce::product-card');
         Blade::component(View\Components\Products::class, 'commerce::products');
         Blade::component(View\Components\ProductFilter::class, 'commerce::product-filter');
         Blade::component(View\Components\FlashSale::class, 'commerce::flash-sale');
@@ -180,8 +182,6 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
-        Blade::component(View\Components\ProductGallery::class, 'commerce::product-gallery');
-        Blade::component(View\Components\ProductCard::class, 'commerce::product-card');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'commerce');
 
         // Product pages (and the shop's listings) when the app has no template of its own.
