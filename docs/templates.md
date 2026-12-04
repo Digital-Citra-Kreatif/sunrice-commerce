@@ -297,8 +297,11 @@ Small screens get two sticky bars from Commerce, and only one shows at a time:
 - **Buy bar** on the product page: `commerce.js` copies the quantity and add button of the buy
   form into a bar along the bottom. It shows once the form's controls leave the screen and hides
   when they are back. With the bottom navigation on screen, it waits until the controls have
-  scrolled up past the top: before the shopper reaches the form, the navigation stays. The form still owns quantity, validation and the submission. While it
-  shows, `<html data-commerce-sticky="buy-bar">` hides the bottom navigation and makes it inert.
+  scrolled up past the top: before the shopper reaches the form, the navigation stays. The bar
+  follows where the form is, so a jump that skips over it (Home/End, an anchor link, tapping the
+  status bar to go to the top) still swaps the bars back. The form still owns quantity, validation
+  and the submission. While it shows, `<html data-commerce-sticky="buy-bar">` hides the bottom
+  navigation and makes it inert.
 
 Both bars reserve the bottom of the page: the body's bottom padding and the scroll padding are
 `--commerce-sticky-space`, the taller of the two bars, safe area included. Neither bar changes the
@@ -310,10 +313,46 @@ element (a chat button, a cookie bar) offsets it by `var(--commerce-sticky-space
 | --- | --- |
 | `.commerce-bottom-nav`, `__list`, `__item`, `__item--{key}`, `__link`, `__icon`, `__label`, `__count` | Restyle the navigation; `[aria-current]` marks the current destination |
 | `--commerce-bottom-nav-height` (60px), `-bg`, `-fg`, `-line`, `-active`, `-count-bg`, `-count-fg`, `-font-size` | Size and colours without new rules |
-| `.commerce-buy-bar`, `.is-visible`, `__controls`, `__extra` | Restyle the buy bar |
+| `.commerce-buy-bar`, `.is-visible`, `--summary`, `__summary`, `__image`, `__text`, `__title`, `__variant`, `__price`, `__controls`, `__extra` | Restyle the buy bar |
+| `--commerce-buy-bar-shadow`, `-stepper-border`, `-button-transform` (`none`), `-controls-width` (420px) | Tune the bar without new rules; set `-button-transform: uppercase` for a shouting label |
 | `html[data-commerce-sticky=buy-bar]` | Style anything else while the buy bar is up |
 | `commerce:sticky-bar` event (`detail.bar`: `buy-bar` or `bottom-nav`) | React when the bars swap |
 | `product.buy_bar` slot (`$entry`, `$product`) | Add to the buy bar: a cart link, the price |
+
+### The product summary in the buy bar
+
+From 768px the buy bar is a full product line: on the left a small photo, the product title, the
+chosen variant ("3-Seater · Oat linen", or "Choose options" while an option is still open) and the
+live price (the sale price with the original struck through); on the right the quantity and the add
+button. Its content lines up with the page container (`--commerce-container` and
+`--commerce-gutter`), not the middle of the screen. Phones keep the compact bar (quantity and the
+button across the width): at 390px a title and an Indonesian price would squeeze the button or make
+the bar taller over the page, and the same line is one scroll away.
+
+The summary comes from `partials/buy-bar.blade.php`, a `<template data-commerce-buy-bar-summary>` in
+the buy form that `commerce.js` copies into the bar. It follows the variant picker through its
+`commerce:variant` event, with no extra requests:
+
+| Hook | What it holds |
+| --- | --- |
+| `data-commerce-buy-bar-images` (on the template) | `{"default": url, "variants": {id: url}}`: the product's first photo and each variant's own (`ProductView::thumbnails()`) |
+| `data-choose-label` (on the template) | The text while an option is still to choose (`storefront.product.choose_options`) |
+| `[data-commerce-buy-bar-image]` | The photo; it switches to the selected variant's own, else the product's |
+| `[data-commerce-buy-bar-variant]` | The chosen values, joined with " · " (variable products only) |
+| `[data-commerce-buy-bar-price]` | A copy of the form's `[data-commerce-price]`, refreshed with each variant, without its `data-commerce-*` hooks |
+
+While the shopper still has to choose an option, the bar stays up and its button scrolls to the
+first open option group and focuses it instead of adding. A theme that already puts the price in the
+`product.buy_bar` slot can drop it there or hide `.commerce-buy-bar__price`.
+
+An app that overrides `partials/buy.blade.php` gets the summary by adding, inside the buy form after
+`product.buy-controls`:
+
+```blade
+@include(\Sunrice\Commerce\Storefront\Layout::view('partials.buy-bar'))
+```
+
+Without it the bar keeps only the quantity and the add button.
 
 The navigation is hidden from 1024px up. To show it there too, or to hide it earlier, override
 `.commerce-bottom-nav { display: … }` in your stylesheet.

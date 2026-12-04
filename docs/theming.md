@@ -111,7 +111,7 @@ html[data-commerce-sticky="buy-bar"] .kopi-chat-button { bottom: calc(16px + var
 Every page changes: listings, product pages, cart, mini-cart drawer, checkout, order and My Account
 pages, and the bottom navigation. The skin uses only tokens, the stable classes and documented state
 hooks, so a Commerce upgrade keeps it working, and `commerce:overrides` has nothing to report.
-Check the result in a narrow window too: the bottom navigation and buy bar only show below 1024px.
+Check the result in a narrow window too: the bottom navigation only shows below 1024px, and the buy bar is compact (no product summary) below 768px.
 
 ## Design tokens
 
@@ -166,6 +166,11 @@ shades the white grounds of payment logos, and the success, error and notice mes
 | `--commerce-bottom-nav-count-bg` | `var(--commerce-accent)` | Cart count badge background | `#fffaf3` |
 | `--commerce-bottom-nav-count-fg` | `var(--commerce-accent-fg)` | Cart count badge text | `#2b1d14` |
 | `--commerce-bottom-nav-font-size` | `11px` | Label size | `12px` |
+
+| `--commerce-buy-bar-shadow` | `0 -2px 12px rgb(0 0 0 / .04)` | The buy bar's shadow | `none` |
+| `--commerce-buy-bar-stepper-border` | `var(--commerce-line)` | The colour of the buy bar's stepper border | `transparent` |
+| `--commerce-buy-bar-button-transform` | `none` | The buy bar button's letter case (sentence case by default) | `uppercase` |
+| `--commerce-buy-bar-controls-width` | `420px` | Width of the quantity and button next to the product summary (768px and up) | `360px` |
 
 The navigation tokens other than the height have no value of their own: the defaults are fallbacks,
 so setting `--commerce-bg` changes the navigation too until you set `--commerce-bottom-nav-bg`.
@@ -274,7 +279,7 @@ them on the same elements.
 | `commerce-picker` | `__option`, `__value`, `__swatch`, `__chosen`, `__soldout`, `__unavailable` | The variant picker |
 | `commerce-add` | `__controls`, `__qty`, `__button` | The add-to-cart form |
 | `commerce-stepper` | `__button` | **JS**: the − and + buttons are built by `commerce.js` |
-| `commerce-buy-bar` | `__controls`, `__extra`, `.is-visible` | **JS**: built by `commerce.js` |
+| `commerce-buy-bar` | `__summary`, `__image`, `__text`, `__title`, `__variant`, `__price`, `__controls`, `__extra`, `--summary`, `.is-visible` | **JS**: built by `commerce.js`; the summary comes from `partials.buy-bar` and shows from 768px |
 | `commerce-tiers` | — | Bulk prices |
 | `commerce-flash`, `commerce-countdown` | — | Flash sale strip in the buying block |
 | `commerce-cta` | `__button`, `__link` | WhatsApp, shop links or inquiry |
@@ -376,6 +381,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | --- | --- | --- | --- |
 | `data-commerce-buy-controls` | quantity and add button, inside `.commerce-product` | Copied into the buy bar when they leave the screen | Keep |
 | `data-commerce-buy-bar-extra` | `<template>` in the add form | Extra content for the bar (the `product.buy_bar` slot) | Optional |
+| `data-commerce-buy-bar-summary` (with `data-commerce-buy-bar-images`, `data-choose-label`) | `<template>` in the add form (`partials.buy-bar`) | The bar's product summary: photo, title, chosen variant and price | Optional; without it the bar has only the controls |
+| `data-commerce-buy-bar-image`, `data-commerce-buy-bar-variant`, `data-commerce-buy-bar-price` | inside that template | Updated with each `commerce:variant`: the variant's photo, the chosen values ("Choose options" while one is open) and a copy of `[data-commerce-price]` | Keep inside the template |
 | `data-commerce-stepper` | a quantity input's wrapper | Adds − and + buttons | Keep for steppers |
 | `data-commerce-bottom-nav` | the navigation `<nav>` | Measured, hidden and made inert while the buy bar shows | Keep |
 | `data-commerce-sticky` | `<html>`, set by `commerce.js` | `buy-bar` while the buy bar shows | Style hook |
@@ -476,7 +483,7 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Cart (add to cart) | `partials.buy`, `product.buy-controls`, `partials.add-recovery`, `partials.price` | `data-commerce-add`, `data-commerce-cart-api`, `data-commerce-product`, `data-commerce-variant`, `data-commerce-price`, `data-commerce-amount`, `data-commerce-compare`, every `[data-commerce-cart-count]` |
 | Filters and listing | `partials.listing`, `partials.filters`, `partials.filter-tree`, `partials.filter-option`, `partials.products`, `partials.pagination` | `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`, `data-commerce-listing-status`, `data-commerce-filters`, `data-commerce-filters-open`, `-close`, `-apply`, `data-commerce-filter-parent`, and the `commerce-pages`, `commerce-listing__views`, `commerce-filters__parent`, `commerce-filters__branch` classes |
 | Gallery | `partials.product-gallery` | `data-commerce-gallery` with its JSON, `.commerce-gallery__main`, `data-commerce-gallery-image`, `data-commerce-thumb`, and the lightbox hooks if you keep the lightbox |
-| Buy bar | `product.buy-controls`, `partials.buy`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template |
+| Buy bar | `product.buy-controls`, `partials.buy`, `partials.buy-bar`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template, the `data-commerce-buy-bar-summary` template |
 | Checkout | `checkout`, `checkout.*`, `partials.shipping-methods`, `partials.payment-methods`, `partials.checkout-summary`, `partials.checkout-vouchers`, `partials.checkout-contact-fields` | Every hook in [Checkout](#checkout), with each refresh root on one element and the address dialog outside the form |
 | Mini-cart | `partials.mini-cart` | `data-commerce-mini-cart`, `data-commerce-cart-api`, `data-commerce-cart-count`, `data-commerce-drawer` with `-lines` and `-more`, `data-commerce-drawer-body`, `-close`, `-footer`, `-empty` |
 | Wishlist sharing | `partials.wishlist-share` | `data-commerce-wishlist-share` and every `data-commerce-share-*` hook, the two share forms (`on=1`, `on=0`), and the `data-commerce-dialog-fallback` / `-content` wrapper |

@@ -26,9 +26,14 @@ final class ProductGallery
         $imagesById = $gallery->keyBy('id');
         /** @var Collection<int, array<string, mixed>> $variantsWithImages */
         $variantsWithImages = collect($product === null ? [] : $product->variants)->filter(fn ($variant) => ($variant['image'] ?? null) !== null);
-        $extraImageIds = $variantsWithImages->pluck('image')->unique()->diff($imagesById->keys());
-        if ($extraImageIds->isNotEmpty()) {
-            $imagesById = $imagesById->union(Media::query()->whereKey($extraImageIds->all())->get()->keyBy('id'));
+        if ($product !== null) {
+            // Variant photos outside the gallery: loaded once by the view, which the buy bar's thumbnails reuse.
+            $imagesById = $imagesById->union($product->variantImages());
+        } else {
+            $extraImageIds = $variantsWithImages->pluck('image')->unique()->diff($imagesById->keys());
+            if ($extraImageIds->isNotEmpty()) {
+                $imagesById = $imagesById->union(Media::query()->whereKey($extraImageIds->all())->get()->keyBy('id'));
+            }
         }
         // Keep gallery order, then append each remaining variant image once in variant order.
         $photoIds = $gallery->pluck('id')->concat($variantsWithImages->pluck('image'))->unique()->values();

@@ -53,6 +53,8 @@
                 </fieldset>
             @endif
             @include(\Sunrice\Commerce\Storefront\Layout::view('product.buy-controls'))
+            {{-- The sticky buy bar's product summary (thumbnail, title, variant, price): commerce.js copies it into the bar. --}}
+            @include(\Sunrice\Commerce\Storefront\Layout::view('partials.buy-bar'))
             @if (app(\Sunrice\Commerce\Storefront\Slots::class)->views('product.buy_bar') !== [])
                 {{-- Added to the sticky buy bar by commerce.js (the product.buy_bar slot). --}}
                 <template data-commerce-buy-bar-extra><x-commerce::slot name="product.buy_bar" :entry="$product->entry" :product="$product" /></template>
