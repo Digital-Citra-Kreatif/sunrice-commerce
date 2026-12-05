@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.24 (2026-12-05)
+
+- Wishlist sort: "Available first" is now labelled **In stock first** ("Stok tersedia dulu"). The `?sort=available` value is unchanged.
+
 ## 0.6.23 (2026-12-05)
 
 Needs Sunrice CMS 0.8.4 (its new SEO hooks): update with `composer update sunrice/commerce sunrice/cms sunrice/admin -W`, then `php artisan sunrice:assets` and `php artisan cache:clear` (kept pages get the new head). No migration.

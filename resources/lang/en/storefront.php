@@ -208,7 +208,7 @@ return [
             'price' => 'Price: low to high',
             '-price' => 'Price: high to low',
             'name' => 'Name: A–Z',
-            'available' => 'Available first',
+            'available' => 'In stock first',
         ],
     ],
     'sold_out' => [
