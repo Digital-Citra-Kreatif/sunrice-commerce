@@ -16,7 +16,7 @@
 @php($slots = $__laravel_slots ?? [])
 @include($L::view('partials.assets'))
 <nav {{ $attributes->class(['commerce-mega', 'commerce-mega--'.$layout])->merge(['id' => $menuId, 'aria-label' => $menuLabel])->style(['--commerce-mega-columns: '.$columns]) }} data-commerce-mega="{{ $interactive ? 'on' : 'off' }}">
-    <button type="button" class="commerce-mega__toggle" data-commerce-mega-toggle aria-expanded="false" aria-controls="{{ $menuId }}-drawer" hidden>
+    <button type="button" class="commerce-mega__toggle" data-commerce-mega-toggle aria-expanded="false" aria-controls="{{ $menuId }}-drawer">
         @include($L::view('partials.icon'), ['name' => 'menu'])
         <span class="commerce-mega__toggle-label">{{ __('commerce::storefront.mega_menu.open') }}</span>
     </button>

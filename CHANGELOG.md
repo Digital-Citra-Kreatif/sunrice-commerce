@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.33 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that overrides
+`partials.mega-menu.menu` should remove `hidden` from its `commerce-mega__toggle` button (see below).
+
+- Phone header: no layout shift when `commerce.js` arrives. Before the script marks the mega menu ready, phones
+  with scripting on already show the menu button and keep the drawer off the screen; before, the drawer's links
+  painted inside the header and then collapsed into the button (CLS ~0.04–0.05 on Furnishop's home, catalog and
+  product pages). The button no longer carries `hidden` (CSS hides it where it isn't used), so a theme's
+  `[hidden] { display: none !important }` can't keep it out until the script runs.
+- Product pages paint sooner: the gallery's first `mark()` no longer reads layout (the thumbnail rail follows a
+  later start photo in the next frame), and the buy bar measures itself after the first paint and writes
+  `--commerce-buy-bar-space` on `<html>` only when the height changes. Before, `commerce.js` forced a style and
+  layout pass of the whole page while it started and restyled it again from `<html>` on the way to the first paint.
+
 ## 0.6.32 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`); no migration.

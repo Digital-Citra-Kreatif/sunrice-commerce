@@ -1631,6 +1631,13 @@ html[data-commerce-disable~="bottom-nav"], html:has([data-commerce-disable~="bot
        drawer's stacking context (a sticky header with a z-index), so it never covers the drawer. */
     .commerce-mega__backdrop { z-index: calc(var(--commerce-mega-z, 60) + 5); }
 }
+/* commerce.js is deferred: until it adds .is-ready, a phone with scripting on already shows the menu button and keeps
+   the drawer off the screen, so the header doesn't paint the links first and then collapse them (a layout shift).
+   Without scripting (or with data-commerce-mega="off") the links stay in the page. */
+@media (max-width: 1023.98px) and (scripting: enabled) {
+    .commerce-mega[data-commerce-mega="on"]:not(.is-ready) .commerce-mega__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+    .commerce-mega[data-commerce-mega="on"]:not(.is-ready) .commerce-mega__drawer { position: fixed; inset: 0 auto 0 0; width: var(--commerce-mega-drawer-width); transform: translateX(-100%); visibility: hidden; }
+}
 @media (prefers-reduced-motion: reduce) {
     .commerce-mega__panel, .commerce-mega__drawer, .commerce-mega__image, .commerce-mega .commerce-icon--chevron { transition: none !important; }
 }

@@ -1182,6 +1182,15 @@ span the window wherever the menu sits in the header.
 `__promo-text`. State: `.is-open` on the open item and the open drawer, `.is-current` and
 `[aria-current]` on the current page's item, column and link.
 
+**Before `commerce.js` runs** (it's deferred, so a phone can paint the page first): on phones with
+scripting on, a `data-commerce-mega="on"` menu already shows `__toggle` and keeps `__drawer` off the
+screen (`@media (scripting: enabled)`), so the header doesn't paint the links and then collapse them
+when `.is-ready` arrives (a layout shift). A theme that restyles the ready button should give the
+not-yet-ready one the same size, e.g. `.my-menu:is(.is-ready, [data-commerce-mega="on"]:not(.is-ready))
+.commerce-mega__toggle { … }`. Since 0.6.33 the button has no `hidden` attribute (a theme's
+`[hidden] { display: none !important }` would keep it hidden until the script ran); CSS hides it
+where it isn't used. Overrides of `partials.mega-menu.menu` should drop it too.
+
 **Layouts**: `layout="full"` (a full-width panel) or `layout="dropdown"` (under its item; the last
 two items open towards the left); `:columns="2"` to `"5"`; with or without `:images="true"`.
 
