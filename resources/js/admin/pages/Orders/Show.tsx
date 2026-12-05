@@ -62,7 +62,9 @@ export default function OrderShow(props: OrderPageProps) {
                         </DropdownMenu>
                     )}
                     {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>Mark paid</Button>}
-                    {can.shipments && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>Add shipment</Button>}
+                    {can.pickup_ready && <Button variant="outline" onClick={() => router.post(adminUrl(`${base}/pickup-ready`), {}, { preserveScroll: true })}>Mark ready for pickup</Button>}
+                    {can.picked_up && <Button variant="outline" onClick={() => { if (window.confirm('Mark everything left as picked up by the customer?')) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true }); }}>Mark picked up</Button>}
+                    {can.shipments && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>Add shipment</Button>}
                 </>}
                 primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? 'Edit quote' : 'Send a quote'}</Link></Button> : undefined}
                 menu={[
@@ -268,7 +270,7 @@ export default function OrderShow(props: OrderPageProps) {
                             {can.edit_addresses && <Button size="sm" variant="ghost" asChild><Link href={adminUrl(`${base}/addresses`)}>Edit</Link></Button>}
                         </CardHeader>
                         <CardContent className="cm:grid cm:gap-3 cm:text-sm">
-                            {order.pickup && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Pickup</p><p>{order.pickup.name}<br />{order.pickup.address}</p></div>}
+                            {order.pickup && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Pickup</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">Ready for pickup since {new Date(order.pickup.ready_at).toLocaleString()}</p>}</div>}
                             {order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Shipping</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p></div>}
                             {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Billing</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
                             {order.dropship && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Dropshipper</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}

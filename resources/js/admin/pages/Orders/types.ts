@@ -18,7 +18,7 @@ export interface OrderData {
     shipping_address: Record<string, string | null> | null; billing_address: Record<string, string | null> | null;
     shipping_address_text: string | null; billing_address_text: string | null;
     shipping_method: { label?: string; method?: string; eta?: string | null } | null;
-    pickup: { name: string; address: string | null } | null;
+    pickup: { name: string; address: string | null; ready_at?: string | null } | null;
     payment_method_title: string | null; customer_note: string | null;
     dropship: { name: string | null; phone: string | null } | null; fields: Record<string, unknown> | null;
     items: OrderItemRow[];
@@ -43,5 +43,5 @@ export interface OrderPageProps {
     transitions: Array<{ to: string; label: string; allowed: boolean; reason: string | null; permission: boolean }>;
     couriers: Array<{ key: string; name: string }>;
     panels: Array<{ key: string; label: string; data: Record<string, unknown> }>;
-    can: Record<'edit' | 'cancel' | 'refund' | 'delete' | 'force_delete' | 'mark_paid' | 'shipments' | 'edit_items' | 'respond_quote' | 'edit_addresses' | 'send_link', boolean>;
+    can: Record<'edit' | 'cancel' | 'refund' | 'delete' | 'force_delete' | 'mark_paid' | 'shipments' | 'edit_items' | 'respond_quote' | 'edit_addresses' | 'send_link' | 'pickup_ready' | 'picked_up', boolean>;
 }

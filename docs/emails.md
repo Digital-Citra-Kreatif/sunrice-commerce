@@ -32,7 +32,8 @@ table) is on and the email is switched on.
 | `payment_failed` | Payment failed | `payments` | A pending order's payment fails (the order becomes Failed): a link to pay again or another way |
 | `payment_received` | Payment received | `orders` | The order is paid (not for orders with a zero total, which `order_received` covers), or its deposit is |
 | `balance_reminder` | Balance reminder | `payments` | The balance of an order paid with a deposit is due in `checkout.balance_reminder_days` days |
-| `order_shipped` | Order shipped | `shipping` | A shipment is added: courier and tracking link |
+| `order_shipped` | Order shipped | `shipping` | A shipment is added: courier and tracking link (not for pickup orders) |
+| `order_ready_for_pickup` | Ready for pickup | `shipping` | Staff mark a pickup order ready: the location, address and instructions. See [Pickup orders](orders.md#pickup-orders) |
 | `order_completed` | Order completed | `orders` | The order is completed |
 | `order_cancelled` | Order cancelled | `orders` | The order is cancelled (by the customer, staff or the payment deadline), with the reason |
 | `order_refunded` | Order refunded | `orders` | A refund is recorded |

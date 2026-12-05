@@ -71,6 +71,6 @@
                 @endforeach
             </div>
         </details>
-        <x-commerce::dialog :id="$id.'-dialog'" :title="__('commerce::storefront.vouchers.title')" class="commerce-vouchers__dialog" />
+        <x-commerce::dialog :id="$id.'-dialog'" :title="__('commerce::storefront.vouchers.title')" class="commerce-dialog--sheet commerce-vouchers__dialog" />
     </div>
 @endif

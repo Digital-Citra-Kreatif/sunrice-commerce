@@ -29,6 +29,8 @@ use Sunrice\Commerce\Orders\Actions\CreateManualOrder;
 use Sunrice\Commerce\Orders\Actions\CreateShipment;
 use Sunrice\Commerce\Orders\Actions\EditOrder;
 use Sunrice\Commerce\Orders\Actions\MarkOrderPaid;
+use Sunrice\Commerce\Orders\Actions\MarkPickedUp;
+use Sunrice\Commerce\Orders\Actions\MarkReadyForPickup;
 use Sunrice\Commerce\Orders\Actions\RecordRefund;
 use Sunrice\Commerce\Orders\Actions\RespondToQuote;
 use Sunrice\Commerce\Orders\Actions\StaffPricing;
@@ -484,6 +486,8 @@ class OrdersController extends Controller
                 'edit_items' => $user->can('commerce.orders.edit') && app(EditOrder::class)->editable($order),
                 'send_link' => $user->can('commerce.orders.edit') && ! $order->isQuote() && $order->isUnpaid() && $order->total > 0 && $order->isOpen(),
                 'respond_quote' => $order->isQuote() && $user->can('commerce.quotes.respond') && in_array($order->status, [OrderStatus::REQUESTED, OrderStatus::QUOTED], true),
+                'pickup_ready' => $user->can('commerce.shipments.manage') && commerce_feature('shipping') && app(MarkReadyForPickup::class)->allowed($order),
+                'picked_up' => $user->can('commerce.shipments.manage') && commerce_feature('shipping') && app(MarkPickedUp::class)->allowed($order),
                 'edit_addresses' => $user->can('commerce.orders.edit') && ! in_array($order->fulfillment_status, [OrderStatus::PARTIALLY_SHIPPED, OrderStatus::SHIPPED], true),
             ],
         ]);
@@ -602,6 +606,36 @@ class OrdersController extends Controller
         $create->handle($order, $data, $data['items'], Actor::admin($request->user()));
 
         return back()->with('success', 'Shipment added.');
+    }
+
+    /** A pickup order is ready to collect: the customer gets the Ready for pickup email. */
+    public function pickupReady(Request $request, Order $order, MarkReadyForPickup $ready): RedirectResponse
+    {
+        $this->guard();
+        $this->authorizeFeature('shipping');
+        $this->authorize('commerce.shipments.manage');
+        try {
+            $ready->handle($order, Actor::admin($request->user()));
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Marked ready for pickup.');
+    }
+
+    /** The customer collected a pickup order: everything left is handed over. */
+    public function pickedUp(Request $request, Order $order, MarkPickedUp $pickedUp): RedirectResponse
+    {
+        $this->guard();
+        $this->authorizeFeature('shipping');
+        $this->authorize('commerce.shipments.manage');
+        try {
+            $pickedUp->handle($order, Actor::admin($request->user()));
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Marked picked up.');
     }
 
     public function updateShipment(Request $request, Order $order, Shipment $shipment, UpdateShipment $update): RedirectResponse

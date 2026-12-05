@@ -61,6 +61,9 @@ final class OrderStatus
 
     public const NOT_REQUIRED = 'not_required';
 
+    /** Not a fulfilment status: a pickup order staff marked ready (order meta pickup.ready_at), shown to shoppers. */
+    public const READY_FOR_PICKUP = 'ready_for_pickup';
+
     public const ORDER_STATUSES = [self::PENDING, self::ON_HOLD, self::PROCESSING, self::COMPLETED, self::CANCELLED, self::REFUNDED, self::FAILED];
 
     public const QUOTE_STATUSES = [self::REQUESTED, self::QUOTED, self::ACCEPTED, self::DECLINED, self::EXPIRED, self::CANCELLED];
@@ -112,6 +115,49 @@ final class OrderStatus
         }
 
         return $quiet ? $method : self::label($state, 'payment').' · '.$method;
+    }
+
+    /**
+     * The delivery row for shoppers, or null when there is nothing to tell (nothing ships, or the
+     * order was cancelled, failed or refunded before anything left). Pickup orders (order meta
+     * "pickup") get a Pickup row instead of "Shipping: Unfulfilled": preparing (after payment while
+     * unpaid), ready for pickup (staff marked it, meta pickup.ready_at), partly / picked up; the
+     * location name follows while it's still to collect. Shipping orders read not shipped yet,
+     * preparing, partly shipped, shipped. Labels: commerce::orders.shopper_fulfillment.*.
+     *
+     * @return array{label: string, state: string, text: string}|null label: the row's title,
+     *                                                                state: a CSS-friendly key
+     */
+    public static function shopperFulfillment(Models\Order $order): ?array
+    {
+        if ($order->isQuote() || ! $order->needsShipping()) {
+            return null;
+        }
+        $status = (string) $order->status;
+        $fulfillment = (string) $order->fulfillment_status;
+        if ($fulfillment === self::UNFULFILLED && in_array($status, [self::CANCELLED, self::FAILED, self::REFUNDED, self::DECLINED, self::EXPIRED], true)) {
+            return null;
+        }
+
+        $pickup = $order->isPickup();
+        $state = match (true) {
+            $fulfillment === self::SHIPPED => $pickup ? 'picked_up' : 'shipped',
+            $fulfillment === self::PARTIALLY_SHIPPED => $pickup ? 'partly_picked_up' : 'partly_shipped',
+            $pickup && $order->readyForPickup() => self::READY_FOR_PICKUP,
+            $status === self::PENDING => $pickup ? 'pickup_after_payment' : 'not_shipped',
+            default => $pickup ? 'pickup_preparing' : 'preparing',
+        };
+        $text = (string) __('commerce::orders.shopper_fulfillment.'.$state);
+        $place = $pickup ? trim((string) $order->meta('pickup.name')) : '';
+        if ($place !== '' && in_array($state, ['pickup_preparing', 'pickup_after_payment', self::READY_FOR_PICKUP], true)) {
+            $text .= ' · '.$place;
+        }
+
+        return [
+            'label' => (string) __($pickup ? 'commerce::checkout.order.pickup' : 'commerce::checkout.order.fulfillment'),
+            'state' => $state,
+            'text' => $text,
+        ];
     }
 
     /**

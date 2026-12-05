@@ -113,8 +113,9 @@ test('form errors: one focus ring token for inputs, filters and the rest', () =>
     assert.doesNotMatch(css, /outline: 2px solid var\(--commerce-fg\); outline-offset: 2px/);
 });
 
-test('form errors: on phones the checkout address dialog is full width', () => {
-    const start = css.indexOf('@media (max-width: 560px) {\n    /* Phones: the address dialog');
+test('form errors: on phones the checkout address and terms popups fill the screen', () => {
+    const start = css.indexOf('@media (max-width: 599px) {\n    .commerce-dialog:not(.commerce-dialog--sheet), .commerce-checkout-address-dialog {');
     assert.notEqual(start, -1);
-    assert.match(css.slice(start, start + 600), /\.commerce-checkout-address-dialog:not\(\.commerce-checkout-terms-dialog\) \{ width: 100%; max-width: 100%;/);
+    assert.match(css.slice(start, start + 300), /\.commerce-checkout-address-dialog \{ width: 100%; max-width: 100%; height: 100%; height: 100dvh;/);
+    assert.doesNotMatch(css, /:not\(\.commerce-checkout-terms-dialog\)/);
 });

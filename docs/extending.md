@@ -557,6 +557,7 @@ are public properties.
 | `Orders\Events\OrderNoteAdded` | `Order $order, OrderEvent $note` |
 | `Orders\Events\OrderRefunded` | `Order $order, Refund $refund` |
 | `Orders\Events\ShipmentCreated`, `ShipmentDelivered` | `Order $order, Shipment $shipment` |
+| `Orders\Events\PickupReady` | `Order $order` (a pickup order staff marked ready to collect) |
 | `Payments\Events\PaymentRecorded`, `PaymentSucceeded`, `PaymentFailed`, `PaymentExpired` | `Payment $payment, PaymentResult $result` |
 | `Orders\Events\DepositPaid` | `Order $order, Payment $payment` (the deposit; `OrderPaid` follows with the balance) |
 | `Orders\Events\BalanceOverdue` | `Order $order` (a deposit order's balance passed its due date unpaid; once) |

@@ -197,6 +197,12 @@ comes back on phones after a tap. A frontend test fails on a bare `:hover`-only 
 | `--commerce-drawer-width` | `420px` | The width of the cart drawer, and of the filter drawer through `--commerce-filters-drawer-width` (never wider than the screen) | `380px` |
 | `--commerce-drawer-duration` | `.25s` | The slide in and out. Reduced motion turns it off | `.2s` |
 | `--commerce-drawer-shadow` | `0 0 24px rgb(0 0 0 / .15)` | The drawer's shadow | `none` |
+| `--commerce-dialog-pad` | `16px`, `24px` from 600px | Side padding of every popup's header, body and footer (since 0.6.30; see [Dialogs](dialogs.md)) | `20px` |
+| `--commerce-dialog-header-height` | `56px`, `64px` from 600px | The popup header's minimum height | `60px` |
+| `--commerce-dialog-title-size`, `--commerce-dialog-title-weight` | `18px`, `700` | The popup title | `17px`, `600` |
+| `--commerce-dialog-radius`, `--commerce-dialog-shadow` | `0px`, `none` | Corners and shadow of centred popups on wider screens (phones: full screen, square) | `20px`, `0 24px 60px rgb(0 0 0 / .2)` |
+| `--commerce-dialog-prose-size`, `--commerce-dialog-prose-line`, `--commerce-dialog-prose-color` | `14.5px`, `1.6`, `var(--commerce-fg)` | CMS text (`.commerce-prose`) inside a popup: terms, product information | `15px`, `1.65`, `#4a4844` |
+| `--commerce-dialog-heading-size`, `--commerce-dialog-heading-weight` | `15px`, `600` | Headings in that text: sentence case, never the page's spaced capitals | `16px`, `700` |
 
 ### Cart and mini-cart
 
@@ -331,7 +337,7 @@ them on the same elements.
 | `commerce-breadcrumbs` | — | |
 | `commerce-chips`, `commerce-chip` | `__clear` | Active filters |
 | `commerce-status` | `--{status}` (`--pending`, `--processing`, `--completed`, `--cancelled`…) | Order and return statuses |
-| `commerce-dialog` | `__header`, `__close`, `__body`, `--sheet` | `<x-commerce::dialog>`; `--sheet` makes it a bottom sheet under 600px |
+| `commerce-dialog` | `__header`, `__close`, `__body`, `__footer`, `--sheet` | `<x-commerce::dialog>`, and since 0.6.30 the header and footer of the address and terms popups; full screen under 600px, `--sheet` makes it a bottom sheet instead. See [Dialogs](dialogs.md) |
 | `commerce-field` | `__error` | A labelled form field; `__error` is its message, right under the input. See [Form errors](#form-errors) |
 | `commerce-pages` | — | Pagination. **JS**: the listing loads these links in place |
 
@@ -470,9 +476,8 @@ To move a message (above the field, say), copy only `partials.field-error` and k
 `data-commerce-field-error` in that copy. In a form of the theme's own, use the same partial and
 helper so it gets all of this.
 
-On phones (560px and narrower) the checkout address dialog fills the screen. A theme that prefers a
-sheet or a centred box restyles `.commerce-checkout-address-dialog` in a `@media (max-width: 560px)`
-block.
+On phones (under 600px) the checkout address and terms popups fill the screen, like every popup
+with a form or long text. See [Dialogs](dialogs.md) for the shared shell and how to restyle it.
 
 ## JavaScript hooks
 
