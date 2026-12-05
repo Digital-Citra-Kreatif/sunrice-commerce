@@ -78,6 +78,43 @@ final class OrderStatus
     }
 
     /**
+     * The status a shopper sees: a pending order whose payment the store still has to check reads
+     * "Awaiting confirmation" (the payment's state), not "Pending payment". Used for the status pill
+     * class (commerce-status--{key}) and label on the order page, account order and order lists.
+     */
+    public static function shopperStatus(Models\Order $order): string
+    {
+        return $order->status === self::PENDING && $order->payment_status === self::AWAITING_CONFIRMATION
+            ? self::AWAITING_CONFIRMATION
+            : (string) $order->status;
+    }
+
+    public static function shopperLabel(Models\Order $order): string
+    {
+        $status = self::shopperStatus($order);
+
+        return $status === self::AWAITING_CONFIRMATION ? self::label($status, 'payment') : self::label($status);
+    }
+
+    /**
+     * The Payment row for shoppers: the payment method, preceded by the payment state only when it
+     * says something the status doesn't (paid, deposit paid, refunded, failed). Unpaid and awaiting
+     * confirmation are already in the status.
+     */
+    public static function shopperPayment(Models\Order $order): string
+    {
+        $method = trim((string) $order->payment_method_title);
+        $state = (string) $order->payment_status;
+        $quiet = in_array($state, [self::UNPAID, self::AWAITING_CONFIRMATION], true) || $order->payment_method === 'whatsapp';
+
+        if ($method === '') {
+            return self::label($state, 'payment');
+        }
+
+        return $quiet ? $method : self::label($state, 'payment').' · '.$method;
+    }
+
+    /**
      * @param  array<int, string>  $statuses
      * @return array<int, array{value: string, label: string}>
      */
