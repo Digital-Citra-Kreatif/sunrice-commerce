@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.14 (2026-12-05)
 
 Run `php artisan migrate` (clears customer names taken from an email), `php artisan
 commerce:publish-assets` (for `commerce.js`) and `view:clear`. A theme that overrides
