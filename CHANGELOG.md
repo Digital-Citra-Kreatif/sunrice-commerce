@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.19 (2026-12-05)
+
+- Checkout summary: the folded extra lines open with a clear full-width toggle, "Show 2 more items" / "Show fewer" ("Tampilkan 2 produk lainnya" / "Tampilkan lebih sedikit") with a chevron that turns when open, instead of the browser's triangle marker and "and 2 more". New strings `storefront.cart.show_more_lines` (plural) and `storefront.cart.show_fewer_lines`; `cart.more_lines` stays for the mini cart.
+- Checkout summary: stock and cart notices are shown together in one box (one line, or a short list when there are several) instead of one box per notice; duplicates are dropped.
+
 ## 0.6.18 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan config:cache`; nothing else.

@@ -125,6 +125,8 @@ return [
         'full' => 'Keranjang sudah penuh (:count produk). Hapus satu untuk menambah yang lain.',
         'merge_full' => 'Keranjang maksimal :count produk, jadi :left produk dari sebelum Anda masuk tidak ditambahkan.',
         'more_lines' => 'dan :count lainnya',
+        'show_more_lines' => 'Tampilkan :count produk lainnya',
+        'show_fewer_lines' => 'Tampilkan lebih sedikit',
         'not_in_cart' => 'Barang itu sudah tidak ada di keranjang.',
         'choose_options' => 'Pilih variannya dulu.',
         'price_changed' => 'Harga :product berubah dari :from menjadi :to.',

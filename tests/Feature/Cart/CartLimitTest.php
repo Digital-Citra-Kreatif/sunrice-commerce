@@ -102,7 +102,7 @@ it('lists the first lines in the drawer and the checkout summary, the rest behin
 
     $view = CartView::for($cart);
     $summary = view(Layout::view('partials.checkout-summary'), ['cart' => $view, 'state' => $view->state])->render();
-    expect($summary)->toContain('<details class="commerce-summary__more"><summary>dan 3 lainnya</summary>')
+    expect($summary)->toContain('<details class="commerce-summary__more"><summary><span class="commerce-summary__more-open">Tampilkan 3 produk lainnya</span><span class="commerce-summary__more-close">Tampilkan lebih sedikit</span>')
         ->and(substr_count($summary, 'commerce-summary__qty'))->toBe(5);
 });
 
