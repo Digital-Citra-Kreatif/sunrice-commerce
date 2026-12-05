@@ -186,7 +186,7 @@ test('the buy bar offers Notify me, never Add to cart, while sold out; a variant
     // A copy of a button that was off at load (a sold-out variant first) is never left disabled.
     assert.match(theme, /button\.type = 'button';\n[\s\S]{0,300}button\.disabled = false;/);
     assert.match(theme, /parseInt\(gallery\.dataset\.commerceGalleryStart \|\| '0', 10\)/);
-    assert.match(theme, /mark\(start\);/);
+    assert.match(theme, /mark\(start, true\);/);
     const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
     assert.match(css, /\.commerce-buy\.commerce-buy--sold-out \.commerce-add__controls,/);
     assert.match(css, /\.commerce-buy-bar--sold-out \.commerce-add__qty \{ display: none; \}/);

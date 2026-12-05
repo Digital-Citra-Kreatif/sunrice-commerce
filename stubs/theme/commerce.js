@@ -3168,10 +3168,15 @@
             inView = controlsInView(controls.getBoundingClientRect(), edges.top, edges.bottom, window.innerHeight, bottomNavHeight() > 0);
             updateBar();
         }
+        var barSpace = '';
         function observeControls() {
             var top = Math.ceil(header?.getBoundingClientRect().height || 0);
             var barHeight = Math.ceil(bar.getBoundingClientRect().height);
-            document.documentElement.style.setProperty('--commerce-buy-bar-space', barHeight + 'px');
+            // A custom property on <html> restyles the whole page: write it only when the height changed.
+            if (barSpace !== barHeight + 'px') {
+                barSpace = barHeight + 'px';
+                document.documentElement.style.setProperty('--commerce-buy-bar-space', barSpace);
+            }
             // The controls count as in view once clear of whichever bar covers the bottom.
             var bottom = Math.max(barHeight, bottomNavHeight());
             edges = { top: top, bottom: bottom };
@@ -3192,7 +3197,14 @@
         window.addEventListener('resize', checkSoon);
         window.addEventListener('pageshow', checkSoon);
         if ('onscrollend' in window) window.addEventListener('scrollend', checkPosition);
-        var resizer = new ResizeObserver(observeControls);
+        // The first report arrives on the way to the page's first paint (the bar starts hidden, the controls
+        // count as in view): measure right after that paint instead, so it isn't held up by a restyle.
+        var measured = false;
+        var resizer = new ResizeObserver(function () {
+            if (measured) { observeControls(); return; }
+            measured = true;
+            window.setTimeout(observeControls, 0);
+        });
         resizer.observe(bar);
         if (header) resizer.observe(header);
         if (bottomNav) resizer.observe(bottomNav);
@@ -3449,10 +3461,13 @@
         // The photo a smooth scroll of the track is heading for: the photos it passes don't flash in the counter.
         var pending = -1;
 
-        function mark(index) {
+        // initial: the first call, while the page loads. It reads no layout (the thumbnail rail is followed
+        // in the next frame, and only when the gallery starts past the first photo), so the script doesn't
+        // force a style and layout pass of the whole page before its first paint.
+        function mark(index, initial) {
             active = index;
-            counters.forEach(function (current) { current.textContent = String(index + 1); });
-            gallery.style.setProperty('--commerce-gallery-index', String(index));
+            counters.forEach(function (current) { if (current.textContent !== String(index + 1)) current.textContent = String(index + 1); });
+            if (gallery.style.getPropertyValue('--commerce-gallery-index') !== String(index)) gallery.style.setProperty('--commerce-gallery-index', String(index));
             if (index !== announced) {
                 announced = index;
                 gallery.dispatchEvent(new CustomEvent('commerce:gallery', { bubbles: true, detail: { index: index, count: slides.length } }));
@@ -3462,8 +3477,17 @@
                 else thumb.removeAttribute('aria-current');
             });
             slides.forEach(function (slide, i) {
-                if (slide.matches('a')) slide.tabIndex = i === index ? 0 : -1;
+                if (slide.matches('a') && slide.tabIndex !== (i === index ? 0 : -1)) slide.tabIndex = i === index ? 0 : -1;
             });
+            if (initial) {
+                if (index > 0) window.requestAnimationFrame(function () { if (active === index) followRail(index); });
+                return;
+            }
+            followRail(index);
+        }
+
+        // Scrolls the thumbnail rail (when there is one) so the selected photo's thumbnail is in view.
+        function followRail(index) {
             var selected = thumbs[index];
             var rail = selected?.closest('.commerce-gallery__thumbs');
             if (!rail) return;
@@ -3584,7 +3608,7 @@
         // and starts the track there; here the counters, thumbnails and track agree with it, with no animation.
         var start = Math.min(slides.length - 1, Math.max(0, parseInt(gallery.dataset.commerceGalleryStart || '0', 10) || 0));
         if (start > 0 && main.clientWidth && Math.round(main.scrollLeft / main.clientWidth) !== start) main.scrollTo({ left: start * main.clientWidth, behavior: 'instant' });
-        mark(start);
+        mark(start, true);
     });
 
     // <x-commerce::whatsapp>: its link (/go/whatsapp/{entry}?variant=…&qty=…) follows the variant the shopper picks

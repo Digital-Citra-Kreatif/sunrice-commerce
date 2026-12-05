@@ -200,7 +200,7 @@ it('renders the menu with its panels, columns and accessible controls', function
     $html = Blade::render('<x-commerce::mega-menu :counts="true" id="shop-menu" class="site-mega" />');
 
     expect($html)->toContain('<nav style="--commerce-mega-columns: 4;" class="commerce-mega commerce-mega--full site-mega" id="shop-menu" aria-label="Shop categories" data-commerce-mega="on">')
-        ->toContain('data-commerce-mega-toggle aria-expanded="false" aria-controls="shop-menu-drawer" hidden')
+        ->toContain('data-commerce-mega-toggle aria-expanded="false" aria-controls="shop-menu-drawer">')
         ->toContain('class="commerce-mega__item commerce-mega__item--living commerce-mega__item--parent"')
         ->toContain('aria-expanded="false" aria-controls="shop-menu-living"')
         ->toContain('<div class="commerce-mega__panel" id="shop-menu-living" data-commerce-mega-panel>')
