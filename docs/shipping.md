@@ -126,7 +126,7 @@ Commerce routes from the same shipping origin used by other methods, including a
 branch supplied through [`Commerce::shippingOriginUsing()`](extending.md#shipping-origins).
 The origin can use its configured map point or its postal address. The destination comes from the
 shopper's active delivery address in checkout. A complete manually entered address works with
-location permission off. GPS and Pelias reverse geocoding can help fill in an address where
+location permission off. GPS and reverse geocoding (Google, LocationIQ or Pelias) can help fill in an address where
 available. This method measures a driving route between two locations. A delivery radius measures
 straight-line distance.
 

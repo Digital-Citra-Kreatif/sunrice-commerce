@@ -1,0 +1,163 @@
+{
+  "plus_code": {
+    "compound_code": "PRQ6+96 Cipete Utara, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta, Indonesia",
+    "global_code": "6P58PRQ6+96"
+  },
+  "results": [
+    {
+      "address_components": [
+        {
+          "long_name": "Jalan Kemang Selatan Raya",
+          "short_name": "Jl. Kemang Selatan Raya",
+          "types": [
+            "route"
+          ]
+        },
+        {
+          "long_name": "Cipete Utara",
+          "short_name": "Cipete Utara",
+          "types": [
+            "administrative_area_level_4",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Kebayoran Baru",
+          "short_name": "Kec. Kebayoran Baru",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kota Jakarta Selatan",
+          "short_name": "Kota Jakarta Selatan",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Daerah Khusus Ibukota Jakarta",
+          "short_name": "Daerah Khusus Ibukota Jakarta",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "12150",
+          "short_name": "12150",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "Jl. Kemang Selatan Raya, RT.6/RW.6, Cipete Utara, Kec. Kebayoran Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12150, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.2619,
+          "lng": 106.8102
+        },
+        "location_type": "APPROXIMATE",
+        "viewport": {
+          "northeast": {
+            "lat": -6.2606,
+            "lng": 106.8115
+          },
+          "southwest": {
+            "lat": -6.263199999999999,
+            "lng": 106.8089
+          }
+        }
+      },
+      "place_id": "ChIJ-jaksel",
+      "types": [
+        "street_address"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "Cipete Utara",
+          "short_name": "Cipete Utara",
+          "types": [
+            "administrative_area_level_4",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Kebayoran Baru",
+          "short_name": "Kec. Kebayoran Baru",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kota Jakarta Selatan",
+          "short_name": "Kota Jakarta Selatan",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Daerah Khusus Ibukota Jakarta",
+          "short_name": "Daerah Khusus Ibukota Jakarta",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "12150",
+          "short_name": "12150",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "Cipete Utara, Kec. Kebayoran Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12150, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.2672,
+          "lng": 106.8085
+        },
+        "location_type": "APPROXIMATE",
+        "viewport": {
+          "northeast": {
+            "lat": -6.2659,
+            "lng": 106.8098
+          },
+          "southwest": {
+            "lat": -6.2684999999999995,
+            "lng": 106.8072
+          }
+        }
+      },
+      "place_id": "ChIJ-l4-jaksel",
+      "types": [
+        "administrative_area_level_4",
+        "political"
+      ]
+    }
+  ],
+  "status": "OK"
+}

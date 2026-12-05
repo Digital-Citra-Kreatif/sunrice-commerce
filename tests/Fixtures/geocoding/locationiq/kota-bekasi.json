@@ -1,0 +1,28 @@
+{
+  "place_id": "30851893",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "way",
+  "osm_id": "360430652",
+  "lat": "-6.2382877",
+  "lon": "106.9756064",
+  "display_name": "Jalan Melur 5, Perumnas 1, Lagoon, Jakasampurna, Bekasi, Jawa Barat, 17136, Indonesia",
+  "address": {
+    "road": "Jalan Melur 5",
+    "neighbourhood": "Perumnas 1",
+    "suburb": "Lagoon",
+    "village": "Jakasampurna",
+    "city": "Bekasi",
+    "state": "Jawa Barat",
+    "ISO3166-2-lvl4": "ID-JB",
+    "postcode": "17136",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-6.2385671",
+    "-6.2380684",
+    "106.9751823",
+    "106.9761468"
+  ],
+  "distance": 9.0
+}

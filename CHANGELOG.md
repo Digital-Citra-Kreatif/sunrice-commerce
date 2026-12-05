@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.6.17 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then run `php artisan sunrice:assets` (or
+`commerce:publish-assets`) and `php artisan config:cache`; no migration. Stores that override
+`partials.address-location` should add the new credit line (see below).
+
+### Added
+
+- **Google Maps and LocationIQ for "Use my location".** Checkout's and My Account's address popups
+  can now look up the shopper's position with the Google Maps Geocoding API
+  (`COMMERCE_GOOGLE_GEOCODING_KEY`, the recommended provider) or LocationIQ's OpenStreetMap
+  geocoder (`COMMERCE_LOCATIONIQ_KEY`, `COMMERCE_LOCATIONIQ_REGION` `us1`/`eu1`), besides Pelias.
+  The first configured provider is used; `COMMERCE_GEOCODING_DRIVER`
+  (`google`/`locationiq`/`pelias`/`none`) pins one. Both new adapters keep Pelias's safety rules:
+  no lookup when the browser's accuracy is worse than 100 m, coordinates rounded (~11 m), a
+  four-second timeout, a 64 KiB response cap, no logging of positions, responses or the key
+  (which these providers take in the query string), and any failure falls back to manual entry.
+  Google's street and house number are used only from a `ROOFTOP`/`RANGE_INTERPOLATED` address
+  within the device's accuracy; approximate results fill the regions only. See
+  [Use my location](docs/checkout.md#use-my-location).
+- **Spending limits:** `COMMERCE_GEOCODING_DAILY_LIMIT` (default 300 a day, about 9,000 a month,
+  under Google's free 10,000) caps the store's uncached Google/LocationIQ lookups; past it the
+  action reports a failed lookup and the shopper types the address. One answer per rounded
+  position is cached for a day (`COMMERCE_GEOCODING_CACHE_SECONDS`), the provider's per-second
+  limit is shared by all shoppers, and a quota error or refused key pauses lookups for a minute.
+- **Provider credit in the address popup:** "Address lookup by Google Maps" / "Pencarian alamat
+  oleh Google Maps" (Google's required text attribution), or "Search by LocationIQ.com ·
+  © OpenStreetMap", under the action, only for those providers (`data-commerce-location-credit`,
+  `.commerce-location__credit`, `--commerce-location-credit`). A host geocoder can show its own by
+  implementing `Contracts\AttributedReverseGeocoder`.
+
+### Changed
+
+- **Indonesian region matching understands loosely levelled names.** A provider can pass area names
+  with the levels they may stand for (`Regions\Geocoding\GeocodedArea` in
+  `GeocodedAddress::$areas`), as OpenStreetMap tags a kecamatan as `town`, `suburb`, `district` or
+  `municipality`. Matching also accepts "Kab." / "Kota Adm." / "Kec." / "Kel." / "Ds." prefixes and
+  "Daerah Khusus Jakarta", and when a provider names the kelurahan/desa but not its kecamatan, the
+  kecamatan is taken from the one village of that name in the city or regency.
+
 ## 0.6.16 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then run `php artisan sunrice:assets` (or

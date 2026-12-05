@@ -226,13 +226,59 @@ cart needed, the same rate limit) and fills only the empty fields. The control i
 1. Keep **Shipping** and **Checkout** active in Settings → Store. For Indonesian addresses, import
    the active region data as described in [Regions](regions.md). Import villages too if
    **Village level** is enabled in Checkout settings.
-2. Deploy a shop-controlled [Pelias](https://github.com/pelias/documentation/blob/master/README.md)
-   instance covering the store's delivery areas, or explicitly configure a trusted endpoint
-   compatible with [Pelias reverse](https://github.com/pelias/documentation/blob/master/reverse.md).
-   Set the full reverse URL, such as `https://geocoder.example.com/v1/reverse`, as
-   `COMMERCE_PELIAS_REVERSE_URL`. For a proxy that expects a bearer credential, set
-   `COMMERCE_PELIAS_TOKEN` in the server environment. Both are read through
-   `commerce.address_autofill`. An empty URL disables the bundled adapter.
+2. Choose a reverse geocoder and set its key in the server environment (`.env`), never in the
+   database, a theme or a published file. The first configured provider wins, in this order:
+
+   | Provider | Environment | Notes |
+   | --- | --- | --- |
+   | **Google Maps Geocoding API** (recommended) | `COMMERCE_GOOGLE_GEOCODING_KEY` | Best Indonesian coverage: province, kota/kabupaten, kecamatan and kelurahan/desa, plus street and house number where Google has them. |
+   | **LocationIQ** (OpenStreetMap) | `COMMERCE_LOCATIONIQ_KEY`, optional `COMMERCE_LOCATIONIQ_REGION` (`us1` default, `eu1`) | Free tier: 5,000 lookups a day, 2 a second. Fewer street names in Indonesia; region names come from OpenStreetMap. |
+   | **Pelias** (self-hosted) | `COMMERCE_PELIAS_REVERSE_URL`, optional `COMMERCE_PELIAS_TOKEN` | A shop-controlled [Pelias](https://github.com/pelias/documentation/blob/master/README.md) instance or a trusted endpoint compatible with [Pelias reverse](https://github.com/pelias/documentation/blob/master/reverse.md), such as `https://geocoder.example.com/v1/reverse`. |
+
+   `COMMERCE_GEOCODING_DRIVER` (`google`, `locationiq`, `pelias` or `none`) pins one provider;
+   `none` turns the action off with keys still set. All of them are read through
+   `commerce.address_autofill` (see [Configuration](configuration.md#address_autofill)).
+
+   **Google:** in the [Google Cloud console](https://console.cloud.google.com/google/maps-apis/),
+   enable the **Geocoding API** on a project with billing, create an API key and restrict it to
+   the Geocoding API (an IP-address restriction to the web server is the safest). Google's
+   monthly free usage for the Geocoding API is 10,000 requests at the time of writing; check
+   [Google Maps Platform pricing](https://mapsplatform.google.com/pricing/) before going live.
+   Set a quota or budget alert in the console as well.
+
+   **LocationIQ:** sign up at [locationiq.com](https://my.locationiq.com/register), copy the access
+   token from the dashboard and set `COMMERCE_LOCATIONIQ_KEY`. Set `COMMERCE_LOCATIONIQ_REGION=eu1`
+   to use the EU data centre.
+
+   **Spending limits (Google and LocationIQ):** `COMMERCE_GEOCODING_DAILY_LIMIT` caps uncached
+   lookups per day for the whole store (default `300`, about 9,000 a month, under Google's free
+   10,000; `0` removes the cap). Once it is reached the action answers like a failed lookup ("The
+   address lookup failed…") until midnight in the app's timezone, and the shopper enters the
+   address by hand. One answer per position rounded to four decimals (about 11 m) is cached for
+   `COMMERCE_GEOCODING_CACHE_SECONDS` (default `86400`, one day; `0` disables it), and cached
+   answers don't count against the cap. Commerce also keeps to the provider's per-second limit
+   (Google 10, LocationIQ 2, shared by all shoppers) and stops asking for a minute after a quota
+   error or a refused key. The per-account and per-IP limits below still apply. Check that the
+   cache period fits your provider agreement: LocationIQ's free plan allows caching for up to 48
+   hours; Google's terms restrict caching Geocoding API content, so set
+   `COMMERCE_GEOCODING_CACHE_SECONDS=0` if your agreement doesn't allow a short cache.
+
+   **Keys in the URL:** Google and LocationIQ take the key in the request's query string (their
+   design). Commerce never logs, returns or rethrows the request URL, the provider's response or
+   its error message, but any outgoing HTTP recorder you add (Telescope, an APM, a debugging
+   proxy) would see the URL. Exclude these requests from such tools.
+
+   **Attribution:** the address popup shows a small credit under the action when Google or
+   LocationIQ is used (`data-commerce-location-credit`, `.commerce-location__credit`). With Google
+   it reads "Address lookup by **Google Maps**" ("Pencarian alamat oleh **Google Maps**"):
+   Google's [Geocoding API policies](https://developers.google.com/maps/documentation/geocoding/policies#attributions)
+   require the text **Google Maps** (unaltered, untranslated, on one line, regular weight, 12–16 px,
+   #5E5E5E or #1F1F1F) wherever its results are shown without a Google map. With LocationIQ it
+   links "Search by LocationIQ.com" (their free plan's condition for commercial use, which asks
+   for a prominent link; add one to the footer too if you rely on the free plan) and
+   "© OpenStreetMap" (the data's ODbL licence). Themes may restyle the line within those rules
+   (`--commerce-location-credit` sets its colour) but must not hide it.
+
 3. Rebuild the config cache and run `php artisan commerce:publish-assets`. If the store serves a
    published copy of the storefront JavaScript or shipping-address partial, update those copies
    from Commerce while preserving local customizations. The native partial and script provide the
@@ -246,23 +292,50 @@ cart needed, the same rate limit) and fills only the empty fields. The control i
 The endpoint accepts JSON latitude and longitude in degrees and accuracy in metres. Raw device
 coordinates travel in a CSRF-protected same-origin POST body. Checkout applies a limit of six
 requests per minute per account and 30 per IP. The server sends the provider only rounded
-coordinates and lookup parameters, with the optional credential in the request header. Configure
+coordinates and lookup parameters, with Pelias's optional credential in the request header (Google
+and LocationIQ take their key in the query string; see above). Configure
 the geocoder or proxy to exclude reverse lookup query strings and response bodies from access
 logs. Exclude the checkout lookup request body and outgoing geocoder requests from any host-level
 request recorder, APM, analytics or debugging tools. Commerce does not store the coordinates or
 provider response. The confirmed shipping address is stored through regular checkout.
 
-The Pelias adapter queries up to five address or street candidates, within 20–100 m according to
-the reported accuracy, and requires a confidence score of at least 0.8. It stops before contacting
-Pelias if browser accuracy is worse than 100 m,
-and uses a four-second provider timeout and a 64 KiB response limit. Checkout suggests only
-components the plausible results agree on. In Indonesia it matches active province, city or
-regency, district and optional village names within their local parent chain. It preserves explicit
-municipality types and leaves unresolved names for manual selection. Abroad it maps recognized ISO
+How the adapters judge a result:
+
+- **Google** asks `https://maps.googleapis.com/maps/api/geocode/json` with `latlng`, `language=id`
+  and the key (no `result_type`, so a position without a street still gets its region). It reads
+  the first result that isn't a plus code, and takes missing region levels from broader results
+  in the same city or regency. `administrative_area_level_1` to `_4` become province,
+  kota/kabupaten, kecamatan ("Kecamatan Sukasari" or "Kec. Sukasari") and kelurahan/desa. The
+  street (route + number, written "Jalan X No. 12" in Indonesia) is kept only from a `ROOFTOP` or
+  `RANGE_INTERPOLATED` address within the device's accuracy, or a road's name alone from a
+  `route` result; `APPROXIMATE` results and `partial_match` give regions only. `ZERO_RESULTS`
+  means no suggestion; `OVER_QUERY_LIMIT`, `REQUEST_DENIED`, `INVALID_REQUEST` and other errors
+  count as a failed lookup.
+- **LocationIQ** asks `https://{region}.locationiq.com/v1/reverse` with `format=json`,
+  `addressdetails=1`, `showdistance=1` and `accept-language=id`. It doesn't ask for
+  `normalizeaddress=1`: that folds towns, villages and districts into one `city` value, losing
+  the kecamatan and kelurahan. OpenStreetMap tags Indonesian areas inconsistently (a kecamatan
+  appears as `town`, `suburb`, `district` or `municipality`; a kabupaten as `county` or
+  `regency`, sometimes without "Kabupaten"), so each name is offered to checkout with the levels
+  it may stand for (`Regions\Geocoding\GeocodedArea`) and checkout accepts it where it fits the
+  region tree. The street and house number are kept only when the matched object is within the
+  device's accuracy (20–100 m).
+- **Pelias** queries up to five address or street candidates, within 20–100 m according to the
+  reported accuracy, and requires a confidence score of at least 0.8.
+
+All of them stop before contacting the provider if browser accuracy is worse than 100 m, round the
+position (Google and LocationIQ to four decimals, Pelias to five), and use a four-second provider
+timeout and a 64 KiB response limit; any failure is a "no suggestion" or "failed" answer, never an
+error page. Checkout suggests only components the plausible results agree on. In Indonesia it
+matches active province, city or regency, district and optional village names within their local
+parent chain, ignoring "Provinsi", "Kota"/"Kota Administrasi", "Kabupaten"/"Kab.", "Kecamatan"/"Kec."
+and "Kelurahan"/"Desa" prefixes where the name is otherwise unambiguous. It preserves explicit
+municipality types and leaves unresolved names for manual selection. When a provider names the
+kelurahan or desa but not its kecamatan, checkout takes the kecamatan from the one village of that
+name in the city or regency (this needs imported villages). Abroad it maps recognized ISO
 countries to the existing selector and fills city and state when the provider supplies compatible
-values. Street name and postcode depend on a coherent locality. House number, unit, recipient,
-phone and other delivery details are left to the shopper. The quality of the suggestions depends
-on local coverage and on which address fields the configured Pelias index provides.
+values. Street name and postcode depend on a coherent locality. Unit, recipient, phone and other
+delivery details are left to the shopper. The quality of the suggestions depends on local coverage.
 
 ### Test without a live service
 
@@ -273,7 +346,8 @@ with accuracy 12 m, then click the action in a new delivery address and grant pe
 recipient, phone and house number, apply the address and confirm that shipping rates refresh. To
 test manual entry, deny permission or reload with JavaScript disabled and use the normal form.
 
-Use Laravel's `Http::fake()` for provider tests, or point the test store at a local fixture endpoint
+Use Laravel's `Http::fake()` for provider tests (Commerce's own tests replay saved Google and
+LocationIQ responses from `tests/Fixtures/geocoding`), or point the test store at a local fixture endpoint
 on a different loopback port. For example, save this as `pelias-mock.php` and run
 `php -S 127.0.0.1:8091 pelias-mock.php`. Set `COMMERCE_PELIAS_REVERSE_URL=http://127.0.0.1:8091/v1/reverse`
 in the local store:
@@ -303,8 +377,10 @@ service provider. Its `available()` method controls whether checkout offers the 
 `reverse(float $latitude, float $longitude, float $accuracy)` with WGS84 input and return a list of
 plausible `Sunrice\Commerce\Regions\Geocoding\GeocodedAddress` candidates, an empty list when
 there is no confident candidate, or `null` on service failure. Use ISO alpha-2 country codes and
-return only address components supported by the provider. Checkout handles the local region
-matching. Keep credentials server-side and treat both coordinates and provider responses as
+return only address components supported by the provider. When the provider's levels are loose,
+pass `areas` (a list of `GeocodedArea(names, levels)`) instead of the fixed Indonesian fields.
+Checkout handles the local region matching. Implement `Contracts\AttributedReverseGeocoder` to show
+a credit line under the action. Keep credentials server-side and treat both coordinates and provider responses as
 transient data.
 
 A future multilocation integration could share this reverse resolver for positions that shoppers

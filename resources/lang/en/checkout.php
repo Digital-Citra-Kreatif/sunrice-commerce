@@ -14,6 +14,7 @@ return [
         'timeout' => 'Finding your location took too long. Try again or enter your address.',
         'failed' => 'The address lookup failed. Try again or enter your address.',
         'preserved' => 'Your edits were kept. Continue entering your address or try again.',
+        'attribution_google' => 'Address lookup by',
     ],
     'title' => 'Checkout',
     'sections' => [

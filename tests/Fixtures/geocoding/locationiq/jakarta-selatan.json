@@ -1,0 +1,26 @@
+{
+  "place_id": "31269203",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "way",
+  "osm_id": "514659816",
+  "lat": "-6.2614872",
+  "lon": "106.8105985",
+  "display_name": "RW 06, Cipete Utara, Kebayoran Baru, Jakarta Selatan, Daerah Khusus Ibukota Jakarta, 12150, Indonesia",
+  "address": {
+    "city_block": "RW 06",
+    "village": "Cipete Utara",
+    "city_district": "Jakarta Selatan",
+    "city": "Daerah Khusus Ibukota Jakarta",
+    "ISO3166-2-lvl4": "ID-JK",
+    "postcode": "12150",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-6.2618030",
+    "-6.2614753",
+    "106.8102709",
+    "106.8107034"
+  ],
+  "distance": 14.2
+}
