@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.6.25 (2026-12-05)
 
 - SEO (0.6.23): a product's breadcrumbs link its category's own page (`/products/category/sofas`), not the category's page within the products collection that `Term::url()` gives on a product page.
 - SEO: a filtered shop listing's written description says how many products match ("Shop 2 products at Store."), not "Shop all 2 products" (`commerce::seo.shop_filtered`).
+
+## 0.6.24 (2026-12-05)
+
+- Wishlist sort: "Available first" is now labelled **In stock first** ("Stok tersedia dulu"). The `?sort=available` value is unchanged.
 
 ## 0.6.23 (2026-12-05)
 

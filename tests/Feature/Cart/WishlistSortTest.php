@@ -105,7 +105,7 @@ it('renders the sort as a GET form like the catalog toolbar, keeping other param
         ->not->toContain('name="page"')
         ->toContain('commerce-listing__sort-apply')
         ->toContain('5 produk disimpan')
-        ->toContain('Terakhir ditambahkan')->toContain('Tersedia dulu');
+        ->toContain('Terakhir ditambahkan')->toContain('Stok tersedia dulu');
 });
 
 it('drops the price sorts while prices are hidden', function () {

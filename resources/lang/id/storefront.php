@@ -208,7 +208,7 @@ return [
             'price' => 'Harga: termurah',
             '-price' => 'Harga: termahal',
             'name' => 'Nama: A–Z',
-            'available' => 'Tersedia dulu',
+            'available' => 'Stok tersedia dulu',
         ],
     ],
     'sold_out' => [
