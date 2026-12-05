@@ -188,6 +188,10 @@
 
     var buyBars = new WeakMap();
     var actionToast;
+    // A touch screen (a phone): focusing a number input there opens the on-screen keyboard.
+    function coarsePointer() {
+        return Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    }
     // A status message for screen readers when the toast is off or replaced.
     var announcer;
     function announce(message) {
@@ -224,6 +228,8 @@
         var messageSlot = el.querySelector?.('[data-commerce-toast-message]');
         if (messageSlot) messageSlot.remove();
         if (form) {
+            // At the top under .commerce-header (--commerce-toast-top), or with commerce.storefront.toast_position
+            // 'bottom' (partials.toast renders commerce-toast--bottom) above the sticky bars, in CSS.
             el.classList.add(form.dataset.commerceCollection ? 'commerce-toast--collection-success' : 'commerce-toast--cart-success');
             var header = document.querySelector('.commerce-header');
             if (header) el.style.setProperty('--commerce-toast-top', Math.max(16, header.getBoundingClientRect().bottom + 12) + 'px');
@@ -1370,7 +1376,8 @@
                     if (!response.ok && json.message && !json.line) toast(json.message, true);
                     var again = drawer.querySelector('[data-commerce-drawer-line="' + id + '"]');
                     var target = again && focused >= 0 ? again.querySelectorAll('a, button, input')[focused] : null;
-                    if (target && target.disabled) target = again.querySelector('input');
+                    // A disabled + hands focus to the quantity; on a touch screen that would open the keyboard, so to −.
+                    if (target && target.disabled) target = coarsePointer() ? again.querySelector('button:not(:disabled)') : again.querySelector('input');
                     (target || drawer.querySelector('[data-commerce-drawer-close]'))?.focus({ preventScroll: true });
                 });
             })
@@ -2227,6 +2234,25 @@
         if (bottomNav) resizer.observe(bottomNav);
     });
 
+    // The stock line and the quantity's max follow the chosen variant (its picker row: stock_message,
+    // low_stock and max, worked out by the server as catalog.show_stock allows). The picker script does
+    // this too; here it also covers a variant-picker template published before 0.6.1.
+    document.querySelectorAll('[data-commerce-product]').forEach(function (root) {
+        root.addEventListener('commerce:variant', function (event) {
+            var variant = event.detail;
+            if (!variant) return;
+            var stock = root.querySelector('[data-commerce-stock]');
+            if (stock && typeof variant.stock_message === 'string' && stock.classList.contains('commerce-stock--' + variant.stock)) {
+                stock.classList.toggle('commerce-stock--low', Boolean(variant.low_stock));
+                if (stock.textContent !== variant.stock_message) stock.textContent = variant.stock_message;
+            }
+            var quantity = root.querySelector('input[name=quantity]');
+            if (!quantity || !('max' in variant)) return;
+            if (variant.max == null) quantity.removeAttribute('max');
+            else if (quantity.max !== String(variant.max)) quantity.max = variant.max;
+        });
+    });
+
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
     // The buttons come from partials/quantity-stepper (hidden until here); older templates get them built here.
     document.querySelectorAll('[data-commerce-stepper]').forEach(function (stepper) {
@@ -2268,6 +2294,19 @@
         bounds();
         input.addEventListener('input', bounds);
         input.addEventListener('change', bounds);
+        // The picker changes min and max for the chosen variant (max: what one add can take): keep the
+        // value inside them and − and + current. The buttons never move focus into the input (on a
+        // phone that opens the keyboard); tapping the field still lets the shopper type a number.
+        if (typeof MutationObserver === 'function') {
+            new MutationObserver(function () {
+                var max = input.max === '' ? Infinity : parseFloat(input.max);
+                if ((parseFloat(input.value) || 0) > max) {
+                    input.value = Math.max(max, input.min === '' ? -Infinity : parseFloat(input.min));
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                bounds();
+            }).observe(input, { attributes: true, attributeFilter: ['min', 'max', 'step'] });
+        }
         if (stepper.hasAttribute('data-commerce-autosubmit')) {
             var timer = null;
             input.addEventListener('change', function () {
@@ -2277,15 +2316,20 @@
         }
     });
 
-    // Back on the cart after changing a line (#cart-line-12): focus its quantity, so the message under it (its
-    // aria-describedby) is read out with it.
+    // Back on the cart after changing a line (#cart-line-12): the message under it (its quantity's
+    // aria-describedby) is read out. With a mouse or keyboard the quantity takes focus and is read with
+    // it; on a touch screen focusing the number input would open the keyboard after every − or +, so
+    // the message itself takes focus (partials.cart-line-messages gives it tabindex="-1").
     (function () {
         var match = /^#cart-line-(\d+)$/.exec(window.location?.hash || '');
         var line = match && document.querySelector('[data-commerce-cart-line="' + match[1] + '"]');
         var input = line && line.querySelector('input[name=quantity]');
         if (!input || !input.hasAttribute('aria-describedby')) return;
+        var message = coarsePointer() ? line.querySelector('#' + input.getAttribute('aria-describedby').split(' ')[0]) : null;
+        if (message && !message.hasAttribute('tabindex')) message.setAttribute('tabindex', '-1');
+        var target = message || input;
         // After the browser's own jump to the fragment, which would take focus back to the page.
-        function focusLine() { window.requestAnimationFrame(function () { input.focus({ preventScroll: true }); }); }
+        function focusLine() { window.requestAnimationFrame(function () { target.focus({ preventScroll: true }); }); }
         if (document.readyState === 'complete') focusLine(); else window.addEventListener('load', focusLine, { once: true });
     })();
 
@@ -2302,13 +2346,14 @@
         var lightbox = patternOff('gallery-lightbox', gallery) ? null : gallery.querySelector('[data-commerce-gallery-lightbox]');
         var zoom = lightbox?.querySelector('[data-commerce-gallery-zoom]');
         var product = gallery.closest('.commerce-product');
-        var current = gallery.querySelector('[data-commerce-gallery-current]');
+        // The "2 / 5" counters (on the stage and in the lightbox) all show the selected photo's number.
+        var counters = Array.from(gallery.querySelectorAll('[data-commerce-gallery-current]'));
         var active = 0;
         var announced = -1;
 
         function mark(index) {
             active = index;
-            if (current) current.textContent = String(index + 1);
+            counters.forEach(function (current) { current.textContent = String(index + 1); });
             gallery.style.setProperty('--commerce-gallery-index', String(index));
             if (index !== announced) {
                 announced = index;
@@ -2363,8 +2408,49 @@
         });
         if (lightbox && zoom && typeof lightbox.showModal === 'function') {
             lightbox.querySelector('[data-commerce-gallery-close]').addEventListener('click', function () { lightbox.close(); });
-            lightbox.addEventListener('click', function (event) { if (event.target === lightbox) lightbox.close(); });
-            lightbox.addEventListener('close', function () { slides[active].focus({ preventScroll: true }); });
+            var swiped = false;
+            lightbox.addEventListener('click', function (event) {
+                // The click that ends a swipe on the backdrop doesn't close the lightbox.
+                if (swiped) { swiped = false; return; }
+                if (event.target === lightbox) lightbox.close();
+            });
+            // Swipe between photos on a touch screen: a horizontal swipe of 40px or more changes the photo
+            // (the same show() as the arrows) and the photo follows the finger meanwhile (not with reduced
+            // motion). touch-action: pan-y pinch-zoom (commerce.css) leaves vertical gestures and pinch
+            // zoom to the browser; a second finger cancels the swipe.
+            var swipe = null;
+            function endSwipe() {
+                swipe = null;
+                lightbox.classList.remove('commerce-gallery__lightbox--dragging');
+                zoom.style.removeProperty('--commerce-lightbox-drag');
+            }
+            lightbox.addEventListener('pointerdown', function (event) {
+                if (event.pointerType !== 'touch' || slides.length < 2) return;
+                if (swipe || !event.isPrimary) { endSwipe(); return; }
+                swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, axis: '' };
+            });
+            lightbox.addEventListener('pointermove', function (event) {
+                if (!swipe || event.pointerId !== swipe.id) return;
+                var dx = event.clientX - swipe.x;
+                var dy = event.clientY - swipe.y;
+                if (!swipe.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) swipe.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                if (swipe.axis !== 'x') return;
+                swipe.dx = dx;
+                if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+                lightbox.classList.add('commerce-gallery__lightbox--dragging');
+                zoom.style.setProperty('--commerce-lightbox-drag', dx + 'px');
+            });
+            lightbox.addEventListener('pointerup', function (event) {
+                if (!swipe || event.pointerId !== swipe.id) return;
+                var dx = swipe.axis === 'x' ? swipe.dx : 0;
+                endSwipe();
+                if (Math.abs(dx) < 40) return;
+                swiped = true;
+                setTimeout(function () { swiped = false; }, 400);
+                show(active + (dx < 0 ? 1 : -1));
+            });
+            lightbox.addEventListener('pointercancel', endSwipe);
+            lightbox.addEventListener('close', function () { endSwipe(); slides[active].focus({ preventScroll: true }); });
             slides.forEach(function (slide, index) {
                 slide.addEventListener('click', function (event) {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

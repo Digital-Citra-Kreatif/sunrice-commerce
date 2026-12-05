@@ -188,6 +188,9 @@ shades the white grounds of payment logos, and the success and notice message ba
 | `--commerce-progress-height` | `3px` | The bar's thickness (its ends are rounded by half of it) | `4px` |
 | `--commerce-line-notice-color` | `#8a5a00` | A message under one cart line (fewer left, a limit, a new price) | `#7a4b00` |
 | `--commerce-line-notice-error` | `var(--commerce-accent)` | A refused change under its line | `#b00020` |
+| `--commerce-line-notice-bg` | `var(--commerce-surface)` | On phones (640px and under) the message is a small band on its own full-width row of the cart line; its background | `#fff4e0` |
+| `--commerce-line-notice-done-delay` | `4s` | How long the "updated" confirmation (`__message--done`) shows before it fades out (limits and refusals stay) | `6s` |
+| `--commerce-line-notice-done-fade` | `commerce-line-notice-out` | The fade's animation; `none` keeps the confirmation. With reduced motion it goes without fading | `none` |
 | `--commerce-drawer-thumb` | `72px` | The size of the square line photos in the mini-cart drawer | `64px` |
 
 ### Bottom navigation and buy bar
@@ -219,6 +222,11 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-gallery-counter-fg` | `var(--commerce-fg)` | Counter text | `#ffffff` |
 | `--commerce-gallery-counter-radius` | `999px` | Counter corners | `4px` |
 | `--commerce-gallery-counter-inset` | `12px` | Distance from the photo's bottom-right corner | `8px` |
+| `--commerce-lightbox-counter-bg` | `rgb(0 0 0 / .6)` | The "2 / 5" counter in the lightbox (`.commerce-gallery__counter--lightbox`, top left) | `rgb(255 255 255 / .9)` |
+| `--commerce-lightbox-counter-fg` | `#fff` | Its text | `#1b1b1b` |
+| `--commerce-lightbox-counter-font-size` | `13px` | Its size | `14px` |
+| `--commerce-lightbox-counter-inset` | `12px` | Distance from the lightbox's top-left corner | `16px` |
+| `--commerce-stock-low` | `var(--commerce-ok)` | The stock line when it shows a low count (`.commerce-stock--low`, "Only 2 left") | `var(--commerce-warn)` |
 | `--commerce-review-star` | `#956300` | Star colour in every rating: product cards, the product heading, the reviews, the review form and pending reviews. Set it once at `:root` | `#b4532a` |
 | `--commerce-review-star-empty` | `var(--commerce-review-star)` | The empty stars (☆) of a rating (`.commerce-rating__empty`) | `#d8c6b4` |
 
@@ -230,6 +238,8 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-bottom-nav-space` | `<html>` | The bottom navigation's height while it shows, else `0px`, measured by `commerce.js` |
 | `--commerce-buy-bar-space` | `<html>` | The buy bar's height while it shows, else `0px`, measured by `commerce.js` |
 | `--commerce-toast-top` | the toast | Where the add-to-cart and wishlist toasts sit: below `.commerce-header` when the page has one |
+| `--commerce-toast-bottom-offset` | yours, e.g. `:root` | Not set by Commerce: with `storefront.toast_position` `'bottom'` the add-to-cart and wishlist toasts sit `16px` above `--commerce-sticky-space` (the bottom navigation or buy bar); a theme with its own bottom bar adds that bar's height here |
+| `--commerce-lightbox-drag` | the lightbox image | The finger's horizontal distance during a swipe (the photo follows it); removed on release |
 | `--commerce-filter-height` | the filter column | The space left for the sticky filter column on wide screens |
 | `--commerce-gallery-index`, `--commerce-gallery-count` | `[data-commerce-gallery]` | The selected photo (from 0) and the number of photos, for a theme's own progress bar |
 
@@ -273,10 +283,10 @@ them on the same elements.
 | `commerce-link` | `--action` | A text button |
 | `commerce-price` | `__amount`, `__compare`, `__tax`, `__suffix` | |
 | `commerce-badges`, `commerce-badge` | `--sale`, `--new`, `--featured`, `--out_of_stock`, `--backorder` | One modifier per badge type |
-| `commerce-stock` | `--in_stock`, `--out_of_stock`, `--backorder` | One modifier per stock status |
+| `commerce-stock` | `--in_stock`, `--out_of_stock`, `--backorder`, `--low` | One modifier per stock status; `--low` too while it shows a low count ("Only 2 left") |
 | `commerce-message` | `--success`, `--error` | Flash messages and form-level errors (`--error` has the icon). See [Form errors](#form-errors) |
 | `commerce-notice` | `--changed` | |
-| `commerce-toast` | `__message`, `__action`, `__cart`, `--error`, `--cart-success`, `--collection-success`, `--with-action` | **JS**: built by `commerce.js` |
+| `commerce-toast` | `__message`, `__action`, `__cart`, `--error`, `--cart-success`, `--collection-success`, `--with-action`, `--bottom` | **JS**: built by `commerce.js`. `--bottom` with `storefront.toast_position` `'bottom'`. The action link stretches over a `--with-action` toast (`::after`), so a tap anywhere opens it |
 | `commerce-empty` | `__icon`, `__code`, `__title`, `__actions`, `--page` | Empty states |
 | `commerce-breadcrumbs` | — | |
 | `commerce-chips`, `commerce-chip` | `__clear` | Active filters |
@@ -313,7 +323,7 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-product` | `__gallery`, `__summary`, `__title`, `__excerpt`, `__actions`, `__details` | **JS**: the buy bar only runs inside `.commerce-product` |
-| `commerce-gallery` | `__stage`, `__main`, `__slide`, `__arrow`, `__arrow--prev`, `__arrow--next`, `__counter`, `__thumbs`, `__lightbox`, `__close` | **JS**: `__main`, `__stage`, `__thumbs` and `__lightbox` |
+| `commerce-gallery` | `__stage`, `__main`, `__slide`, `__arrow`, `__arrow--prev`, `__arrow--next`, `__counter`, `__counter--lightbox`, `__thumbs`, `__lightbox`, `__lightbox--dragging`, `__close` | **JS**: `__main`, `__stage`, `__thumbs` and `__lightbox`; `__lightbox--dragging` during a swipe |
 | `commerce-picker` | `__option`, `__value`, `__swatch`, `__chosen`, `__soldout`, `__unavailable` | The variant picker |
 | `commerce-add` | `__controls`, `__qty`, `__button` | The add-to-cart form |
 | `commerce-stepper` | `__button` | **JS**: the − and + buttons are built by `commerce.js` |
@@ -457,7 +467,8 @@ The picker's script (in `partials.variant-picker`) works inside the nearest `dat
 | `data-commerce-chosen` | per option | Shows the chosen value's name | Optional |
 | `data-commerce-unavailable` | a live region | "This combination is not available." | Keep |
 | `data-commerce-price`, `data-commerce-amount`, `data-commerce-compare` | the price, its amount, the compare-at price | Updated for the variant | Keep for live prices |
-| `data-commerce-sku`, `data-commerce-stock` | SKU and stock line | Updated for the variant | Optional |
+| `data-commerce-sku`, `data-commerce-stock` | SKU and stock line | Updated for the variant: the stock line gets the variant row's `stock_message` ("Only 2 left", as **Show stock** allows) and `commerce-stock--low` while `low_stock` | Optional |
+| `input[name=quantity]` | the quantity in the buy form | Its `max` follows the variant row's `max` (the per-order maximum, or the stock left when it is tracked without backorders); the stepper clamps the value | Keep |
 | `data-commerce-stock-alert`, `data-commerce-stock-alert-variant` | the back-in-stock form and its variant field | Shown for sold-out variants | Keep with stock alerts |
 | `data-commerce-flash`, `data-commerce-tiers`, `data-commerce-cta` | flash strip, bulk prices, call to action | Markers for tests and theme scripts | Optional |
 
@@ -469,8 +480,8 @@ The picker's script (in `partials.variant-picker`) works inside the nearest `dat
 | `data-commerce-gallery-image` | each slide link | A photo; opens the lightbox | Keep |
 | `data-commerce-thumb` | each thumbnail link | Photo index. Gets `aria-current` | Keep with thumbnails |
 | `data-commerce-gallery-step` | previous and next buttons (`-1`, `1`) | Shown and wired by `commerce.js` | Optional |
-| `data-commerce-gallery-counter`, `data-commerce-gallery-current`, `data-commerce-gallery-total` | the counter and its numbers | Kept current | Optional |
-| `data-commerce-gallery-lightbox`, `data-commerce-gallery-zoom`, `data-commerce-gallery-close` | the lightbox `<dialog>`, its image, its close button | Full-size view | Keep with the lightbox |
+| `data-commerce-gallery-counter`, `data-commerce-gallery-current`, `data-commerce-gallery-total` | the counters (on the stage, and in the lightbox) and their numbers | Every `data-commerce-gallery-current` in the gallery is kept current | Optional |
+| `data-commerce-gallery-lightbox`, `data-commerce-gallery-zoom`, `data-commerce-gallery-close` | the lightbox `<dialog>`, its image, its close button | Full-size view; a horizontal touch swipe of 40px or more changes the photo | Keep with the lightbox |
 
 The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 
@@ -512,8 +523,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | Hook | On | Does | |
 | --- | --- | --- | --- |
 | `data-commerce-cart` | the cart | Line updates and the remove dialog | Keep |
-| `data-commerce-cart-line` | each line row (`id="cart-line-{id}"`) | The line id; back on the cart after a change, the script focuses that line's quantity so its message is read out | Optional |
-| `data-commerce-line-message` | `partials.cart-line-messages`, under a line's quantity (cart and drawer) | The line's message box, pointed at by the quantity's `aria-describedby` | Optional |
+| `data-commerce-cart-line` | each line row (`id="cart-line-{id}"`) | The line id; back on the cart after a change, the script focuses that line's quantity so its message is read out, or on a touch screen (`pointer: coarse`) the message itself, so the keyboard doesn't open | Optional |
+| `data-commerce-line-message` | `partials.cart-line-messages`, under a line's quantity (cart and drawer) | The line's message box (`tabindex="-1"`), pointed at by the quantity's `aria-describedby` | Optional |
 | `data-commerce-removed-lines` | `partials.cart-removed-lines`, above the lines | Lines that had to leave the cart, by name | Optional |
 | `data-commerce-drawer-status` | a visually hidden live region in the drawer | Announces a line's message after the drawer is swapped | Keep |
 | `data-commerce-autosubmit` | a line's quantity input | Saves the line after a change | Keep |
@@ -659,10 +670,10 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Bottom navigation | `bottom_nav.enabled`; `data-commerce-disable="bottom-nav"` | `--commerce-bottom-nav-*`, `.commerce-bottom-nav__*`, `__item--{key}` | `bottom_nav.items`, place the component | `commerce:sticky-bar`, `--commerce-sticky-space`, `data-commerce-cart-count` | `enabled` only covered Commerce's own layout | Done |
 | Filter drawer | `filter_drawer`; `data-commerce-disable="filter-drawer"` | `.commerce-listing--drawer`, `.commerce-filters*` | `<x-commerce::product-filter>`, `partials.filters`, `filter-option`, `filter-tree` | A plain GET form; `data-commerce-filters-*` | Always on; drawer CSS keyed off `.js` | Done, and on the [shared drawer](#shared-drawer) |
 | Live listing updates | `live_filters`; `data-commerce-disable="live-filters"` | `[aria-busy]` on the results | `partials.listing` | The page's own HTML, `commerce:listing` | Always on; no event after an update | Done |
-| Gallery lightbox | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
-| Gallery counter | `gallery_counter`; `data-commerce-disable="gallery-counter"` | `--commerce-gallery-counter-*` | As above | `commerce:gallery` (`index`, `count`) | No per-page switch | Done |
+| Gallery lightbox (swipe since 0.6.1) | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox`, `__lightbox--dragging`, `--commerce-lightbox-drag` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
+| Gallery counter (stage and lightbox) | `gallery_counter`; `data-commerce-disable="gallery-counter"` | `--commerce-gallery-counter-*`, `--commerce-lightbox-counter-*`, `.commerce-gallery__counter--lightbox` | As above | `commerce:gallery` (`index`, `count`), `data-commerce-gallery-current` | No per-page switch | Done |
 | Gallery slides, thumbnails, arrows | Core | `.commerce-gallery__*`, `--commerce-gallery-index` | As above, the `product.gallery_stage` slot | `commerce:gallery`, `commerce:variant` | — | OK |
-| Add-to-cart, wishlist and compare toast | `add_toast`; `data-commerce-disable="add-toast"` | `.commerce-toast*` | `partials.toast`, the success-action `<template>`s | Cancel `commerce:toast`; `commerce:cart-updated` | Always on; shell built in JS | Done |
+| Add-to-cart, wishlist and compare toast | `add_toast`; `data-commerce-disable="add-toast"` | `.commerce-toast*`, `--commerce-toast-bottom-offset` | `partials.toast`, the success-action `<template>`s, `toast_position` (`top` or `bottom`) | Cancel `commerce:toast`; `commerce:cart-updated` | Always on; shell built in JS | Done |
 | Quantity stepper | `quantity_stepper`; `data-commerce-disable="quantity-stepper"` | `.commerce-stepper*`, `__button--down`, `__button--up` | `partials.stepper-button` | `data-commerce-stepper`, `data-commerce-step` | Always on; buttons built in JS | Done |
 | Live search count | `live_search`; `data-commerce-disable="live-search"` | `.commerce-search__*` | `partials.product-search-feedback` | `GET commerce/api/product-search/count?q=` | Always on | Done |
 | Header menu drawer (a theme's `data-commerce-nav`) | Leave out the hooks | Theme CSS (`.commerce-nav*`), the [drawer tokens](#drawers-and-dialogs) | The theme's header; `data-commerce-drawer-side` | The theme's own script | Didn't dim the page; backdrop trapped in a header with `backdrop-filter`; Escape and focus failed while the slide ran | Done: the [shared drawer](#shared-drawer) |
@@ -674,7 +685,8 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Compare table | `compare` feature | `.commerce-compare__*` | `partials.compare-table` | The compare page | — | OK |
 | Reviews and rating summary | `reviews` feature | `.commerce-reviews__*`, `.commerce-review__*`, `.commerce-card__rating` | `<x-commerce::reviews>`, `partials.reviews` | `ReviewsController` routes | Card rating has no switch of its own (hide `.commerce-card__rating`) | OK |
 | Size guide and product information | Leave the content empty; `accordion` or `popup` | `.commerce-size-guide`, `.commerce-information*` | `product.size-guide`, `product.information`, `product.information-block` | `data-commerce-dialog-*` | — | OK |
-| Stock line and back-in-stock form | `inventory`, `stock_alerts` features | `.commerce-stock*`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`), `data-commerce-stock-alert*` | — | OK |
+| Stock line and back-in-stock form | `inventory`, `stock_alerts` features; `catalog.show_stock` | `.commerce-stock*` (`--low`), `--commerce-stock-low`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`, `stock_message`, `low_stock`, `max`), `data-commerce-stock-alert*` | — | OK |
+| Cart line message | Core | `.commerce-line-notice*`, `--commerce-line-notice-*` | `partials.cart-line-messages`; on phones its own row (`grid-area: notice`) | `data-commerce-line-message`, `aria-describedby` | — | OK |
 | Flash sale strip and countdown | `flash_sales` feature; per sale "show countdown" | `.commerce-flash*`, `.commerce-countdown` | `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time) | Countdown script inline in its partial | OK (the partial is the override point) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
 | Bulk prices (quantity offers) | Only shown with tiers | `.commerce-tiers*` | `partials.bulk-pricing` | `data-commerce-tiers`, `ProductView::$tiers` | — | OK |
@@ -837,6 +849,12 @@ trap and Escape handling, or wait for the [shared drawer](#shared-drawer).
   (`detail.index`, `detail.count`) tells you which photo is showing, for your own counter.
 - **Keep:** `data-commerce-gallery`, `data-commerce-gallery-image`, `.commerce-gallery__main` and
   `data-commerce-thumb`, so the carousel, the thumbnails and variant photos keep working.
+- **Swipe and counter:** in Commerce's lightbox a horizontal touch swipe of 40px or more shows the
+  next or previous photo (the photo follows the finger, not with reduced motion; vertical gestures
+  and pinch zoom stay the browser's: `touch-action: pan-y pinch-zoom`). Its "2 / 5" counter is
+  `.commerce-gallery__counter--lightbox` in `partials.product-gallery`, rendered with the gallery
+  counter (`gallery_counter`), and every `data-commerce-gallery-current` in the gallery is kept
+  current.
 
 ### Add-to-cart toast
 
@@ -856,6 +874,18 @@ document.addEventListener('commerce:toast', (event) => {
   `.commerce-toast--collection-success`, `.commerce-toast--error`, and the markup in
   `partials.toast` and the success-action `<template>`s (`partials.add-recovery`,
   `partials.collection-button`).
+- **Position:** `'toast_position' => 'bottom'` puts the add-to-cart and wishlist toasts just above
+  the bottom navigation or buy bar (`.commerce-toast--bottom`, from `--commerce-sticky-space`)
+  instead of under the header. A theme with its own bottom bar adds its height:
+
+```css
+:root { --commerce-toast-bottom-offset: 64px; } /* the theme's own tab bar */
+```
+
+- **Tap anywhere:** a toast with an action (View cart, View wishlist) opens it when tapped anywhere
+  in the box: the link (`.commerce-toast__cart`, `.commerce-toast__action`) stretches over the toast
+  with `::after`, and stays its only focusable element. Keep the link the toast's only interactive
+  element if you change the action `<template>`s.
 
 ### Quantity stepper
 
@@ -864,6 +894,9 @@ document.addEventListener('commerce:toast', (event) => {
   `commerce.js` wires them. Keep `data-commerce-step="-1"` and `data-commerce-step="1"`.
 - **Keep:** `data-commerce-stepper` around the number input, and `data-commerce-autosubmit` on cart
   lines that save themselves.
+- **Focus:** − and + never move focus into the number input (on a phone that opens the keyboard);
+  tapping the field still lets the shopper type. When the input's `min` or `max` changes (the variant
+  picker sets `max` to what one add can take), the stepper clamps the value and updates − and +.
 
 ### Live search count
 

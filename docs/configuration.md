@@ -55,6 +55,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.mega_menu.*` | enabled, categories, depth 3, 8 links per column, `full`, 4 columns | `<x-commerce::mega-menu>`: `enabled`, `source`, `menu`, `taxonomy`, `roots`, `exclude`, `plain`, `depth`, `limit`, `order`, `hide_empty`, `counts`, `images`, `image_field`, `image_size`, `shop_all`, `layout`, `columns`, `interactive`, `cache`, `cache_key`, `modifier`. See [Blade components](blade-components.md#commercemega-menu). |
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
 | `storefront.add_toast` | `true` | The toast after Add to cart, wishlist and compare. `false`: announced to screen readers only; errors still show. |
+| `storefront.toast_position` | `'top'` | Where the add-to-cart and wishlist toasts show: `'top'` (under the header) or `'bottom'` (just above the bottom navigation or buy bar, `--commerce-sticky-space`; a theme's own bottom bar adds its height with `--commerce-toast-bottom-offset`). Other toasts are always at the bottom. Since 0.6.1. |
 | `storefront.live_search` | `true` | The live match count under the shop search. |
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
 | `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |

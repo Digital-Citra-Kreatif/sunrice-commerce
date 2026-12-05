@@ -52,6 +52,11 @@
     /* A message under one cart line (partials.cart-line-messages): a limit or change, and a refusal. */
     --commerce-line-notice-color: #8a5a00;
     --commerce-line-notice-error: var(--commerce-accent);
+    /* On phones the message is a small band on its own row under the line; "updated" fades out after the delay
+       (--commerce-line-notice-done-fade: none keeps it). */
+    --commerce-line-notice-bg: var(--commerce-surface);
+    --commerce-line-notice-done-delay: 4s;
+    --commerce-line-notice-done-fade: commerce-line-notice-out;
     /* Mini-cart drawer thumbnails. */
     --commerce-drawer-thumb: 72px;
     --commerce-font: "Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
@@ -170,6 +175,14 @@
 .commerce-toast--error { background: var(--commerce-accent); color: #fff; }
 .commerce-toast--with-action { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; }
 :is(.commerce-toast--cart-success, .commerce-toast--collection-success) { top: max(var(--commerce-toast-top, 16px), env(safe-area-inset-top)); bottom: auto; }
+/* commerce.storefront.toast_position 'bottom': just above the bottom navigation or buy bar (--commerce-sticky-space), plus
+   --commerce-toast-bottom-offset for a theme's own bottom bar. */
+.commerce-toast--bottom:is(.commerce-toast--cart-success, .commerce-toast--collection-success) { top: auto;
+    bottom: calc(16px + max(var(--commerce-sticky-space, 0px), env(safe-area-inset-bottom, 0px)) + var(--commerce-toast-bottom-offset, 0px)); }
+/* A toast with an action (View cart, View wishlist) opens it when tapped anywhere: the link stretches over the toast
+   (it stays the only thing to focus). */
+.commerce-toast--with-action { cursor: pointer; }
+:is(.commerce-toast__cart, .commerce-toast__action)::after { content: ""; position: absolute; inset: 0; }
 .commerce-toast__message { overflow-wrap: anywhere; }
 :is(.commerce-toast__cart, .commerce-toast__action) { display: grid; place-items: center; width: 44px; height: 44px; color: var(--commerce-fg); background: #fff; border-radius: var(--commerce-radius); }
 :is(.commerce-toast__cart, .commerce-toast__action):hover { background: var(--commerce-surface); }
@@ -587,6 +600,11 @@ dialog:where([class*="commerce-"]) { margin: auto; }
     .commerce-cart__lines .commerce-cart__total { grid-area: total; }
     .commerce-cart__lines .commerce-cart__qty { grid-area: qty; }
     .commerce-cart__lines .commerce-cart__remove { grid-area: remove; width: auto; justify-self: end; align-self: start; }
+    /* A message about the line gets its own full-width row, a small band, instead of squeezing under the stepper. */
+    .commerce-cart__lines tr:has(> .commerce-cart__qty > .commerce-line-notice:not([hidden])) { grid-template-areas: "product product remove" "qty total total" "notice notice notice"; }
+    .commerce-cart__lines .commerce-cart__qty:has(> .commerce-line-notice:not([hidden])) { display: contents; }
+    .commerce-cart__lines .commerce-cart__qty > form { grid-area: qty; }
+    .commerce-cart__lines .commerce-cart__qty > .commerce-line-notice { grid-area: notice; max-width: none; margin: 2px 0 0; padding: 6px 10px; background: var(--commerce-line-notice-bg); border-radius: var(--commerce-radius); }
 }
 .commerce-totals { display: grid; gap: 8px; margin: 16px 0; font-size: 14px; }
 .commerce-totals > div { display: flex; justify-content: space-between; gap: 16px; }
@@ -666,6 +684,14 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-line-notice__message .commerce-icon { display: inline-block; width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
 .commerce-line-notice__message--error { color: var(--commerce-line-notice-error); font-weight: 600; }
 .commerce-line-notice__message--done { color: var(--commerce-muted); }
+/* "Updated" goes after a few seconds (the band with it when it says nothing else); limits and refusals stay. */
+.commerce-line-notice__message--done, .commerce-line-notice:has(.commerce-line-notice__message--done):not(:has(.commerce-line-notice__message:not(.commerce-line-notice__message--done))) {
+    animation: var(--commerce-line-notice-done-fade) .4s ease var(--commerce-line-notice-done-delay) forwards; }
+.commerce-line-notice:focus { outline: none; }
+@keyframes commerce-line-notice-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+    .commerce-line-notice__message--done, .commerce-line-notice:has(.commerce-line-notice__message--done):not(:has(.commerce-line-notice__message:not(.commerce-line-notice__message--done))) { animation-duration: .01s; }
+}
 .commerce-line-notice--removed { margin: 0 0 12px; font-size: 13px; }
 .commerce-cart__qty .commerce-line-notice { max-width: 220px; }
 .commerce-stepper__button:disabled { color: var(--commerce-muted); cursor: default; opacity: .5; }
@@ -1029,6 +1055,14 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-gallery__lightbox[open] { display: grid; place-items: center; }
 .commerce-gallery__lightbox::backdrop { background: rgb(0 0 0 / .84); }
 .commerce-gallery__lightbox img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Swipe between photos: horizontal drags go to commerce.js (the photo follows the finger), vertical ones and pinch zoom to the browser. */
+.commerce-gallery__lightbox[open] { touch-action: pan-y pinch-zoom; }
+.commerce-gallery__lightbox [data-commerce-gallery-zoom] { transform: translateX(var(--commerce-lightbox-drag, 0px)); transition: transform .2s ease; }
+.commerce-gallery__lightbox--dragging [data-commerce-gallery-zoom] { transition: none; }
+/* The "2 / 5" counter in the lightbox: top left, opposite the close button. */
+.commerce-gallery__counter--lightbox { inset: var(--commerce-lightbox-counter-inset, 12px) auto auto var(--commerce-lightbox-counter-inset, 12px);
+    background: var(--commerce-lightbox-counter-bg, rgb(0 0 0 / .6)); color: var(--commerce-lightbox-counter-fg, #fff); font-size: var(--commerce-lightbox-counter-font-size, 13px); }
+@media (prefers-reduced-motion: reduce) { .commerce-gallery__lightbox [data-commerce-gallery-zoom] { transition: none; transform: none; } }
 @media (max-width: 899px) {
     .commerce-product__gallery { margin: 0 calc(-1 * var(--commerce-gutter)); }
     .commerce-gallery__thumbs { padding-inline: var(--commerce-gutter); }
@@ -1107,6 +1141,8 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-stock--in_stock { color: var(--commerce-ok); }
 .commerce-stock--out_of_stock { color: var(--commerce-muted); }
 .commerce-stock--backorder { color: var(--commerce-warn); }
+/* A low count ("Only 2 left"): the in-stock colour unless a theme sets --commerce-stock-low. */
+.commerce-stock--low { color: var(--commerce-stock-low, var(--commerce-ok)); }
 .commerce-sku { color: var(--commerce-muted); font-size: 12px; margin: 0; }
 .commerce-quantity-offer { padding: 14px clamp(12px, 3vw, 20px); background: var(--commerce-surface); }
 .commerce-tiers { width: 100%; border-collapse: collapse; font-size: 14px; }

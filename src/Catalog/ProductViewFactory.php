@@ -234,7 +234,7 @@ class ProductViewFactory
         $statuses = $variants->map(fn (Variant $v) => $this->stockStatus($product, $v))->all();
         $status = in_array('in_stock', $statuses, true) ? 'in_stock' : (in_array('backorder', $statuses, true) ? 'backorder' : 'out_of_stock');
         $quantity = $product->isVariable() ? null : ($single?->track_stock ? (int) $single->stock_quantity : null);
-        $stock = ['status' => $status, 'quantity' => $quantity, 'message' => $this->stockMessage($status, $quantity, $single)];
+        $stock = ['status' => $status, 'quantity' => $quantity, 'message' => $this->stockMessage($status, $quantity, $single), 'low' => $this->lowStock($status, $quantity, $single)];
 
         // Badges
         $badges = [];
@@ -311,6 +311,7 @@ class ProductViewFactory
         return $variants->map(function (Variant $v, int $i) use ($product, $current, $statuses, $hidden, $preview, $optionUids): array {
             $priced = ! $hidden && isset($current[$v->uid]);
             $regular = $priced ? $this->regularPrice($product, $v) : null;
+            $quantity = ! $product->isBundle() && $v->track_stock ? (int) $v->stock_quantity : null;
 
             return [
                 'id' => $v->id,
@@ -326,8 +327,13 @@ class ProductViewFactory
                 'regular' => $regular,
                 'compare_at' => $regular !== null && $regular > $current[$v->uid] ? $this->money->format($regular) : null,
                 'stock' => $statuses[$i],
+                // What the stock line says for this variant ("Only 2 left"), as catalog.show_stock allows.
+                'stock_message' => $this->stockMessage($statuses[$i], $quantity, $v),
+                'low_stock' => $this->lowStock($statuses[$i], $quantity, $v),
                 'min_qty' => $v->minOrderQuantity(),
                 'max_qty' => $v->maxOrderQuantity(),
+                // The most one add can take: max_qty, or less when tracked stock without backorders runs lower.
+                'max' => $this->orderMax($product, $v),
                 'qty_step' => $v->qty_step,
                 'image' => $v->image_asset_id,
             ];
@@ -421,6 +427,40 @@ class ProductViewFactory
         }
 
         return __('commerce::storefront.stock.in_stock');
+    }
+
+    /** Whether the stock line shows a low count ("Only 2 left"): never when catalog.show_stock is 'never'. */
+    protected function lowStock(string $status, ?int $quantity, ?Variant $variant): bool
+    {
+        if ($status !== 'in_stock' || $quantity === null) {
+            return false;
+        }
+        $show = (string) $this->settings->get('catalog.show_stock', 'low');
+        $threshold = (int) ($variant->low_stock_threshold ?? $this->settings->get('catalog.low_stock_threshold', 5));
+
+        return in_array($show, ['low', 'always'], true) && $quantity <= $threshold;
+    }
+
+    /**
+     * The most of a variant one add to cart can take, for the product page's quantity `max`: its
+     * per-order maximum, lowered to what is available when its stock (or a bundle's components) is
+     * tracked without backorders, kept on the quantity step. Null when nothing limits it.
+     */
+    public function orderMax(Product $product, Variant $variant): ?int
+    {
+        $limits = array_filter([$variant->maxOrderQuantity()], fn (?int $max) => $max !== null);
+        $available = $product->isBundle() ? app(Bundles::class)->available($product) : $this->inventory->available($variant);
+        if ($available !== PHP_INT_MAX) {
+            $limits[] = max(0, $available);
+        }
+        if ($limits === []) {
+            return null;
+        }
+        $limit = min($limits);
+        $min = max(1, $variant->minOrderQuantity());
+        $step = max(1, (int) $variant->qty_step);
+
+        return $limit < $min ? $min : $min + intdiv($limit - $min, $step) * $step;
     }
 
     public function flush(): void

@@ -141,6 +141,10 @@ return [
         'gallery_counter' => true,
         // The toast after Add to cart, wishlist and compare; false: screen readers still hear it.
         'add_toast' => true,
+        // Where the add-to-cart and wishlist toasts show: 'top' (under the header) or 'bottom' (just
+        // above the bottom navigation or buy bar; a theme's own bottom bar adds its height with
+        // --commerce-toast-bottom-offset). Other toasts are always at the bottom.
+        'toast_position' => 'top',
         // The live "12 products" count under the shop's search box while typing.
         'live_search' => true,
         // The − and + buttons around quantity inputs.
