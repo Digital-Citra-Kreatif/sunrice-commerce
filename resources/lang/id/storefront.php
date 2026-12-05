@@ -398,7 +398,7 @@ return [
         'to_be_quoted' => 'Menunggu penawaran',
     ],
     'errors' => [
-        'code' => 'Galat :status',
+        'code' => 'Error :status',
         'home' => 'Beranda',
         'shop_all' => 'Lihat semua produk',
         'back' => 'Kembali',
