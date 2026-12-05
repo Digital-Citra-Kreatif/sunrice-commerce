@@ -212,7 +212,8 @@ class PlaceOrder
         }
         $country = (string) ($data->shippingAddress()['country'] ?? 'ID');
         $customer->forceFill([
-            'name' => $customer->name ?: $data->get('name'),
+            // A typed name replaces one taken from the email ("arisman.henry"); a real one stays.
+            'name' => $customer->realName() ?? ($data->get('name') ?: $customer->name),
             'phone' => $customer->phone ?: Phone::normalize($data->phone(), $country),
             'locale' => $customer->locale ?? app()->getLocale(),
         ]);
