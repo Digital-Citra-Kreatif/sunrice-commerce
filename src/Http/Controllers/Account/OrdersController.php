@@ -23,6 +23,7 @@ use Sunrice\Commerce\Orders\InvalidTransition;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderCategoryFilter;
 use Sunrice\Commerce\Orders\OrderStatus;
+use Sunrice\Commerce\Orders\OrderThumbnails;
 use Sunrice\Commerce\Returns\Actions\RequestReturn;
 use Sunrice\Commerce\Returns\Models\ReturnRequest;
 use Sunrice\Commerce\Returns\Returns;
@@ -43,6 +44,7 @@ class OrdersController
     public function index(Request $request, AccountController $account, OrderCategoryFilter $categories): View
     {
         $orders = $this->customerOrders('order');
+        $hasOrders = (clone $orders)->exists();
         $options = $categories->options($orders);
         $input = Arr::only($request->query(), ['q', 'status', 'category', 'date_from', 'date_to']);
         $validator = Validator::make($input, [
@@ -82,8 +84,12 @@ class OrdersController
             $orders->where('placed_at', '<', Day::bounds($filters['date_to'])[1]);
         }
 
+        $page = $orders->with('items')->paginate(10)->appends($filters);
+
         return $account->page('orders', __('commerce::account.orders.title'), [
-            'orders' => $orders->paginate(10)->appends($filters),
+            'orders' => $page,
+            'thumbnails' => app(OrderThumbnails::class)->for($page->getCollection()),
+            'hasOrders' => $hasOrders,
             'type' => 'order',
             'orderFilters' => array_filter($input, 'is_string'),
             'orderCategories' => array_map(fn (array $option): string => $option['label'], $options),
@@ -94,8 +100,11 @@ class OrdersController
 
     public function quotes(Request $request, AccountController $account): View
     {
+        $page = $this->customerOrders('quote')->with('items')->paginate(10);
+
         return $account->page('quotes', __('commerce::account.orders.quotes'), [
-            'orders' => $this->customerOrders('quote')->paginate(10),
+            'orders' => $page,
+            'thumbnails' => app(OrderThumbnails::class)->for($page->getCollection()),
             'type' => 'quote',
         ]);
     }
@@ -108,6 +117,7 @@ class OrdersController
 
         return $account->page('order', __('commerce::checkout.order.title', ['number' => $model->displayNumber()]), [
             ...$orders->data($request, $model),
+            'thumbnails' => app(OrderThumbnails::class)->for([$model]),
             'current' => $model->isQuote() ? 'quotes' : 'orders',
             // The Returns module: requests made, and what may still be returned (null when nothing).
             'returns' => commerce_feature('returns') ? ReturnRequest::query()->where('order_id', $model->id)->with('items')->latest('id')->get() : collect(),

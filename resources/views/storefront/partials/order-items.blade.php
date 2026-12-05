@@ -1,10 +1,17 @@
-{{-- An order's lines and totals. $order. A quote awaiting prices shows none yet. --}}
+{{--
+    An order's lines and totals. $order; $thumbnails (optional, order item id => photo url,
+    Orders\OrderThumbnails): each line then starts with its photo. A quote awaiting prices shows none yet.
+--}}
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
 @php($awaiting = $order->awaitsPrices())
-<table class="commerce-order__items">
+@php($withPhotos = isset($thumbnails))
+<table @class(['commerce-order__items', 'commerce-order__items--photos' => $withPhotos])>
     <tbody>
         @foreach ($order->items->whereNull('parent_id') as $item)
             <tr>
+                @if ($withPhotos)
+                    <td class="commerce-order__thumb">@if (isset($thumbnails[$item->id]))<img src="{{ $thumbnails[$item->id] }}" alt="" width="64" height="64" loading="lazy" decoding="async">@endif</td>
+                @endif
                 <td>{{ $item->title() }}
                     @foreach ($item->details() as $detail)<br><small class="commerce-order__detail">{{ $detail }}</small>@endforeach
                     @if ($item->children->isNotEmpty())

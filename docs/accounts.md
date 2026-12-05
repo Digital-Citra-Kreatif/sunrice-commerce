@@ -151,14 +151,17 @@ The customer's language is also remembered at the first sign-in, for their email
 The account package draws My Account: its layout, menu, Overview, Profile and sign-out. Commerce
 registers the store's pages under its prefix (`/account` by default) with `Account::routes()` and
 `Account::page()`, for signed-in accounts. `/account` opens Orders while the `accounts` and
-`orders` features are on (`Account::landingUsing()`). With Commerce accounts off, the Accounts
+`orders` features are on (`Account::landingUsing()`), or the page `commerce.storefront.account_home`
+names (`'wishlist'`, `'addresses'`, `'profile'`…; `'overview'` for the dashboard). While it opens
+elsewhere, the account package's empty dashboard ("My account") leaves the menu unless something
+adds cards to it. With Commerce accounts off, the Accounts
 overview and profile are still available. Extensions add pages the same way, or with
 `Commerce::registerAccountPage()` (see [extending.md](extending.md#my-account-pages)).
 
 | Page | Route | Shows |
 | --- | --- | --- |
-| Orders | `commerce.account.orders` | Search and filter the customer's orders, 10 per page (needs `orders`) |
-| An order | `commerce.account.orders.show` | Timeline, payment instructions and confirmation, tracking, invoice download, downloads, buy again, cancel |
+| Orders | `commerce.account.orders` | The customer's orders as cards (number, date, status, photos of what was ordered, item count, total; `account.order-list`), 10 per page, with search and filters once there is an order (needs `orders`) |
+| An order | `commerce.account.orders.show` | The items with their photos, delivery address and tracking, payment instructions and confirmation, invoice download, downloads, buy again, cancel |
 | Quotes | `commerce.account.quotes` | Quote requests (shown in Quotation mode, and in Online store mode when customers can also request a quote) |
 | Downloads | `commerce.account.downloads` | The digital library (shown once the customer has downloads) |
 | Points | `commerce.account.points` | The loyalty balance, how points are earned, the next expiry and the history (needs `loyalty`; see [pricing.md](pricing.md#loyalty-points)) |
