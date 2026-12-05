@@ -323,7 +323,7 @@ class CheckoutController
         if (! $customer->exists) {
             return $data->merge(['email' => mb_strtolower(trim((string) $user->getAttribute('email')))]);
         }
-        $defaults = $data->get('name') === null ? ['name' => $customer->name, 'phone' => $customer->phone] : [];
+        $defaults = $data->get('name') === null ? ['name' => $customer->realName(), 'phone' => $customer->phone] : [];
         if ($data->shippingAddress() === null) {
             $address = $customer->addresses()->orderByDesc('default_shipping')->orderBy('id')->first();
             if ($address !== null) {

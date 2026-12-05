@@ -59,6 +59,21 @@ class Customer extends Model
         });
     }
 
+    /**
+     * The customer's name as a person typed it, or null: an account made from an email alone gets the email's
+     * first part as its name ("arisman.henry"), which must not prefill a recipient or overwrite a typed name.
+     */
+    public function realName(): ?string
+    {
+        $name = trim((string) $this->name);
+        if ($name === '') {
+            return null;
+        }
+        $email = (string) $this->email;
+
+        return $email !== '' && mb_strtolower($name) === mb_strtolower((string) strstr($email, '@', true)) ? null : $name;
+    }
+
     /** The customer record of a user (created on first need). */
     public static function forUser(Authenticatable $user): self
     {

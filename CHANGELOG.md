@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.10 (2026-12-05)
+
+### Fixed
+
+- Checkout no longer fills the recipient name with the first part of the email ("arisman.henry") for an account made from an email alone (a sign-in code), and a name the shopper types at checkout now becomes the customer's name instead of being ignored. New `Customer::realName()` (null when the name is just the email's first part).
+
 ## 0.6.9 (2026-12-05)
 
 Update with `composer update sunrice/commerce`; no assets, migration or template changes.
