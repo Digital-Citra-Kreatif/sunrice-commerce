@@ -833,7 +833,15 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-summary__thumb + .commerce-summary__qty { display: none; }
 .commerce-summary__name { flex: 1; min-width: 0; }
 .commerce-summary__price { font-weight: 700; white-space: nowrap; }
-.commerce-summary__more summary { margin: 8px 0; color: var(--commerce-muted); cursor: pointer; font-size: 13px; }
+.commerce-summary__more summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 4px 0; color: var(--commerce-ink); cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; }
+.commerce-summary__more summary::-webkit-details-marker { display: none; }
+.commerce-summary__notices ul { display: grid; gap: 6px; padding-left: 1.1em; list-style: disc; }
+.commerce-summary__more summary::marker { content: ""; }
+.commerce-summary__more summary .commerce-icon { width: 18px; height: 18px; flex: none; transition: transform .2s ease; }
+.commerce-summary__more[open] summary .commerce-icon { transform: rotate(180deg); }
+.commerce-summary__more-close, .commerce-summary__more[open] .commerce-summary__more-open { display: none; }
+.commerce-summary__more[open] .commerce-summary__more-close { display: inline; }
+@media (prefers-reduced-motion: reduce) { .commerce-summary__more summary .commerce-icon { transition: none; } }
 
 /* 11. Order, pay and payment pages ------------------------------------------ */
 .commerce-order__hero { text-align: center; padding: 24px 0 32px; margin-bottom: 32px; border-bottom: 1px solid var(--commerce-line); }

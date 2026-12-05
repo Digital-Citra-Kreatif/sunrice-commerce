@@ -125,6 +125,8 @@ return [
         'full' => 'Your cart is full (:count products). Remove one to add another.',
         'merge_full' => 'Your cart holds up to :count products, so :left from before you signed in were not added.',
         'more_lines' => 'and :count more',
+        'show_more_lines' => 'Show :count more item|Show :count more items',
+        'show_fewer_lines' => 'Show fewer',
         'not_in_cart' => "That item isn't in your cart anymore.",
         'choose_options' => 'Choose the options first.',
         'price_changed' => 'The price of :product changed from :from to :to.',

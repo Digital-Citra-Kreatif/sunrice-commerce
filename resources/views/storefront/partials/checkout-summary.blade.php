@@ -8,7 +8,7 @@
 <h2 class="commerce-checkout__summary-title">{{ __('commerce::checkout.sections.summary') }}</h2>
 @foreach (['shown' => array_slice($cart->lines, 0, $preview), 'more' => array_slice($cart->lines, $preview)] as $part => $rows)
     @continue($part === 'more' && $rows === [])
-    @if ($part === 'more')<details class="commerce-summary__more"><summary>{{ __('commerce::storefront.cart.more_lines', ['count' => count($rows)]) }}</summary>@endif
+    @if ($part === 'more')<details class="commerce-summary__more"><summary><span class="commerce-summary__more-open">{{ trans_choice('commerce::storefront.cart.show_more_lines', count($rows), ['count' => count($rows)]) }}</span><span class="commerce-summary__more-close">{{ __('commerce::storefront.cart.show_fewer_lines') }}</span>@include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'chevron'])</summary>@endif
     <ul class="commerce-summary__lines">
         @foreach ($rows as $row)
             <li>
@@ -22,9 +22,19 @@
     </ul>
     @if ($part === 'more')</details>@endif
 @endforeach
-@foreach (collect($state->notices)->where('code', '!=', 'price_changed') as $notice)
-    <p class="commerce-notice">{{ $notice['message'] }}</p>
-@endforeach
+{{-- All notices in one box: a single line, or a short list when there are several. --}}
+@php($summaryNotices = collect($state->notices)->where('code', '!=', 'price_changed')->pluck('message')->unique()->values())
+@if ($summaryNotices->count() === 1)
+    <p class="commerce-notice commerce-summary__notices">{{ $summaryNotices->first() }}</p>
+@elseif ($summaryNotices->isNotEmpty())
+    <div class="commerce-notice commerce-summary__notices">
+        <ul>
+            @foreach ($summaryNotices as $message)
+                <li>{{ $message }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 @if (config('commerce.storefront.free_shipping_progress.checkout', false))
     <x-commerce::free-shipping-progress :cart="$cart" />
 @endif
