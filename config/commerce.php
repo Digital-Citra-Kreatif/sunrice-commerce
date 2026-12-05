@@ -181,6 +181,9 @@ return [
         // On product pages, "See all reviews (23)" opens the reviews in a dialog, 10 a page, with Previous
         // and Next; false: the link goes to the reviews page (/reviews/{product}).
         'reviews_dialog' => true,
+        // My Account → Addresses: Add address and Edit open the same popup as checkout's address and save in
+        // place; false: they go to the page's address form.
+        'account_address_dialog' => true,
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and

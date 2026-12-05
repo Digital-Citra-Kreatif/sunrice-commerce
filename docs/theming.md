@@ -611,7 +611,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-pickup-note` | an older template's "used if you select delivery" note | Kept hidden (core no longer renders it) | Remove |
 | `data-commerce-saved-address-picker`, `data-commerce-saved-address`, `data-commerce-address-card`, `data-commerce-address-summary`, `data-commerce-address-editor`, `data-commerce-address-errors`, `data-commerce-address-fallback`, `data-commerce-open-address` | saved addresses and the address editor | Pick, edit and add addresses | Keep |
 | `data-commerce-location`, `data-commerce-use-location`, `data-commerce-location-status` | the optional location control in the editable delivery address | Shows the location action when the browser and resolver are available and announces lookup results | Keep |
-| `data-commerce-address-dialog`, `data-commerce-address-dialog-body`, `data-commerce-address-dialog-error`, `data-commerce-apply-address`, `data-commerce-cancel-address` | the address dialog (outside the form) | The editor's dialog | Keep |
+| `data-commerce-address-dialog`, `data-commerce-address-dialog-body`, `data-commerce-address-dialog-error`, `data-commerce-apply-address`, `data-commerce-cancel-address`, `data-commerce-close-address` (0.6.13), `data-commerce-address-dialog-title` (0.6.13) | the address dialog (outside the form; `partials.address-dialog`, shared by checkout and My Account) | The editor's dialog; the close button (×) does what Cancel does | Keep |
+| `data-commerce-address-book`, `data-commerce-address-open` (with `data-action`, `data-title`, `data-address-id`, `data-address`: `commerce_address_dialog_attributes($address)`), `data-commerce-address-list`, `data-commerce-address-form`, `data-commerce-address-form-section`, `data-commerce-address-form-actions`, `data-commerce-address-method`, `data-commerce-account-address-dialog`, `data-commerce-field-error-template` | My Account → Addresses (0.6.13) | Add / Edit open the address popup, the form saves with fetch and the list is swapped | Keep for the popup |
 | `data-commerce-open-terms`, `data-commerce-terms-dialog` | terms link, terms dialog | Opens the terms | Keep |
 | `data-commerce-captcha` | the CAPTCHA wrapper (its field name) | Left out of refresh requests | Keep |
 | `data-commerce-address`, `data-commerce-country`, `data-commerce-region`, `data-commerce-region-level`, `data-commerce-abroad`, `data-commerce-postal` | `partials.address-fields` | Country → province → city → district selects (its own script) | Keep |
@@ -693,6 +694,7 @@ underneath takes over.
 | `mega-menu` | `storefront.mega_menu.enabled` | `<x-commerce::mega-menu>` renders nothing, wherever it is placed; the theme's own links stay |
 | `cart-in-place` | `storefront.cart_in_place` | A cart page line's quantity change and Remove are normal form posts that reload the cart at the line |
 | `reviews-dialog` | `storefront.reviews_dialog` | No All reviews dialog; "See all reviews (N)" goes to the reviews page (`reviews/{product}`) |
+| `address-dialog` | `storefront.account_address_dialog` | My Account → Addresses: Add address and Edit go to the page's address form instead of the address popup |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -743,6 +745,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Wishlist share action and dialog | `wishlist` feature | `.commerce-wishlist-share*` | `partials.wishlist-share` | `data-commerce-wishlist-share`, `data-commerce-share-*`, the share routes | No switch for sharing alone (its sheet is an `<x-commerce::dialog>` on the shared backdrop) | To do: a switch |
 | Compare table | `compare` feature | `.commerce-compare__*` | `partials.compare-table` | The compare page | — | OK |
 | Reviews and rating summary | `reviews` feature | `.commerce-reviews__*`, `.commerce-review__*`, `.commerce-card__rating` | `<x-commerce::reviews>`, `partials.reviews`, `partials.review`, `reviews` (the reviews page) | `ReviewsController` routes | Card rating has no switch of its own (hide `.commerce-card__rating`) | OK |
+| Account address popup (0.6.13) | `account_address_dialog`; `data-commerce-disable="address-dialog"` | `.commerce-address-dialog*` (and checkout's `.commerce-checkout-address-dialog*`), `.commerce-dialog__close` | `partials.address-dialog`, `account.address-dialog`, `account.address-form`, `account.address-list`, `account.address-card` | `POST account/addresses`, `PUT account/addresses/{id}` with `Accept: application/json` (`message`, `id`, `count`, `html`; 422 errors), `commerce:address-saved`, `data-commerce-address-*`, `commerce_address_dialog_attributes()` | — | Done: [Account address popup](#account-address-popup) |
 | All reviews dialog (0.6.6) | `reviews_dialog`; `data-commerce-disable="reviews-dialog"` | `.commerce-reviews-dialog*`, `--commerce-reviews-dialog-radius`, `--commerce-reviews-busy-opacity`, `[aria-busy]` | `partials.reviews-dialog`, `partials.reviews-page`, `partials.review` | `GET reviews/{product}/list?page=N` (HTML), `GET reviews/{product}` (the page), `commerce:reviews`, `data-commerce-reviews-*` | — | Done: [All reviews dialog](#all-reviews-dialog) |
 | Size guide and product information | Leave the content empty; `accordion` or `popup` | `.commerce-size-guide`, `.commerce-information*` | `product.size-guide`, `product.information`, `product.information-block` | `data-commerce-dialog-*` | — | OK |
 | Stock line and back-in-stock form | `inventory`, `stock_alerts` features; `catalog.show_stock` | `.commerce-stock*` (`--low`), `--commerce-stock-low`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`, `stock_message`, `low_stock`, `max`), `data-commerce-stock-alert*` | — | OK |
@@ -1007,6 +1010,33 @@ document.addEventListener('commerce:toast', (event) => {
   lines, a touch screen focuses the line's message (no keyboard), a mouse or keyboard the line's
   quantity; after a removal, the next line's Remove. One request at a time: changes made meanwhile
   wait (the latest per line). A network error, 419 or 5xx posts the form as before.
+
+### Account address popup
+
+- **Off:** `'account_address_dialog' => false` or `data-commerce-disable="address-dialog"` around the
+  address book. Add address and Edit then go to the page's form (`?add=1#address-form`, `?edit={id}`),
+  as they always do without JavaScript.
+- **Data:** `POST account/addresses` and `PUT account/addresses/{id}` (the form's own routes) answer a
+  request with `Accept: application/json` with `{"message", "id", "count", "html"}`: `html` is
+  `account.address-list` for the account's addresses. Invalid input answers 422 with Laravel's
+  `errors` (`address.name`, `address.district_code`…). Without that header they redirect as before.
+- **Keep:** `data-commerce-address-book` around the page, `{{ commerce_address_dialog_attributes() }}` on
+  Add and `{{ commerce_address_dialog_attributes($address) }}` on each Edit link (keep their `href`s, the
+  no-JS pages), `data-commerce-address-list` around `account.address-list`, and
+  `@include(Layout::view('account.address-dialog'))` (the popup, its form when the page shows none, and the
+  field-error `<template>`). In `account.address-form`: `data-commerce-address-form`,
+  `data-commerce-address-method` and `data-commerce-address-form-actions`. An Edit link without the
+  attributes still goes to the page.
+- **Behaviour:** the popup is `partials.address-dialog`, the same shell as checkout's address (title, close
+  button ×, the form scrolling between the title and the footer's Cancel / Save address; full screen below
+  560px). Edit fills the form from the link's `data-address` and reloads the province → city → district
+  choices like checkout. Save sends the form with fetch; errors show under their fields (with
+  `aria-invalid` / `aria-describedby`, focus on the first) and a line above the buttons; a network or
+  server error keeps the popup open with "We couldn't save the address". A save swaps the list, closes
+  the popup, shows the toast and gives focus back to the (new) link; `commerce:address-saved` (`id`,
+  `count`) bubbles from the book. Escape, Cancel and × close it (not while saving). A page opened with
+  `?add=1` / `?edit={id}` (or back with errors) opens its form in the popup.
+- **Your own:** post the address form with `Accept: application/json` and render `html` where you like.
 
 ### All reviews dialog
 

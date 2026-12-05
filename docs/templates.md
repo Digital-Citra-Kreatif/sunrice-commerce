@@ -213,7 +213,8 @@ with slashes and add `.blade.php`.
 | `checkout.contact` | `$data` (its email is the signed-in account's), `$settings`, `$needsAddress`, `$extraFields`. The account's email, read-only, the name and phone (for pickup in `data-commerce-pickup-contact`, hidden while delivering) and optional company fields. |
 | `checkout.shipping-address` | `$data`, `$settings`, `$savedAddresses`, `$extraFields`. Saved addresses and the address editor; hidden while pickup is chosen (`data-commerce-delivery-only`, `data-commerce-shipping-address`). |
 | `checkout.billing-address` | `$data`. The "Use a different billing address" disclosure (`data-commerce-billing`) with the `billing_same` radio pair and the billing fields; hidden for pickup. |
-| `checkout.address-dialog` | Dialog shell. The storefront script mounts the shipping address editor here. |
+| `checkout.address-dialog` | Dialog shell (`partials.address-dialog` since 0.6.13). The storefront script mounts the shipping address editor here. |
+| `partials.address-dialog` | The address popup shared by checkout and My Account → Addresses (0.6.13): `$id`, `$title`, `$apply`, optional `$class`, `$attributes`, `$errorAttributes`, `$body`. Title with a close button (`data-commerce-close-address`, does what Cancel does), body, error line, footer with Cancel and the primary button. |
 | `checkout.delivery`, `partials.shipping-methods` | `$data`, `$state`, optional `$deliveryOffered`. Delivery section and rates list, with the chosen pickup location's instructions and "Delivery to an address" while only pickup is listed. |
 | `checkout.payment`, `partials.payment-methods` | `$state`, `$data`, `$paymentMethods` in the section. The list uses `$data` and `$paymentMethods` and is shared with the pay page. |
 | `checkout.points`, `partials.checkout-vouchers` | Available points and voucher controls. Points use `$data` and `$loyaltyPoints`. Vouchers use `$cart` and the voucher actions: applied codes as chips with what they take off, a refused code as an error tied to the field, and "Code … applied." in a live region (`voucherError`, `voucherMessage`, `voucherCode`). |
@@ -255,7 +256,8 @@ after overriding those areas.
 | `account.layout` | The frame of the store's pages in My Account: it extends the account package's layout (which draws the menu, the messages and the announcement) and adds the store's styles and messages. Custom account pages can extend `account.layout` and fill `@section('commerce-account')`. |
 | `account.orders`, `account.quotes`, `account.order-list` | Order and quote pages and their shared list of order cards. The list receives the paginated `$orders` (items loaded) and `$thumbnails` (order item id => photo URL, from `Orders\OrderThumbnails`). `account.order-table`, the table these pages used before 0.6.11, still ships for templates that include it. |
 | `account.order-filters` | `$orderFilters`, `$orderCategories` (category ID to label from the customer's orders), `$orderFilterErrors`, `$filtersActive`. Order search, status, product category and date controls. |
-| `account.address-form`, `account.address-card` | `$editing` for the address form. The card takes `$address`, `$addresses`, and `$showAddressForm`. |
+| `account.address-form`, `account.address-card` | `$editing` for the address form (`$inDialog`: only the `<form>`, for the popup). The card takes `$address`, `$addresses`, and `$showAddressForm`; its Edit link carries `commerce_address_dialog_attributes($address)` (0.6.13). |
+| `account.address-list`, `account.address-dialog` | 0.6.13. The list: `$addresses`, `$showAddressForm` (the cards or the empty state; also the JSON answer's `html`). The dialog: `$editing`, `$showAddressForm`; the address popup (`account_address_dialog`) with the form in it when the page shows none. |
 | `account.order`, `account.order-returns` | Account order detail and its return history and form. Returns receive `$order`, `$returns` and `$returnable`. |
 | `order.confirmation`, `order.sidebar` | Thank-you or quote header, order status, shipping, tracking, and order actions. Both receive `$order`. |
 | `partials.order-payment`, `partials.order-items`, `partials.downloads` | Shared payment, order items, and download markup for order and account screens. |
@@ -464,7 +466,7 @@ layout directly.
 | Template | Variables |
 | --- | --- |
 | `account.layout` | The account package's layout around the page, with the store's styles and flash messages. |
-| `account.addresses` | `$addresses`, `$editing` (the address being edited, or null), `$showAddressForm` (true for `?add=1` or a valid `?edit={id}`). |
+| `account.addresses` | `$addresses`, `$editing` (the address being edited, or null), `$showAddressForm` (true for `?add=1` or a valid `?edit={id}`). Since 0.6.13 `data-commerce-address-book` around it, the list in `data-commerce-address-list` (`account.address-list`) and `account.address-dialog`. |
 | `account.orders` | `$orders` (paginated, with filter query parameters), `$type`: `order`, `$orderFilters` (entered values), `$orderCategories`, `$orderFilterErrors` (validation messages), `$filtersActive` (whether any filters were applied). Renders the legacy `account.overview` slot. |
 | `account.quotes` | `$orders` (paginated), `$type`: `quote`. |
 | `account.order` | The `order` page's variables. |

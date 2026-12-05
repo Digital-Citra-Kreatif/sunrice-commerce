@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.6.13 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for
+`commerce.css` and `commerce.js`) and `view:clear`; no migration. A theme that overrides
+`account.addresses`, `account.address-card`, `account.address-form` or `checkout.address-dialog`
+should port the changes below.
+
+### Added
+
+- **My Account → Addresses: Add address and Edit open the same popup as checkout.** The shared
+  `partials.address-dialog` (title, close button, the form scrolling between the title and a fixed
+  footer with Cancel and Save address; full screen on phones, a centred card on wider screens) holds
+  the account's address form with checkout's fields and province → city → district behaviour, plus
+  the label and the default shipping / billing checkboxes. Edit fills it from the card's link. Saving
+  sends the form with fetch: errors show under their fields inside the popup; a save swaps the address
+  list in place (`account.address-list`), closes the popup and shows "The address was saved." as a
+  toast. Delete is unchanged (a theme's confirmation stays). Without JavaScript, or with
+  `storefront.account_address_dialog` (pattern `address-dialog`) off, the links still open the page's
+  form. `POST account/addresses` and `PUT account/addresses/{id}` answer JSON (`message`, `id`,
+  `count`, `html`; 422 with `errors`) to requests that ask for it; `commerce_address_dialog_attributes()`
+  adds the popup's attributes to a theme's own Add / Edit links; `commerce:address-saved` follows a
+  save. New strings `account.addresses.edit_title`, `.save`, `.invalid` (English and Indonesian).
+- **The address popup has a close button (×)** at the top right, in checkout too, doing what Cancel
+  does (off while the address is saving). A theme that added its own can drop it.
+
+### Changed
+
+- `checkout.address-dialog` now includes `partials.address-dialog`; its title's id is
+  `checkout-address-dialog-title`. The Addresses page always shows Add address.
+
+### Fixed
+
+- Deleting an address returns to the address book. It went "back", which could be the regions API
+  the address form had just called (a page of JSON); the form's region requests now also say they are
+  background requests (`X-Requested-With`), so they are not remembered as the previous page.
+
 ## 0.6.12 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for

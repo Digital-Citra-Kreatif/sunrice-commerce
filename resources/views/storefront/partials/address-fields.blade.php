@@ -93,7 +93,7 @@
                     if (!select) return;
                     var request = ++requests[index];
                     var keep = select.value || select.dataset.value;
-                    fetch(api + (parent ? '?parent=' + encodeURIComponent(parent) : ''), { headers: { Accept: 'application/json' } })
+                    fetch(api + (parent ? '?parent=' + encodeURIComponent(parent) : ''), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                         .then(function (r) { return r.json(); })
                         .then(function (json) {
                             if (request !== requests[index] || !Array.isArray(json.data)) return;
