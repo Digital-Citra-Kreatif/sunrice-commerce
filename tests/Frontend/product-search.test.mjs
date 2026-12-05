@@ -63,11 +63,14 @@ test('waits 350ms and shows only the current count, the first products, a sugges
         callback();
     };
 
+    // 0.6.23: nothing below 3 characters (the default minimum).
     type('m');
     type('mu');
+    assert.equal(timers.size, 0);
+    type('mug');
     assert.equal(requests.length, 0);
     runTimer();
-    assert.equal(requests[0].url.searchParams.get('q'), 'mu');
+    assert.equal(requests[0].url.searchParams.get('q'), 'mug');
 
     type('mug & cup');
     assert.equal(requests[0].signal.aborted, true);
@@ -106,4 +109,83 @@ test('waits 350ms and shows only the current count, the first products, a sugges
     assert.equal(status.textContent, '');
     type('  ');
     assert.equal(timers.size, 0);
+});
+
+/** The live search on a form with these data attributes and a script tag minimum; returns type() and what was fetched. */
+function liveSearch({ dataset = {}, scriptMin = null } = {}) {
+    const inputEvents = new Map();
+    const input = { value: '', addEventListener: (type, handler) => inputEvents.set(type, handler) };
+    const panel = { hidden: false };
+    const fields = new Map([
+        ['[name="q"]', input],
+        ['[data-commerce-search-result]', panel],
+        ['[data-commerce-search-count]', {}],
+        ['[data-commerce-search-link]', { hidden: true }],
+    ]);
+    const form = {
+        action: 'https://store.test/products',
+        dataset: { commerceProductSearch: '/commerce/api/product-search/count', ...dataset },
+        querySelector: (selector) => fields.get(selector),
+        addEventListener() {},
+        dispatchEvent() {},
+    };
+    const timers = [];
+    const requests = [];
+    runInNewContext(theme, {
+        document: {
+            currentScript: { getAttribute: (name) => (name === 'data-commerce-search-min' ? scriptMin : null) },
+            querySelector: () => null,
+            querySelectorAll: (selector) => selector === '[data-commerce-product-search]' ? [form] : [],
+            addEventListener() {},
+            documentElement: { classList: { add() {} } },
+        },
+        window: { addEventListener() {} },
+        URL,
+        AbortController,
+        CustomEvent: class {},
+        setTimeout(callback) { timers.push(callback); return timers.length; },
+        clearTimeout() {},
+        fetch(url) { requests.push(url); return new Promise(() => {}); },
+    });
+
+    return {
+        panel,
+        requests,
+        type(query) {
+            timers.length = 0;
+            input.value = query;
+            inputEvents.get('input')({});
+            timers.forEach((callback) => callback());
+            return requests.length;
+        },
+    };
+}
+
+test('starts live search only at the minimum length: 3 trimmed characters by default, SKUs too', () => {
+    const search = liveSearch();
+    assert.equal(search.type('ta'), 0);
+    assert.equal(search.type('  ta  '), 0);
+    assert.equal(search.type('12'), 0);
+    // Characters, not bytes or UTF-16 units: two emoji or two Indonesian letters are still two.
+    assert.equal(search.type('😀😀'), 0);
+    assert.equal(search.type('tab'), 1);
+    assert.equal(search.requests[0].searchParams.get('q'), 'tab');
+    assert.equal(search.type('123'), 2);
+    // Going back below the minimum closes the list and fetches nothing.
+    search.panel.hidden = false;
+    assert.equal(search.type('ta'), 2);
+    assert.equal(search.panel.hidden, true);
+});
+
+test('takes the minimum from the script tag (config), and a form\'s own data-commerce-search-min over it', () => {
+    const fromConfig = liveSearch({ scriptMin: '1' });
+    assert.equal(fromConfig.type('a'), 1);
+
+    const fromForm = liveSearch({ scriptMin: '1', dataset: { commerceSearchMin: '5' } });
+    assert.equal(fromForm.type('meja'), 0);
+    assert.equal(fromForm.type('kursi'), 1);
+
+    const invalid = liveSearch({ scriptMin: '0', dataset: { commerceSearchMin: 'x' } });
+    assert.equal(invalid.type('ab'), 0);
+    assert.equal(invalid.type('abc'), 1);
 });

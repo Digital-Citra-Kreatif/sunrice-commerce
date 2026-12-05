@@ -1070,6 +1070,12 @@ document.addEventListener('commerce:toast', (event) => {
 
 - **Off:** `'live_search' => false` or `data-commerce-disable="live-search"`. `'live_search_products' => 0`
   keeps the count and drops the product list.
+- **Minimum length:** nothing is fetched until the query has `live_search_min_chars` characters
+  (default 3, trimmed, counted as characters; SKUs too); below it the list closes. commerce.js reads
+  it from its script tag's `data-commerce-search-min` (printed by `partials.assets`), and a form's own
+  `data-commerce-search-min="2"` wins. The endpoint enforces it as well: a shorter `q` gets
+  `{ count: 0, message: '', html: '', suggestion: null, suggestion_message: null, min_chars }`
+  without a lookup. Since 0.6.23.
 - **Data:** `GET commerce/api/product-search/count?q=…` (plus the listing's filters) returns
   `{ count, message, html, suggestion, suggestion_message }`: `html` is
   `partials.product-search-results` with the first `live_search_products` matches (`''` when none),

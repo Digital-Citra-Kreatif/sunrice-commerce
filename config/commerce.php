@@ -158,6 +158,9 @@ return [
         // How many matching products the live search lists under the search box (photo, name,
         // price), up to 8; 0: only the count.
         'live_search_products' => 4,
+        // How many characters (trimmed) a search needs before the live search asks for results; fewer
+        // close the list and nothing is fetched (the endpoint answers nothing below it too). At least 1.
+        'live_search_min_chars' => (int) env('COMMERCE_LIVE_SEARCH_MIN_CHARS', 3),
         // The − and + buttons around quantity inputs.
         'quantity_stepper' => true,
         // The storefront slot product pages list store vouchers in (<x-commerce::vouchers>);
@@ -198,6 +201,15 @@ return [
 
     // "Use my location" reverse geocoder (server-side). driver: google, locationiq, pelias or none; null picks the
     // first configured one in that order. Without a configured provider the button stays hidden.
+    // Search and sharing (Seo\StoreSeo, docs/seo.md): titles, descriptions, share cards, structured
+    // data and sitemap images for the store's pages, on top of the CMS's SEO. The store's choices are
+    // in Settings → Store → Catalog → Search and sharing.
+    'seo' => [
+        'enabled' => (bool) env('COMMERCE_SEO', true),
+        // Where the store's return policy applies (schema.org MerchantReturnPolicy, with the Returns module on).
+        'country' => env('COMMERCE_SEO_COUNTRY', 'ID'),
+    ],
+
     'address_autofill' => [
         'driver' => env('COMMERCE_GEOCODING_DRIVER'),
         'google_key' => env('COMMERCE_GOOGLE_GEOCODING_KEY'),
@@ -495,6 +507,11 @@ return [
             'attribute_taxonomies' => [],
             'store_vouchers' => 'product',
             'store_vouchers_card_limit' => 2,
+            // Search and sharing (Seo\StoreSeo): product titles "Product — Category | Store" or
+            // "Product | Store", descriptions written when a page has none, noindex while sold out.
+            'seo_product_title' => 'product_category',
+            'seo_descriptions' => true,
+            'seo_noindex_out_of_stock' => false,
         ],
         'checkout' => [
             'quote_requests' => 'off',

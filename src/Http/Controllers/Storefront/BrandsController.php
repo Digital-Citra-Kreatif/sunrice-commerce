@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Commerce\Catalog\ProductQuery;
+use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Storefront\Layout;
 
 /** GET /brands — every brand with live products. */
@@ -28,6 +29,11 @@ class BrandsController
             }
             $logo = commerce_values($term)['logo'] ?? null;
             $brands[] = ['name' => $row['name'], 'count' => $row['count'], 'url' => $term->url(), 'logo' => $logo instanceof Media ? $logo->url() : null];
+        }
+
+        if ($brands !== []) {
+            $names = array_column(array_slice($brands, 0, 6), 'name');
+            StoreSeo::describe(__('commerce::seo.brands', ['store' => commerce_store_name(), 'items' => implode(', ', array_map(strval(...), $names))]));
         }
 
         return view(Layout::view('brands'), ['brands' => $brands, 'seoTitle' => __('commerce::storefront.listing.brands')]);

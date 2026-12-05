@@ -9,8 +9,10 @@
         <div class="commerce-search__products-wrap" data-commerce-search-products hidden></div>
         <div class="commerce-search__summary">
             <span data-commerce-search-count></span>
-            <a class="commerce-link commerce-search__suggestion" data-commerce-search-suggestion hidden></a>
-            <a class="commerce-link commerce-link--action" data-commerce-search-link hidden>{{ __('commerce::storefront.theme.search_view_results') }}</a>
+            {{-- Real addresses until commerce.js sets them (the search page; $searchUrl when the including form has one): crawlers and Lighthouse flag links without href. --}}
+            @php($commerceSearchHref = isset($searchUrl) && is_string($searchUrl) && $searchUrl !== '' ? $searchUrl : url()->current())
+            <a class="commerce-link commerce-search__suggestion" href="{{ $commerceSearchHref }}" data-commerce-search-suggestion hidden></a>
+            <a class="commerce-link commerce-link--action" href="{{ $commerceSearchHref }}" data-commerce-search-link hidden>{{ __('commerce::storefront.theme.search_view_results') }}</a>
         </div>
     </div>
     {{-- Screen readers hear the count (and the suggestion), not the whole list. --}}

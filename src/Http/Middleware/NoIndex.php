@@ -14,6 +14,8 @@ class NoIndex
     public function handle(Request $request, Closure $next): Response
     {
         $request->attributes->set('commerce.noindex', true);
+        // Private (Seo\StoreSeo): robots "noindex, nofollow" in the head too, whatever the layout passes.
+        $request->attributes->set('commerce.private', true);
         $response = $next($request);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $response->headers->set('Cache-Control', 'private, no-store');

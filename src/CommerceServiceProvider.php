@@ -65,6 +65,10 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Checkout\CheckoutMode::class);
         $this->app->scoped(Support\MoneyFormatter::class);
         $this->app->scoped(Webhooks\Webhooks::class);
+        // The store's SEO (Seo\StoreSeo): per request, like the page it describes.
+        $this->app->scoped(Seo\ListedProducts::class);
+        $this->app->scoped(Seo\ProductSchema::class);
+        $this->app->scoped(Seo\StoreSeo::class);
         $this->app->singleton(Storefront\Slots::class);
         $this->app->singleton(Storefront\MegaMenu::class);
         $this->app->singleton(Shipping\ShippingOrigins::class);
@@ -164,8 +168,10 @@ class CommerceServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Stores that published config/commerce.php before 0.6.17 have an `address_autofill` block with only the
-     * Pelias keys, and Laravel merges package config one level deep: fill in the provider keys it lacks.
+     * Laravel merges package config one level deep, so a published config/commerce.php hides keys added to a
+     * block later: stores that published it before 0.6.17 have an `address_autofill` block with only the
+     * Pelias keys, and older `storefront` blocks lack newer switches (`live_search_min_chars`, 0.6.23). Fill
+     * in the keys these blocks lack.
      */
     private function fillAddressAutofillConfig(): void
     {
@@ -173,10 +179,12 @@ class CommerceServiceProvider extends PackageServiceProvider
             return;
         }
         $config = $this->app['config'];
-        $current = $config->get('commerce.address_autofill');
         $package = require dirname(__DIR__).'/config/commerce.php';
-        $defaults = is_array($package) && is_array($package['address_autofill'] ?? null) ? $package['address_autofill'] : [];
-        $config->set('commerce.address_autofill', array_replace($defaults, is_array($current) ? $current : []));
+        foreach (['address_autofill', 'storefront', 'seo'] as $block) {
+            $current = $config->get("commerce.{$block}");
+            $defaults = is_array($package) && is_array($package[$block] ?? null) ? $package[$block] : [];
+            $config->set("commerce.{$block}", array_replace($defaults, is_array($current) ? $current : []));
+        }
     }
 
     public function packageBooted(): void
@@ -208,6 +216,8 @@ class CommerceServiceProvider extends PackageServiceProvider
     {
         $router = $this->app['router'];
         $router->aliasMiddleware('commerce.noindex', Http\Middleware\NoIndex::class);
+        // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
+        Seo\StoreSeo::register();
 
         $this->app->booted(function (): void {
             if ($this->app->routesAreCached()) {

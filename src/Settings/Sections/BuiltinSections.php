@@ -190,6 +190,17 @@ final class BuiltinSections
             ['handle' => 'reviews_on_product', 'section' => 'Reviews', 'type' => 'number', 'label' => 'Reviews shown on the product page',
                 'instructions' => 'The newest approved reviews. With more, a "See all reviews" link opens the rest.',
                 'config' => ['min' => 1, 'max' => 50], 'validation' => ['integer', 'min:1', 'max:50']],
+            // What Seo\StoreSeo writes when a product or listing has no SEO of its own (each entry's Search and sharing card wins).
+            ['handle' => 'seo_product_title', 'section' => 'Search and sharing', 'type' => 'select', 'label' => 'Product titles in search results',
+                'instructions' => 'When a product has no SEO title of its own. The category is left out when the title would pass 60 characters.',
+                'config' => ['default' => 'product_category', 'options' => self::options([
+                    'product_category' => 'Product — Category | Store', 'product' => 'Product | Store',
+                ])]],
+            ['handle' => 'seo_descriptions', 'section' => 'Search and sharing', 'type' => 'toggle', 'label' => 'Write descriptions for pages without one',
+                'instructions' => 'Products: the summary, else the price, brand and category. Categories and the shop: how many products and a few names. Off: the site description (Settings → Site).',
+                'config' => ['default' => true]],
+            ['handle' => 'seo_noindex_out_of_stock', 'section' => 'Search and sharing', 'type' => 'toggle', 'label' => 'Hide sold-out products from search engines',
+                'instructions' => 'Sold-out product pages ask not to be indexed until they are back in stock. Usually better off: the page keeps its ranking.'],
         ];
     }
 
