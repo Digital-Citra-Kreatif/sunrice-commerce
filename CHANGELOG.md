@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+Run `php artisan migrate` (clears customer names taken from an email), `php artisan
+commerce:publish-assets` (for `commerce.js`) and `view:clear`. A theme that overrides
+`partials.shipping-methods` should use `$data->hasShippingAddress()` and the new
+`checkout.delivery_enter_address` text (below).
+
+### Fixed
+
+- **No name from the email's first part, anywhere a shopper sees it.** Accounts made by sign-in code
+  are named `arisman.henry` by the account package. Their customer record now keeps no name
+  (`Customer::personName()`; a migration clears existing ones, and the next sync clears any left),
+  a name typed at checkout is no longer overwritten by that name on the next sign-in, and the account
+  package's profile page starts with an empty name field (or the checkout name) while its dashboard
+  greets with the email (a view composer, `Customers\AccountNameView`; the account's stored name is
+  unchanged). Review author names, marketing smart tags, order emails, manual orders and a shared
+  wishlist's title use `realName()`. A capitalised plain word that matches the email (`Rina` for
+  `rina@…`) now counts as a real name.
+- **Checkout selects the customer's default saved address** (else the first) and lists its rates on
+  load, also when an earlier visit left only the form's country, name and phone on the cart (the
+  picker showed "A new address"). New `CheckoutData::hasShippingAddress()`: a street and its district
+  (Indonesia) or city (abroad).
+- **"Delivery to an address" asks for the address** ("Enter your address to see delivery options" /
+  "Masukkan alamat Anda untuk melihat pilihan pengiriman", `checkout.delivery_enter_address`) until
+  a whole address is entered; "No delivery to this address" shows only for one without rates.
+- The checkout's address card names the city of an Indonesian address again (the switched-off
+  overseas city field blanked it).
+
 ## 0.6.13 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for

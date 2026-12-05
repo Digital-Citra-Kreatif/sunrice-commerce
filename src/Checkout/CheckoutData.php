@@ -112,6 +112,21 @@ final class CheckoutData
         return array_filter($address) !== [] ? $address : null;
     }
 
+    /**
+     * Whether a whole shipping address was entered: a street and its place (the district in Indonesia, the city
+     * abroad). The form always sends its country, and the recipient's name and phone come from the contact
+     * details, so those alone are no address yet.
+     */
+    public function hasShippingAddress(): bool
+    {
+        $address = $this->shippingAddress();
+        if ($address === null || ! filled($address['line1'] ?? null)) {
+            return false;
+        }
+
+        return ($address['country'] ?? 'ID') === 'ID' ? filled($address['district_code'] ?? null) : filled($address['city'] ?? null);
+    }
+
     public function billingSame(): bool
     {
         return (bool) $this->get('billing_same', true);

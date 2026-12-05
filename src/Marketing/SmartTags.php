@@ -53,7 +53,7 @@ class SmartTags
     public function values(?Customer $customer, string $email, string $locale, array $extra = []): array
     {
         $money = app(MoneyFormatter::class);
-        $name = trim((string) ($customer->name ?? ''));
+        $name = (string) $customer?->realName();
         $last = $customer !== null && $customer->orders_count > 0
             ? Order::query()->where('customer_id', $customer->id)->where('type', 'order')->latest('placed_at')->first()
             : null;

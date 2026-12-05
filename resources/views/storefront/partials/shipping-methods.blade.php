@@ -11,7 +11,7 @@
         <label class="commerce-radio commerce-radio--delivery">
             <input type="radio" name="shipping_rate" value="" @checked(! $data->isPickup()) data-pickup="0" data-commerce-delivery-choice {{ commerce_field_error_attributes('shipping_rate') }}>
             <span class="commerce-radio__label">{{ __('commerce::checkout.delivery_option') }}</span>
-            <small class="commerce-radio__detail">{{ $data->shippingAddress() === null ? __('commerce::checkout.enter_address') : __('commerce::checkout.delivery_unavailable') }}</small>
+            <small class="commerce-radio__detail">{{ $data->hasShippingAddress() ? __('commerce::checkout.delivery_unavailable') : __('commerce::checkout.delivery_enter_address') }}</small>
         </label>
     @endif
     @forelse ($rates as $rate)
@@ -24,7 +24,7 @@
             @if (! empty($rate['meta']['location']['instructions']))<small class="commerce-radio__detail commerce-radio__instructions" data-commerce-pickup-detail="{{ $rate['id'] }}" @unless ($data->shippingRate() === $rate['id']) hidden @endunless>{{ $rate['meta']['location']['instructions'] }}</small>@endif
         </label>
     @empty
-        <p class="commerce-shipping-methods__empty">{{ $data->shippingAddress() === null ? __('commerce::checkout.enter_address') : __('commerce::checkout.errors.no_rates') }}</p>
+        <p class="commerce-shipping-methods__empty">{{ $data->hasShippingAddress() ? __('commerce::checkout.errors.no_rates') : __('commerce::checkout.enter_address') }}</p>
     @endforelse
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.field-error'), ['name' => 'shipping_rate'])
 </div>

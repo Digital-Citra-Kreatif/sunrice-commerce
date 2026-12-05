@@ -65,6 +65,7 @@ return [
     // No longer used by the core templates (pickup asks no address); kept for copied templates.
     'pickup_address' => 'This address will be used if you select delivery.',
     'delivery_option' => 'Delivery to an address',
+    'delivery_enter_address' => 'Enter your address to see delivery options',
     'delivery_unavailable' => 'No delivery to this address. Edit the address or choose pickup.',
     'free' => 'Free',
     'dropship' => 'Send as a dropshipper (your name on the package)',

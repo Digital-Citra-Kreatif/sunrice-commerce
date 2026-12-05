@@ -830,7 +830,8 @@
                 fields.forEach(function (field, index) {
                     var key = field.name.slice('shipping_address['.length, -1);
                     inputs[index].value = field.disabled ? '' : field.value;
-                    activeAddress[key] = inputs[index].value;
+                    // A switched-off field (the overseas city in Indonesia) keeps the region's name read before it.
+                    if (!field.disabled || !(key in activeAddress)) activeAddress[key] = inputs[index].value;
                     if (field.dataset.commerceRegion) {
                         activeAddress[field.dataset.commerceRegion] = activeAddress[key] ? field.selectedOptions[0]?.text : '';
                     }

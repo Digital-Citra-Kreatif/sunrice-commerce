@@ -182,6 +182,14 @@ $address = AddressRules::normalize($input); // names from the region table, phon
 
 The order keeps the address as a snapshot, codes and names together. See [regions.md](regions.md).
 
+A signed-in customer with saved addresses starts checkout on their default shipping address (else
+the first one), selected in the picker with its delivery rates listed, unless they already entered a
+whole address on this cart. The form's leftovers from an earlier visit (its country, the contact's name
+and phone) are no address: `CheckoutData::hasShippingAddress()` is true only with a street and its
+place (the district in Indonesia, the city abroad). The rates list uses the same check: while only
+pickup is listed and no address is entered, **Delivery to an address** reads "Enter your address to
+see delivery options"; "No delivery to this address" shows only for a whole address without rates.
+
 At checkout, choosing a saved address fills both its fields and its region codes. Switching
 addresses also clears optional values missing from the new selection. The shipping section shows a
 summary and a saved-address selector when available. **Add address** opens a dialog. Give the

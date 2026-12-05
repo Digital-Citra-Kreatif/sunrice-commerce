@@ -240,6 +240,8 @@ class CommerceServiceProvider extends PackageServiceProvider
             $customer = Customers\Listeners\SyncCustomerFromAccount::sync($event->user);
             Customers\Listeners\MergeOnSignIn::claimVerifiedOrders($event->user, $customer);
         });
+        // An account named after its email (a sign-in code): the profile's name field starts empty, the greeting uses the email.
+        \Illuminate\Support\Facades\View::composer(Customers\AccountNameView::VIEWS, Customers\AccountNameView::class);
 
         // Staff removed an account's personal data (Administration → Accounts, or Shop → Customers): the store's records follow.
         Event::listen(Anonymized::class, function (Anonymized $event): void {

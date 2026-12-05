@@ -326,7 +326,9 @@ class CheckoutController
             return $data->merge(['email' => mb_strtolower(trim((string) $user->getAttribute('email')))]);
         }
         $defaults = $data->get('name') === null ? ['name' => $customer->realName(), 'phone' => $customer->phone] : [];
-        if ($data->shippingAddress() === null) {
+        // No address entered yet (the cart may hold only the form's country, name and phone from an earlier visit):
+        // the default saved address, or the first, is chosen and its rates are listed.
+        if (! $data->hasShippingAddress()) {
             $address = $customer->addresses()->orderByDesc('default_shipping')->orderBy('id')->first();
             if ($address !== null) {
                 $defaults['shipping_address'] = $address->toAddress();

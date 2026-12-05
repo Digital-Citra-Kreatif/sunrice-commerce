@@ -65,6 +65,7 @@ return [
     // No longer used by the core templates (pickup asks no address); kept for copied templates.
     'pickup_address' => 'Alamat ini dipakai jika Anda memilih kurir.',
     'delivery_option' => 'Kirim ke alamat',
+    'delivery_enter_address' => 'Masukkan alamat Anda untuk melihat pilihan pengiriman',
     'delivery_unavailable' => 'Belum ada pengiriman ke alamat ini. Ubah alamat atau pilih ambil sendiri.',
     'free' => 'Gratis',
     'dropship' => 'Kirim sebagai dropshipper (nama Anda di paket)',
