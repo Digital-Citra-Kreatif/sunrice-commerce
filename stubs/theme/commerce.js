@@ -2524,12 +2524,20 @@
         gallery.style.setProperty('--commerce-gallery-count', String(slides.length));
         // The lightbox (gallery-lightbox) is optional: without it a photo links to its full size.
         var lightbox = patternOff('gallery-lightbox', gallery) ? null : gallery.querySelector('[data-commerce-gallery-lightbox]');
-        var zoom = lightbox?.querySelector('[data-commerce-gallery-zoom]');
+        // Since 0.6.3 the lightbox is a native scroll-snap track with one slide per photo, so a swipe is the
+        // browser's own scroll (momentum, no image swap). A published partial from before 0.6.3 has a single
+        // [data-commerce-gallery-zoom] image instead: its src is swapped by the arrows and keys (no swipe).
+        var track = lightbox?.querySelector('[data-commerce-gallery-track]') || null;
+        var views = track ? Array.from(track.querySelectorAll('[data-commerce-gallery-lightbox-slide]')) : [];
+        if (views.length !== slides.length) { track = null; views = []; }
+        var zoom = track ? null : lightbox?.querySelector('[data-commerce-gallery-zoom]');
         var product = gallery.closest('.commerce-product');
         // The "2 / 5" counters (on the stage and in the lightbox) all show the selected photo's number.
         var counters = Array.from(gallery.querySelectorAll('[data-commerce-gallery-current]'));
         var active = 0;
         var announced = -1;
+        // The photo a smooth scroll of the track is heading for: the photos it passes don't flash in the counter.
+        var pending = -1;
 
         function mark(index) {
             active = index;
@@ -2556,8 +2564,35 @@
             }
         }
 
+        // The lightbox slide in view: the counters follow, it and its neighbours load now (the rest stay
+        // lazy), and its image carries [data-commerce-gallery-zoom] (the hook before 0.6.3).
+        function view(index) {
+            mark(index);
+            [index - 1, index, index + 1].forEach(function (i) {
+                var image = views[(i + views.length) % views.length]?.querySelector('img');
+                if (image && image.loading !== 'eager') image.loading = 'eager';
+            });
+            views.forEach(function (slide, i) {
+                var image = slide.querySelector('img');
+                if (!image) return;
+                if (i === index) image.setAttribute('data-commerce-gallery-zoom', '');
+                else image.removeAttribute('data-commerce-gallery-zoom');
+            });
+        }
+
+        function scrollTrack(index, behavior) {
+            var left = index * track.clientWidth;
+            pending = Math.abs(track.scrollLeft - left) > 1 ? index : -1;
+            track.scrollTo({ left: left, behavior: behavior });
+            view(index);
+        }
+
         function show(index) {
             index = (index + slides.length) % slides.length;
+            if (lightbox?.open && track) {
+                scrollTrack(index, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+                return;
+            }
             main.scrollTo({ left: index * main.clientWidth, behavior: 'instant' });
             mark(index);
             if (lightbox?.open && zoom) {
@@ -2573,7 +2608,7 @@
             });
         });
         main.addEventListener('scroll', function () {
-            if (main.clientWidth) mark(Math.round(main.scrollLeft / main.clientWidth));
+            if (main.clientWidth && !lightbox?.open) mark(Math.round(main.scrollLeft / main.clientWidth));
         }, { passive: true });
         gallery.querySelectorAll('[data-commerce-gallery-step]').forEach(function (button) {
             button.hidden = false;
@@ -2586,57 +2621,41 @@
             show(active + (event.key === 'ArrowLeft' ? -1 : 1));
             if (!lightbox?.open && main.contains(event.target)) slides[active].focus({ preventScroll: true });
         });
-        if (lightbox && zoom && typeof lightbox.showModal === 'function') {
-            lightbox.querySelector('[data-commerce-gallery-close]').addEventListener('click', function () { lightbox.close(); });
-            var swiped = false;
+        if (lightbox && (track || zoom) && typeof lightbox.showModal === 'function') {
+            lightbox.querySelector('[data-commerce-gallery-close]')?.addEventListener('click', function () { lightbox.close(); });
             lightbox.addEventListener('click', function (event) {
-                // The click that ends a swipe on the backdrop doesn't close the lightbox.
-                if (swiped) { swiped = false; return; }
-                if (event.target === lightbox) lightbox.close();
+                // The backdrop, or the empty space around a photo, closes the lightbox. (A swipe on the track
+                // is a scroll, which sends no click.)
+                if (event.target === lightbox || (track && (event.target === track || views.indexOf(event.target) !== -1))) lightbox.close();
             });
-            // Swipe between photos on a touch screen: a horizontal swipe of 40px or more changes the photo
-            // (the same show() as the arrows) and the photo follows the finger meanwhile (not with reduced
-            // motion). touch-action: pan-y pinch-zoom (commerce.css) leaves vertical gestures and pinch
-            // zoom to the browser; a second finger cancels the swipe.
-            var swipe = null;
-            function endSwipe() {
-                swipe = null;
-                lightbox.classList.remove('commerce-gallery__lightbox--dragging');
-                zoom.style.removeProperty('--commerce-lightbox-drag');
+            if (track) {
+                // Like the stage: the counters follow the track as it scrolls, settled again on scrollend.
+                var sync = function () {
+                    if (!lightbox.open || !track.clientWidth) return;
+                    var index = Math.min(Math.max(Math.round(track.scrollLeft / track.clientWidth), 0), slides.length - 1);
+                    if (pending !== -1 && index !== pending) return;
+                    pending = -1;
+                    if (index !== active) view(index);
+                };
+                track.addEventListener('scroll', sync, { passive: true });
+                track.addEventListener('scrollend', function () { pending = -1; sync(); });
+                // A finger takes over from an arrow's smooth scroll.
+                track.addEventListener('pointerdown', function () { pending = -1; }, { passive: true });
             }
-            lightbox.addEventListener('pointerdown', function (event) {
-                if (event.pointerType !== 'touch' || slides.length < 2) return;
-                if (swipe || !event.isPrimary) { endSwipe(); return; }
-                swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, axis: '' };
+            lightbox.addEventListener('close', function () {
+                pending = -1;
+                // The page's gallery shows the last photo viewed.
+                main.scrollTo({ left: active * main.clientWidth, behavior: 'instant' });
+                mark(active);
+                slides[active].focus({ preventScroll: true });
             });
-            lightbox.addEventListener('pointermove', function (event) {
-                if (!swipe || event.pointerId !== swipe.id) return;
-                var dx = event.clientX - swipe.x;
-                var dy = event.clientY - swipe.y;
-                if (!swipe.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) swipe.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-                if (swipe.axis !== 'x') return;
-                swipe.dx = dx;
-                if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-                lightbox.classList.add('commerce-gallery__lightbox--dragging');
-                zoom.style.setProperty('--commerce-lightbox-drag', dx + 'px');
-            });
-            lightbox.addEventListener('pointerup', function (event) {
-                if (!swipe || event.pointerId !== swipe.id) return;
-                var dx = swipe.axis === 'x' ? swipe.dx : 0;
-                endSwipe();
-                if (Math.abs(dx) < 40) return;
-                swiped = true;
-                setTimeout(function () { swiped = false; }, 400);
-                show(active + (dx < 0 ? 1 : -1));
-            });
-            lightbox.addEventListener('pointercancel', endSwipe);
-            lightbox.addEventListener('close', function () { endSwipe(); slides[active].focus({ preventScroll: true }); });
             slides.forEach(function (slide, index) {
                 slide.addEventListener('click', function (event) {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
                     lightbox.showModal();
-                    show(index);
+                    if (track) scrollTrack(index, 'instant'); // opens on the photo, with no visible scroll
+                    else show(index);
                 });
             });
         }

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.3 (2026-12-05)
+
+Storefront fixes from testing a store on a phone. Update with `composer update sunrice/commerce`, then
+`php artisan commerce:publish-assets` (for `commerce.css` and `commerce.js`) and `view:clear`; no
+migration. A published copy of `partials.product-gallery` keeps working (the lightbox then changes
+photo with its arrows and keys but doesn't swipe); merge it to get the track (`commerce:overrides`).
+
+- The lightbox swipes as smoothly as the page's gallery. It is now a native scroll-snap track
+  (`.commerce-gallery__lightbox-track`, `data-commerce-gallery-track`) with one slide per photo
+  (`.commerce-gallery__lightbox-slide`, `data-commerce-gallery-lightbox-slide`, the full-size image,
+  `loading="lazy"` and `decoding="async"`; the current photo and its neighbours load when shown), so a
+  swipe is the browser's own scroll with momentum and one photo per flick, instead of a drag that
+  swapped the image on release. It opens already on the tapped photo (no visible scroll); the counter
+  and the page gallery follow the track as it scrolls; the arrows and arrow keys scroll it (smoothly
+  unless the shopper prefers reduced motion); closing it returns focus and leaves the page gallery on
+  the last photo viewed. `data-commerce-gallery-zoom` now marks the current slide's image. Removed:
+  the drag code, `--commerce-lightbox-drag`, `.commerce-gallery__lightbox--dragging` and the
+  lightbox's `touch-action: pan-y pinch-zoom` (the track has `pan-x pinch-zoom`).
+- Fix: with `toast_position` `'bottom'` the add-to-cart and wishlist toasts sat one bar too high
+  when a theme had its own bottom bar: `--commerce-toast-bottom-offset` was added on top of
+  `--commerce-sticky-space`, which reserves room for the buy bar even while it is hidden. The toast now
+  sits 16px above the tallest of the two and the safe area (`max()`); the offset is the height of the
+  theme's own bottom bar. New `--commerce-toast-radius` (default `var(--commerce-radius)`) rounds
+  the bottom toast.
+- The compare icon (`partials.icon`, `compare`) is now two opposite arrows; the old lines read as
+  "†↓" on phones.
+
 ## 0.6.2 (2026-12-05)
 
 Cart page fixes from testing a store on a phone. Update with `composer update sunrice/commerce`, then

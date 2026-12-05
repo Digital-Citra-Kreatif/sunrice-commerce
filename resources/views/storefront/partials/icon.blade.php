@@ -16,7 +16,7 @@
         @case('filter')<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>@break
         @case('chevron')<path d="m6 9 6 6 6-6"/>@break
         @case('arrow')<path d="M4 12h15M14 6l6 6-6 6"/>@break
-        @case('compare')<path d="M7 4v16M17 4v16M3 8h8M13 16h8"/>@break
+        @case('compare')<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" stroke-linecap="round" stroke-linejoin="round"/>@break
         @case('alert')<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16v.5" stroke-linecap="round"/>@break
         @case('check')<path d="m5 12 5 5 9-10"/>@break
         @case('truck')<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>@break

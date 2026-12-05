@@ -134,7 +134,7 @@ markup.
 
 The product page's gallery: the photos in order, then each variant photo not already in the
 gallery, with thumbnails, arrows, the "2 / 5" counter (`commerce.storefront.gallery_counter`), the
-`product.gallery_stage` slot, the lightbox (swipe between photos on a touch screen, with its own "2 / 5" counter) and the product video. With `commerce.js` it moves to a
+`product.gallery_stage` slot, the lightbox (a native scroll-snap track of the full-size photos, with its own "2 / 5" counter) and the product video. With `commerce.js` it moves to a
 variant's photo when the shopper picks that variant in the same `.commerce-product`.
 
 | Attribute | Type | Default | |
