@@ -19,6 +19,7 @@ Stores are search-engine ready without setup; what a product's, category's or li
 
 ### Live search
 
+- The live search's hidden "Did you mean" and View results links carry a real `href` (the search page) until commerce.js fills them in: Lighthouse's "Links are crawlable" check failed on every page with a search box.
 - **Live product suggestions start at 3 characters** (`commerce.storefront.live_search_min_chars`, `COMMERCE_LIVE_SEARCH_MIN_CHARS`, at least 1), counted as trimmed characters, SKUs and other digits included. Below it the list closes and nothing is fetched; the endpoint also answers an empty result without a lookup. commerce.js reads the minimum from its script tag (`data-commerce-search-min`), and a form's own `data-commerce-search-min` wins. A published `config/commerce.php` whose `storefront` block lacks the key gets the default (Commerce now fills missing `storefront` and `seo` keys like `address_autofill`'s).
 
 ## 0.6.20 (2026-12-05)
