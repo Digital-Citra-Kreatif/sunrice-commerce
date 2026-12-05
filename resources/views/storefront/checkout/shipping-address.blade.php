@@ -1,9 +1,14 @@
-{{-- $data, $settings, $savedAddresses (the signed-in account's), $extraFields. --}}
+{{--
+    $data, $settings, $savedAddresses (the signed-in account's), $extraFields.
+    Pickup asks no address: the address block (data-commerce-shipping-address) hides while a pickup rate is chosen,
+    and so does the whole section (data-commerce-delivery-only) unless extension fields live in it. The inputs stay in
+    the form so the courier rates stay listed; the server ignores them for pickup.
+--}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
-<fieldset class="commerce-checkout__section" id="shipping">
+@php($shippingFields = collect($extraFields)->where('section', 'shipping'))
+<fieldset class="commerce-checkout__section" id="shipping" @if ($shippingFields->isEmpty()) data-commerce-delivery-only @if ($data->isPickup()) hidden @endif @endif>
     <legend>{{ __('commerce::checkout.sections.shipping') }}</legend>
-    <div data-commerce-shipping-address>
-        <p class="commerce-muted commerce-checkout__pickup-note" data-commerce-pickup-note @unless ($data->isPickup()) hidden @endunless>{{ __('commerce::checkout.pickup_address') }}</p>
+    <div data-commerce-shipping-address @if ($data->isPickup()) hidden @endif>
             <label class="commerce-field" data-commerce-saved-address-picker @if ($savedAddresses->isEmpty()) hidden @endif><span>{{ __('commerce::checkout.saved_address') }}</span>
                 <select name="address_id" data-commerce-saved-address>
                     <option value="" data-placeholder="{{ __('commerce::checkout.new_address') }}">{{ $data->get('shipping_address.label', __('commerce::checkout.new_address')) }}</option>
@@ -47,12 +52,8 @@
             ])
                 <label class="commerce-check"><input type="checkbox" name="save_address" value="1" @checked($data->get('save_address', ! $data->get('address_id')))> {{ __('commerce::checkout.save_address') }}</label>
         </div>
-        <label class="commerce-check"><input type="checkbox" name="billing_same" value="1" @checked($data->billingSame()) data-commerce-toggle="billing"> {{ __('commerce::checkout.billing_same') }}</label>
     </div>
-    <div data-commerce-pickup-contact @unless ($data->isPickup()) hidden @endunless>
-        @include($L::view('partials.checkout-contact-fields'), ['contactDefaults' => $data->shippingAddress() ?? []])
-    </div>
-    @foreach (collect($extraFields)->where('section', 'shipping') as $field)
+    @foreach ($shippingFields as $field)
         @include($L::view('partials.checkout-field'), ['field' => $field])
     @endforeach
 </fieldset>

@@ -11,6 +11,7 @@ return [
     'valid_until' => 'Berlaku sampai :date',
     'bill_to' => 'Ditagihkan kepada',
     'ship_to' => 'Dikirim kepada',
+    'pickup_at' => 'Diambil di',
     'tax_id' => 'NPWP',
     'item' => 'Barang',
     'qty' => 'Jml',

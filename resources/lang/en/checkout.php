@@ -51,6 +51,8 @@ return [
     ],
     'save_address' => 'Save this address to my account',
     'billing_same' => 'Billing address is the same',
+    'billing_different' => 'Use a different billing address',
+    'billing_same_as_shipping' => 'Same as shipping address',
     'shipping_pending' => 'Choose a shipping method',
     'refresh' => [
         'updating' => 'Updating your order total…',
@@ -60,7 +62,10 @@ return [
         'submitting' => 'Placing your order…',
     ],
     'enter_address' => 'Enter your address to see shipping options.',
+    // No longer used by the core templates (pickup asks no address); kept for copied templates.
     'pickup_address' => 'This address will be used if you select delivery.',
+    'delivery_option' => 'Delivery to an address',
+    'delivery_unavailable' => 'No delivery to this address. Edit the address or choose pickup.',
     'free' => 'Free',
     'dropship' => 'Send as a dropshipper (your name on the package)',
     'terms' => 'I agree to the :link',

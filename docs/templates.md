@@ -210,11 +210,11 @@ with slashes and add `.blade.php`.
 | View | Data and responsibility |
 | --- | --- |
 | `checkout` | The page frame and single checkout form. Holds the CSRF token, totals hash, feature checks and checkout slots. |
-| `checkout.contact` | `$data` (its email is the signed-in account's), `$settings`, `$needsAddress`, `$extraFields`. The account's email, read-only, and optional company fields. |
-| `checkout.shipping-address` | `$data`, `$settings`, `$savedAddresses`, `$extraFields`. Saved addresses, the address editor and pickup contact. |
-| `checkout.billing-address` | `$data`. Billing address for an order with a separate billing address. |
+| `checkout.contact` | `$data` (its email is the signed-in account's), `$settings`, `$needsAddress`, `$extraFields`. The account's email, read-only, the name and phone (for pickup in `data-commerce-pickup-contact`, hidden while delivering) and optional company fields. |
+| `checkout.shipping-address` | `$data`, `$settings`, `$savedAddresses`, `$extraFields`. Saved addresses and the address editor; hidden while pickup is chosen (`data-commerce-delivery-only`, `data-commerce-shipping-address`). |
+| `checkout.billing-address` | `$data`. The "Use a different billing address" disclosure (`data-commerce-billing`) with the `billing_same` radio pair and the billing fields; hidden for pickup. |
 | `checkout.address-dialog` | Dialog shell. The storefront script mounts the shipping address editor here. |
-| `checkout.delivery`, `partials.shipping-methods` | `$data`, `$state`. Delivery section and rates list. |
+| `checkout.delivery`, `partials.shipping-methods` | `$data`, `$state`, optional `$deliveryOffered`. Delivery section and rates list, with the chosen pickup location's instructions and "Delivery to an address" while only pickup is listed. |
 | `checkout.payment`, `partials.payment-methods` | `$state`, `$data`, `$paymentMethods` in the section. The list uses `$data` and `$paymentMethods` and is shared with the pay page. |
 | `checkout.points`, `partials.checkout-vouchers` | Available points and voucher controls. Points use `$data` and `$loyaltyPoints`. Vouchers use `$cart` and the voucher actions: applied codes as chips with what they take off, a refused code as an error tied to the field, and "Code … applied." in a live region (`voucherError`, `voucherMessage`, `voucherCode`). |
 | `checkout.notes` | `$data`, `$settings`, `$extraFields`. Order notes, dropship details and extension fields. |
@@ -445,7 +445,7 @@ and the controllers that render them. Every store page also gets `$seoTitle`.
 | `tag` | `$term`: the tag. |
 | `brands` | `$brands`: brands with live products, each `['name', 'url', 'logo', 'count']`. |
 | `cart` | `$cart`: `CartView`, rendered with `<x-commerce::cart>`. |
-| `checkout` | `$cart` (CartView), `$state` (CalculationState), `$data` (CheckoutData), `$mode` (CheckoutMode), `$settings`, `$needsAddress`, `$paymentMethods`, `$savedAddresses`, `$loyaltyPoints`, `$extraFields`, `$termsUrl`, `$submitLabel`, `$captcha` (optional widget HTML). See [checkout.md](checkout.md). |
+| `checkout` | `$cart` (CartView), `$state` (CalculationState), `$data` (CheckoutData), `$mode` (CheckoutMode), `$settings`, `$needsAddress`, `$deliveryOffered` (a courier method exists), `$paymentMethods`, `$savedAddresses`, `$loyaltyPoints`, `$extraFields`, `$termsUrl`, `$submitLabel`, `$captcha` (optional widget HTML). See [checkout.md](checkout.md). |
 | `order` | `$order`, `$payment`, `$instructionsView`, `$payUrl`, `$whatsappUrl`, `$openWhatsApp`, `$downloads`, `$invoiceUrl`, `$canCancel`. Also renders quotes. See [orders.md](orders.md). |
 | `pay` | `$order`, `$methods`: pay an unpaid order, or choose another method. |
 | `confirm-payment` | The form for `$order` (the signed-in account's) and its pending `$payment`; `$accounts` (bank accounts paid into), `$proofRequired`, `$captcha` (widget data or null). |
@@ -507,7 +507,7 @@ layout directly.
 | `partials.totals` | `$state` (CalculationState). |
 | `partials.checkout-summary` | `$cart`, `$state`. Lines after `commerce.cart.preview_lines` are folded in a `<details>`. |
 | `partials.checkout-field` | `$field`: an extension checkout field (`handle`, `label`, `type`, `options`, `instructions`). |
-| `partials.shipping-methods` | `$state`, `$data`. |
+| `partials.shipping-methods` | `$state`, `$data`, optional `$deliveryOffered`. |
 | `partials.payment-methods` | `$paymentMethods` (`[{key, title, description}]`), `$data`. |
 | `partials.address-fields` | `$address`, `$prefix`: country → province → city → district (→ village) selects filled from the regions API. |
 | `partials.order-items` | `$order`: the lines and totals. |
@@ -532,7 +532,7 @@ layout directly.
 | `partials.pagination` | The page links (`$paginator->links(Layout::view('partials.pagination'))`). |
 | `partials.icon` | `$name`: a decorative line icon (search, user, heart, bag, menu, close, filter, share, link…). |
 | `partials.field-error` | `$name`, optional `$id`: a field's validation message under the field, with the id `commerce_field_error_id($name)` that the input's `commerce_field_error_attributes($name)` points at. See [Form errors](theming.md#form-errors). |
-| `partials.checkout-contact-fields` | `$data` (CheckoutData), `$settings`, optional `$contactDefaults` (`name`, `phone`). The name and phone fields with their errors, shared by `checkout.contact` and the pickup contact in `checkout.shipping-address` (which passes the shipping address as defaults). The phone is required while `checkout.require_phone` is on. Keep the field names `name` and `phone`: the pickup switch copies them from the shipping address. |
+| `partials.checkout-contact-fields` | `$data` (CheckoutData), `$settings`, optional `$contactDefaults` (`name`, `phone`). The name and phone fields with their errors, shared by `checkout.contact` and its pickup contact (`data-commerce-pickup-contact`, which passes the shipping address as defaults). The phone is required while `checkout.require_phone` is on. Keep the field names `name` and `phone`: the pickup switch copies them from the shipping address. |
 | `partials.collection-button` | `$collection` (`wishlist` or `compare`), `$productId`, `$selected`, `$icon`, `$selectedLabel` (the translation key used once selected: `saved` or `remove`), `$compact`. The shared add-or-remove form behind `partials.wishlist-button` and `partials.compare-button`: it posts to `commerce.{collection}.add` or `.remove` and carries the `data-commerce-collection` hooks that save without a reload. Restyle `.commerce-wishlist-button` or `.commerce-compare-button` rather than copying it. |
 | `partials.filter-option` | `$term` (`{id, name, slug, count, selected}`), `$label`, `$name` (the query-string name, such as `category` or `color`; the checkbox is `{$name}[]` with `$value($term)`, the term's slug), `$path` (the parent path for the screen reader label, or null), `$branch` (a parent category), `$isSwatches`, `$swatchOf()`. One checkbox of `partials.filters` with its swatch and count. A parent category's checkbox gets `data-commerce-filter-parent` and no count. |
 | `partials.filter-tree` | `$nodes` (each `{term, label, selected, children}`), `$parentPath`, `$L`, plus the `partials.filter-option` variables. The nested category facet: a parent's checkbox, a `<details class="commerce-filters__branch">` that opens while something inside is selected, and the children, sorted by name. Includes itself for each level. |
@@ -706,7 +706,12 @@ attributes:
   With JavaScript off, the trash control opens an inline confirmation.
 - **Checkout refresh** (`[data-commerce-checkout]`): changes to pricing inputs post the form to
   `/checkout/refresh` and replace the shipping rates, payment methods and summary. Choosing pickup
-  keeps the shipping address visible and shows `data-commerce-pickup-note`. Applying or removing
+  asks no address: it hides the shipping address, saved addresses, "save address" and billing
+  (`data-commerce-delivery-only`) and shows the name and phone (`data-commerce-pickup-contact`) and the
+  location's instructions (`data-commerce-pickup-detail`). The hidden address stays in the form so the
+  courier rates stay listed; the server neither validates nor stores it for pickup. While only pickup
+  rates are listed, "Delivery to an address" brings the address back. "Use a different billing
+  address" (`data-commerce-billing`) sets `billing_same` and refreshes the totals. Applying or removing
   a voucher updates both the voucher panel and totals. The checkout keeps the latest selections when
   requests overlap, announces progress via `data-commerce-checkout-status` and shows the
   `data-commerce-update` form button if refreshing fails.

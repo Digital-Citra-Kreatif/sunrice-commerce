@@ -11,6 +11,7 @@ return [
     'valid_until' => 'Valid until :date',
     'bill_to' => 'Bill to',
     'ship_to' => 'Ship to',
+    'pickup_at' => 'Pickup at',
     'tax_id' => 'Tax ID',
     'item' => 'Item',
     'qty' => 'Qty',

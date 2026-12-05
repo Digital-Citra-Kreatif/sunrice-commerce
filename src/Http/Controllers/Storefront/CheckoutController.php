@@ -40,6 +40,8 @@ use Sunrice\Commerce\Payments\PaymentContext;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Shipping\Types\LocalPickup;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -393,6 +395,9 @@ class CheckoutController
             'mode' => $this->mode(),
             'settings' => $this->settings(),
             'needsAddress' => $state->shipping['needed'] && $this->mode()->shipping(),
+            // A courier method exists: while only pickup is listed (no address yet), checkout offers "Delivery to an address".
+            'deliveryOffered' => $state->shipping['needed'] && $this->mode()->shipping()
+                && ShippingMethod::query()->where('active', true)->where('type', '!=', LocalPickup::key())->exists(),
             'paymentMethods' => $this->payments()->displayOptions($this->availablePayments($state)),
             'savedAddresses' => $customer?->addresses()->orderByDesc('default_shipping')->orderBy('id')->get() ?? collect(),
             'loyaltyPoints' => commerce_feature('loyalty') ? (int) ($customer->loyalty_points ?? 0) : 0,

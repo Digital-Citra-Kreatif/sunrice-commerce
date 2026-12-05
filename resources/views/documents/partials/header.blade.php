@@ -29,6 +29,9 @@
             @if ($order->shipping_address)
                 <span class="label">{{ __('commerce::documents.ship_to') }}</span><br>
                 {!! nl2br(e(\Sunrice\Commerce\Support\Address::fromArray($order->shipping_address)->format($order->locale))) !!}
+            @elseif ($order->meta('pickup'))
+                <span class="label">{{ __('commerce::documents.pickup_at') }}</span><br>
+                {{ $order->meta('pickup.name') }}@if ($order->meta('pickup.address'))<br>{!! nl2br(e($order->meta('pickup.address'))) !!}@endif
             @endif
         </td>
     </tr>
