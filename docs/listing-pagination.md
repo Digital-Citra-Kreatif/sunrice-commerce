@@ -2,7 +2,7 @@
 
 How product listings go past their first page: **infinite scroll** (the default), a **Load more**
 button, or **numbered pages**. One setting for the store, overridable per listing in PHP or in a
-template. Since 0.6.24.
+template. Since 0.6.26.
 
 ## Contents
 
@@ -30,7 +30,7 @@ template. Since 0.6.24.
 | --- | --- | --- |
 | Infinite scroll | `infinite` (default) | The next page's products load by themselves when the shopper is about 600px from the end of the grid. After `infinite_max_auto_pages` pages (default 3) a **Load more products** button takes over, so the footer can be reached. |
 | Load more | `load_more` | A **Load more products** button under the grid, with "Showing 24 of 48 products" above it. Each press appends the next page. |
-| Numbered pages | `pages` | The page links (Previous · 1 2 3 · Next), as before 0.6.24. With live filters on, a page loads in place. |
+| Numbered pages | `pages` | The page links (Previous · 1 2 3 · Next), as before 0.6.26. With live filters on, a page loads in place. |
 
 In the first two modes the listing's count ("Showing 1–24 of 48 products", `.commerce-products__count`)
 grows as pages are added, the address bar follows (`?page=2`, then `?page=3`, with the filters and
