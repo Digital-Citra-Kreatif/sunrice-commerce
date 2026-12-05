@@ -35,6 +35,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 | `commerce_body_classes()` | `list<string>`: the store's `<body>` classes on its own pages |
 | `commerce_field_error_id(string $name)` | `string`: the id of a field's validation message |
 | `commerce_field_error_attributes(string $name, ?string $describedBy = null, ?string $id = null)` | `HtmlString`: `aria-invalid` and `aria-describedby` for an input with an error |
+| `commerce_address_dialog_attributes(?Address $address = null)` | `HtmlString`: the attributes that make My Account's Add address (no address) or Edit link open the address popup (0.6.13; empty with `storefront.account_address_dialog` off). See [Account address popup](theming.md#account-address-popup). |
 
 ## commerce_money
 

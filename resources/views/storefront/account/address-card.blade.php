@@ -18,7 +18,7 @@
     <div class="commerce-address-card__body">
         <address>{!! nl2br(e(\Sunrice\Commerce\Support\Address::fromArray($address->toAddress())->format())) !!}</address>
         <div class="commerce-address-card__actions">
-            <a href="{{ commerce_url('commerce.account.addresses', ['edit' => $address->id]) }}#address-form">{{ __('commerce::account.addresses.edit') }}</a>
+            <a href="{{ commerce_url('commerce.account.addresses', ['edit' => $address->id]) }}#address-form" {{ commerce_address_dialog_attributes($address) }}>{{ __('commerce::account.addresses.edit') }}</a>
             <form method="POST" action="{{ commerce_url('commerce.account.addresses.delete', ['address' => $address->id]) }}">
                 @csrf
                 @method('DELETE')
