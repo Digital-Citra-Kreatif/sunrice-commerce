@@ -27,6 +27,7 @@ config. Sunrice Account 0.3.2 fixes the sign-in code races on its side (update i
 - Concurrency (MySQL): a guest's 8 parallel first taps → one cart, quantity 8 (8 carts before); one
   account's 4 carts with a flash sale allowance of 1 → 4 orders, 1 at the sale price (3 refused
   before).
+
 ## 0.6.33 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that overrides
