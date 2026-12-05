@@ -187,7 +187,7 @@ it('applies and removes coupons in checkout before payment without discarding fo
         ->assertOk()->assertJsonPath('totals.total.amount', 55000);
     // The code as a chip with what it takes off; "applied" for the live region, not a banner.
     expect($applied->json('vouchers_html'))->toContain('<span class="commerce-voucher-chip__amount">-Rp5.000</span>')
-        ->toContain('role="status" data-commerce-voucher-status>Kode HEMAT dipakai.</p>')->not->toContain('commerce-notice');
+        ->toContain('data-commerce-voucher-status-text>Kode HEMAT dipakai.</span></p>')->toContain('class="commerce-voucher-status" role="status"')->not->toContain('commerce-notice');
     expect($cart->fresh()->vouchers)->toBe(['HEMAT'])
         ->and($cart->fresh()->checkout['notes'])->toBe('Titip di resepsionis');
     $invalid = $this->withCredentials()->postJson('/checkout/voucher', [...$input, 'voucher_code' => 'invalid'])

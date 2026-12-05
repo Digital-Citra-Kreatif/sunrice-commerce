@@ -124,6 +124,16 @@
         open(trigger);
     });
 
+    // "Code … applied." under the voucher field (cart.vouchers, partials.checkout-vouchers): a visible
+    // role=status line, its text in [data-commerce-voucher-status-text] and a check icon shown with it.
+    // Older templates have a visually hidden live region without the parts: its text is set.
+    function showVoucherStatus(status, message) {
+        var text = status.querySelector?.('[data-commerce-voucher-status-text]');
+        var icon = status.querySelector?.('[data-commerce-voucher-status-icon]');
+        if (text) text.textContent = message; else status.textContent = message;
+        if (icon) icon.hidden = !message;
+    }
+
     function updateMiniCart(cart) {
         document.querySelectorAll('[data-commerce-cart-count]').forEach(function (el) {
             el.textContent = cart.count;
@@ -408,7 +418,8 @@
             event.preventDefault();
             var remove = form;
             close();
-            if (event.submitter?.value === 'remove') remove?.submit();
+            // requestSubmit(): the submit event lets the cart remove the line in place (cart-in-place).
+            if (event.submitter?.value === 'remove') remove?.requestSubmit ? remove.requestSubmit() : remove?.submit();
         });
         dialog.addEventListener('cancel', function (event) {
             event.preventDefault();
@@ -916,8 +927,8 @@
                         var voucherStatus = form.querySelector('[data-commerce-checkout-vouchers] [data-commerce-voucher-status]');
                         var announcement = voucherStatus?.textContent.trim();
                         if (announcement) {
-                            voucherStatus.textContent = '';
-                            setTimeout(function () { voucherStatus.textContent = announcement; }, 50);
+                            showVoucherStatus(voucherStatus, '');
+                            setTimeout(function () { showVoucherStatus(voucherStatus, announcement); }, 50);
                         }
                     }
                     if (sent !== revision) return;
@@ -1304,7 +1315,7 @@
                 if (json.error || removing) input?.focus({ preventScroll: true });
                 if (json.message) {
                     var status = fresh?.querySelector('[data-commerce-voucher-status]');
-                    if (status) setTimeout(function () { status.textContent = json.message; }, 50);
+                    if (status) setTimeout(function () { showVoucherStatus(status, json.message); }, 50);
                     if (!removing) fresh?.querySelector('.commerce-voucher-chip__remove')?.focus({ preventScroll: true });
                 }
                 if (json.cart && Number.isInteger(json.cart.count)) updateMiniCart(json.cart);
@@ -1314,6 +1325,173 @@
                 form.submit();
             });
     });
+
+    // The cart page's lines (cart-in-place, commerce.storefront.cart_in_place): a line's quantity (its
+    // stepper's autosubmit, a typed number, the Update button) and Remove are sent in the background, and
+    // the server's HTML for the lines ([data-commerce-cart-lines], cart.lines) and the order summary
+    // ([data-commerce-summary]) is swapped in. The page doesn't reload, scroll or change its address.
+    // One request at a time: changes made meanwhile wait, the latest per line, and go next. Focus: on
+    // a touch screen the line's message (focusing the number would open the keyboard), otherwise the
+    // line's quantity, and only when focus was on the cart's lines. A failed request (network, 419, 5xx)
+    // posts the form as before.
+    var cartQueue = new Map();
+    var cartSending = false;
+    function cartLineForm(form) {
+        if (!form || typeof form.closest !== 'function') return null;
+        var cart = form.closest('[data-commerce-cart]');
+        var region = form.closest('[data-commerce-cart-lines]');
+        var line = form.closest('[data-commerce-cart-line]');
+        if (!cart || !region || !line || patternOff('cart-in-place', form)) return null;
+        var remove = form.hasAttribute('data-commerce-cart-remove');
+        if (!remove && !form.hasAttribute('data-commerce-cart-quantity') && !form.querySelector('input[name=quantity]')) return null;
+        return { cart: cart, region: region, line: line, id: line.getAttribute('data-commerce-cart-line'), remove: remove };
+    }
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        var target = cartLineForm(form);
+        if (!target || event.defaultPrevented || typeof fetch !== 'function') return;
+        event.preventDefault();
+        if (cartSending) {
+            // The latest change of each line waits for the request in flight.
+            cartQueue.delete(target.id);
+            cartQueue.set(target.id, { remove: target.remove, quantity: form.querySelector('input[name=quantity]')?.value });
+            return;
+        }
+        cartSend(form, target);
+    });
+    function cartSend(form, target) {
+        cartSending = true;
+        target.sent = form.querySelector('input[name=quantity]')?.value;
+        var summary = target.cart.querySelector('[data-commerce-summary]');
+        target.region.setAttribute('aria-busy', 'true');
+        summary?.setAttribute('aria-busy', 'true');
+        function failed() {
+            cartSending = false;
+            cartQueue.clear();
+            target.region.removeAttribute('aria-busy');
+            summary?.removeAttribute('aria-busy');
+            form.submit();
+        }
+        fetch(form.action, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(12000),
+        })
+            .then(function (response) {
+                if (response.status >= 500 || response.status === 419) throw new Error('Cart request failed');
+                return response.json();
+            })
+            .then(function (json) {
+                if (typeof json.lines !== 'string' && typeof json.empty !== 'string') throw new Error('No cart lines');
+                cartSwap(target, json);
+                cartSending = false;
+                cartNext(target.region);
+            })
+            .catch(failed);
+    }
+    function cartSwap(target, json) {
+        var active = document.activeElement;
+        var focusWasHere = Boolean(active && (target.region.contains?.(active) || active === document.body));
+        var lines = Array.from(target.region.querySelectorAll('[data-commerce-cart-line]'));
+        var index = lines.indexOf(target.line);
+        if (typeof json.empty === 'string') {
+            var page = target.cart.closest?.('.commerce-cart-page') || document;
+            var count = page.querySelector?.('[data-commerce-cart-items]');
+            if (count) count.hidden = true;
+            target.cart.outerHTML = json.empty;
+            if (json.cart && Number.isInteger(json.cart.count)) updateMiniCart(json.cart);
+            if (json.message || json.error) toast(json.message || json.error, !json.message);
+            var emptyCart = document.querySelector('[data-commerce-cart]');
+            if (focusWasHere) emptyCart?.querySelector('.commerce-cart__empty a, .commerce-cart__empty')?.focus({ preventScroll: true });
+            emptyCart?.dispatchEvent(new CustomEvent('commerce:cart-page', { bubbles: true, detail: json }));
+            return;
+        }
+        // Numbers changed while the request was out, not sent yet (their − / + wait out the 500 ms),
+        // carry over to the new lines and are sent from there.
+        var unsent = {};
+        lines.forEach(function (row) {
+            var id = row.getAttribute('data-commerce-cart-line');
+            var field = row.querySelector('input[name=quantity]');
+            if (!field || cartQueue.has(id)) return;
+            if (id === target.id ? field.value !== target.sent : field.value !== field.defaultValue) unsent[id] = field.value;
+        });
+        var activeLine = active?.closest?.('[data-commerce-cart-line]')?.getAttribute('data-commerce-cart-line');
+        var typing = activeLine && activeLine !== target.id && active.name === 'quantity' ? activeLine : null;
+        var summary = target.cart.querySelector('[data-commerce-summary]');
+        // A code typed into the voucher field but not applied yet stays.
+        var typedCode = summary?.querySelector('[data-commerce-cart-vouchers] input[name=code]')?.value;
+        target.region.innerHTML = json.lines;
+        target.region.removeAttribute('aria-busy');
+        if (summary && typeof json.summary === 'string') {
+            summary.outerHTML = json.summary;
+            if (typedCode) {
+                var field = target.cart.querySelector('[data-commerce-summary] [data-commerce-cart-vouchers] input[name=code]');
+                if (field && !field.value) field.value = typedCode;
+            }
+        }
+        target.cart.querySelector('[data-commerce-summary]')?.removeAttribute('aria-busy');
+        target.region.querySelectorAll('[data-commerce-stepper]').forEach(setUpStepper);
+        Object.keys(unsent).forEach(function (id) {
+            var field = target.region.querySelector('[data-commerce-cart-line="' + id + '"] input[name=quantity]');
+            if (!field) return;
+            field.value = unsent[id];
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        var items = (target.cart.closest?.('.commerce-cart-page') || document).querySelector?.('[data-commerce-cart-items]');
+        if (items && typeof json.items === 'string') items.textContent = json.items;
+        if (json.cart && Number.isInteger(json.cart.count)) updateMiniCart(json.cart);
+
+        var line = target.region.querySelector('[data-commerce-cart-line="' + target.id + '"]');
+        var message = line?.querySelector('[data-commerce-line-message]:not([hidden])');
+        var input = line?.querySelector('input[name=quantity]');
+        var focused = false;
+        if (typing) {
+            // Typing a number in another line: focus stays there.
+            target.region.querySelector('[data-commerce-cart-line="' + typing + '"] input[name=quantity]')?.focus({ preventScroll: true });
+        } else if (focusWasHere && line && !target.remove) {
+            // A touch screen: the message, not the number (no keyboard); otherwise the quantity, read with its message.
+            var focusTarget = coarsePointer() ? message : input;
+            if (focusTarget) {
+                focusTarget.focus({ preventScroll: true });
+                focused = true;
+            }
+        } else if (focusWasHere && !line) {
+            // The line went: the next line's Remove (or the one before).
+            var next = target.region.querySelectorAll('[data-commerce-cart-line]');
+            next = next[Math.min(Math.max(index, 0), next.length - 1)];
+            next?.querySelector('[data-commerce-cart-remove-trigger]')?.focus({ preventScroll: true });
+        }
+        if (target.remove || !line) {
+            if (json.message || json.error) toast(json.message || json.error, !json.message);
+        } else if (!focused && message) {
+            // A role=status region swapped in with its text isn't read out: fill it again.
+            var html = message.innerHTML;
+            message.innerHTML = '';
+            setTimeout(function () { message.innerHTML = html; }, 50);
+        }
+        target.cart.dispatchEvent?.(new CustomEvent('commerce:cart-page', { bubbles: true, detail: json }));
+    }
+    function cartNext(region) {
+        var first = cartQueue.entries().next();
+        if (first.done) return;
+        var id = first.value[0];
+        var change = first.value[1];
+        cartQueue.delete(id);
+        // After the last line went the region is gone with the cart (the empty state): nothing to send.
+        var line = region.isConnected === false ? null : region.querySelector('[data-commerce-cart-line="' + id + '"]');
+        var form = change.remove ? line?.querySelector('form[data-commerce-cart-remove]')
+            : (line?.querySelector('form[data-commerce-cart-quantity]') || line?.querySelector('input[name=quantity]')?.form);
+        var target = cartLineForm(form);
+        if (!target) { cartNext(region); return; }
+        var quantity = form.querySelector('input[name=quantity]');
+        if (quantity && change.quantity != null) {
+            quantity.value = change.quantity;
+            quantity.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        cartSend(form, target);
+    }
 
     // The mini cart drawer: a <dialog> with the cart's first lines (focus stays inside; Escape closes and focus
     // returns to the link). The lines and totals are server-rendered (partials.mini-cart-line, -lines and -summary):
@@ -2255,7 +2433,9 @@
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
     // The buttons come from partials/quantity-stepper (hidden until here); older templates get them built here.
-    document.querySelectorAll('[data-commerce-stepper]').forEach(function (stepper) {
+    // setUpStepper() also runs on cart lines swapped in place (cartLines below).
+    document.querySelectorAll('[data-commerce-stepper]').forEach(setUpStepper);
+    function setUpStepper(stepper) {
         var input = stepper.querySelector('input[type=number]');
         if (!input || stepper.dataset.commerceStepperReady) return;
         stepper.dataset.commerceStepperReady = 'true';
@@ -2314,7 +2494,7 @@
                 timer = setTimeout(function () { if (input.form) input.form.requestSubmit ? input.form.requestSubmit() : input.form.submit(); }, 500);
             });
         }
-    });
+    }
 
     // Back on the cart after changing a line (#cart-line-12): the message under it (its quantity's
     // aria-describedby) is read out. With a mouse or keyboard the quantity takes focus and is read with

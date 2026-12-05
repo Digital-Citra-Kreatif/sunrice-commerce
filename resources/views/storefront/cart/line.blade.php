@@ -34,7 +34,7 @@
     </td>
     <td class="commerce-cart__qty">
         {{-- novalidate: a quantity above the line's max still posts, so the server can set the most it can and say why under the line. --}}
-        <form method="POST" action="{{ commerce_url('commerce.cart.update', ['item' => $row['item']->id]) }}" novalidate>
+        <form method="POST" action="{{ commerce_url('commerce.cart.update', ['item' => $row['item']->id]) }}" novalidate data-commerce-cart-quantity>
             @csrf @method('PATCH')
             @if (($cartPage ?? 1) > 1)<input type="hidden" name="page" value="{{ $cartPage }}">@endif
             <span class="commerce-stepper" data-commerce-stepper data-commerce-autosubmit>

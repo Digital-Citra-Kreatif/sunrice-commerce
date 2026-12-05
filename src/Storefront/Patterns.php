@@ -31,6 +31,7 @@ class Patterns
         'live-search' => 'live_search',
         'quantity-stepper' => 'quantity_stepper',
         'mega-menu' => 'mega_menu.enabled',
+        'cart-in-place' => 'cart_in_place',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */

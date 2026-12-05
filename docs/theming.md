@@ -192,6 +192,24 @@ shades the white grounds of payment logos, and the success and notice message ba
 | `--commerce-line-notice-done-delay` | `4s` | How long the "updated" confirmation (`__message--done`) shows before it fades out (limits and refusals stay) | `6s` |
 | `--commerce-line-notice-done-fade` | `commerce-line-notice-out` | The fade's animation; `none` keeps the confirmation. With reduced motion it goes without fading | `none` |
 | `--commerce-drawer-thumb` | `72px` | The size of the square line photos in the mini-cart drawer | `64px` |
+| `--commerce-cart-busy-opacity` | `.6` (unset) | The cart page's line totals while a change is on its way (cart-in-place) | `.4` |
+| `--commerce-voucher-success` | `var(--commerce-ok)` | "Code … applied." / "Code removed." under the voucher field (cart and checkout) | `#2f6b3a` |
+
+**Your own phone layout for cart lines.** On phones (640px and under) each line is a grid
+(`.commerce-cart__lines tr`, areas `product`, `qty`, `total`, `remove`). A line's message
+(`.commerce-cart__qty > .commerce-line-notice`) takes `grid-column: 1 / -1` and an automatic row, so
+it lands on a full-width row under whatever areas you set; Commerce no longer redefines
+`grid-template-areas` on lines with a message (0.6.1 did, in a `tr:has(…)` rule that outranked a
+theme's plain `tr` rule). Override the areas with the same plain selector:
+
+```css
+@media (max-width: 640px) {
+    .commerce-cart__lines tr { grid-template-areas: "thumb info remove" "thumb qty total"; }
+    /* Optional: place the message yourself. */
+    .commerce-cart__lines tr { grid-template-areas: "thumb info remove" "thumb qty total" "notice notice notice"; }
+    .commerce-cart__lines .commerce-cart__qty > .commerce-line-notice { grid-area: notice; }
+}
+```
 
 ### Bottom navigation and buy bar
 
@@ -222,10 +240,11 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-gallery-counter-fg` | `var(--commerce-fg)` | Counter text | `#ffffff` |
 | `--commerce-gallery-counter-radius` | `999px` | Counter corners | `4px` |
 | `--commerce-gallery-counter-inset` | `12px` | Distance from the photo's bottom-right corner | `8px` |
-| `--commerce-lightbox-counter-bg` | `rgb(0 0 0 / .6)` | The "2 / 5" counter in the lightbox (`.commerce-gallery__counter--lightbox`, top left) | `rgb(255 255 255 / .9)` |
+| `--commerce-lightbox-backdrop` | `rgb(0 0 0 / .92)` | The lightbox backdrop; dark enough that the page doesn't show through | `#111` |
+| `--commerce-lightbox-counter-bg` | `rgb(255 255 255 / .16)` | The "2 / 5" counter in the lightbox (`.commerce-gallery__counter--lightbox`, a pill at the bottom centre; its insets, size and transform are set with the lightbox in the selector, so stage-counter rules don't reach it) | `rgb(0 0 0 / .6)` |
 | `--commerce-lightbox-counter-fg` | `#fff` | Its text | `#1b1b1b` |
 | `--commerce-lightbox-counter-font-size` | `13px` | Its size | `14px` |
-| `--commerce-lightbox-counter-inset` | `12px` | Distance from the lightbox's top-left corner | `16px` |
+| `--commerce-lightbox-counter-inset` | `16px` | Distance from the lightbox's bottom edge (at least the safe area) | `24px` |
 | `--commerce-stock-low` | `var(--commerce-ok)` | The stock line when it shows a low count (`.commerce-stock--low`, "Only 2 left") | `var(--commerce-warn)` |
 | `--commerce-review-star` | `#956300` | Star colour in every rating: product cards, the product heading, the reviews, the review form and pending reviews. Set it once at `:root` | `#b4532a` |
 | `--commerce-review-star-empty` | `var(--commerce-review-star)` | The empty stars (☆) of a rating (`.commerce-rating__empty`) | `#d8c6b4` |
@@ -343,6 +362,7 @@ them on the same elements.
 | --- | --- | --- |
 | `commerce-cart` | `__lines`, `__thumb`, `__product`, `__variant`, `__price`, `__qty`, `__total`, `__remove`, `__summary`, `__summary-title`, `__checkout`, `__continue`, `__vouchers` | |
 | `commerce-summary-vouchers` | `__title`, `__codes`, `__form`, `__note` | The voucher block of the cart's and the checkout's order summary |
+| `commerce-voucher-status` | `__icon`, `__text` | "Code … applied." under the voucher field (`partials.voucher-status`); empty, it stays a live region out of sight |
 | `commerce-free-shipping` | `--qualified`, `__message`, `__track`, `__fill` | `<x-commerce::free-shipping-progress>` |
 | `commerce-line-notice` | `--removed`, `__message`, `__message--error`, `__message--done`, `__message--{code}` | `partials.cart-line-messages`, `partials.cart-removed-lines` |
 | `commerce-mini-cart` | `__label`, `__count` | The header cart link |
@@ -522,8 +542,11 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 
 | Hook | On | Does | |
 | --- | --- | --- | --- |
-| `data-commerce-cart` | the cart | Line updates and the remove dialog | Keep |
-| `data-commerce-cart-line` | each line row (`id="cart-line-{id}"`) | The line id; back on the cart after a change, the script focuses that line's quantity so its message is read out, or on a touch screen (`pointer: coarse`) the message itself, so the keyboard doesn't open | Optional |
+| `data-commerce-cart` | the cart | Line updates and the remove dialog; swapped whole for the empty cart when the last line goes | Keep |
+| `data-commerce-cart-lines` | the lines column (`.commerce-cart__items`) | Its inside (`cart.lines`) is swapped after a line's quantity or Remove is saved in place (cart-in-place) | Keep for cart-in-place |
+| `data-commerce-cart-quantity` | a line's quantity `<form>` (`cart.line`) | Sent in the background (a form with a `quantity` input inside a line also is, for older templates) | Optional |
+| `data-commerce-cart-items` | the "3 items" count by the cart page title | Updated after a change in place, hidden once the cart is empty | Optional |
+| `data-commerce-cart-line` | each line row (`id="cart-line-{id}"`) | The line id. After a change saved in place, and back on the cart after a change without it (`#cart-line-{id}`), the script focuses that line's quantity so its message is read out, or on a touch screen (`pointer: coarse`) the message itself, so the keyboard doesn't open | Keep for cart-in-place |
 | `data-commerce-line-message` | `partials.cart-line-messages`, under a line's quantity (cart and drawer) | The line's message box (`tabindex="-1"`), pointed at by the quantity's `aria-describedby` | Optional |
 | `data-commerce-removed-lines` | `partials.cart-removed-lines`, above the lines | Lines that had to leave the cart, by name | Optional |
 | `data-commerce-drawer-status` | a visually hidden live region in the drawer | Announces a line's message after the drawer is swapped | Keep |
@@ -539,7 +562,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-drawer-quantity`, `data-commerce-drawer-remove` | a line's quantity and Remove `<form>`s | Sent through the cart API, then the drawer is swapped | Keep |
 | `data-commerce-summary` | the cart's order summary `<aside>` | Swapped after a voucher change | Keep |
 | `data-commerce-cart-vouchers`, `data-commerce-voucher-form` | the cart's voucher block and its apply and remove `<form>`s | Post in the background | Keep |
-| `data-commerce-voucher-status` | a live region in the voucher block (cart and checkout) | Announces "Code … applied." | Keep |
+| `data-commerce-voucher-status` | `partials.voucher-status`, under the voucher field (cart and checkout) | A visible live region: shows and announces "Code … applied." | Keep |
+| `data-commerce-voucher-status-text`, `data-commerce-voucher-status-icon` | its text and check icon | The script fills the text and shows the icon; without them it sets the region's text (older templates) | Optional |
 | `data-commerce-free-shipping`, `data-commerce-free-shipping-message`, `data-commerce-free-shipping-bar` | `<x-commerce::free-shipping-progress>` | Updated from `free_shipping` on `commerce:cart-updated` | Keep |
 | `data-commerce-drawer-empty` | `<template>` | The empty cart | Keep |
 
@@ -586,7 +610,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 
 | Event | Sent on | `detail` | When |
 | --- | --- | --- | --- |
-| `commerce:cart-updated` | `document` | The cart: `count`, `line_count`, `lines` (`title`, `product_title`, `variant_title`, `image`, `url`, `quantity`, `line_price.formatted`…), `totals`, `adjustments`, `free_shipping` | After an AJAX add to cart, a change in the mini-cart drawer or a voucher change in the cart summary |
+| `commerce:cart-updated` | `document` | The cart: `count`, `line_count`, `lines` (`title`, `product_title`, `variant_title`, `image`, `url`, `quantity`, `line_price.formatted`…), `totals`, `adjustments`, `free_shipping` | After an AJAX add to cart, a change in the mini-cart drawer, a line saved in place on the cart page or a voucher change in the cart summary |
+| `commerce:cart-page` | `[data-commerce-cart]`, bubbles | The server's answer: `line`, `message`, `error`, `lines`, `summary`, `empty`, `items`, `cart` | After a cart page line change or removal is swapped in (cart-in-place) |
 | `commerce:cart` | `document` | Same | Older name, still sent |
 | `commerce:variant` | the picker, bubbles | The variant (`id`, `price_formatted`, `sku`, `stock`…, `initial` on page load), or `null` for no match | The shopper picks options |
 | `commerce:gallery` | `[data-commerce-gallery]`, bubbles | `index` (from 0), `count` | The selected photo changes |
@@ -634,6 +659,7 @@ underneath takes over.
 | `live-search` | `storefront.live_search` | No live "12 products" count under the shop search |
 | `quantity-stepper` | `storefront.quantity_stepper` | No − and + buttons; the number input alone |
 | `mega-menu` | `storefront.mega_menu.enabled` | `<x-commerce::mega-menu>` renders nothing, wherever it is placed; the theme's own links stay |
+| `cart-in-place` | `storefront.cart_in_place` | A cart page line's quantity change and Remove are normal form posts that reload the cart at the line |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -686,7 +712,9 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Reviews and rating summary | `reviews` feature | `.commerce-reviews__*`, `.commerce-review__*`, `.commerce-card__rating` | `<x-commerce::reviews>`, `partials.reviews` | `ReviewsController` routes | Card rating has no switch of its own (hide `.commerce-card__rating`) | OK |
 | Size guide and product information | Leave the content empty; `accordion` or `popup` | `.commerce-size-guide`, `.commerce-information*` | `product.size-guide`, `product.information`, `product.information-block` | `data-commerce-dialog-*` | — | OK |
 | Stock line and back-in-stock form | `inventory`, `stock_alerts` features; `catalog.show_stock` | `.commerce-stock*` (`--low`), `--commerce-stock-low`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`, `stock_message`, `low_stock`, `max`), `data-commerce-stock-alert*` | — | OK |
-| Cart line message | Core | `.commerce-line-notice*`, `--commerce-line-notice-*` | `partials.cart-line-messages`; on phones its own row (`grid-area: notice`) | `data-commerce-line-message`, `aria-describedby` | — | OK |
+| Cart page lines in place (0.6.2) | `cart_in_place`; `data-commerce-disable="cart-in-place"` | `[data-commerce-cart-lines][aria-busy]`, `--commerce-cart-busy-opacity` | `cart.lines`, `cart.line`, `cart.summary` | `PATCH`/`DELETE` `cart/items/{id}` with `Accept: application/json`, `commerce:cart-page`, `commerce:cart-updated`, `data-commerce-cart-lines` | — | Done: [Cart page lines](#cart-page-lines-in-place) |
+| Cart line message | Core | `.commerce-line-notice*`, `--commerce-line-notice-*` | `partials.cart-line-messages`; on phones its own full-width row under the line (`grid-column: 1 / -1`), or a theme's `notice` area | `data-commerce-line-message`, `aria-describedby` | — | OK |
+| Voucher "applied" line | Core | `.commerce-voucher-status*`, `--commerce-voucher-success` | `partials.voucher-status` | `data-commerce-voucher-status`, `-text`, `-icon` | — | OK |
 | Flash sale strip and countdown | `flash_sales` feature; per sale "show countdown" | `.commerce-flash*`, `.commerce-countdown` | `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time) | Countdown script inline in its partial | OK (the partial is the override point) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
 | Bulk prices (quantity offers) | Only shown with tiers | `.commerce-tiers*` | `partials.bulk-pricing` | `data-commerce-tiers`, `ProductView::$tiers` | — | OK |
@@ -898,6 +926,26 @@ document.addEventListener('commerce:toast', (event) => {
   tapping the field still lets the shopper type. When the input's `min` or `max` changes (the variant
   picker sets `max` to what one add can take), the stepper clamps the value and updates − and +.
 
+### Cart page lines in place
+
+- **Off:** `'cart_in_place' => false` or `data-commerce-disable="cart-in-place"` around the cart. Each
+  change is then a normal form post that reloads the cart at the line (`#cart-line-{id}`).
+- **Data:** the cart page's own forms. `PATCH cart/items/{id}` (`quantity`, `page`) and
+  `DELETE cart/items/{id}` sent with `Accept: application/json` answer `{ line, message, error,
+  lines, summary, items, empty, cart }`: `lines` is `cart.lines` (the inside of
+  `[data-commerce-cart-lines]`), `summary` is `cart.summary`, `line` the answer about the changed line
+  (`item`, `code`: `updated`, `out_of_stock`, a limit…, `error`; also in its HTML), `items` the
+  "3 items" text and `cart` the cart (`count`…). Once the last line is gone `lines` and `summary` are
+  `null` and `empty` holds the whole `<x-commerce::cart>`. A refused change answers 422 with the lines,
+  a line that is gone 404. Without JSON nothing changed: the forms redirect as before.
+- **Keep:** `data-commerce-cart-lines` around `cart.lines`, `data-commerce-cart-line` on each row,
+  `data-commerce-summary`, and the quantity form inside its row. A copied `partials.cart` without
+  `data-commerce-cart-lines` keeps the page loads.
+- **Focus and scroll:** the page doesn't scroll and its address doesn't change. When focus was on the
+  lines, a touch screen focuses the line's message (no keyboard), a mouse or keyboard the line's
+  quantity; after a removal, the next line's Remove. One request at a time: changes made meanwhile
+  wait (the latest per line). A network error, 419 or 5xx posts the form as before.
+
 ### Live search count
 
 - **Off:** `'live_search' => false` or `data-commerce-disable="live-search"`.
@@ -1061,7 +1109,8 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Gallery | `partials.product-gallery` | `data-commerce-gallery` with its JSON, `.commerce-gallery__main`, `data-commerce-gallery-image`, `data-commerce-thumb`, and the lightbox hooks if you keep the lightbox |
 | Buy bar | `product.buy-controls`, `partials.buy`, `partials.buy-bar`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template, the `data-commerce-buy-bar-summary` template |
 | Checkout | `checkout`, `checkout.*`, `partials.shipping-methods`, `partials.payment-methods`, `partials.checkout-summary`, `partials.checkout-vouchers`, `partials.checkout-contact-fields` | Every hook in [Checkout](#checkout), with each refresh root on one element and the address dialog outside the form |
-| Cart summary | `cart.summary`, `cart.vouchers`, `partials.free-shipping-progress` | `data-commerce-summary` on the summary root, `data-commerce-cart-vouchers`, `data-commerce-voucher-form` on both forms, `data-commerce-voucher-status`, the `#cart-voucher-code` / `#cart-voucher-error` pair, the `cart.summary_before_totals` slot, and the free-shipping hooks |
+| Cart lines | `partials.cart`, `cart.lines`, `cart.items`, `cart.line` | `data-commerce-cart`, `data-commerce-cart-lines` around `cart.lines`, `data-commerce-cart-line` on each row, `data-commerce-cart-quantity` and `data-commerce-autosubmit` on the quantity, `data-commerce-cart-remove` and its trigger, and the `partials.cart-line-messages` include with the quantity's `aria-describedby` |
+| Cart summary | `cart.summary`, `cart.vouchers`, `partials.voucher-status`, `partials.free-shipping-progress` | `data-commerce-summary` on the summary root, `data-commerce-cart-vouchers`, `data-commerce-voucher-form` on both forms, `data-commerce-voucher-status` (with its `-text` and `-icon`), the `#cart-voucher-code` / `#cart-voucher-error` pair, the `cart.summary_before_totals` slot, and the free-shipping hooks |
 | Mini-cart | `partials.mini-cart` | `data-commerce-mini-cart`, `data-commerce-cart-api`, `data-commerce-cart-count`, `data-commerce-drawer` with `-lines`, `-item-api`, `data-commerce-drawer-body`, `-close`, `-footer`, `-empty`, `-summary` |
 | Mini-cart line | `partials.mini-cart-line` | `data-commerce-drawer-line`, `data-commerce-drawer-quantity` (with `quantity` and the `step` buttons), `data-commerce-drawer-remove`, and the `partials.cart-line-messages` include with the quantity's `aria-describedby` |
 | Wishlist sharing | `partials.wishlist-share` | `data-commerce-wishlist-share` and every `data-commerce-share-*` hook, the two share forms (`on=1`, `on=0`), and the `data-commerce-dialog-fallback` / `-content` wrapper |

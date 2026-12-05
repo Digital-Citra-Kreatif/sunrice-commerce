@@ -4,7 +4,10 @@
     below. Every form posts without JavaScript. Messages about the summary (voucher
     codes, their refusals) show in its voucher block (cart.vouchers), and messages about
     one line under that line (partials.cart-line-messages) or, for a line that had to go,
-    above the lines (partials.cart-removed-lines), not up here.
+    above the lines (partials.cart-removed-lines), not up here. With commerce.js a line's
+    quantity and Remove are sent in the background and the server's cart.lines (inside
+    [data-commerce-cart-lines]) and cart.summary are swapped in; once the last line goes,
+    this whole partial is.
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
 @php($continueShopping = app(\Sunrice\Commerce\Storefront\ShoppingDestination::class)->url())
@@ -21,11 +24,9 @@
         </div>
     @else
         <div class="commerce-cart__layout">
-            <div class="commerce-cart__items">
-                @include($L::view('partials.cart-removed-lines'))
-                @include($L::view('cart.items'))
-                <x-commerce::slot name="cart.after_items" :cart="$cart" />
-                <p class="commerce-cart__continue"><a href="{{ $continueShopping }}">← {{ __('commerce::storefront.cart.continue') }}</a></p>
+            {{-- commerce.js swaps the inside (cart.lines) and the summary after a line changes (commerce.storefront.cart_in_place). --}}
+            <div class="commerce-cart__items" data-commerce-cart-lines>
+                @include($L::view('cart.lines'))
             </div>
 
             @include($L::view('cart.summary'))

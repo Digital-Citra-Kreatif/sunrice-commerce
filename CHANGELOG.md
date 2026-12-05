@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.6.2 (2026-12-05)
+
+Cart page fixes from testing a store on a phone. Update with `composer update sunrice/commerce`, then
+`php artisan commerce:publish-assets` (for `commerce.css` and `commerce.js`) and `view:clear`; no
+migration. Published copies of `partials.cart`, `cart.line`, `cart.vouchers` and
+`partials.checkout-vouchers` keep working (the cart then reloads as before); merge them to get the
+changes (`commerce:overrides`).
+
+- The cart page no longer reloads and jumps when a line's quantity changes. − and +, a typed number
+  and Remove are saved in the background and the server's lines and order summary are swapped in
+  place: the page keeps its scroll position and address, the line's message shows under it as
+  before, and the header count follows. On a touch screen the line's message takes focus (no
+  keyboard), with a mouse or keyboard the line's quantity; after Remove, the next line's Remove and a
+  toast. Changes made while one is saving wait their turn (the latest per line); a network error,
+  419 or 5xx posts the form as before. New pattern switch `commerce.storefront.cart_in_place`
+  (`cart-in-place`, on by default; `data-commerce-disable="cart-in-place"`).
+  `PATCH`/`DELETE cart/items/{id}` answer JSON requests with `lines` (the new partial `cart.lines`,
+  inside `[data-commerce-cart-lines]`), `summary`, `line`, `message`, `error`, `items`, `cart`, and
+  `empty` (the whole cart) once the last line goes; without JSON they redirect exactly as before. New
+  hooks `data-commerce-cart-lines`, `data-commerce-cart-quantity`, `data-commerce-cart-items`, the
+  `commerce:cart-page` event and `--commerce-cart-busy-opacity`.
+- Fix: on phones a cart line with a message redefined the row's `grid-template-areas` in a
+  `tr:has(…)` rule that outranked a theme's own `.commerce-cart__lines tr` areas, so a theme's phone
+  layout was scrambled on just those lines. The message now takes a full-width automatic row
+  (`grid-column: 1 / -1`) under any layout; a theme can still give it a `notice` area. A theme that
+  repeated Commerce's `:has()` selector to win can drop it.
+- "Code … applied." and "Code removed." now show under the voucher field in the cart and at
+  checkout, as a small success line with a check icon (`partials.voucher-status`,
+  `.commerce-voucher-status`, `--commerce-voucher-success`), and stay a live region
+  (`role="status"`). Before they were only announced to screen readers.
+- The lightbox's "2 / 5" counter is a small pill at the bottom centre and sets all of its own
+  position and size, so a theme rule that places the stage counter can no longer stretch it over the
+  photo. The backdrop is darker (`--commerce-lightbox-backdrop`, `rgb(0 0 0 / .92)`) so the page
+  behind doesn't show through.
+
 ## 0.6.1 (2026-12-05)
 
 Storefront fixes and polish from testing a store on phones. Update with

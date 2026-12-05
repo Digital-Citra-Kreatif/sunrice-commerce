@@ -163,6 +163,10 @@ return [
         ],
         // The voucher field in the cart page's order summary (codes also apply at checkout).
         'cart_vouchers' => true,
+        // On the cart page, a line's quantity change and Remove are saved in the background and the
+        // lines and order summary are swapped in place (the page doesn't reload or jump); false: each
+        // is a normal form post that reloads the cart at the line.
+        'cart_in_place' => true,
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and

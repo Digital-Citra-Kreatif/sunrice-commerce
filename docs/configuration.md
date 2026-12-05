@@ -59,6 +59,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.live_search` | `true` | The live match count under the shop search. |
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
 | `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |
+| `storefront.cart_in_place` | `true` | On the cart page a line's quantity change and Remove are saved in the background and the lines and summary are swapped in place, without a reload or a jump; `false`: normal form posts that reload the cart at the line (pattern `cart-in-place`). |
 | `storefront.free_shipping_progress` | `cart` and `mini_cart` `true`, `checkout` and `buy_bar` `false` | Where the [free-shipping progress](blade-components.md#commercefree-shipping-progress) shows: the cart's order summary, the mini-cart drawer, the checkout summary and the product page's sticky buy bar. |
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
 | `storefront.filters.open_sections` | `3` | How many filter sections start open. Sections with a filter in use always do. |

@@ -3,7 +3,8 @@
     redirect, the session's voucherError / voucherMessage / voucherCode (or the
     same variables). Applied codes are chips with what they take off and a
     remove button; a refused code is an error tied to the field
-    (aria-describedby); "Code … applied." goes to a live region. Every form
+    (aria-describedby); "Code … applied." shows under it (partials.voucher-status,
+    a live region). Every form
     posts without JavaScript; commerce.js sends them in the background and
     swaps the summary.
 --}}
@@ -56,5 +57,5 @@
             <p class="commerce-field__error" id="cart-voucher-error" data-commerce-field-error>{{ $voucherError }}</p>
         @endif
     </form>
-    <p class="commerce-visually-hidden" role="status" data-commerce-voucher-status>{{ $voucherMessage }}</p>
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-status'), ['message' => $voucherMessage])
 </section>

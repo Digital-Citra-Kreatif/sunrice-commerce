@@ -163,3 +163,13 @@ it('marks the listing for the filter drawer only while it is on', function () {
     expect($root?->classList->contains('commerce-listing--drawer'))->toBeFalse()
         ->and($root?->classList->contains('commerce-listing'))->toBeTrue();
 });
+
+it('tells commerce.js to leave the cart page’s line forms as normal posts once cart-in-place is off', function () {
+    $script = fn () => patternPage($this->get('/cart')->assertOk()->getContent())->querySelector('script[src*="commerce.js"]');
+    expect($script()?->hasAttribute('data-commerce-disable'))->toBeFalse();
+
+    config(['commerce.storefront.cart_in_place' => false]);
+
+    expect(Patterns::enabled('cart-in-place'))->toBeFalse()
+        ->and($script()?->getAttribute('data-commerce-disable'))->toBe('cart-in-place');
+});
