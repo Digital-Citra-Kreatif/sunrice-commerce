@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.27 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
+
+- Listing pagination (0.6.26): after **Try again** (or a Load more press while pages still load by themselves), infinite scroll goes on when the end of the grid is still near; before, the next page could wait behind a hidden button until the shopper scrolled away and back.
+- Listing pagination: at the last page the pager keeps no reserved height, so no empty band sits between "Showing 14 of 14 products" and the footer.
+
 ## 0.6.26 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (or

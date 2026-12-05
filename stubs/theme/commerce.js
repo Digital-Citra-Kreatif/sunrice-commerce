@@ -2807,7 +2807,8 @@
                 }
                 finish(result, cards, direction, trigger);
                 store();
-                if (trigger === 'auto') window.requestAnimationFrame?.(check);
+                // Still near the end (short pages, a retry, a button press while pages load by themselves): go on.
+                window.requestAnimationFrame?.(check);
                 return result;
             }, function (reason) {
                 if (stopped || reason?.name === 'AbortError' && !pager.isConnected) return null;

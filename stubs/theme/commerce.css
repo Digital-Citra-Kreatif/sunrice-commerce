@@ -274,6 +274,7 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 }
 .commerce-pager { display: flex; flex-direction: column; align-items: center; gap: var(--commerce-pager-gap, 12px); margin: var(--commerce-pager-margin, 40px 0 0); min-height: var(--commerce-pager-min-height, 96px); text-align: center; }
 .commerce-pager--previous { min-height: 0; margin: var(--commerce-pager-previous-margin, 0 0 24px); }
+.commerce-pager[data-commerce-pager-done] { min-height: 0; }
 .commerce-pager[hidden], .commerce-pager [hidden] { display: none !important; }
 .commerce-pager__progress { order: -1; margin: 0; font-size: 13px; color: var(--commerce-pager-progress-color, var(--commerce-muted)); font-variant-numeric: tabular-nums; }
 .commerce-pager__button { min-width: var(--commerce-pager-button-width, 220px); }
