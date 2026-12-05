@@ -1059,6 +1059,7 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-compare-button button[aria-pressed="true"] { border-color: var(--commerce-fg); }
 .commerce-wishlist-button--compact button { width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; border: 0; background: rgba(255, 255, 255, .85); }
 .commerce-wishlist-button--compact .commerce-wishlist-button__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.commerce-wishlist__toolbar { justify-content: flex-end; margin: 0 0 16px; }
 .commerce-wishlist__item { display: flex; flex-direction: column; gap: 10px; }
 .commerce-wishlist__item .commerce-card { flex: 1; }
 .commerce-wishlist__item .commerce-button { min-height: 40px; padding: 8px 12px; font-size: 12px; }

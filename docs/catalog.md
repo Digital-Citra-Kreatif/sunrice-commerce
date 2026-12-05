@@ -696,6 +696,17 @@ on cards and the product page, and a page at `/wishlist`.
 - Guests' wishlists are kept by a cookie (`commerce_wishlist`) and merge into the account at sign-in.
 - Up to 200 items. The page has add-to-cart buttons.
 - Customers can share a read-only link (`/wishlist/shared/{token}`).
+- **Sorting** (since 0.6.22): the page and the shared page list the newest added first, and a
+  sort above the products (with two or more saved) offers `?sort=` `recent` (Recently added),
+  `oldest`, `price`, `-price` (low to high, high to low), `name` (A–Z) and `available` (in
+  stock first). An unknown value falls back to the default, `commerce.wishlist.default_sort`
+  (`COMMERCE_WISHLIST_DEFAULT_SORT`, `recent`); price sorts disappear while prices are hidden.
+  Price is what the shopper pays now (flash sales and pricing rules included): the saved
+  variant's price, else the product's from-price; products without a price come last. Added
+  order and availability are sorted in SQL; price and name come from the product views and
+  titles the page loads anyway, so sorting adds no query per product. Items keep the time they
+  were saved when a guest wishlist merges into an account. In code:
+  `app(\Sunrice\Commerce\Wishlist\WishlistProducts::class)->get($wishlist, 'price')`.
 
 **Compare** (`compare` module): `<x-commerce::compare-button :entry="$entry" />` and a page at
 `/compare`.

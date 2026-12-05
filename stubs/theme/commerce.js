@@ -3320,6 +3320,15 @@
         }
     });
 
+    // The wishlist's sort (partials.wishlist-sort) is a plain GET form: choosing an order loads it.
+    document.addEventListener('change', function (event) {
+        var select = event.target?.closest?.('[data-commerce-wishlist-sort] [data-commerce-sort]');
+        var form = select ? select.form : null;
+        if (!form) return;
+        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+        else form.submit();
+    });
+
     // A field the shopper edits drops its error styling (its message stays until the next submit).
     document.addEventListener('input', function (event) {
         if (event.isTrusted && event.target.getAttribute?.('aria-invalid') === 'true') event.target.removeAttribute('aria-invalid');

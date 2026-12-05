@@ -116,6 +116,12 @@ A fresh install publishes these values to `config/commerce/store-portal.php`. Ap
 | `cart.per_page` | `25` | Lines per cart page (`?page=2`); the totals are always the whole cart's |
 | `cart.preview_lines` | `10` | Lines the cart drawer and the checkout summary list before "and 3 more" |
 
+### wishlist
+
+| Key | Default | |
+| --- | --- | --- |
+| `wishlist.default_sort` | `recent` (`COMMERCE_WISHLIST_DEFAULT_SORT`) | The wishlist's order when the shopper hasn't chosen one: `recent` (newest added first), `oldest`, `price`, `-price`, `name` or `available`; an unknown value means `recent` ([Wishlist and compare](catalog.md#wishlist-and-compare)). Since 0.6.22. |
+
 ### cache
 
 | Key | Default | |

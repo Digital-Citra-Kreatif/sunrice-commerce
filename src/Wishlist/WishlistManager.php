@@ -98,12 +98,13 @@ class WishlistManager
         }
         DB::transaction(function () use ($guest, $target): void {
             $room = Wishlist::LIMIT - $target->items()->count();
+            // Newest first within the room left; each keeps when it was saved, so "Recently added" stays true.
             foreach ($guest->items()->get() as $item) {
                 if ($room <= 0) {
                     break;
                 }
                 if (! $target->items()->where('product_id', $item->product_id)->where('variant_id', $item->variant_id)->exists()) {
-                    $target->items()->create(['product_id' => $item->product_id, 'variant_id' => $item->variant_id]);
+                    $target->items()->create(['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'created_at' => $item->created_at ?? now()]);
                     $room--;
                 }
             }
