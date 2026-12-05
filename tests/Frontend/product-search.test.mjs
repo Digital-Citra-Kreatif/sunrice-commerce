@@ -63,7 +63,7 @@ test('waits 350ms and shows only the current count, the first products, a sugges
         callback();
     };
 
-    // 0.6.22: nothing below 3 characters (the default minimum).
+    // 0.6.23: nothing below 3 characters (the default minimum).
     type('m');
     type('mu');
     assert.equal(timers.size, 0);

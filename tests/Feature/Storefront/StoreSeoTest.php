@@ -17,7 +17,7 @@ use Sunrice\Commerce\Reviews\Models\Review;
 use Sunrice\Commerce\Reviews\ProductRating;
 use Sunrice\Commerce\Settings\StoreSettings;
 
-// The store's SEO (Seo\StoreSeo, 0.6.22) on top of the CMS's: titles, descriptions, robots, share cards,
+// The store's SEO (Seo\StoreSeo, 0.6.23) on top of the CMS's: titles, descriptions, robots, share cards,
 // structured data (checked against what Google requires) and the sitemap, per kind of page.
 
 beforeEach(function () {

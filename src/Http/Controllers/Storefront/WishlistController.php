@@ -8,38 +8,42 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Cart\CartException;
-use Sunrice\Commerce\Catalog\ProductQuery;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Wishlist\Wishlist;
 use Sunrice\Commerce\Wishlist\WishlistManager;
+use Sunrice\Commerce\Wishlist\WishlistProducts;
 
-/** The wishlist page, add/remove (forms or JSON), sharing and the shared page. */
+/** The wishlist page and the shared page (both sorted by ?sort=, WishlistProducts), add/remove (forms or JSON) and sharing. */
 class WishlistController
 {
-    public function show(WishlistManager $wishlists): View
+    public function show(Request $request, WishlistManager $wishlists, WishlistProducts $products): View
     {
         $wishlist = $wishlists->current();
+        $sort = $products->sortFrom($request);
 
         return view(Layout::view('wishlist'), [
             'wishlist' => $wishlist,
-            'products' => $this->products($wishlist),
+            'products' => $products->get($wishlist, $sort),
+            'sort' => $sort,
+            'sorts' => $products->sorts(),
             'shareUrl' => $wishlist?->is_shared ? StorefrontRoutes::url('commerce.wishlist.shared', ['token' => $wishlist->share_token]) : null,
             'seoTitle' => __('commerce::storefront.wishlist.title'),
             'readOnly' => false,
         ]);
     }
 
-    public function shared(string $token): View
+    public function shared(Request $request, string $token, WishlistProducts $products): View
     {
         $wishlist = Wishlist::query()->where('share_token', $token)->where('is_shared', true)->firstOrFail();
         $owner = $wishlist->customer_id === null ? null : Customer::query()->find($wishlist->customer_id)?->realName();
 
-        return view(Layout::view('wishlist'), ['wishlist' => $wishlist, 'products' => $this->products($wishlist), 'shareUrl' => null,
+        $sort = $products->sortFrom($request);
+
+        return view(Layout::view('wishlist'), ['wishlist' => $wishlist, 'products' => $products->get($wishlist, $sort),
+            'sort' => $sort, 'sorts' => $products->sorts(), 'shareUrl' => null,
             'seoTitle' => __('commerce::storefront.wishlist.title'), 'readOnly' => true,
             'ownerName' => is_string($owner) ? trim($owner) : '']);
     }
@@ -79,17 +83,6 @@ class WishlistController
         }
 
         return back()->with('commerce.success', $message);
-    }
-
-    /** @return Collection<int, EntryTranslation> */
-    protected function products(?Wishlist $wishlist): Collection
-    {
-        if ($wishlist === null) {
-            return collect();
-        }
-        $entryIds = $wishlist->items()->with('product:id,entry_id')->get()->pluck('product.entry_id')->filter()->unique()->values()->all();
-
-        return $entryIds === [] ? collect() : ProductQuery::make()->entries($entryIds)->get(Wishlist::LIMIT);
     }
 
     protected function respond(Request $request, string $message, bool $ok, WishlistManager $wishlists): RedirectResponse|JsonResponse

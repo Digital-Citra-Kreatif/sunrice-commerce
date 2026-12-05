@@ -60,7 +60,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.toast_position` | `'top'` | Where the add-to-cart and wishlist toasts show: `'top'` (under the header) or `'bottom'` (16px above the tallest of the bottom navigation or buy bar, `--commerce-sticky-space`, and a theme's own bottom bar, whose height goes in `--commerce-toast-bottom-offset`; since 0.6.3 the larger one, not the sum). Other toasts are always at the bottom, at the same offset (since 0.6.5; before, error toasts sat at the plain bottom, over a theme's own bar). Since 0.6.1. |
 | `storefront.live_search` | `true` | The live match count under the shop search, with the first matching products and a "Did you mean" link. |
 | `storefront.live_search_products` | `4` | How many matching products (photo, name, price) the live search lists under the search box, up to 8; `0`: only the count. Since 0.6.8. |
-| `storefront.live_search_min_chars` | `3` (`COMMERCE_LIVE_SEARCH_MIN_CHARS`) | How many characters (trimmed, counted as characters) a query needs before the live search fetches anything; below it the list closes, and the endpoint answers an empty result without a lookup. At least 1. Applies to SKUs and other digits too. The shop's search page itself takes any query. A published `config/commerce.php` without the key gets the default. Since 0.6.22. |
+| `storefront.live_search_min_chars` | `3` (`COMMERCE_LIVE_SEARCH_MIN_CHARS`) | How many characters (trimmed, counted as characters) a query needs before the live search fetches anything; below it the list closes, and the endpoint answers an empty result without a lookup. At least 1. Applies to SKUs and other digits too. The shop's search page itself takes any query. A published `config/commerce.php` without the key gets the default. Since 0.6.23. |
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
 | `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |
 | `storefront.reviews_dialog` | `true` | On product pages with more reviews than they show, "See all reviews (N)" opens the All reviews dialog (10 a page, Previous and Next, loaded from `GET reviews/{product}/list`); `false`: the link goes to the reviews page `reviews/{product}` (pattern `reviews-dialog`). Since 0.6.6. |
@@ -81,7 +81,7 @@ Each storefront UI pattern can also be turned off on part of a page with
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `seo.enabled` | `true` (`COMMERCE_SEO`) | The store's [SEO defaults](seo.md) on top of the CMS's: product and listing titles, descriptions, `product:*` share tags, the Product, ItemList and breadcrumb structured data, robots on private and filtered pages, product photos and the brands page in the sitemap. `false`: only the CMS's tags (and the old standalone Product script). Since 0.6.22. |
+| `seo.enabled` | `true` (`COMMERCE_SEO`) | The store's [SEO defaults](seo.md) on top of the CMS's: product and listing titles, descriptions, `product:*` share tags, the Product, ItemList and breadcrumb structured data, robots on private and filtered pages, product photos and the brands page in the sitemap. `false`: only the CMS's tags (and the old standalone Product script). Since 0.6.23. |
 | `seo.country` | `'ID'` (`COMMERCE_SEO_COUNTRY`) | Where the store's return policy applies, for the Product's `hasMerchantReturnPolicy` (only with the Returns module on and `checkout.returns_days` above 0). |
 
 ### address_autofill
@@ -123,6 +123,12 @@ A fresh install publishes these values to `config/commerce/store-portal.php`. Ap
 | `cart.max_lines` | `500` | Distinct products (variants) a cart can hold; more of one already in it is always fine. `0` for no limit |
 | `cart.per_page` | `25` | Lines per cart page (`?page=2`); the totals are always the whole cart's |
 | `cart.preview_lines` | `10` | Lines the cart drawer and the checkout summary list before "and 3 more" |
+
+### wishlist
+
+| Key | Default | |
+| --- | --- | --- |
+| `wishlist.default_sort` | `recent` (`COMMERCE_WISHLIST_DEFAULT_SORT`) | The wishlist's order when the shopper hasn't chosen one: `recent` (newest added first), `oldest`, `price`, `-price`, `name` or `available`; an unknown value means `recent` ([Wishlist and compare](catalog.md#wishlist-and-compare)). Since 0.6.22. |
 
 ### cache
 

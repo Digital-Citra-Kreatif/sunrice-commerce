@@ -246,6 +246,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Wishlist
+    |--------------------------------------------------------------------------
+    |
+    | The wishlist page's order when the shopper hasn't picked one (?sort=):
+    | recent (newest added first), oldest, price, -price, name or available
+    | (in stock first). Price sorts fall back to recent while prices are hidden.
+    |
+    */
+
+    'wishlist' => [
+        'default_sort' => env('COMMERCE_WISHLIST_DEFAULT_SORT', 'recent'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Full-page cache
     |--------------------------------------------------------------------------
     |

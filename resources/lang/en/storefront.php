@@ -201,6 +201,15 @@ return [
         'stop_confirm' => 'Stop sharing? The link will stop working for anyone who has it.',
         'keep_sharing' => 'Keep sharing',
         'share_failed' => 'We couldn’t update sharing. Try again.',
+        'saved_count' => '{1} :count saved item|[2,*] :count saved items',
+        'sorts' => [
+            'recent' => 'Recently added',
+            'oldest' => 'Oldest added',
+            'price' => 'Price: low to high',
+            '-price' => 'Price: high to low',
+            'name' => 'Name: A–Z',
+            'available' => 'Available first',
+        ],
     ],
     'sold_out' => [
         'title' => 'Sold out',

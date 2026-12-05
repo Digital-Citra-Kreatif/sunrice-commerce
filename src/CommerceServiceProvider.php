@@ -170,7 +170,7 @@ class CommerceServiceProvider extends PackageServiceProvider
     /**
      * Laravel merges package config one level deep, so a published config/commerce.php hides keys added to a
      * block later: stores that published it before 0.6.17 have an `address_autofill` block with only the
-     * Pelias keys, and older `storefront` blocks lack newer switches (`live_search_min_chars`, 0.6.22). Fill
+     * Pelias keys, and older `storefront` blocks lack newer switches (`live_search_min_chars`, 0.6.23). Fill
      * in the keys these blocks lack.
      */
     private function fillAddressAutofillConfig(): void

@@ -13,7 +13,7 @@ use Sunrice\Commerce\Settings\StoreSettings;
  * terms but no store pages.
  */
 
-/** @return array<string, mixed> the Product node of the page's structured data graph (0.6.22: one graph, the CMS's), or [] */
+/** @return array<string, mixed> the Product node of the page's structured data graph (0.6.23: one graph, the CMS's), or [] */
 function productJsonLd(string $html): array
 {
     preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $all);

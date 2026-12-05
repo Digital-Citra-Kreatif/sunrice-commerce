@@ -13,7 +13,7 @@
     // script tag's data-commerce-disable) or on part of a page (data-commerce-disable="buy-bar add-toast"
     // on <body> or any element around the pattern). A switched-off pattern does no work here.
     var disabledInConfig = (document.currentScript?.getAttribute?.('data-commerce-disable') || '').split(/\s+/);
-    // 0.6.22: the live search's minimum query length (commerce.storefront.live_search_min_chars), from the script tag;
+    // 0.6.23: the live search's minimum query length (commerce.storefront.live_search_min_chars), from the script tag;
     // a form's own data-commerce-search-min wins.
     var searchMinInConfig = parseInt(document.currentScript?.getAttribute?.('data-commerce-search-min') || '', 10);
     function patternOff(name, el) {
@@ -3325,6 +3325,15 @@
             quantity.addEventListener('change', sync);
             sync();
         }
+    });
+
+    // The wishlist's sort (partials.wishlist-sort) is a plain GET form: choosing an order loads it.
+    document.addEventListener('change', function (event) {
+        var select = event.target?.closest?.('[data-commerce-wishlist-sort] [data-commerce-sort]');
+        var form = select ? select.form : null;
+        if (!form) return;
+        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+        else form.submit();
     });
 
     // A field the shopper edits drops its error styling (its message stays until the next submit).

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.22 (2026-12-05)
+## 0.6.23 (2026-12-05)
 
 Needs Sunrice CMS 0.8.4 (its new SEO hooks): update with `composer update sunrice/commerce sunrice/cms sunrice/admin -W`, then `php artisan sunrice:assets` and `php artisan cache:clear` (kept pages get the new head). No migration.
 
@@ -21,6 +21,13 @@ Stores are search-engine ready without setup; what a product's, category's or li
 
 - The live search's hidden "Did you mean" and View results links carry a real `href` (the search page) until commerce.js fills them in: Lighthouse's "Links are crawlable" check failed on every page with a search box.
 - **Live product suggestions start at 3 characters** (`commerce.storefront.live_search_min_chars`, `COMMERCE_LIVE_SEARCH_MIN_CHARS`, at least 1), counted as trimmed characters, SKUs and other digits included. Below it the list closes and nothing is fetched; the endpoint also answers an empty result without a lookup. commerce.js reads the minimum from its script tag (`data-commerce-search-min`), and a form's own `data-commerce-search-min` wins. A published `config/commerce.php` whose `storefront` block lacks the key gets the default (Commerce now fills missing `storefront` and `seo` keys like `address_autofill`'s).
+
+## 0.6.22 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`/`commerce.js`) and `php artisan view:clear`; no migration. Themes that override the `wishlist` view can include `partials.wishlist-sort` (it needs `$sort` and `$sorts`, which the view now receives).
+
+- **Wishlist sort.** The wishlist page and the shared wishlist now list the newest added first (before, they followed the catalog's featured order), with a sort above the products (two or more saved) in the catalog toolbar's markup: Recently added, Oldest added, Price: low to high, Price: high to low, Name: A–Z and Available first (`?sort=recent|oldest|price|-price|name|available`; unknown values fall back to the default). A plain GET form that keeps other query parameters and works without JavaScript; commerce.js submits it on change. Price is the current one (flash sales and pricing rules included): the saved variant's, else the from-price. No query per product. New config `commerce.wishlist.default_sort` (`COMMERCE_WISHLIST_DEFAULT_SORT`, `recent`), partial `partials.wishlist-sort`, class `Wishlist\WishlistProducts`, strings `storefront.wishlist.sorts.*` and `storefront.wishlist.saved_count` ("6 saved items", now the wishlist title's count).
+- Guest wishlist items keep the time they were saved when they merge into an account at sign-in.
 
 ## 0.6.21 (2026-12-05)
 

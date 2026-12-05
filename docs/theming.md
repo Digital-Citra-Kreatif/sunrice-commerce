@@ -559,6 +559,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-filter-section` | a `<details>` section | Its open state is remembered for the session | Keep for remembered sections |
 | `data-commerce-filters-badge`, `data-commerce-filters-count` | the panel's count, the Filters button's count | The button's count follows the panel's after each update | Keep with a count |
 | `data-commerce-sort` (`form="commerce-filters"`), `data-commerce-sort-apply` | the toolbar sort and its no-JavaScript Apply | Applies on change, in place | Keep |
+| `data-commerce-wishlist-sort` | `partials.wishlist-sort` (the wishlist's GET sort form) | Submits the form when its `data-commerce-sort` select changes | Keep |
 | `data-commerce-filters-side` | the listing root | `right` or `left`: the drawer's side | Optional |
 | `data-commerce-show-label`, `data-commerce-total` | `.commerce-products` | The drawer button's label and the total | Keep |
 | `data-commerce-filter-parent` | a parent category checkbox | Selects its branch | Keep in category trees |
@@ -1074,7 +1075,7 @@ document.addEventListener('commerce:toast', (event) => {
   it from its script tag's `data-commerce-search-min` (printed by `partials.assets`), and a form's own
   `data-commerce-search-min="2"` wins. The endpoint enforces it as well: a shorter `q` gets
   `{ count: 0, message: '', html: '', suggestion: null, suggestion_message: null, min_chars }`
-  without a lookup. Since 0.6.22.
+  without a lookup. Since 0.6.23.
 - **Data:** `GET commerce/api/product-search/count?q=…` (plus the listing's filters) returns
   `{ count, message, html, suggestion, suggestion_message }`: `html` is
   `partials.product-search-results` with the first `live_search_products` matches (`''` when none),

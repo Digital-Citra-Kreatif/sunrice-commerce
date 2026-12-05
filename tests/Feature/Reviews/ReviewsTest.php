@@ -60,7 +60,7 @@ it('keeps a verified buyer review pending until approved, then shows it with the
 
     $page = $this->get('/products/mug')->assertOk()->assertSee('Nice mug')->assertSee('Holds my coffee well.')->assertSee('Ana')->assertDontSee('ana@example.com');
     preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $page->getContent(), $scripts);
-    // 0.6.22: the Product is a node of the CMS's structured data graph.
+    // 0.6.23: the Product is a node of the CMS's structured data graph.
     $product = collect($scripts[1])->flatMap(fn (string $json) => json_decode($json, true)['@graph'] ?? [])->firstWhere('@type', 'Product');
     expect($product['aggregateRating'])->toBe(['@type' => 'AggregateRating', 'ratingValue' => '4.0', 'reviewCount' => 1, 'bestRating' => '5', 'worstRating' => '1']);
     // Empty stars are wrapped so --commerce-review-star-empty can colour them.
