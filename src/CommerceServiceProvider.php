@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -518,7 +519,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Event::listen($event, fn () => Storefront\PageCache::forget('stock_changed'));
         }
         $health = $this->app->make(Health\HealthRegistry::class);
-        foreach ([Health\Checks\MailCheck::class, Health\Checks\QueueCheck::class, Health\Checks\SchedulerCheck::class, Health\Checks\FullPageCacheCheck::class, Health\Checks\StoreReadinessCheck::class, Health\Checks\CatalogDataCheck::class, Health\Checks\ProductFeedCheck::class] as $check) {
+        foreach ([Health\Checks\MailCheck::class, Health\Checks\QueueCheck::class, Health\Checks\SchedulerCheck::class, Health\Checks\FullPageCacheCheck::class, Health\Checks\StoreReadinessCheck::class, Health\Checks\CatalogDataCheck::class, Health\Checks\ProductFeedCheck::class, Health\Checks\StorefrontAssetsCheck::class] as $check) {
             $health->register($check);
         }
 
@@ -562,7 +563,20 @@ class CommerceServiceProvider extends PackageServiceProvider
     protected function registerAdminAssets(): void
     {
         // The admin bundle, and the storefront theme as it ships (a published, customized copy in public/commerce-theme wins).
-        $this->publishes([__DIR__.'/../dist' => public_path('vendor/commerce'), __DIR__.'/../stubs/theme' => public_path('vendor/commerce/theme')], ['commerce-assets', 'laravel-assets']);
+        // Side by side, never one inside the other: sunrice:assets empties the admin bundle's folder before copying it.
+        $this->publishes([__DIR__.'/../dist' => public_path(Storefront\ThemeAssets::ADMIN_DIRECTORY), __DIR__.'/../stubs/theme' => public_path(Storefront\ThemeAssets::DIRECTORY)], ['commerce-assets', 'laravel-assets']);
+        // sunrice:assets (every Sunrice deploy runs it) publishes the plugins' admin bundles: refresh the theme with them.
+        Event::listen(CommandFinished::class, function (CommandFinished $event): void {
+            if ($event->command === 'sunrice:assets' && $event->exitCode === 0 && Storefront\ThemeAssets::publish()) {
+                $event->output->writeln('  Published the Sunrice Commerce storefront theme to public/'.Storefront\ThemeAssets::DIRECTORY.'.');
+            }
+        });
+        // vendor:publish copies the theme in place: give it fresh gzip/Brotli copies (nginx gzip_static would serve stale ones).
+        Event::listen(VendorTagPublished::class, function (VendorTagPublished $event): void {
+            if (in_array(public_path(Storefront\ThemeAssets::DIRECTORY), array_map(fn ($path) => rtrim((string) $path, '/'), $event->paths), true)) {
+                Storefront\ThemeAssets::precompress(public_path(Storefront\ThemeAssets::DIRECTORY));
+            }
+        });
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
         // Remember which package version each published template came from (commerce:overrides).
         Event::listen(VendorTagPublished::class, fn (VendorTagPublished $event) => $this->app->make(Storefront\Overrides::class)->recordPublished($event->paths));

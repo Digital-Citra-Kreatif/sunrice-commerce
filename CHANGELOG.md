@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.16 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then run `php artisan sunrice:assets` (or
+`commerce:publish-assets`); no migration, no template changes.
+
+### Fixed
+
+- **`php artisan sunrice:assets` no longer deletes the storefront theme.** Sunrice's command empties
+  each plugin bundle's folder before copying it, and Commerce's admin bundle was published to
+  `public/vendor/commerce`, the folder that also holds the theme (`theme/commerce.css`,
+  `theme/commerce.js`). Every deploy that ran it (as Sunrice CMS's deploy notes say) left store
+  pages without their stylesheet and script, silently. The admin bundle now has a folder of its own,
+  `public/vendor/commerce/admin`, and `sunrice:assets` refreshes the theme as well (changed files
+  only, written atomically, with `.gz`/`.br` copies; nothing else in `theme/` is removed).
+  `sunrice:assets`, `commerce:publish-assets` and `vendor:publish --tag=commerce-assets` /
+  `laravel-assets` can run in any order. The theme's URL is unchanged
+  (`/vendor/commerce/theme/commerce.{css,js}`), so themes and server rules that name it keep
+  working. Old admin files left in `public/vendor/commerce` (`admin.js`, `manifest.json`, chunks)
+  are unused and can be deleted. See [Deploying](docs/installation.md#deploying).
+
+### Added
+
+- **A missing theme is no longer silent.** A **Storefront theme** health check (dashboard card and
+  `commerce:doctor`) fails when the folder store pages link (`public/commerce-theme`, else
+  `public/vendor/commerce/theme`) lacks `commerce.css` or `commerce.js`, and warns when the shipped
+  copy is older than the installed Commerce. Store pages log a warning (once an hour) and, with
+  `APP_DEBUG=true`, show a red notice. `Storefront\ThemeAssets` (`served()`, `missing()`,
+  `outdated()`, `publish()`) is there for deploy tooling.
+
 ## 0.6.15 (2026-12-05)
 
 Needs `sunrice/cms` 0.8.2 or later (its WhatsApp component and Settings → Site → WhatsApp;
