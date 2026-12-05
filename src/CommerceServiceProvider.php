@@ -207,6 +207,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
         Blade::component(View\Components\Vouchers::class, 'commerce::vouchers');
         Blade::component(View\Components\FreeShippingProgress::class, 'commerce::free-shipping-progress');
+        Blade::component(View\Components\WhatsApp::class, 'commerce::whatsapp');
         if (config('commerce.storefront.free_shipping_progress.cart', true)) {
             app(Storefront\Slots::class)->register('cart.summary_before_totals', 'commerce::storefront.partials.cart-free-shipping', 'shipping');
         }

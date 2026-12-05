@@ -33,6 +33,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::wishlist-button`](#commercewishlist-button)
 - [`commerce::compare-button`](#commercecompare-button)
 - [`commerce::reviews`](#commercereviews)
+- [`commerce::whatsapp`](#commercewhatsapp)
 - [`@commerceFeature`](#commercefeature)
 
 ## Overview
@@ -57,6 +58,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::wishlist-button>` | `entry` | `partials.wishlist-button` | `wishlist` is off, or no product |
 | `<x-commerce::compare-button>` | `entry` | `partials.compare-button` | `compare` is off, or no product |
 | `<x-commerce::reviews>` | `entry` | `partials.reviews` | `reviews` is off, or no product |
+| `<x-commerce::whatsapp>` | `entry`, `variant`, `label`, `position`, `message`, `query` | `partials.whatsapp` (Sunrice CMS's `<x-sunrice-cms::whatsapp>`) | No WhatsApp number (the store's or the site's) |
 
 "No product" means the entry isn't a synced product of a product collection
 ([catalog.md](catalog.md)).
@@ -700,6 +702,67 @@ every review shows), `$dialogUrl` (the dialog's fragment endpoint, or `null` whi
 `reviews-dialog` pattern is off), `$breakdown` (rating => count), `$blocked` (`sign_in`,
 `buyers_only` or `null` when the form shows), `$ownReview`, `$guest` and `$captcha`. Each review is
 `partials.review`.
+
+## commerce::whatsapp
+
+A WhatsApp chat button that knows the product: Sunrice CMS's
+`<x-sunrice-cms::whatsapp>` (Sunrice CMS docs: The site → Components; its look, its
+`button`, `floating`, `link` and `plain` variants, its `--sunrice-whatsapp-*` tokens), with
+`commerce-whatsapp` added to its classes. Needs `sunrice/cms` 0.8.2 or later.
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `entry` | `Sunrice\Cms\Models\Entry` or `EntryTranslation` | the page's entry | The product; on a product page it's found by itself |
+| `variant` | `button`, `floating`, `link`, `plain` | `button` | `floating`: a round button fixed in a bottom corner; `plain`: no look of its own, for the theme's classes |
+| `label` | string | "Ask on WhatsApp" (`commerce::storefront.whatsapp.ask`) | The text (visually hidden on `floating`, still its accessible name) |
+| `position` | `right`, `left` | `right` | For `floating` |
+| `message`, `query` | | | Away from a product only: passed to the CMS component |
+
+```blade
+{{-- Next to Add to cart, in a theme's product template or a product.* slot --}}
+<x-commerce::whatsapp />
+<x-commerce::whatsapp variant="floating" position="left" />
+<x-commerce::whatsapp :entry="$entry" variant="plain" class="fs-button fs-button--ghost" label="Tanya stok" />
+```
+
+**On a product** its link is `/go/whatsapp/{entry}?variant=…&qty=…`, like the Catalog-mode call to
+action: the click is counted (Analytics → Calls to action), the number is the store's next one in
+rotation, and the message is the store's **Message about a product** (Settings → Store → General →
+WhatsApp) for the visitor's language, filled on the server with the product as this visitor sees it:
+
+| Placeholder | |
+| --- | --- |
+| `{product}` | The product's title |
+| `{variant}` | The chosen variant's title ("Charcoal / L"); empty for a product without options |
+| `{options}` | The chosen options, "Warna: Charcoal, Ukuran: L" |
+| `{price}` | The variant's price (the product's one price before a variant is chosen); empty while prices are hidden from this visitor |
+| `{sku}` | The variant's SKU |
+| `{quantity}` | The quantity in the product page's quantity field; empty without one |
+| `{url}` | The product page, with `?variant=` for a product with options |
+
+A placeholder without a value is left out with what it leaves behind (the CMS's rules): a line of
+only empty placeholders (`SKU: {sku}`), empty brackets, a dangling dash. The default message is
+"Hello, I'm interested in {product} ({variant}) — {price}" with the quantity, SKU and address on
+their own lines ("Halo, saya tertarik dengan …" in Indonesian).
+
+`commerce.js` keeps `?variant=` and `?qty=` on the link current: it follows the picker's
+`commerce:variant` events and the quantity field of the `[data-commerce-product]` block whose id
+the link carries in `data-commerce-whatsapp` (a floating button can sit anywhere on the page).
+Without JavaScript the link names the default variant. Nothing per visitor is in the rendered page,
+so product pages stay cacheable.
+
+**Away from a product** it's the CMS component as it is: the store's first number (else the
+site's) and the site's message about the page (`{title}`, `{url}`, `{query.NAME}`).
+
+**Numbers**: the store's (Settings → Store → General → WhatsApp, several in rotation) come first;
+a store without its own uses the site's (Settings → Site → WhatsApp), for product buttons, the
+Catalog-mode call to action and WhatsApp orders alike.
+
+**Floating on every page**: with Settings → Site → WhatsApp → **Show a floating WhatsApp button on
+every page** on, `<x-commerce::product>` adds the floating button that knows the product (pushed to
+the `scripts` stack, so it sits at the end of the body) and the site's generic one is left out on
+that page. `commerce.css` raises it above the bottom navigation and the buy bar
+(`--sunrice-whatsapp-bottom` from `--commerce-sticky-space`).
 
 ## @commerceFeature
 

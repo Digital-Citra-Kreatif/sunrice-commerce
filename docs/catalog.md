@@ -295,7 +295,10 @@ as "Buy on {preset}", or the link's host when there is no preset.
 Clicks on WhatsApp, external and inquiry buttons go through `/go/{type}/{entry}`, which counts the
 click for analytics and redirects to the product's own target (never a URL from the request). The
 WhatsApp number and message come from Settings → Store → General → WhatsApp (see
-[checkout.md](checkout.md)).
+[checkout.md](checkout.md)), else the site's number (Settings → Site → WhatsApp). The WhatsApp
+call to action is [`<x-commerce::whatsapp>`](blade-components.md#commercewhatsapp): the same link,
+with the WhatsApp glyph, following the chosen variant; its message names the product, the variant
+and its options, the price, SKU and address.
 
 Only products whose button resolves to the cart can be added to a cart. In templates:
 

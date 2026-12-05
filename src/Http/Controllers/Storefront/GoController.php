@@ -46,16 +46,17 @@ class GoController
         if ($number === null) {
             return null;
         }
-        $variant = $product->variants()->where('id', (int) $request->query('variant'))->first();
-        $text = $whatsapp->message('product_message', [
+        // The product as this visitor sees it (prices they may see), the chosen variant only if it's the product's.
+        $view = commerce_product($entry);
+        $variant = is_numeric($request->query('variant')) ? (int) $request->query('variant') : null;
+        $quantity = is_numeric($request->query('qty')) ? min(100000, max(1, (int) $request->query('qty'))) : null;
+        $values = $view !== null ? $whatsapp->productValues($view, $variant, $quantity) : [
             'product' => $entry->title,
-            'variant' => $variant?->title ? "({$variant->title})" : '',
-            'quantity' => max(1, (int) $request->query('qty', 1)),
-            'price' => '',
+            'quantity' => $quantity ?? '',
             'url' => ($url = $entry->url()) !== null ? url($url) : '',
-        ]);
+        ];
 
-        return $whatsapp->url($number, $text);
+        return $whatsapp->url($number, $whatsapp->message('product_message', $values));
     }
 
     protected function external(Product $product, Request $request): ?string

@@ -10,6 +10,7 @@ use Spatie\Permission\Models\Role;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
+use Sunrice\Cms\Site\WhatsApp;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Catalog\ProductContentFields;
 use Sunrice\Commerce\Catalog\ProductDefaults;
@@ -106,7 +107,7 @@ final class BuiltinSections
                     'random' => 'Pick one at random', 'round_robin' => 'Take turns (round-robin)',
                 ])]],
                 self::perLanguage('product_message', 'Message about a product',
-                    'Placeholders: {product}, {variant}, {quantity}, {price}, {url}. Empty: the default message.'),
+                    'Placeholders: {product}, {variant}, {options}, {price}, {sku}, {quantity}, {url}; a line whose placeholders are all empty is left out. Empty: the default message.'),
                 self::perLanguage('order_message', 'Message for an order',
                     'Placeholders: {order_number}, {items}, {total}, {name}, {phone}, {address}, {shipping}, {notes}, {url}. Empty: the default message.'),
             ]]],
@@ -348,7 +349,8 @@ final class BuiltinSections
             }
             if ($mode === 'whatsapp') {
                 $numbers = array_filter(array_map(fn ($n) => trim((string) (is_array($n) ? ($n['number'] ?? '') : $n)), (array) data_get($values, 'whatsapp.numbers', $current->get('general.whatsapp.numbers', []))));
-                if ($numbers === []) {
+                // The site's number (Settings → Site → WhatsApp) stands in for a store without its own.
+                if ($numbers === [] && app(WhatsApp::class)->number() === null) {
                     return 'Add a WhatsApp number to take orders by WhatsApp.';
                 }
             }

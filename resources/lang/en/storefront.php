@@ -36,7 +36,8 @@ return [
         'automatic' => 'Applied automatically in your cart when the conditions are met.',
     ],
     'whatsapp' => [
-        'product_message' => "Hello, I'm interested in {product} {variant}\n{url}",
+        'ask' => 'Ask on WhatsApp',
+        'product_message' => "Hello, I'm interested in {product} ({variant}) — {price}\nQuantity: {quantity}\nSKU: {sku}\n{url}",
         'order_message' => "Hello, I'd like to order (#{order_number}):\n{items}\nTotal: {total}\n\nName: {name}\nPhone: {phone}\nAddress: {address}\nShipping: {shipping}\nNotes: {notes}\n{url}",
     ],
     'price' => [

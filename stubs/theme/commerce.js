@@ -2931,6 +2931,49 @@
         mark(0);
     });
 
+    // <x-commerce::whatsapp>: its link (/go/whatsapp/{entry}?variant=…&qty=…) follows the variant the shopper picks
+    // and the quantity, so the message names what they're looking at; the server writes it (prices as this visitor
+    // may see them). data-commerce-whatsapp is the product id, as on [data-commerce-product]: a floating button sits
+    // outside the buy block. The picker announced the first variant before this script ran: read it from the form,
+    // else from the address (?variant=, which the picker starts from).
+    document.querySelectorAll('[data-commerce-product]').forEach(function (root) {
+        var id = root.getAttribute('data-commerce-product');
+        function links() {
+            return Array.prototype.filter.call(document.querySelectorAll('[data-commerce-whatsapp]'), function (link) {
+                return link.getAttribute('data-commerce-whatsapp') === id;
+            });
+        }
+        if (!id || !links().length) return;
+        function set(name, value) {
+            links().forEach(function (link) {
+                var href = link.getAttribute('href') || '';
+                try {
+                    var url = new URL(href, window.location.href);
+                    if (value === null || value === undefined || value === '') url.searchParams.delete(name);
+                    else url.searchParams.set(name, String(value));
+                    var next = /^https?:/i.test(href) ? url.href : url.pathname + url.search;
+                    if (next !== href) link.setAttribute('href', next);
+                } catch (error) {}
+            });
+        }
+        root.addEventListener('commerce:variant', function (event) {
+            set('variant', event.detail && event.detail.id != null ? event.detail.id : null);
+        });
+        var chosen = root.querySelector('[data-commerce-variant]')?.value
+            || (root.querySelector('[data-commerce-picker]') ? new URLSearchParams(window.location.search).get('variant') : null);
+        if (chosen && /^\d+$/.test(chosen)) set('variant', chosen);
+        var quantity = root.querySelector('input[name=quantity]');
+        if (quantity) {
+            var sync = function () {
+                var count = parseInt(quantity.value, 10);
+                set('qty', count > 0 ? count : null);
+            };
+            quantity.addEventListener('input', sync);
+            quantity.addEventListener('change', sync);
+            sync();
+        }
+    });
+
     // A field the shopper edits drops its error styling (its message stays until the next submit).
     document.addEventListener('input', function (event) {
         if (event.isTrusted && event.target.getAttribute?.('aria-invalid') === 'true') event.target.removeAttribute('aria-invalid');

@@ -74,6 +74,15 @@
 
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stock'))
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stock-alert'))
+    @if (app(\Sunrice\Cms\Site\WhatsApp::class)->floatingEverywhere())
+        {{-- Settings → Site → WhatsApp shows a floating button on every page: here, one that knows the product (at the
+             end of the body, outside any containing block; the CMS then leaves out its own). --}}
+        @once
+            @push('scripts')
+                <x-commerce::whatsapp :entry="$product->entry" variant="floating" />
+            @endpush
+        @endonce
+    @endif
     @if (! $product->isVariable() && $default?->sku)
         <p class="commerce-sku">{{ __('commerce::storefront.product.sku') }}: <span data-commerce-sku>{{ $default->sku }}</span></p>
     @endif
