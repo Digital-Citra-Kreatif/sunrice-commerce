@@ -31,11 +31,13 @@ use Sunrice\Commerce\Regions\RegionImporter;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Shipping\Models\ShippingZone;
+use Sunrice\Commerce\Tests\Concurrency\ConcurrencyTestCase;
 use Sunrice\Commerce\Tests\TestCase;
 use Workbench\App\Commerce\TestTransfer;
 use Workbench\App\Models\User;
 
 uses(TestCase::class)->in('Feature', 'Unit');
+uses(ConcurrencyTestCase::class)->in('Concurrency');
 
 /*
 |--------------------------------------------------------------------------

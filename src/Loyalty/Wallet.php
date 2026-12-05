@@ -32,7 +32,7 @@ class Wallet
         }
         $days = $noExpiry ? 0 : (int) $this->settings->get('loyalty.expiry_days', 0);
         DB::transaction(function () use ($customer, $points, $kind, $order, $note, $userId, $expiresAt, $days): void {
-            $id = $this->lock($customer);
+            [$id] = $this->lock($customer);
             DB::table('commerce_customers')->where('id', $id)->increment('loyalty_points', $points);
             LoyaltyTransaction::query()->create([
                 'customer_id' => $id, 'order_id' => $order?->id, 'kind' => $kind, 'points' => $points, 'remaining' => $points,
@@ -53,8 +53,7 @@ class Wallet
         }
 
         return DB::transaction(function () use ($customer, $points, $kind, $order, $note, $userId, $all): int {
-            $id = $this->lock($customer);
-            $balance = (int) DB::table('commerce_customers')->where('id', $id)->value('loyalty_points');
+            [$id, $balance] = $this->lock($customer);
             $take = min($points, max(0, $balance));
             if ($take === 0 || ($all && $take < $points)) {
                 return 0;
@@ -77,7 +76,7 @@ class Wallet
                     /** @var LoyaltyTransaction $lot */
                     DB::transaction(function () use ($lot, &$expired): void {
                         $this->lock($lot->customer_id);
-                        $left = (int) LoyaltyTransaction::query()->whereKey($lot->id)->value('remaining');
+                        $left = (int) LoyaltyTransaction::query()->whereKey($lot->id)->lockForUpdate()->value('remaining');
                         if ($left <= 0) {
                             return;
                         }
@@ -92,19 +91,26 @@ class Wallet
         return $expired;
     }
 
-    /** Locks the customer row: changes to one wallet happen one at a time. */
-    protected function lock(Customer|int $customer): int
+    /**
+     * Locks the customer row: changes to one wallet happen one at a time. The balance comes from that
+     * locking read: inside a longer transaction (placing an order) a plain read would return the MySQL
+     * snapshot taken before the lock, without points spent meanwhile.
+     *
+     * @return array{0: int, 1: int} customer id, current balance
+     */
+    protected function lock(Customer|int $customer): array
     {
         $id = $customer instanceof Customer ? $customer->id : $customer;
-        DB::table('commerce_customers')->where('id', $id)->lockForUpdate()->first();
+        $row = DB::table('commerce_customers')->where('id', $id)->lockForUpdate()->first(['loyalty_points']);
 
-        return $id;
+        return [$id, (int) ($row->loyalty_points ?? 0)];
     }
 
     /** Takes $points from the lots, the ones that expire first (then the oldest). */
     protected function consume(int $customerId, int $points): void
     {
-        $lots = LoyaltyTransaction::query()->where('customer_id', $customerId)->where('remaining', '>', 0)
+        // Locking read (the customer row is already locked): the lots as they are now, not as an older snapshot saw them.
+        $lots = LoyaltyTransaction::query()->where('customer_id', $customerId)->where('remaining', '>', 0)->lockForUpdate()
             ->orderByRaw('case when expires_at is null then 1 else 0 end')->orderBy('expires_at')->orderBy('id')->get();
         foreach ($lots as $lot) {
             if ($points <= 0) {

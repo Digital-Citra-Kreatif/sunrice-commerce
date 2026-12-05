@@ -133,6 +133,22 @@ it('gives one order for a double submit', function () {
         ->and(Order::query()->count())->toBe(1)->and($this->mug->fresh()->stock_quantity)->toBe(4);
 });
 
+it('sends a second click on Place order to the order the first click placed', function () {
+    $cart = cartWith([[$this->mug, 1]]);
+    $input = checkoutInput();
+    $hash = seenHash($cart, $input);
+    $this->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => $hash])->assertSessionHasNoErrors();
+    $order = Order::query()->sole();
+
+    // The second request still carries the cart cookie, but the cart is an order now: not "your cart is empty".
+    $this->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => $hash])->assertRedirect($order->url());
+    expect(Order::query()->count())->toBe(1);
+
+    // Only for the account that placed it, and only shortly after.
+    buyer('someone@example.com');
+    $this->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => $hash])->assertRedirect('/cart');
+});
+
 it('refuses to place when the price changed since the customer saw it, listing the change', function () {
     $cart = cartWith([[$this->mug, 1]]);
     $input = checkoutInput();
