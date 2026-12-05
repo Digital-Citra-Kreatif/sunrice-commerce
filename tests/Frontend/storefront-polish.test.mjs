@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 // 0.6.1: the stock line and quantity follow the variant, the cart doesn't open the phone keyboard,
-// the lightbox swipes and counts, toasts can sit at the bottom and open their action, and a cart
+// the lightbox swipes (a scroll-snap track since 0.6.3) and counts, toasts can sit at the bottom and open their action, and a cart
 // line's message is a band of its own on phones.
 const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
@@ -202,105 +202,177 @@ test('back on the cart, a touch screen focuses the line message instead of the q
 
 function gallery({ count = 3 } = {}) {
     const slides = Array.from({ length: count }, (_, i) => element({ href: `/p${i}.jpg`, matches: (selector) => selector === 'a', querySelector: () => ({ alt: `Photo ${i + 1}` }) }));
-    const main = element({ clientWidth: 400, scrollLeft: 0, querySelectorAll: () => slides, querySelector: () => null, scrollTo() {} });
-    const zoom = element();
+    const main = element({ clientWidth: 400, scrollLeft: 0, querySelectorAll: () => slides, querySelector: () => null, calls: [], scrollTo(options) { this.calls.push(options); this.scrollLeft = options.left; } });
+    // The lightbox track: one slide per photo, each with its full-size image (lazy in the markup).
+    const images = Array.from({ length: count }, () => element({ loading: 'lazy' }));
+    images[0].setAttribute('data-commerce-gallery-zoom', '');
+    const views = images.map((image) => element({ querySelector: (selector) => (selector === 'img' ? image : null) }));
+    const track = element({ clientWidth: 500, scrollLeft: 0, calls: [], querySelectorAll: (selector) => (selector === '[data-commerce-gallery-lightbox-slide]' ? views : []), scrollTo(options) { this.calls.push(options); } });
+    const close = element();
     const stageCounter = element({ textContent: '1' });
     const lightboxCounter = element({ textContent: '1' });
     const lightbox = element({
-        open: true,
+        open: false,
         showModal() { this.open = true; },
-        close() { this.open = false; },
-        querySelector: (selector) => ({ '[data-commerce-gallery-zoom]': zoom, '[data-commerce-gallery-close]': element() }[selector] ?? null),
+        close() { this.open = false; this.fire('close'); },
+        querySelector: (selector) => ({ '[data-commerce-gallery-track]': track, '[data-commerce-gallery-zoom]': images[0], '[data-commerce-gallery-close]': close }[selector] ?? null),
     });
+    const prev = element({ hidden: true, dataset: { commerceGalleryStep: '-1' } });
+    const next = element({ hidden: true, dataset: { commerceGalleryStep: '1' } });
+    const events = [];
     const root = element({
         dataset: { commerceGallery: '{}' },
         querySelector: (selector) => ({ '.commerce-gallery__main': main, '[data-commerce-gallery-lightbox]': lightbox }[selector] ?? null),
-        querySelectorAll: (selector) => (selector === '[data-commerce-gallery-current]' ? [stageCounter, lightboxCounter] : []),
-        dispatchEvent() {},
+        querySelectorAll: (selector) => ({ '[data-commerce-gallery-current]': [stageCounter, lightboxCounter], '[data-commerce-gallery-step]': [prev, next] }[selector] ?? []),
+        dispatchEvent(event) { events.push(event.detail); },
     });
-    return { root, lightbox, zoom, slides, stageCounter, lightboxCounter };
+    const open = (index) => slides[index].fire('click', { preventDefault() {} });
+    // The browser scrolling the track (a swipe, or the end of a smooth scroll).
+    const scroll = (left, type = 'scroll') => { track.scrollLeft = left; track.fire(type); };
+    return { root, main, lightbox, track, images, views, slides, prev, next, close, events, stageCounter, lightboxCounter, open, scroll };
 }
 
-const touch = (type, x, y, extra = {}) => ({ pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: x, clientY: y, ...extra });
+const counts = (g) => [g.stageCounter.textContent, g.lightboxCounter.textContent];
 
-test('the lightbox swipes between photos and keeps both counters current', () => {
-    const g = gallery();
+test('the lightbox opens on the tapped photo, scrolled there instantly, and loads it and its neighbours', () => {
+    const g = gallery({ count: 4 });
     run({ nodes: { '[data-commerce-gallery]': [g.root] } });
-
-    g.lightbox.fire('pointerdown', touch('down', 300, 200));
-    g.lightbox.fire('pointermove', touch('move', 260, 204));
-    assert.equal(g.zoom.style.getPropertyValue('--commerce-lightbox-drag'), '-40px', 'the photo follows the finger');
-    assert.ok(g.lightbox.classes.has('commerce-gallery__lightbox--dragging'));
-    g.lightbox.fire('pointermove', touch('move', 200, 210));
-    g.lightbox.fire('pointerup', touch('up', 200, 210));
-    assert.equal(g.zoom.src, '/p1.jpg');
-    assert.equal(g.stageCounter.textContent, '2');
-    assert.equal(g.lightboxCounter.textContent, '2');
-    assert.equal(g.zoom.style.getPropertyValue('--commerce-lightbox-drag'), '');
-    assert.equal(g.lightbox.classes.has('commerce-gallery__lightbox--dragging'), false);
-    // The click that ends the swipe on the backdrop doesn't close it.
-    g.lightbox.fire('click', { target: g.lightbox });
+    g.open(2);
     assert.equal(g.lightbox.open, true);
+    assert.deepEqual({ ...g.track.calls.at(-1) }, { left: 1000, behavior: 'instant' }, 'no visible scroll on open');
+    assert.deepEqual(counts(g), ['3', '3']);
+    assert.deepEqual(g.images.map((image) => image.loading), ['lazy', 'eager', 'eager', 'eager']);
+    // The current slide's image carries the pre-0.6.3 zoom hook.
+    assert.deepEqual(g.images.map((image) => image.hasAttribute('data-commerce-gallery-zoom')), [false, false, true, false]);
 
-    // Back, from the first photo too (it wraps).
-    g.lightbox.fire('pointerdown', touch('down', 100, 200));
-    g.lightbox.fire('pointermove', touch('move', 180, 200));
-    g.lightbox.fire('pointerup', touch('up', 180, 200));
-    assert.equal(g.lightboxCounter.textContent, '1');
+    // The first photo's neighbours wrap round to the last.
+    const h = gallery({ count: 4 });
+    run({ nodes: { '[data-commerce-gallery]': [h.root] } });
+    h.open(0);
+    assert.deepEqual(h.images.map((image) => image.loading), ['eager', 'eager', 'lazy', 'eager']);
 });
 
-test('a short, vertical, mouse or two-finger gesture changes no photo', () => {
+test('the counters and the page gallery follow the track as it scrolls', () => {
     const g = gallery();
     run({ nodes: { '[data-commerce-gallery]': [g.root] } });
-    const gestures = [
-        [touch('down', 300, 200), touch('move', 275, 200), touch('up', 275, 200)],
-        [touch('down', 300, 200), touch('move', 290, 320), touch('up', 240, 330)],
-        [touch('down', 300, 200, { pointerType: 'mouse' }), touch('move', 100, 200, { pointerType: 'mouse' }), touch('up', 100, 200, { pointerType: 'mouse' })],
-    ];
-    for (const [down, move, up] of gestures) {
-        g.lightbox.fire('pointerdown', down);
-        g.lightbox.fire('pointermove', move);
-        g.lightbox.fire('pointerup', up);
-    }
-    // Pinch: a second finger cancels the swipe.
-    g.lightbox.fire('pointerdown', touch('down', 300, 200));
-    g.lightbox.fire('pointerdown', touch('down', 100, 200, { pointerId: 2, isPrimary: false }));
-    g.lightbox.fire('pointermove', touch('move', 100, 200));
-    g.lightbox.fire('pointerup', touch('up', 100, 200));
-    assert.equal(g.lightboxCounter.textContent, '1');
-    assert.equal(g.zoom.src, undefined);
+    g.open(0);
+    g.scroll(260); // past half way: the next photo
+    assert.deepEqual(counts(g), ['2', '2']);
+    assert.equal(g.events.at(-1).index, 1);
+    assert.equal(g.images[1].hasAttribute('data-commerce-gallery-zoom'), true);
+    assert.equal(g.images[2].loading, 'eager');
+    g.scroll(1000, 'scrollend');
+    assert.deepEqual(counts(g), ['3', '3']);
+    // There's no image swap: the track does the moving.
+    assert.equal(g.images[0].src, undefined);
 });
 
-test('with reduced motion the photo changes on release without following the finger', () => {
+test('the arrows and arrow keys scroll the track, smoothly unless motion is reduced', () => {
     const g = gallery();
-    run({ reduce: true, nodes: { '[data-commerce-gallery]': [g.root] } });
-    g.lightbox.fire('pointerdown', touch('down', 300, 200));
-    g.lightbox.fire('pointermove', touch('move', 200, 200));
-    assert.equal(g.zoom.style.getPropertyValue('--commerce-lightbox-drag'), '');
-    g.lightbox.fire('pointerup', touch('up', 200, 200));
-    assert.equal(g.lightboxCounter.textContent, '2');
+    run({ nodes: { '[data-commerce-gallery]': [g.root] } });
+    assert.equal(g.next.hidden, false);
+    g.open(0);
+    g.next.fire('click');
+    assert.deepEqual({ ...g.track.calls.at(-1) }, { left: 500, behavior: 'smooth' });
+    assert.deepEqual(counts(g), ['2', '2']);
+    // The photo it passes on the way doesn't flash in the counter (it is heading for photo 2).
+    g.scroll(100);
+    assert.deepEqual(counts(g), ['2', '2']);
+    g.scroll(500);
+    g.prev.fire('click');
+    assert.deepEqual({ ...g.track.calls.at(-1) }, { left: 0, behavior: 'smooth' });
+    g.scroll(0);
+
+    const key = (k) => g.root.fire('keydown', { key: k, target: element({ closest: () => g.lightbox }) });
+    key('ArrowLeft'); // wraps to the last photo
+    assert.deepEqual({ ...g.track.calls.at(-1) }, { left: 1000, behavior: 'smooth' });
+    assert.deepEqual(counts(g), ['3', '3']);
+    // The stage doesn't move behind the lightbox.
+    assert.equal(g.main.calls.length, 0);
+
+    const r = gallery();
+    run({ reduce: true, nodes: { '[data-commerce-gallery]': [r.root] } });
+    r.open(0);
+    r.next.fire('click');
+    assert.deepEqual({ ...r.track.calls.at(-1) }, { left: 500, behavior: 'instant' });
 });
 
-test('without the lightbox there is no swipe to listen for', () => {
+test('closing the lightbox moves the page gallery to the last photo viewed and returns focus', () => {
+    const g = gallery();
+    run({ nodes: { '[data-commerce-gallery]': [g.root] } });
+    g.open(0);
+    g.scroll(1000);
+    g.close.fire('click');
+    assert.equal(g.lightbox.open, false);
+    assert.deepEqual({ ...g.main.calls.at(-1) }, { left: 800, behavior: 'instant' });
+    assert.equal(g.slides[2].focused, true);
+    assert.deepEqual(counts(g), ['3', '3']);
+    // A scroll of the track after closing changes nothing.
+    g.scroll(0);
+    assert.deepEqual(counts(g), ['3', '3']);
+});
+
+test('the backdrop and the space around a photo close the lightbox; the photo does not', () => {
+    const g = gallery();
+    run({ nodes: { '[data-commerce-gallery]': [g.root] } });
+    g.open(1);
+    g.lightbox.fire('click', { target: g.images[1] });
+    assert.equal(g.lightbox.open, true);
+    g.lightbox.fire('click', { target: g.views[1] });
+    assert.equal(g.lightbox.open, false);
+    g.open(1);
+    g.lightbox.fire('click', { target: g.lightbox });
+    assert.equal(g.lightbox.open, false);
+});
+
+test('there is no drag code left: no pointer tracking, no transform token', () => {
+    const g = gallery();
+    run({ nodes: { '[data-commerce-gallery]': [g.root] } });
+    assert.equal(g.lightbox.listeners.pointermove, undefined);
+    assert.doesNotMatch(theme, /--commerce-lightbox-drag|commerce-gallery__lightbox--dragging/);
+    assert.doesNotMatch(css, /--commerce-lightbox-drag|commerce-gallery__lightbox--dragging/);
+});
+
+test('a lightbox copied from before 0.6.3 (one zoom image, no track) still changes photo with the arrows', () => {
+    const g = gallery();
+    const zoom = element();
+    g.lightbox.querySelector = (selector) => ({ '[data-commerce-gallery-zoom]': zoom, '[data-commerce-gallery-close]': g.close }[selector] ?? null);
+    run({ nodes: { '[data-commerce-gallery]': [g.root] } });
+    g.open(1);
+    assert.equal(zoom.src, '/p1.jpg');
+    g.next.fire('click');
+    assert.equal(zoom.src, '/p2.jpg');
+    assert.equal(zoom.alt, 'Photo 3');
+});
+
+test('without the lightbox the track is left alone', () => {
     const g = gallery();
     run({ disabled: 'gallery-lightbox', nodes: { '[data-commerce-gallery]': [g.root] } });
-    assert.equal(g.lightbox.listeners.pointerdown, undefined);
+    assert.equal(g.track.listeners.scroll, undefined);
+    assert.equal(g.lightbox.listeners.click, undefined);
+    assert.equal(g.slides[0].listeners.click, undefined);
 });
 
 test('css: bottom toasts clear the sticky bars, and an action toast opens its link anywhere', () => {
-    assert.match(css, /\.commerce-toast--bottom:is\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ top: auto;\s+bottom: calc\(16px \+ max\(var\(--commerce-sticky-space, 0px\), env\(safe-area-inset-bottom, 0px\)\) \+ var\(--commerce-toast-bottom-offset, 0px\)\); \}/);
+    // max(), not a sum: a theme's own bar and Commerce's reserved space overlap (0.6.3).
+    assert.match(css, /\.commerce-toast--bottom:is\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ top: auto;\s+bottom: calc\(16px \+ max\(var\(--commerce-sticky-space, 0px\), var\(--commerce-toast-bottom-offset, 0px\), env\(safe-area-inset-bottom, 0px\)\)\); \}/);
+    assert.doesNotMatch(css, /\+ var\(--commerce-toast-bottom-offset/);
+    assert.match(css, /\.commerce-toast--bottom \{ border-radius: var\(--commerce-toast-radius, var\(--commerce-radius\)\); \}/);
     assert.match(css, /:is\(\.commerce-toast__cart, \.commerce-toast__action\)::after \{ content: ""; position: absolute; inset: 0; \}/);
     // The top position stays the default.
     assert.match(css, /:is\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ top: max\(var\(--commerce-toast-top, 16px\)/);
 });
 
-test('css: the lightbox leaves vertical gestures and pinch zoom to the browser, and has its own counter', () => {
-    assert.match(css, /\.commerce-gallery__lightbox\[open\] \{ touch-action: pan-y pinch-zoom; \}/);
-    assert.match(css, /transform: translateX\(var\(--commerce-lightbox-drag, 0px\)\)/);
+test('css: the lightbox is a native scroll-snap track, and has its own counter', () => {
+    assert.match(css, /\.commerce-gallery__lightbox-track \{ display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;\s+overscroll-behavior: contain; touch-action: pan-x pinch-zoom;/);
+    assert.match(css, /\.commerce-gallery__lightbox-slide \{[^}]*flex: 0 0 100%;[^}]*scroll-snap-align: center; scroll-snap-stop: always; \}/);
+    assert.match(css, /\.commerce-gallery__lightbox-slide img \{ width: 100%; height: 100%; object-fit: contain; \}/);
+    // The open scroll must be instant: no CSS smooth scrolling on the track.
+    assert.doesNotMatch(css, /\.commerce-gallery__lightbox-track \{[^}]*(?<![-\w])scroll-behavior/);
+    assert.doesNotMatch(css, /\.commerce-gallery__lightbox\[open\] \{ touch-action/);
     assert.match(css, /\.commerce-gallery__lightbox \.commerce-gallery__counter--lightbox \{[^}]*var\(--commerce-lightbox-counter-bg/);
     // Self-contained: all four insets and the size are its own, so stage-counter theme rules can't stretch it.
     assert.match(css, /\.commerce-gallery__lightbox \.commerce-gallery__counter--lightbox \{[^}]*inset: auto auto [^;]+ 50%;[^}]*width: auto; height: auto;/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.commerce-gallery__lightbox \[data-commerce-gallery-zoom\] \{ transition: none; transform: none; \} \}/);
 });
 
 test('css: on phones a cart line message is a full-width band, and "updated" fades out', () => {

@@ -159,6 +159,7 @@ shades the white grounds of payment logos, and the success and notice message ba
 | --- | --- | --- | --- |
 | `--commerce-font` | `"Plus Jakarta Sans", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif` | The body font in Commerce's own store layout (`.commerce-site`) and the mini-cart drawer. In a theme layout, the theme's own font applies elsewhere | `"Inter", system-ui, sans-serif` |
 | `--commerce-radius` | `0` | Corners of buttons, inputs (in Commerce's layout), toast actions, voucher chips, mini-cart thumbnails and the payment box on order pages | `10px` |
+| `--commerce-toast-radius` | `var(--commerce-radius)` | Corners of the toasts with `storefront.toast_position` `'bottom'` (`.commerce-toast--bottom`). Since 0.6.3 | `14px` |
 | `--commerce-container` | `1440px` | Maximum width of `.commerce-main` (Commerce's store layout) | `1200px` |
 | `--commerce-gutter` | `16px`, `32px` from 1024px | Side padding of the page and the buy bar. Full-width phone galleries pull out by this much | `20px` |
 | `--commerce-dialog-close-size` | `44px` | Width and height of the icon-only close button in `<x-commerce::dialog>` | `40px` |
@@ -257,8 +258,7 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-bottom-nav-space` | `<html>` | The bottom navigation's height while it shows, else `0px`, measured by `commerce.js` |
 | `--commerce-buy-bar-space` | `<html>` | The buy bar's height while it shows, else `0px`, measured by `commerce.js` |
 | `--commerce-toast-top` | the toast | Where the add-to-cart and wishlist toasts sit: below `.commerce-header` when the page has one |
-| `--commerce-toast-bottom-offset` | yours, e.g. `:root` | Not set by Commerce: with `storefront.toast_position` `'bottom'` the add-to-cart and wishlist toasts sit `16px` above `--commerce-sticky-space` (the bottom navigation or buy bar); a theme with its own bottom bar adds that bar's height here |
-| `--commerce-lightbox-drag` | the lightbox image | The finger's horizontal distance during a swipe (the photo follows it); removed on release |
+| `--commerce-toast-bottom-offset` | yours, e.g. `:root` | Not set by Commerce: the height of the theme's own bottom bar. With `storefront.toast_position` `'bottom'` the add-to-cart and wishlist toasts sit `16px` above the tallest of `--commerce-sticky-space` (the bottom navigation or buy bar), this offset and the safe area. Since 0.6.3 it is compared with them (`max()`), not added on top |
 | `--commerce-filter-height` | the filter column | The space left for the sticky filter column on wide screens |
 | `--commerce-gallery-index`, `--commerce-gallery-count` | `[data-commerce-gallery]` | The selected photo (from 0) and the number of photos, for a theme's own progress bar |
 
@@ -342,7 +342,7 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-product` | `__gallery`, `__summary`, `__title`, `__excerpt`, `__actions`, `__details` | **JS**: the buy bar only runs inside `.commerce-product` |
-| `commerce-gallery` | `__stage`, `__main`, `__slide`, `__arrow`, `__arrow--prev`, `__arrow--next`, `__counter`, `__counter--lightbox`, `__thumbs`, `__lightbox`, `__lightbox--dragging`, `__close` | **JS**: `__main`, `__stage`, `__thumbs` and `__lightbox`; `__lightbox--dragging` during a swipe |
+| `commerce-gallery` | `__stage`, `__main`, `__slide`, `__arrow`, `__arrow--prev`, `__arrow--next`, `__counter`, `__counter--lightbox`, `__thumbs`, `__lightbox`, `__lightbox-track`, `__lightbox-slide`, `__close` | **JS**: `__main`, `__stage`, `__thumbs` and `__lightbox`. `__lightbox--dragging` was removed in 0.6.3 (the track scrolls natively) |
 | `commerce-picker` | `__option`, `__value`, `__swatch`, `__chosen`, `__soldout`, `__unavailable` | The variant picker |
 | `commerce-add` | `__controls`, `__qty`, `__button` | The add-to-cart form |
 | `commerce-stepper` | `__button` | **JS**: the − and + buttons are built by `commerce.js` |
@@ -501,7 +501,9 @@ The picker's script (in `partials.variant-picker`) works inside the nearest `dat
 | `data-commerce-thumb` | each thumbnail link | Photo index. Gets `aria-current` | Keep with thumbnails |
 | `data-commerce-gallery-step` | previous and next buttons (`-1`, `1`) | Shown and wired by `commerce.js` | Optional |
 | `data-commerce-gallery-counter`, `data-commerce-gallery-current`, `data-commerce-gallery-total` | the counters (on the stage, and in the lightbox) and their numbers | Every `data-commerce-gallery-current` in the gallery is kept current | Optional |
-| `data-commerce-gallery-lightbox`, `data-commerce-gallery-zoom`, `data-commerce-gallery-close` | the lightbox `<dialog>`, its image, its close button | Full-size view; a horizontal touch swipe of 40px or more changes the photo | Keep with the lightbox |
+| `data-commerce-gallery-lightbox`, `data-commerce-gallery-close` | the lightbox `<dialog>`, its close button | Full-size view | Keep with the lightbox |
+| `data-commerce-gallery-track`, `data-commerce-gallery-lightbox-slide` | the lightbox's scroll-snap track and each of its slides (one per photo, same order as `data-commerce-gallery-image`) | The swipe is the track's native scroll; the counters and the page gallery follow its `scrollLeft` (and `scrollend`); the arrows and arrow keys scroll it. Since 0.6.3 | Keep with the lightbox |
+| `data-commerce-gallery-zoom` | the current slide's `<img>` (`commerce.js` moves it as the photo changes; the first one in the markup) | Before 0.6.3 the lightbox's single image; a lightbox without a track still swaps its `src` (arrows and keys, no swipe) | Optional |
 
 The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 
@@ -696,7 +698,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Bottom navigation | `bottom_nav.enabled`; `data-commerce-disable="bottom-nav"` | `--commerce-bottom-nav-*`, `.commerce-bottom-nav__*`, `__item--{key}` | `bottom_nav.items`, place the component | `commerce:sticky-bar`, `--commerce-sticky-space`, `data-commerce-cart-count` | `enabled` only covered Commerce's own layout | Done |
 | Filter drawer | `filter_drawer`; `data-commerce-disable="filter-drawer"` | `.commerce-listing--drawer`, `.commerce-filters*` | `<x-commerce::product-filter>`, `partials.filters`, `filter-option`, `filter-tree` | A plain GET form; `data-commerce-filters-*` | Always on; drawer CSS keyed off `.js` | Done, and on the [shared drawer](#shared-drawer) |
 | Live listing updates | `live_filters`; `data-commerce-disable="live-filters"` | `[aria-busy]` on the results | `partials.listing` | The page's own HTML, `commerce:listing` | Always on; no event after an update | Done |
-| Gallery lightbox (swipe since 0.6.1) | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox`, `__lightbox--dragging`, `--commerce-lightbox-drag` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
+| Gallery lightbox (scroll-snap track since 0.6.3) | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox`, `__lightbox-track`, `__lightbox-slide`, `--commerce-lightbox-*` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
 | Gallery counter (stage and lightbox) | `gallery_counter`; `data-commerce-disable="gallery-counter"` | `--commerce-gallery-counter-*`, `--commerce-lightbox-counter-*`, `.commerce-gallery__counter--lightbox` | As above | `commerce:gallery` (`index`, `count`), `data-commerce-gallery-current` | No per-page switch | Done |
 | Gallery slides, thumbnails, arrows | Core | `.commerce-gallery__*`, `--commerce-gallery-index` | As above, the `product.gallery_stage` slot | `commerce:gallery`, `commerce:variant` | — | OK |
 | Add-to-cart, wishlist and compare toast | `add_toast`; `data-commerce-disable="add-toast"` | `.commerce-toast*`, `--commerce-toast-bottom-offset` | `partials.toast`, the success-action `<template>`s, `toast_position` (`top` or `bottom`) | Cancel `commerce:toast`; `commerce:cart-updated` | Always on; shell built in JS | Done |
@@ -877,9 +879,16 @@ trap and Escape handling, or wait for the [shared drawer](#shared-drawer).
   (`detail.index`, `detail.count`) tells you which photo is showing, for your own counter.
 - **Keep:** `data-commerce-gallery`, `data-commerce-gallery-image`, `.commerce-gallery__main` and
   `data-commerce-thumb`, so the carousel, the thumbnails and variant photos keep working.
-- **Swipe and counter:** in Commerce's lightbox a horizontal touch swipe of 40px or more shows the
-  next or previous photo (the photo follows the finger, not with reduced motion; vertical gestures
-  and pinch zoom stay the browser's: `touch-action: pan-y pinch-zoom`). Its "2 / 5" counter is
+- **Swipe and counter:** since 0.6.3 Commerce's lightbox is a native scroll-snap track
+  (`.commerce-gallery__lightbox-track`, `data-commerce-gallery-track`) with one slide per photo
+  (`.commerce-gallery__lightbox-slide`, `data-commerce-gallery-lightbox-slide`, the full-size image
+  with `loading="lazy"` and `decoding="async"`; `commerce.js` loads the current photo and its
+  neighbours). A swipe is the browser's own scroll, with momentum and one photo per flick
+  (`scroll-snap-stop: always`, `overscroll-behavior: contain`, `touch-action: pan-x pinch-zoom`). It
+  opens already scrolled to the tapped photo, the arrows and arrow keys scroll it (smoothly unless
+  the shopper prefers reduced motion), and closing it moves the page gallery to the last photo
+  viewed. The old drag (`--commerce-lightbox-drag`, `.commerce-gallery__lightbox--dragging`) is
+  removed. Its "2 / 5" counter is
   `.commerce-gallery__counter--lightbox` in `partials.product-gallery`, rendered with the gallery
   counter (`gallery_counter`), and every `data-commerce-gallery-current` in the gallery is kept
   current.
@@ -904,10 +913,13 @@ document.addEventListener('commerce:toast', (event) => {
   `partials.collection-button`).
 - **Position:** `'toast_position' => 'bottom'` puts the add-to-cart and wishlist toasts just above
   the bottom navigation or buy bar (`.commerce-toast--bottom`, from `--commerce-sticky-space`)
-  instead of under the header. A theme with its own bottom bar adds its height:
+  instead of under the header. A theme with its own bottom bar sets that bar's height; the toast
+  sits 16px above the tallest of the two (and the safe area), not their sum (since 0.6.3; before, the
+  offset was added on top of the space Commerce reserves for a buy bar even while it was hidden).
+  `--commerce-toast-radius` rounds the bottom toast:
 
 ```css
-:root { --commerce-toast-bottom-offset: 64px; } /* the theme's own tab bar */
+:root { --commerce-toast-bottom-offset: 64px; --commerce-toast-radius: 14px; } /* the theme's own tab bar */
 ```
 
 - **Tap anywhere:** a toast with an action (View cart, View wishlist) opens it when tapped anywhere
@@ -1106,7 +1118,7 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | --- | --- | --- |
 | Cart (add to cart) | `partials.buy`, `product.buy-controls`, `partials.add-recovery`, `partials.price` | `data-commerce-add`, `data-commerce-cart-api`, `data-commerce-product`, `data-commerce-variant`, `data-commerce-price`, `data-commerce-amount`, `data-commerce-compare`, every `[data-commerce-cart-count]` |
 | Filters and listing | `partials.listing`, `partials.filters`, `partials.filter-tree`, `partials.filter-option`, `partials.products`, `partials.pagination` | `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`, `data-commerce-listing-status`, `data-commerce-filters`, `data-commerce-filters-open`, `-close`, `-apply`, `data-commerce-filter-section`, `data-commerce-sort`, `data-commerce-show-label`, `data-commerce-filter-parent`, and the `commerce-pages`, `commerce-listing__views`, `commerce-filters__parent`, `commerce-filters__branch` classes |
-| Gallery | `partials.product-gallery` | `data-commerce-gallery` with its JSON, `.commerce-gallery__main`, `data-commerce-gallery-image`, `data-commerce-thumb`, and the lightbox hooks if you keep the lightbox |
+| Gallery | `partials.product-gallery` | `data-commerce-gallery` with its JSON, `.commerce-gallery__main`, `data-commerce-gallery-image`, `data-commerce-thumb`, and the lightbox hooks if you keep the lightbox: `data-commerce-gallery-lightbox`, `data-commerce-gallery-close`, and (0.6.3) `data-commerce-gallery-track` with one `data-commerce-gallery-lightbox-slide` per photo. A copy from before 0.6.3 with a single `<img data-commerce-gallery-zoom>` still opens and changes photo with the arrows and keys, but doesn't swipe: replace that image with the track |
 | Buy bar | `product.buy-controls`, `partials.buy`, `partials.buy-bar`, the product page | `data-commerce-buy-controls` inside `.commerce-product`, `data-commerce-stepper`, the `product.buy_bar` slot template, the `data-commerce-buy-bar-summary` template |
 | Checkout | `checkout`, `checkout.*`, `partials.shipping-methods`, `partials.payment-methods`, `partials.checkout-summary`, `partials.checkout-vouchers`, `partials.checkout-contact-fields` | Every hook in [Checkout](#checkout), with each refresh root on one element and the address dialog outside the form |
 | Cart lines | `partials.cart`, `cart.lines`, `cart.items`, `cart.line` | `data-commerce-cart`, `data-commerce-cart-lines` around `cart.lines`, `data-commerce-cart-line` on each row, `data-commerce-cart-quantity` and `data-commerce-autosubmit` on the quantity, `data-commerce-cart-remove` and its trigger, and the `partials.cart-line-messages` include with the quantity's `aria-describedby` |

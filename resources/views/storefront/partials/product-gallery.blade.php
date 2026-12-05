@@ -4,9 +4,12 @@
     changes and keeps the "2 / 5" counter (commerce.storefront.gallery_counter)
     current. The product.gallery_stage slot adds to the photo stage. The lightbox
     (commerce.storefront.gallery_lightbox) opens a photo full screen; without it a
-    photo links to its full size; in it a touch swipe changes the photo, and the counter
-    there (commerce-gallery__counter--lightbox, same data-commerce-gallery-current hook)
-    shows the same number.
+    photo links to its full size. Since 0.6.3 the lightbox is a native scroll-snap track
+    (data-commerce-gallery-track) with one slide per photo (data-commerce-gallery-lightbox-slide,
+    lazy until it or a neighbour is shown), so a swipe is the browser's own scroll; the current
+    slide's image carries data-commerce-gallery-zoom. Its counter
+    (commerce-gallery__counter--lightbox, same data-commerce-gallery-current hook) shows the
+    same number.
 --}}
 <div class="commerce-product__gallery" data-commerce-gallery="{{ json_encode((object) $variantImages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
     @if ($gallery->isNotEmpty())
@@ -38,7 +41,13 @@
         @endif
         @if (\Sunrice\Commerce\Storefront\Patterns::enabled('gallery-lightbox'))
         <dialog class="commerce-gallery__lightbox" data-commerce-gallery-lightbox aria-label="{{ __('commerce::storefront.theme.images') }}">
-            <img data-commerce-gallery-zoom alt="">
+            <div class="commerce-gallery__lightbox-track" data-commerce-gallery-track>
+                @foreach ($gallery as $image)
+                    <div class="commerce-gallery__lightbox-slide" data-commerce-gallery-lightbox-slide>
+                        <img src="{{ $image->url() }}" alt="{{ $image->altIn() ?: $entry->title }}" loading="lazy" decoding="async" @if ($loop->first) data-commerce-gallery-zoom @endif>
+                    </div>
+                @endforeach
+            </div>
             <button type="button" class="commerce-gallery__close" data-commerce-gallery-close aria-label="{{ __('commerce::storefront.cart.close') }}" autofocus><span aria-hidden="true">×</span></button>
             @if ($gallery->count() > 1)
                 <button type="button" class="commerce-gallery__arrow commerce-gallery__arrow--prev" data-commerce-gallery-step="-1" aria-label="{{ __('commerce::storefront.theme.previous') }}" hidden><span aria-hidden="true">‹</span></button>
