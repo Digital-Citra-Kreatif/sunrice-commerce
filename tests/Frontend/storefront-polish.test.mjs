@@ -383,8 +383,9 @@ test('css: on phones a cart line message is a full-width band, and "updated" fad
     assert.match(css, /\.commerce-cart__lines \.commerce-cart__qty > \.commerce-line-notice \{ grid-column: 1 \/ -1;[^}]*background: var\(--commerce-line-notice-bg\)/);
     assert.doesNotMatch(css, /tr:has\([^)]*commerce-line-notice[^{]*\{[^}]*grid-template-areas/);
     assert.doesNotMatch(css, /"notice notice notice"/);
-    assert.match(css, /\.commerce-line-notice__message--done, [^{]+\{\s+animation: var\(--commerce-line-notice-done-fade\) \.4s ease var\(--commerce-line-notice-done-delay\) forwards; \}/);
-    assert.match(css, /@keyframes commerce-line-notice-out \{ to \{ opacity: 0; visibility: hidden; \} \}/);
+    assert.match(css, /\.commerce-line-notice__message--done, [^{]+\{\s+overflow: hidden; animation: var\(--commerce-line-notice-done-fade\) \.6s ease var\(--commerce-line-notice-done-delay\) forwards; \}/);
+    // It folds away (no empty band left behind), not just fades.
+    assert.match(css, /@keyframes commerce-line-notice-out \{[^}]*\}[^}]*\}\s*to \{ opacity: 0; visibility: hidden; max-height: 0; padding-block: 0; margin-block: 0; \}/);
     assert.match(css, /\.commerce-stock--low \{ color: var\(--commerce-stock-low, var\(--commerce-ok\)\); \}/);
 });
 
