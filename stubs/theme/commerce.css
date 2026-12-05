@@ -44,6 +44,8 @@
     --commerce-focus-offset: 2px;
     --commerce-voucher: var(--commerce-accent);
     --commerce-voucher-shipping: var(--commerce-ok);
+    /* "Code … applied." under the voucher field (cart and checkout, partials.voucher-status). */
+    --commerce-voucher-success: var(--commerce-ok);
     --commerce-radius: 0;
     /* The free-shipping progress (<x-commerce::free-shipping-progress>): a thin, quiet bar. */
     --commerce-progress-track: var(--commerce-line);
@@ -576,6 +578,14 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-summary-vouchers__note { margin: 0; font-size: 13px; color: var(--commerce-warn); }
 .commerce-summary-vouchers input[aria-invalid="true"] { border-color: var(--commerce-accent); }
 [data-commerce-summary][aria-busy="true"] { opacity: .7; transition: opacity .15s; }
+/* "Code … applied.": a small success line under the field. Empty, it stays a live region out of sight (and out of the gap). */
+.commerce-voucher-status { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--commerce-voucher-success); font-size: 13px; font-weight: 600; }
+.commerce-voucher-status__icon { display: inline-flex; flex: none; }
+.commerce-voucher-status__icon[hidden] { display: none; }
+.commerce-voucher-status .commerce-icon { width: 16px; height: 16px; }
+.commerce-voucher-status:not(:has(.commerce-voucher-status__text:not(:empty))) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* A cart line's change on its way (cart-in-place): the line totals dim; the page stays put. */
+[data-commerce-cart-lines][aria-busy="true"] .commerce-cart__total { opacity: var(--commerce-cart-busy-opacity, .6); transition: opacity .15s; }
 /* Free-shipping progress: one line of text over a thin bar. */
 .commerce-free-shipping { display: grid; gap: 8px; margin: 0 0 16px; font-size: 13px; }
 .commerce-free-shipping__message { margin: 0; }
@@ -600,11 +610,12 @@ dialog:where([class*="commerce-"]) { margin: auto; }
     .commerce-cart__lines .commerce-cart__total { grid-area: total; }
     .commerce-cart__lines .commerce-cart__qty { grid-area: qty; }
     .commerce-cart__lines .commerce-cart__remove { grid-area: remove; width: auto; justify-self: end; align-self: start; }
-    /* A message about the line gets its own full-width row, a small band, instead of squeezing under the stepper. */
-    .commerce-cart__lines tr:has(> .commerce-cart__qty > .commerce-line-notice:not([hidden])) { grid-template-areas: "product product remove" "qty total total" "notice notice notice"; }
+    /* A message about the line gets its own full-width row, a small band, instead of squeezing under the stepper:
+       an extra row under the line's areas (grid-column: 1 / -1, auto row), so a theme's own grid-template-areas
+       on .commerce-cart__lines tr keeps working on lines with a message (give it a `notice` area to place it). */
     .commerce-cart__lines .commerce-cart__qty:has(> .commerce-line-notice:not([hidden])) { display: contents; }
     .commerce-cart__lines .commerce-cart__qty > form { grid-area: qty; }
-    .commerce-cart__lines .commerce-cart__qty > .commerce-line-notice { grid-area: notice; max-width: none; margin: 2px 0 0; padding: 6px 10px; background: var(--commerce-line-notice-bg); border-radius: var(--commerce-radius); }
+    .commerce-cart__lines .commerce-cart__qty > .commerce-line-notice { grid-column: 1 / -1; max-width: none; margin: 2px 0 0; padding: 6px 10px; background: var(--commerce-line-notice-bg); border-radius: var(--commerce-radius); }
 }
 .commerce-totals { display: grid; gap: 8px; margin: 16px 0; font-size: 14px; }
 .commerce-totals > div { display: flex; justify-content: space-between; gap: 16px; }

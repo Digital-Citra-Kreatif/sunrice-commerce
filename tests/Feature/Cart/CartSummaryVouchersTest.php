@@ -55,6 +55,9 @@ it('lists applied codes as removable chips with what they take off, announcing t
         ->and($chip->querySelector('form')->getAttribute('action'))->toEndWith('/cart/vouchers/FURNI10')
         ->and($chip->querySelector('button')->getAttribute('aria-label'))->toContain('FURNI10')
         ->and(trim($document->querySelector('#cart-vouchers [role=status]')->textContent))->toBe('Kode FURNI10 dipakai.')
+        // Shown under the field with its check icon, not only to screen readers.
+        ->and($document->querySelector('#cart-vouchers [role=status]')->getAttribute('class'))->toBe('commerce-voucher-status')
+        ->and($document->querySelector('#cart-vouchers [data-commerce-voucher-status-icon]:not([hidden]) .commerce-icon--check'))->not->toBeNull()
         ->and($document->querySelector('.commerce-message'))->toBeNull()
         ->and($document->querySelector('#cart-voucher-code')->hasAttribute('aria-invalid'))->toBeFalse();
 
@@ -70,7 +73,8 @@ it('answers JavaScript with the new summary to swap in', function () {
     expect($applied->json('summary'))->toStartWith('<aside class="commerce-cart__summary"')
         ->toContain('data-commerce-summary')->toContain('-Rp10.000')
         // The live region is filled by the script after the swap.
-        ->toContain('<p class="commerce-visually-hidden" role="status" data-commerce-voucher-status></p>');
+        ->toContain('role="status" data-commerce-voucher-status>')
+        ->toContain('<span class="commerce-voucher-status__text" data-commerce-voucher-status-text></span>');
 
     $refused = $this->withCredentials()->postJson('/cart/vouchers', ['code' => 'NOPE'])->assertStatus(422)
         ->assertJsonPath('error', 'Kode NOPE tidak ditemukan.')->assertJsonPath('message', null);

@@ -302,8 +302,10 @@ test('css: the lightbox leaves vertical gestures and pinch zoom to the browser, 
 });
 
 test('css: on phones a cart line message is a full-width band, and "updated" fades out', () => {
-    assert.match(css, /grid-template-areas: "product product remove" "qty total total" "notice notice notice"/);
-    assert.match(css, /\.commerce-cart__lines \.commerce-cart__qty > \.commerce-line-notice \{ grid-area: notice;[^}]*background: var\(--commerce-line-notice-bg\)/);
+    // An extra full-width row, not a named area: a theme's own grid-template-areas on the row stay in charge.
+    assert.match(css, /\.commerce-cart__lines \.commerce-cart__qty > \.commerce-line-notice \{ grid-column: 1 \/ -1;[^}]*background: var\(--commerce-line-notice-bg\)/);
+    assert.doesNotMatch(css, /tr:has\([^)]*commerce-line-notice[^{]*\{[^}]*grid-template-areas/);
+    assert.doesNotMatch(css, /"notice notice notice"/);
     assert.match(css, /\.commerce-line-notice__message--done, [^{]+\{\s+animation: var\(--commerce-line-notice-done-fade\) \.4s ease var\(--commerce-line-notice-done-delay\) forwards; \}/);
     assert.match(css, /@keyframes commerce-line-notice-out \{ to \{ opacity: 0; visibility: hidden; \} \}/);
     assert.match(css, /\.commerce-stock--low \{ color: var\(--commerce-stock-low, var\(--commerce-ok\)\); \}/);

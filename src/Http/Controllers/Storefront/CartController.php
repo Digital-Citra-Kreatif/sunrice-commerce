@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,9 @@ use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
 use Sunrice\Commerce\Loyalty\Actions\UsePoints;
 use Sunrice\Commerce\Loyalty\GiftCardRecipient;
 use Sunrice\Commerce\Storefront\Layout;
+use Sunrice\Commerce\Storefront\ShoppingDestination;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
+use Sunrice\Commerce\View\Components\Cart as CartComponent;
 
 /** The cart page and its forms (work without JavaScript: redirects with flash messages). */
 class CartController
@@ -64,7 +67,12 @@ class CartController
             : back())->with('commerce.success', __('commerce::storefront.cart.added', ['product' => $title]));
     }
 
-    public function update(Request $request, int $item, SetCartItemQuantity $set): RedirectResponse
+    /**
+     * Without JavaScript: back to the cart at the line (#cart-line-N), its answer under it. Asked for JSON
+     * (commerce.js on the cart page, commerce.storefront.cart_in_place), the cart page's lines and summary
+     * to swap in place, with the answer in that line's HTML and in `line` (see linesResponse()).
+     */
+    public function update(Request $request, int $item, SetCartItemQuantity $set): JsonResponse|RedirectResponse
     {
         $cart = $this->cartUrl($request);
         try {
@@ -87,17 +95,66 @@ class CartController
             $feedback = $set->handle($item, $quantity) ?? new LineFeedback($item, __('commerce::storefront.cart.updated'), 'updated');
         } catch (CartException $e) {
             if ($e->reason === 'not_found') {
-                return redirect($cart)->with('commerce.error', $e->getMessage());
+                return $request->expectsJson()
+                    ? $this->linesResponse($request, null, error: $e->getMessage(), status: 404)
+                    : redirect($cart)->with('commerce.error', $e->getMessage());
             }
             $feedback = new LineFeedback($item, $e->getMessage(), $e->reason, error: true);
+        }
+
+        if ($request->expectsJson()) {
+            return $this->linesResponse($request, $feedback, status: $feedback->error ? 422 : 200);
         }
 
         return redirect($cart.'#cart-line-'.$item)->with(LineFeedback::SESSION_KEY, $feedback->toArray());
     }
 
-    public function remove(Request $request, int $item, RemoveCartItem $remove): RedirectResponse
+    public function remove(Request $request, int $item, RemoveCartItem $remove): JsonResponse|RedirectResponse
     {
-        return $this->attempt(fn () => $remove->handle($item), __('commerce::storefront.cart.removed'), $this->cartUrl($request));
+        if (! $request->expectsJson()) {
+            return $this->attempt(fn () => $remove->handle($item), __('commerce::storefront.cart.removed'), $this->cartUrl($request));
+        }
+        try {
+            $remove->handle($item);
+        } catch (CartException $e) {
+            return $this->linesResponse($request, null, error: $e->getMessage(), status: $e->reason === 'not_found' ? 404 : 422);
+        }
+
+        return $this->linesResponse($request, null, __('commerce::storefront.cart.removed'));
+    }
+
+    /**
+     * The cart page's line regions as JSON, for commerce.js to swap in without a page load:
+     * `lines` (cart.lines, the inside of [data-commerce-cart-lines]), `summary` (cart.summary,
+     * [data-commerce-summary]), `items` ("3 items", [data-commerce-cart-items]), `line` (the
+     * answer about the changed line, also in its HTML: partials.cart-line-messages), `message` /
+     * `error` (said about the cart), and `cart` (CartView, for the header count). Once the last
+     * line is gone, `empty` holds the whole cart (<x-commerce::cart>, its empty state) instead of
+     * lines and summary.
+     */
+    protected function linesResponse(Request $request, ?LineFeedback $feedback, ?string $message = null, ?string $error = null, int $status = 200): JsonResponse
+    {
+        // The line partial reads the answer where it reads it after a redirect: this request's session.
+        if ($feedback !== null) {
+            $request->session()->now(LineFeedback::SESSION_KEY, $feedback->toArray());
+        }
+        $cart = CartView::for(app(CartManager::class)->current());
+        $component = new CartComponent($cart);
+        // Page links point at the cart page, not at this form's address.
+        $component->lines->withPath(StorefrontRoutes::url('commerce.cart'));
+        $empty = $cart->isEmpty();
+
+        return tap(response()->json([
+            'message' => $message ?? $feedback?->message,
+            'error' => $error,
+            'line' => $feedback?->toArray(),
+            'lines' => $empty ? null : view(Layout::view('cart.lines'), ['cart' => $cart, 'lines' => $component->lines,
+                'continueShopping' => app(ShoppingDestination::class)->url()])->render(),
+            'summary' => $empty ? null : view(Layout::view('cart.summary'), ['cart' => $cart, 'voucherError' => null, 'voucherCode' => null, 'voucherMessage' => null])->render(),
+            'empty' => $empty ? Blade::renderComponent($component) : null,
+            'items' => $empty ? null : trans_choice('commerce::storefront.cart.items', $cart->count(), ['count' => $cart->count()]),
+            'cart' => $cart,
+        ], $status)->header('Cache-Control', 'no-store'), fn () => $cart->acknowledgePrices());
     }
 
     /** Pay with loyalty points, or not (signed-in customers). */

@@ -3,7 +3,8 @@
     buttons post with formaction, so the shopper's entries are kept). $cart (CartView);
     voucherError / voucherMessage / voucherCode from the session or the refresh.
     Applied codes are chips with what they take off; a refused code is an error tied to
-    the field (aria-describedby); "Code … applied." goes to a live region.
+    the field (aria-describedby); "Code … applied." shows under it (partials.voucher-status,
+    a live region).
     commerce.js swaps it ([data-commerce-checkout-vouchers]) after a code changes.
 --}}
 @php
@@ -46,5 +47,5 @@
     @if ($voucherError)
         <p class="commerce-field__error" id="checkout-voucher-error" data-commerce-field-error>{{ $voucherError }}</p>
     @endif
-    <p class="commerce-visually-hidden" role="status" data-commerce-voucher-status>{{ $voucherMessage }}</p>
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-status'), ['message' => $voucherMessage])
 </section>

@@ -393,8 +393,10 @@ the page's messages:
 
 - a refused code ("not found", minimum not met, expired…) is an error under the field, tied to it
   with `aria-describedby` and `aria-invalid`, and the code stays in the field;
-- "Code FURNI10 applied." and "Code removed." go to a visually hidden live region
-  (`role="status"`, `data-commerce-voucher-status`);
+- "Code FURNI10 applied." and "Code removed." show under the field as a small success line with a
+  check icon (`partials.voucher-status`, `.commerce-voucher-status`, `--commerce-voucher-success`),
+  which is also a live region (`role="status"`, `data-commerce-voucher-status`; since 0.6.2, before
+  it was visually hidden); the checkout's voucher block does the same;
 - notices about a code already in the cart (it stopped applying) show in the block too.
 
 Without JavaScript the forms post and come back to `#cart-vouchers` with the answer in the session

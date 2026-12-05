@@ -325,3 +325,29 @@ test('the cart stepper disables − and + at the line’s min and max', () => {
     assert.equal(buttons[0].disabled, true);
     assert.equal(buttons[1].disabled, false);
 });
+
+test('“Code … applied.” shows under the field with its check icon, in the success colour', async () => {
+    const text = element();
+    const icon = element({ hidden: true });
+    const status = element({ querySelector: (selector) => ({ '[data-commerce-voucher-status-text]': text, '[data-commerce-voucher-status-icon]': icon })[selector] ?? null });
+    const fresh = element({ querySelector: (selector) => (selector === '[data-commerce-voucher-status]' ? status : null) });
+    const summary = element({ outerHTML: '' });
+    const form = {
+        action: '/cart/vouchers', method: 'post',
+        closest: (selector) => selector === '[data-commerce-voucher-form]' ? form : selector === '[data-commerce-summary]' ? summary : null,
+        querySelector: () => null,
+        submit() {},
+    };
+    const page = storefront({
+        elements: { '[data-commerce-summary]': fresh },
+        fetchJson: async () => ({ status: 200, json: async () => ({ message: 'Code FURNI10 applied.', error: null, summary: '<aside>new</aside>', cart: { count: 1 } }) }),
+    });
+    page.fire('submit', { target: form, preventDefault() {} });
+    await settle(); await settle();
+
+    assert.equal(text.textContent, 'Code FURNI10 applied.');
+    assert.equal(icon.hidden, false);
+    assert.equal(status.textContent, '', 'the icon stays: only the text part is filled');
+    assert.match(css, /--commerce-voucher-success: var\(--commerce-ok\);/);
+    assert.match(css, /\.commerce-voucher-status \{[^}]*color: var\(--commerce-voucher-success\)/);
+});
