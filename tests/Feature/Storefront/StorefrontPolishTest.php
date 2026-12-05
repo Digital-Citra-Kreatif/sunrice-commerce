@@ -93,6 +93,12 @@ it('caps the quantity at the stock left when backorders are off, else at the per
         ->and($rows['SOFA-GREY'])->toMatchArray(['max_qty' => 10, 'max' => 2])
         ->and($rows['SOFA-BLUE'])->toMatchArray(['max_qty' => 10, 'max' => 10])
         ->and($rows['SOFA-GREEN'])->toMatchArray(['max_qty' => null, 'max' => null]);
+
+    $limit = $page->querySelector('[data-commerce-buy-controls] + [data-commerce-quantity-limit]');
+    expect($limit)->not->toBeNull()
+        ->and($limit->hasAttribute('hidden'))->toBeTrue()
+        ->and($limit->getAttribute('aria-live'))->toBe('polite')
+        ->and($limit->getAttribute('data-message'))->toContain(':count');
 });
 
 it('caps a bundle at what its components make', function () {

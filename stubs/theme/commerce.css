@@ -1074,7 +1074,8 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
     overscroll-behavior: contain; touch-action: pan-x pinch-zoom; scrollbar-width: none; }
 .commerce-gallery__lightbox-track::-webkit-scrollbar { display: none; }
 .commerce-gallery__lightbox-slide { display: grid; place-items: center; flex: 0 0 100%; width: 100%; height: 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
-.commerce-gallery__lightbox-slide img { width: 100%; height: 100%; object-fit: contain; }
+/* The image box is only as big as the photo (not the whole slide), so a tap on the space around it reaches the slide and closes. */
+.commerce-gallery__lightbox-slide img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
 /* The "2 / 5" counter in the lightbox: a pill at the bottom centre, clear of the close button and the photo's
    top. Self-contained (all four insets, size and transform set here, with the lightbox in the selector), so a
    theme rule that places the stage counter (`.x .commerce-gallery__counter { right/bottom }`) can't stretch it. */
@@ -1163,6 +1164,9 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-stock--backorder { color: var(--commerce-warn); }
 /* A low count ("Only 2 left"): the in-stock colour unless a theme sets --commerce-stock-low. */
 .commerce-stock--low { color: var(--commerce-stock-low, var(--commerce-ok)); }
+/* "Only 6 available" under the quantity while it is at its max (0.6.4). */
+.commerce-add__limit { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--commerce-stock-low, var(--commerce-ok)); }
+.commerce-add__limit[hidden] { display: none; }
 .commerce-sku { color: var(--commerce-muted); font-size: 12px; margin: 0; }
 .commerce-quantity-offer { padding: 14px clamp(12px, 3vw, 20px); background: var(--commerce-surface); }
 .commerce-tiers { width: 100%; border-collapse: collapse; font-size: 14px; }

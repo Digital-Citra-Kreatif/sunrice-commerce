@@ -2470,6 +2470,16 @@
             if (buttons.length < 2) return; // the stepper switched off (commerce.storefront.quantity_stepper)
             buttons[0].disabled = input.min !== '' && value <= parseFloat(input.min);
             buttons[buttons.length - 1].disabled = input.max !== '' && value >= parseFloat(input.max);
+            // Product page: say why + stopped ("Only 6 available") while the quantity is at its max.
+            var controls = stepper.closest('[data-commerce-buy-controls]');
+            var limit = controls && controls.parentElement ? controls.parentElement.querySelector('[data-commerce-quantity-limit]') : null;
+            if (limit) {
+                var max = input.max === '' ? NaN : parseFloat(input.max);
+                var atMax = !isNaN(max) && value >= max && !(input.min !== '' && max <= parseFloat(input.min));
+                var text = atMax ? String(limit.getAttribute('data-message') || '').replace(':count', String(max)) : '';
+                if (limit.textContent !== text) limit.textContent = text;
+                if (limit.hidden === atMax) limit.hidden = !atMax;
+            }
         }
         bounds();
         input.addEventListener('input', bounds);

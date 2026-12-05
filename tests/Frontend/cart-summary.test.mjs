@@ -326,6 +326,46 @@ test('the cart stepper disables − and + at the line’s min and max', () => {
     assert.equal(buttons[1].disabled, false);
 });
 
+test('on a product page, “Only N available” shows under the quantity while it is at its max', () => {
+    const input = element({ type: 'number', value: '6', min: '1', max: '6', step: '1', listeners: {},
+        addEventListener(name, handler) { (this.listeners[name] ??= []).push(handler); }, dispatchEvent() {} });
+    const buttons = [];
+    const limit = element({ hidden: true, textContent: '', getAttribute: (name) => (name === 'data-message' ? 'Only :count available' : null) });
+    const controls = { parentElement: { querySelector: (selector) => (selector === '[data-commerce-quantity-limit]' ? limit : null) } };
+    const stepper = element({
+        dataset: {},
+        closest: (selector) => (selector === '[data-commerce-buy-controls]' ? controls : null),
+        querySelector: (selector) => selector === 'input[type=number]' ? input : null,
+        querySelectorAll: (selector) => selector === '.commerce-stepper__button' ? buttons : [],
+        insertBefore: (button) => { buttons.unshift(button); },
+        appendChild: (button) => { buttons.push(button); },
+        hasAttribute: () => false,
+    });
+    runInNewContext(theme, {
+        document: {
+            addEventListener() {},
+            querySelector: () => null,
+            querySelectorAll: (selector) => selector === '[data-commerce-stepper]' ? [stepper] : [],
+            createElement: () => element({ addEventListener() {} }),
+            dispatchEvent() {},
+            documentElement: { classList: { add() {} } },
+        },
+        window: {},
+        CustomEvent: class {},
+        AbortSignal,
+        setTimeout: (fn) => fn(),
+        clearTimeout() {},
+    });
+
+    assert.equal(buttons[1].disabled, true);
+    assert.equal(limit.hidden, false);
+    assert.equal(limit.textContent, 'Only 6 available');
+    input.value = '5';
+    input.listeners.input.forEach((handler) => handler());
+    assert.equal(limit.hidden, true);
+    assert.equal(limit.textContent, '');
+});
+
 test('“Code … applied.” shows under the field with its check icon, in the success colour', async () => {
     const text = element();
     const icon = element({ hidden: true });

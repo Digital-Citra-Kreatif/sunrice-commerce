@@ -52,6 +52,7 @@ return [
     ],
     'product' => [
         'quantity' => 'Jumlah',
+        'quantity_limit' => 'Hanya tersedia :count',
         'choose_options' => 'Pilih opsi',
         'unavailable' => 'Kombinasi ini tidak tersedia.',
         'sku' => 'SKU',

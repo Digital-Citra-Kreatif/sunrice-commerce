@@ -2,6 +2,8 @@
     $product, $default and $action: quantity and add-to-cart controls inside the form. The quantity's
     max is what one add can take ($product->orderMax(): the per-order maximum, or less when tracked
     stock without backorders runs lower); the variant picker updates it for the chosen variant.
+    data-commerce-quantity-limit (0.6.4): commerce.js shows "Only N available" there while the quantity
+    is at that max, so a greyed-out + always comes with a reason.
 --}}
 @php($orderMax = $default ? $product->orderMax($default) : null)
 <div class="commerce-add__controls" data-commerce-buy-controls>
@@ -19,3 +21,4 @@
         <a class="commerce-add__button" href="{{ \Sunrice\Account\Facades\Account::signInUrl(portal: \Sunrice\Commerce\Storefront\StoreAccount::portal()) }}">{{ __('commerce::storefront.cta.sign_in_for_price') }}</a>
     @endif
 </div>
+<p class="commerce-add__limit" data-commerce-quantity-limit data-message="{{ __('commerce::storefront.product.quantity_limit') }}" aria-live="polite" hidden></p>

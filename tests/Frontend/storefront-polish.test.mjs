@@ -366,7 +366,7 @@ test('css: bottom toasts clear the sticky bars, and an action toast opens its li
 test('css: the lightbox is a native scroll-snap track, and has its own counter', () => {
     assert.match(css, /\.commerce-gallery__lightbox-track \{ display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;\s+overscroll-behavior: contain; touch-action: pan-x pinch-zoom;/);
     assert.match(css, /\.commerce-gallery__lightbox-slide \{[^}]*flex: 0 0 100%;[^}]*scroll-snap-align: center; scroll-snap-stop: always; \}/);
-    assert.match(css, /\.commerce-gallery__lightbox-slide img \{ width: 100%; height: 100%; object-fit: contain; \}/);
+    assert.match(css, /\.commerce-gallery__lightbox-slide img \{ width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; \}/);
     // The open scroll must be instant: no CSS smooth scrolling on the track.
     assert.doesNotMatch(css, /\.commerce-gallery__lightbox-track \{[^}]*(?<![-\w])scroll-behavior/);
     assert.doesNotMatch(css, /\.commerce-gallery__lightbox\[open\] \{ touch-action/);
