@@ -208,7 +208,16 @@ final class ErrorPages
     /** The page the visitor came from on this site (419: the form again with a new token), or null. */
     public static function backUrl(): ?string
     {
-        $previous = request()->headers->get('referer');
+        $request = request();
+        $previous = $request->headers->get('referer');
+        // Sites that send Referrer-Policy: no-referrer: the last page the session saw (GET pages only).
+        if ((! is_string($previous) || $previous === '') && $request->hasSession()) {
+            try {
+                $previous = $request->session()->previousUrl();
+            } catch (Throwable) {
+                $previous = null;
+            }
+        }
         if (! is_string($previous) || $previous === '' || parse_url($previous, PHP_URL_HOST) !== request()->getHost() || $previous === request()->fullUrl()) {
             return null;
         }

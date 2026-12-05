@@ -95,6 +95,12 @@ it('turns a form sent with an expired token into the 419 page with a way back', 
         ->assertSee('href="'.url('/cart').'"', false);
 });
 
+it('links back to the last page the session saw when the site sends no Referer', function () {
+    $this->withSession(['_previous' => ['url' => url('/products')]])->get('/_error/419')
+        ->assertStatus(419)
+        ->assertSee('href="'.url('/products').'"', false);
+});
+
 it('renders 500 and 503 self-contained with the store details from the cache', function () {
     app(StoreSettings::class)->saveSection('general', ['name' => 'Toko Kopi', 'email' => 'halo@toko.test', 'phone' => '0812 3456 7890']);
     $this->get('/no-such-page')->assertNotFound(); // keeps the store's details in the cache
