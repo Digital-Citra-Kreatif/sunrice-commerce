@@ -267,6 +267,27 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 .commerce-pages [aria-current] { background: var(--commerce-fg); border-color: var(--commerce-fg); color: #fff; font-weight: 700; }
 .commerce-pages [aria-disabled] { color: #aaaaaa; }
 .commerce-pages__gap { border: 0 !important; }
+/* Listing pagination (docs/listing-pagination.md): infinite scroll and Load more keep the numbered links in the
+   page (crawlers, visitors without scripts) and show the pager instead; without scripting the links show too. */
+@media (scripting: enabled) {
+    .commerce-products:has([data-commerce-pager]:not([hidden])) [data-commerce-pages] { display: none; }
+}
+.commerce-pager { display: flex; flex-direction: column; align-items: center; gap: var(--commerce-pager-gap, 12px); margin: var(--commerce-pager-margin, 40px 0 0); min-height: var(--commerce-pager-min-height, 96px); text-align: center; }
+.commerce-pager--previous { min-height: 0; margin: var(--commerce-pager-previous-margin, 0 0 24px); }
+.commerce-pager[hidden], .commerce-pager [hidden] { display: none !important; }
+.commerce-pager__progress { order: -1; margin: 0; font-size: 13px; color: var(--commerce-pager-progress-color, var(--commerce-muted)); font-variant-numeric: tabular-nums; }
+.commerce-pager__button { min-width: var(--commerce-pager-button-width, 220px); }
+.commerce-pager__loading, .commerce-pager__error { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 0; min-height: 44px; font-size: 14px; color: var(--commerce-muted); }
+.commerce-pager__error { color: var(--commerce-pager-error-color, var(--commerce-fg)); }
+.commerce-pager__spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--commerce-pager-spinner-track, var(--commerce-line)); border-top-color: var(--commerce-pager-spinner-color, var(--commerce-fg)); animation: commerce-pager-spin .8s linear infinite; }
+@keyframes commerce-pager-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .commerce-pager__spinner { animation-duration: 2.4s; } }
+/* Infinite scroll's trigger: the pager itself, observed ahead of time; while pages load by themselves its button waits. */
+.commerce-pager[data-commerce-pager-auto] .commerce-pager__more { visibility: hidden; }
+[data-commerce-products-grid][aria-busy="true"] { cursor: progress; }
+.commerce-card--appended { animation: var(--commerce-pager-card-in, commerce-pager-card-in .3s ease-out both); }
+@keyframes commerce-pager-card-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .commerce-card--appended { animation: none; } }
 .commerce-accordion { border-top: 1px solid var(--commerce-line); }
 .commerce-accordion:last-child { border-bottom: 1px solid var(--commerce-line); }
 .commerce-accordion > summary, .commerce-filters__group > summary, .commerce-faq > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0; cursor: pointer; list-style: none; font-weight: 800; text-transform: uppercase; font-size: 13px; letter-spacing: .06em; }

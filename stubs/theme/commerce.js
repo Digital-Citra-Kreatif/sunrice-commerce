@@ -2502,6 +2502,8 @@
 
             var request = new AbortController();
             pending = request;
+            // A next page on its way belongs to the old results: stop it.
+            results.querySelectorAll('[data-commerce-pager]').forEach(function (pager) { pager.commercePager?.abort(); });
             showLoading(true);
             try {
                 var reuse = prefetched && prefetched.href === url.href ? prefetched.promise : null;
@@ -2572,6 +2574,310 @@
             navigate(url, link.closest('.commerce-listing__views') ? 'view' : link.closest('.commerce-pages') ? 'page' : 'filter');
         });
         window.addEventListener('popstate', function () { navigate(new URL(window.location.href), 'history'); });
+        // Infinite scroll / Load more moved the address on (?page=N): that's the listing on screen now.
+        listing.addEventListener('commerce:listing-page-loaded', function () { renderedUrl = window.location.href; });
+    });
+
+    // Listing pagination (docs/listing-pagination.md). The server renders a product grid's numbered page links
+    // and, for infinite scroll and Load more, the pager (partials.listing-pager: [data-commerce-pager] with the
+    // page data, a "Load more products" link to the next page, loading/error states and a live region). Here
+    // the next page (its address + &fragment=products: only the products, Http\Middleware\ListingFragment) is
+    // fetched and its cards appended to the grid; infinite scroll does it as the pager nears the screen
+    // (600px ahead), for commerce.storefront.infinite_max_auto_pages pages, then waits for the button so the
+    // footer stays reachable. The address follows (?page=N, replaceState, filters and sort kept), and the
+    // loaded pages and scroll position are kept for this tab: Back or reload loads the earlier pages again and
+    // returns to the same product. Off on part of a page: data-commerce-disable="listing-pagination" (the
+    // numbered links stay). Events: commerce:listing-page-loaded {page, count, url, mode, direction, trigger},
+    // commerce:cards-added {cards, page} (for theme scripts that enhance cards; delegated handlers need nothing).
+    var pagerStoreKey = 'commerce-pager:';
+    function pagerText(template, values) {
+        return String(template || '').replace(/:([a-z]+)/g, function (match, key) { return key in values ? String(values[key]) : match; });
+    }
+    function pagerListKey(href) {
+        var url = new URL(href, window.location.href);
+        url.searchParams.delete('page');
+        url.searchParams.delete('fragment');
+        return pagerStoreKey + url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '');
+    }
+    function pagerCardKey(card) {
+        var key = card.getAttribute && card.getAttribute('data-commerce-card-key');
+        if (key) return key;
+        var link = card.querySelector && card.querySelector('a[href]');
+        if (!link) return null;
+        try { return new URL(link.getAttribute('href'), window.location.href).pathname; } catch (e) { return null; }
+    }
+    function pagerNavigationType() {
+        try { return window.performance?.getEntriesByType?.('navigation')?.[0]?.type || 'navigate'; } catch (e) { return 'navigate'; }
+    }
+    function setUpPager(pager) {
+        if (pager.commercePager) return pager.commercePager;
+        var products = pager.closest('.commerce-products') || pager.parentElement;
+        var grid = products && (products.querySelector('[data-commerce-products-grid]') || products.querySelector('.commerce-grid'));
+        if (!grid || typeof fetch !== 'function' || typeof DOMParser !== 'function') return null;
+        if (patternOff('listing-pagination', pager)) {
+            // Switched off here: back to the numbered links (the CSS shows them once the pager is hidden).
+            pager.hidden = true;
+            products.querySelector('[data-commerce-pager-previous]')?.setAttribute('hidden', '');
+            return null;
+        }
+        var mode = pager.getAttribute('data-commerce-pager') === 'load_more' ? 'load_more' : 'infinite';
+        var number = function (name, fallback) { var n = parseInt(pager.getAttribute(name), 10); return isNaN(n) ? fallback : n; };
+        var page = number('data-page', 1);
+        var state = {
+            first: page,
+            last: page,
+            lastPage: number('data-last-page', page),
+            perPage: Math.max(1, number('data-per-page', 12)),
+            total: number('data-total', 0),
+            maxAuto: Math.max(0, number('data-auto-pages', 3)),
+            auto: 0,
+            urls: {},
+            next: pager.getAttribute('data-next-url') || '',
+            previous: pager.getAttribute('data-previous-url') || '',
+        };
+        state.urls[page] = pager.getAttribute('data-url') || window.location.href;
+        var more = pager.querySelector('[data-commerce-pager-more]');
+        var loading = pager.querySelector('[data-commerce-pager-loading]');
+        var error = pager.querySelector('[data-commerce-pager-error]');
+        var retry = pager.querySelector('[data-commerce-pager-retry]');
+        var status = pager.querySelector('[data-commerce-pager-status]');
+        var progress = pager.querySelector('[data-commerce-pager-progress]');
+        var previousBox = products.querySelector('[data-commerce-pager-previous]');
+        var previousLink = previousBox?.querySelector('[data-commerce-pager-previous-link]');
+        var results = pager.closest('[data-commerce-listing-results]') || products;
+        var keys = new Set();
+        Array.prototype.forEach.call(grid.children, function (card) { var key = pagerCardKey(card); if (key) keys.add(key); });
+        var inflight = {};
+        var failed = null;
+        var stopped = false;
+        var observer = null;
+
+        function autoOn() {
+            return mode === 'infinite' && !stopped && (state.maxAuto === 0 || state.auto < state.maxAuto);
+        }
+        function hasNext() { return state.last < state.lastPage && state.next !== ''; }
+        function hasPrevious() { return state.first > 1 && state.previous !== ''; }
+        function range() {
+            var first = (state.first - 1) * state.perPage + 1;
+            var last = Math.min(state.last * state.perPage, state.total || state.last * state.perPage);
+            return { first: first, last: last, shown: Math.max(0, last - first + 1) };
+        }
+        function render() {
+            var busy = Object.keys(inflight).length > 0;
+            var r = range();
+            if (progress) progress.textContent = pagerText(pager.getAttribute('data-label-progress'), { shown: r.shown });
+            var showing = pager.getAttribute('data-label-showing');
+            if (showing) {
+                results.querySelectorAll('[data-commerce-products-count], .commerce-products__count').forEach(function (count) {
+                    count.textContent = pagerText(showing, { range: r.first === r.last ? r.first : r.first + '–' + r.last });
+                });
+            }
+            if (loading) loading.hidden = !busy;
+            if (error) error.hidden = failed === null || busy;
+            if (more) {
+                more.hidden = !hasNext() || busy || failed !== null;
+                if (hasNext()) more.setAttribute('href', state.next);
+            }
+            if (autoOn() && hasNext()) pager.setAttribute('data-commerce-pager-auto', '');
+            else pager.removeAttribute('data-commerce-pager-auto');
+            if (!hasNext()) pager.setAttribute('data-commerce-pager-done', '');
+            if (previousBox) {
+                previousBox.hidden = !hasPrevious();
+                if (previousLink && hasPrevious()) previousLink.setAttribute('href', state.previous);
+            }
+            grid.setAttribute('aria-busy', String(busy));
+            if (!hasNext() && observer) { observer.disconnect(); observer = null; }
+        }
+        function announce(direction, count) {
+            if (!status) return;
+            var prefix = direction === 'previous' ? 'data-label-loaded-previous-' : 'data-label-loaded-';
+            var label = pagerText(pager.getAttribute(prefix + (count === 1 ? 'one' : 'many')), { count: count });
+            status.textContent = (label + ' ' + (progress ? progress.textContent : '')).trim();
+        }
+        function store() {
+            try {
+                var anchor = null;
+                var cards = grid.children;
+                for (var i = 0; i < cards.length; i++) {
+                    var rect = cards[i].getBoundingClientRect();
+                    if (rect.bottom > 0) { anchor = { index: i, offset: Math.round(rect.top) }; break; }
+                }
+                window.sessionStorage.setItem(pagerListKey(state.urls[state.last]), JSON.stringify({ first: state.first, last: state.last, anchor: anchor }));
+            } catch (e) { /* No storage: Back shows the deepest page with "Show previous products". */ }
+        }
+        function stored() {
+            try { return JSON.parse(window.sessionStorage.getItem(pagerListKey(state.urls[state.last])) || 'null'); } catch (e) { return null; }
+        }
+        function fragmentUrl(href) {
+            var url = new URL(href, window.location.href);
+            url.searchParams.set('fragment', 'products');
+            return url;
+        }
+        // One request per page: asking again for a page on its way returns the same promise; a loaded one is skipped.
+        function fetchPage(target, href) {
+            if (inflight[target]) return inflight[target].promise;
+            var controller = new AbortController();
+            var signal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+                ? AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) : controller.signal;
+            var promise = fetch(fragmentUrl(href), { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', signal: signal })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('Listing page unavailable');
+                    return response.text();
+                })
+                .then(function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var nextPager = doc.querySelector('[data-commerce-pager]');
+                    var nextGrid = doc.querySelector('[data-commerce-products-grid]') || doc.querySelector('.commerce-grid');
+                    if (!nextGrid) throw new Error('Listing page without products');
+                    return {
+                        page: target,
+                        cards: Array.prototype.slice.call(nextGrid.children),
+                        url: nextPager?.getAttribute('data-url') || href,
+                        next: nextPager ? nextPager.getAttribute('data-next-url') || '' : '',
+                        previous: nextPager ? nextPager.getAttribute('data-previous-url') || '' : '',
+                        lastPage: nextPager ? parseInt(nextPager.getAttribute('data-last-page'), 10) : NaN,
+                        total: nextPager ? parseInt(nextPager.getAttribute('data-total'), 10) : NaN,
+                    };
+                })
+                .finally(function () { if (inflight[target]?.controller === controller) delete inflight[target]; });
+            inflight[target] = { controller: controller, promise: promise };
+            return promise;
+        }
+        function fresh(cards) {
+            return cards.filter(function (card) {
+                var key = pagerCardKey(card);
+                if (key && keys.has(key)) return false;
+                if (key) keys.add(key);
+                return true;
+            });
+        }
+        function adopt(result) {
+            if (!isNaN(result.lastPage)) state.lastPage = result.lastPage;
+            if (!isNaN(result.total)) state.total = result.total;
+            state.urls[result.page] = result.url;
+        }
+        function finish(result, cards, direction, trigger) {
+            cards.forEach(function (card) { card.classList?.add('commerce-card--appended'); });
+            var detail = { page: result.page, count: cards.length, url: result.url, mode: mode, direction: direction, trigger: trigger };
+            products.dispatchEvent(new CustomEvent('commerce:cards-added', { bubbles: true, detail: { cards: cards, page: result.page, direction: direction } }));
+            products.dispatchEvent(new CustomEvent('commerce:listing-page-loaded', { bubbles: true, detail: detail }));
+        }
+        function load(direction, trigger) {
+            if (stopped) return Promise.resolve(null);
+            var target = direction === 'previous' ? state.first - 1 : state.last + 1;
+            var href = direction === 'previous' ? state.previous : state.next;
+            if (target < 1 || target > state.lastPage || !href) return Promise.resolve(null);
+            if (inflight[target]) return inflight[target].promise.then(function () { return null; }, function () { return null; });
+            failed = null;
+            var request = fetchPage(target, href);
+            render();
+            return request.then(function (result) {
+                if (stopped || !pager.isConnected) return null;
+                // Another request already added this page (a double click): nothing twice.
+                if (direction === 'next' ? target !== state.last + 1 : target !== state.first - 1) return null;
+                adopt(result);
+                var cards = fresh(result.cards);
+                if (direction === 'previous') {
+                    var anchor = grid.firstElementChild;
+                    var before = anchor ? anchor.getBoundingClientRect().top : 0;
+                    cards.slice().reverse().forEach(function (card) { grid.insertBefore(card, grid.firstElementChild); });
+                    state.first = target;
+                    state.previous = result.previous;
+                    // Keep what the shopper looks at in place.
+                    if (anchor && trigger !== 'restore') window.scrollBy(0, anchor.getBoundingClientRect().top - before);
+                } else {
+                    cards.forEach(function (card) { grid.append(card); });
+                    state.last = target;
+                    state.next = result.next;
+                    if (trigger === 'auto') state.auto++;
+                    if (state.urls[state.last] && window.history?.replaceState) {
+                        window.history.replaceState(window.history.state, '', state.urls[state.last]);
+                    }
+                }
+                render();
+                if (trigger !== 'restore') {
+                    announce(direction, cards.length);
+                    if (trigger === 'button' && direction === 'next' && cards[0]) {
+                        (cards[0].querySelector('a[href], button, [tabindex]') || cards[0]).focus?.({ preventScroll: true });
+                    }
+                }
+                finish(result, cards, direction, trigger);
+                store();
+                if (trigger === 'auto') window.requestAnimationFrame?.(check);
+                return result;
+            }, function (reason) {
+                if (stopped || reason?.name === 'AbortError' && !pager.isConnected) return null;
+                failed = direction;
+                render();
+                return null;
+            });
+        }
+        // Infinite scroll: load while the pager is within 600px of the screen.
+        function check() {
+            if (!autoOn() || !hasNext() || failed !== null || Object.keys(inflight).length) return;
+            var rect = pager.getBoundingClientRect();
+            if (rect.top < window.innerHeight + 600) load('next', 'auto');
+        }
+        function abort() {
+            stopped = true;
+            Object.keys(inflight).forEach(function (key) { inflight[key].controller.abort(); });
+            inflight = {};
+            if (observer) { observer.disconnect(); observer = null; }
+            render();
+        }
+
+        more?.addEventListener('click', function (event) {
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            load('next', 'button');
+        });
+        previousLink?.addEventListener('click', function (event) {
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            load('previous', 'button');
+        });
+        retry?.addEventListener('click', function () {
+            var direction = failed || 'next';
+            failed = null;
+            load(direction, 'button');
+        });
+        window.addEventListener('pagehide', store);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') store(); });
+
+        if (mode === 'infinite' && typeof IntersectionObserver === 'function') {
+            observer = new IntersectionObserver(function (entries) {
+                if (entries.some(function (entry) { return entry.isIntersecting; })) check();
+            }, { rootMargin: '0px 0px 600px 0px' });
+            observer.observe(pager);
+        } else if (mode === 'infinite') {
+            state.maxAuto = -1; // No IntersectionObserver: the button.
+        }
+
+        // Back or reload to a deeper page: load the earlier pages again and return to the same product.
+        var record = stored();
+        var navigation = pagerNavigationType();
+        if (record && (navigation === 'back_forward' || navigation === 'reload') && record.last === state.last && record.first < state.first) {
+            if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+            (async function () {
+                while (state.first > record.first) {
+                    if (!await load('previous', 'restore')) break;
+                }
+                var anchor = record.anchor && grid.children[record.anchor.index];
+                if (anchor) window.scrollTo(0, window.scrollY + anchor.getBoundingClientRect().top - record.anchor.offset);
+                store();
+            })();
+        }
+
+        render();
+        check();
+        var handle = { abort: abort, load: load, state: state };
+        pager.commercePager = handle;
+        return handle;
+    }
+    document.querySelectorAll('[data-commerce-pager]').forEach(setUpPager);
+    // Live filters swap the listing in place: the new grid gets its own pager.
+    document.addEventListener('commerce:listing', function (event) {
+        event.target?.querySelectorAll?.('[data-commerce-pager]').forEach(setUpPager);
     });
 
     // The mobile bottom navigation (<x-commerce::bottom-nav>): one sticky bar at a time. While the

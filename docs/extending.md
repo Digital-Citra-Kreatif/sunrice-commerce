@@ -37,6 +37,7 @@ The workbench has three working references: `workbench/app/Commerce/FakeGateway.
 - [Checkout](#checkout): fields, completions
 - [Orders](#orders): numbering, panels
 - [My Account pages](#my-account-pages)
+- [Listing pagination](#listing-pagination): infinite scroll, Load more or pages, per listing
 - [Storefront slots](#storefront-slots)
 - [Dashboard widgets, reports and health checks](#dashboard-widgets-reports-and-health-checks)
 - [Emails](#emails)
@@ -369,6 +370,22 @@ every language, register it with `Account::routes()` instead
 ```
 
 `Commerce::customer()` is the signed-in customer.
+
+## Listing pagination
+
+Product listings load more as the shopper scrolls by default; choose per listing in code
+([listing-pagination.md](listing-pagination.md)):
+
+```php
+use Sunrice\Commerce\Storefront\Listing;
+
+Commerce::listingPagination(fn (Listing $listing) => $listing->isSearch() ? 'pages' : null);
+```
+
+The closure gets a `Storefront\Listing` (`type`, `search`, `term`, `collection`, `query`) and returns
+`infinite`, `load_more`, `pages` or `null` (no opinion: the next resolver, then
+`storefront.listing_pagination`). The latest registered answers first; a template's
+`pagination="…"` and the request attribute `commerce.listing_pagination` win over resolvers.
 
 ## Storefront slots
 

@@ -1,5 +1,6 @@
 {{--
-    <x-commerce::products>: $products (paginator of entries), $paginate, $filters, $query.
+    <x-commerce::products>: $products (paginator of entries), $paginate, $filters, $query, $pagination
+    ('infinite', 'load_more' or 'pages': how the grid goes past page 1, partials.listing-pager).
     A paginated grid carries its total for the filter drawer's "Show N products" button.
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
@@ -30,22 +31,21 @@
         ])
     @else
         @if ($paginate)
+            @include($L::view('partials.listing-pager'), ['position' => 'start'])
             @php($range = $products->firstItem() === $products->lastItem() ? $products->firstItem() : $products->firstItem().'–'.$products->lastItem())
-            <p class="commerce-products__count">{{ trans_choice('commerce::storefront.listing.showing', $products->total(), ['range' => $range]) }}</p>
+            <p class="commerce-products__count" data-commerce-products-count>{{ trans_choice('commerce::storefront.listing.showing', $products->total(), ['range' => $range]) }}</p>
         @endif
         @if ($table)
             @include($L::view('partials.product-table'))
         @else
-            <div @class(['commerce-grid', 'commerce-grid--wide' => ! $paginate])>
+            <div @class(['commerce-grid', 'commerce-grid--wide' => ! $paginate]) @if ($paginate) data-commerce-products-grid @endif>
                 @foreach ($products as $entry)
                     @include($L::view('partials.product-card'), ['entry' => $entry])
                 @endforeach
             </div>
         @endif
-        @if ($paginate && $products->hasPages())
-            <nav class="commerce-pagination" aria-label="{{ __('commerce::storefront.listing.pages') }}">
-                {{ $products->onEachSide(1)->links($L::view('partials.pagination')) }}
-            </nav>
+        @if ($paginate)
+            @include($L::view('partials.listing-pager'), ['position' => 'end'])
         @endif
     @endif
 </div>

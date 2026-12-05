@@ -79,6 +79,20 @@ class Commerce
         app(Slots::class)->register($slot, $view, $feature);
     }
 
+    /**
+     * Choose how a product listing pages, per listing: return 'infinite',
+     * 'load_more' or 'pages', or null to leave it to the config
+     * (commerce.storefront.listing_pagination). See docs/listing-pagination.md.
+     *
+     *     Commerce::listingPagination(fn (Listing $listing) => $listing->isSearch() ? 'pages' : null);
+     *
+     * @param  Closure(Storefront\Listing): (string|null)  $resolver
+     */
+    public function listingPagination(Closure $resolver): void
+    {
+        app(Storefront\ListingPagination::class)->using($resolver);
+    }
+
     // ---- Health and scheduled work ---------------------------------------
 
     /** @param  class-string<HealthCheck>  $class */

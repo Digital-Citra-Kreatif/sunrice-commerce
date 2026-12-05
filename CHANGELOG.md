@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (or
+`commerce:publish-assets`) for the new `commerce.js` and `commerce.css`; no migration.
+
+### Added
+
+- **Listing pagination modes: infinite scroll by default.** Product listings (shop, search results,
+  categories, brands, tags, other product collections) now load the next page as the shopper nears
+  the end of the grid, then after 3 automatic pages show a **Load more products** button so the
+  footer stays reachable. Choose `infinite`, `load_more` or `pages` (the numbered links as before)
+  with `commerce.storefront.listing_pagination` (`COMMERCE_LISTING_PAGINATION`), per listing with
+  `Commerce::listingPagination(fn (Listing $listing) => …)`, per template with
+  `<x-commerce::products pagination="load_more">` (or `pagination` passed to `partials.listing`), or
+  per request with the `commerce.listing_pagination` request attribute.
+  `commerce.storefront.infinite_max_auto_pages` (default 3, `0` for no limit) sets the automatic
+  pages. See [docs/listing-pagination.md](docs/listing-pagination.md).
+- SEO-safe and works without JavaScript: the server still renders every `?page=N` page and its
+  numbered links; the new `partials.listing-pager` adds a real **Load more products** link
+  (`rel="next"`) and, past page 1, **Show previous products** (`rel="prev"`). `commerce.js` fetches
+  `?page=N&fragment=products` (new `Http\Middleware\ListingFragment`: only that page's products,
+  `noindex`, served from the whole-page cache under the plain `?page=N` address) and appends the cards.
+- The address follows (`?page=3`, filters and sort kept, `replaceState`); Back and reload load the
+  earlier pages again and return to the same product. Loading spinner, "Couldn't load more products"
+  with Try again, live-region announcements ("Loaded 12 more products"), focus on the first new
+  product after Load more, the listing count ("Showing 1–24 of 48 products") and a progress line
+  ("Showing 24 of 48 products") kept current. A page is requested once and repeated products are
+  skipped; a filter or sort change aborts a page on its way.
+- Events `commerce:listing-page-loaded` (`page`, `count`, `url`, `mode`, `direction`, `trigger`) and
+  `commerce:cards-added` (`cards`, `page`); classes `.commerce-pager*`, `.commerce-card--appended`;
+  tokens `--commerce-pager-*`; `data-commerce-disable="listing-pagination"` turns the enhancement off
+  on part of a page. New `Storefront\Listing` and `Storefront\ListingPagination`.
+- Themes with their own `partials.products` keep numbered pages until they include
+  `partials.listing-pager` (before and after the grid) and mark the grid `data-commerce-products-grid`
+  (see the doc). The table view, fixed product blocks, the flash sale page, the wishlist, the cart,
+  account orders and the reviews page are unchanged.
+
 ## 0.6.25 (2026-12-05)
 
 - SEO (0.6.23): a product's breadcrumbs link its category's own page (`/products/category/sofas`), not the category's page within the products collection that `Term::url()` gives on a product page.

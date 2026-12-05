@@ -111,6 +111,15 @@ return [
         'mini_cart_drawer_side' => 'right',
         // Listing filters, sort and pages update in place; false: each is a normal page load.
         'live_filters' => true,
+        // How product listings (shop, categories, brands, tags, search) go past their first page:
+        // 'infinite' (the next page loads as the shopper nears the end), 'load_more' (a "Load more
+        // products" button) or 'pages' (numbered page links). The server always renders the numbered
+        // ?page=N links too (crawlers, no JavaScript); per listing in code: Commerce::listingPagination()
+        // or <x-commerce::products pagination="load_more">. See docs/listing-pagination.md.
+        'listing_pagination' => env('COMMERCE_LISTING_PAGINATION', 'infinite'),
+        // Infinite scroll loads this many pages by itself, then shows the Load more button so the
+        // footer stays reachable; 0: no limit.
+        'infinite_max_auto_pages' => (int) env('COMMERCE_INFINITE_MAX_AUTO_PAGES', 3),
         // Where My Account (/account) opens: the key of a page on its menu ('orders', 'wishlist',
         // 'addresses', 'profile', 'points' or an extension's), falling back to Orders; 'overview' or
         // null: the account package's dashboard. While it opens elsewhere, the dashboard ("My account")
