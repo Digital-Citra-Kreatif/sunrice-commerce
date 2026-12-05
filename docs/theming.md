@@ -728,7 +728,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Gallery slides, thumbnails, arrows | Core | `.commerce-gallery__*`, `--commerce-gallery-index` | As above, the `product.gallery_stage` slot | `commerce:gallery`, `commerce:variant` | — | OK |
 | Add-to-cart, wishlist and compare toast | `add_toast`; `data-commerce-disable="add-toast"` | `.commerce-toast*`, `--commerce-toast-bottom-offset` | `partials.toast`, the success-action `<template>`s, `toast_position` (`top` or `bottom`) | Cancel `commerce:toast`; `commerce:cart-updated` | Always on; shell built in JS | Done |
 | Quantity stepper | `quantity_stepper`; `data-commerce-disable="quantity-stepper"` | `.commerce-stepper*`, `__button--down`, `__button--up` | `partials.stepper-button` | `data-commerce-stepper`, `data-commerce-step` | Always on; buttons built in JS | Done |
-| Live search count | `live_search`; `data-commerce-disable="live-search"` | `.commerce-search__*` | `partials.product-search-feedback` | `GET commerce/api/product-search/count?q=` | Always on | Done |
+| Live search count | `live_search`, `live_search_products`; `data-commerce-disable="live-search"` | `.commerce-search__*`, `--commerce-search-*` | `partials.product-search-feedback`, `partials.product-search-results` | `GET commerce/api/product-search/count?q=`, `commerce:search` | Always on | Done |
 | Header menu drawer (a theme's `data-commerce-nav`) | Leave out the hooks | Theme CSS (`.commerce-nav*`), the [drawer tokens](#drawers-and-dialogs) | The theme's header; `data-commerce-drawer-side` | The theme's own script | Didn't dim the page; backdrop trapped in a header with `backdrop-filter`; Escape and focus failed while the slide ran | Done: the [shared drawer](#shared-drawer) |
 | Mega menu (`<x-commerce::mega-menu>`) | `mega_menu.enabled`; `data-commerce-disable="mega-menu"`; `:interactive="false"` (CSS only) | `--commerce-mega-*`, `.commerce-mega__*`, `--full`, `--dropdown`, the [drawer tokens](#shared-drawer) | `partials.mega-menu.*` (menu, item, panel, column, featured), its slots, the `mega_menu.featured` slot | `Storefront\MegaMenu::tree()`, the `items` prop, `commerce:mega-menu` | — | Done: [Mega menu](#mega-menu) |
 | Dialogs (`<x-commerce::dialog>`: vouchers, size guide, product information, terms) | Per block (`accordion` or `popup`), `catalog.size_guide_presentation` | `.commerce-dialog*` | `components/dialog`, `product.information-block` | `data-commerce-dialog-open`, the no-JS disclosure | Each had its own backdrop colour | Done: one `--commerce-backdrop` |
@@ -1026,10 +1026,36 @@ document.addEventListener('commerce:toast', (event) => {
 
 ### Live search count
 
-- **Off:** `'live_search' => false` or `data-commerce-disable="live-search"`.
-- **Data:** `GET commerce/api/product-search/count?q=…` returns `{ count, message }`.
+- **Off:** `'live_search' => false` or `data-commerce-disable="live-search"`. `'live_search_products' => 0`
+  keeps the count and drops the product list.
+- **Data:** `GET commerce/api/product-search/count?q=…` (plus the listing's filters) returns
+  `{ count, message, html, suggestion, suggestion_message }`: `html` is
+  `partials.product-search-results` with the first `live_search_products` matches (`''` when none),
+  `suggestion` a corrected search that finds products when this one finds none ("sofaa" → "sofa"),
+  else `null`.
+- **Behaviour:** 350ms after typing stops, the count, the product list
+  (`[data-commerce-search-products]`), the "Did you mean" link (`[data-commerce-search-suggestion]`,
+  to the listing with the suggestion) and View results (`[data-commerce-search-link]`) show in
+  `[data-commerce-search-result]`; screen readers hear the count and the suggestion through
+  `[data-commerce-search-status]`, not the list. Escape hides it.
+- **Events:** `commerce:search` on the form (`detail.query`, `detail.count`, `detail.suggestion`)
+  after each answer.
+- **Restyle:** `.commerce-search__products`, `__product-link`, `__product-media`, `__product-title`,
+  `__product-price`, `__suggestion`; tokens `--commerce-search-thumb` (48px),
+  `--commerce-search-thumb-radius`, `--commerce-search-thumb-bg`, `--commerce-search-hover`.
 - **Keep:** `data-commerce-product-search` on the form (the endpoint URL) and the hooks in
   `partials.product-search-feedback` for the native count.
+
+### Shop search matching
+
+`ProductQuery::search()` (the listing's `?q=`, the live search) matches word by word, in any order,
+each word in the title or text, a SKU, a category, brand, tag or attribute term name (a parent
+category's name finds its children's products) or an option label; English plurals match their
+singular ("sofas", "benches", "shelves") and `catalog.search_synonyms` groups match each other.
+Small words ("the", "for", "untuk") are skipped. In the default order, products whose title holds
+what was typed come first. A listing search that finds nothing says so ("No products match …"),
+offers "Did you mean …?" from `Catalog\ProductSearch::suggest()` (the closest product-title,
+term or synonym word for each word that matches nothing) and Clear search.
 
 ### Mega menu
 

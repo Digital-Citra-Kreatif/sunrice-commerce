@@ -230,7 +230,11 @@ class ProductQuery
         return $this->whereTerms((string) config('commerce.catalog.tag_taxonomy'), [$term]);
     }
 
-    /** Title, summary or SKU. */
+    /**
+     * Products holding every word typed, in any order: in the title or
+     * text, a SKU, a category, brand, tag or option name, plural or
+     * synonym forms too (Catalog\ProductSearch).
+     */
     public function search(string $q): self
     {
         $this->search = trim($q) === '' ? null : mb_substr(trim($q), 0, 100);
@@ -447,11 +451,17 @@ class ProductQuery
             ->where('commerce_products.sync_status', 'ok');
 
         if ($this->search !== null) {
-            $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $this->search).'%';
             $search = $this->search;
-            $matching = LiveEntries::ids($this->collection, fn (EntryQuery $entries) => $entries->search($search));
-            $query->where(fn (Builder $q) => $q->whereIn('commerce_products.entry_id', $matching)
-                ->orWhereHas('variants', fn (Builder $v) => $v->whereLike('sku', $like)));
+            $words = app(ProductSearch::class);
+            if ($words->groups($search) !== []) {
+                // Word by word, in any order, in the title, text, SKUs, terms and options (Catalog\ProductSearch).
+                $words->apply($query, $search, $this->collection);
+            } else {
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
+                $matching = LiveEntries::ids($this->collection, fn (EntryQuery $entries) => $entries->search($search));
+                $query->where(fn (Builder $q) => $q->whereIn('commerce_products.entry_id', $matching)
+                    ->orWhereHas('variants', fn (Builder $v) => $v->whereLike('sku', $like)));
+            }
         }
         foreach ($this->terms as $taxonomy => $ids) {
             if ($taxonomy !== $exclude && in_array($taxonomy, (array) app(StoreSettings::class)->get('catalog.attribute_taxonomies', []), true)) {
@@ -479,6 +489,24 @@ class ProductQuery
     }
 
     /**
+     * With a search, the products whose title (in the main language) holds
+     * the whole query, then those holding its first word, before the rest.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    protected function titleFirst(Builder $query): Builder
+    {
+        if ($this->search === null) {
+            return $query;
+        }
+        $escape = fn (string $text): string => '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($text)).'%';
+        $first = app(ProductSearch::class)->words($this->search)[0] ?? $this->search;
+
+        return $query->orderByRaw("CASE WHEN LOWER(pt.title) LIKE ? ESCAPE '!' THEN 0 WHEN LOWER(pt.title) LIKE ? ESCAPE '!' THEN 1 ELSE 2 END", [$escape($this->search), $escape($first)]);
+    }
+
+    /**
      * @param  Builder<Product>  $query
      * @return Builder<Product>
      */
@@ -496,7 +524,8 @@ class ProductQuery
             'newest' => $entries()->orderByDesc('pt.published_at'),
             'name' => $query->join('sunrice_entry_translations as nt', fn ($j) => $j->on('nt.entry_id', '=', 'commerce_products.entry_id')->where('nt.locale', Locales::default()))
                 ->orderBy('nt.title'),
-            default => $entries()->orderByDesc('commerce_products.featured')->orderBy('e.sort_order')->orderByDesc('pt.published_at'),
+            // A search's default order puts products whose title holds what was typed first.
+            default => $this->titleFirst($entries())->orderByDesc('commerce_products.featured')->orderBy('e.sort_order')->orderByDesc('pt.published_at'),
         };
 
         return $query->orderBy('commerce_products.id')->select('commerce_products.*');
