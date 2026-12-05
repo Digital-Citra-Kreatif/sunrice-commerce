@@ -37,7 +37,10 @@ class FlashSalePrice implements PriceCandidateProvider
         }
         $customer = $this->limits->customerRemaining($item, $state->ctx);
         if ($customer !== null && $customer < $needed) {
-            $state->notice('flash_sale_limit', __('commerce::storefront.flash.limit', ['count' => max(0, $customer - $used), 'sale' => $label]), $line->key);
+            $left = max(0, $customer - $used);
+            $state->notice('flash_sale_limit', $left === 0
+                ? __('commerce::storefront.flash.limit_reached', ['sale' => $label])
+                : __('commerce::storefront.flash.limit', ['count' => $left, 'sale' => $label]), $line->key);
 
             return;
         }

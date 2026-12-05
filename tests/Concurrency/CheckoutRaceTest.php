@@ -8,6 +8,7 @@ use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Workbench\App\Models\User;
 
@@ -105,3 +106,22 @@ it('keeps per-customer and first-order voucher limits across one account\'s cart
     'one use per customer' => [['usage_limit_per_customer' => 1]],
     'first order only' => [['audience' => 'first_order']],
 ]);
+
+it('sells a flash sale item once at the sale price per allowance, then at the regular price, across one account\'s carts', function () {
+    $this->mug->update(['stock_quantity' => 100]);
+    $sale = FlashSale::query()->create(['name' => 'Payday', 'slug' => 'payday', 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
+    $item = $sale->items()->create(['product_id' => $this->mug->product_id, 'discount_type' => 'fixed_price', 'discount_value' => 20000, 'per_customer_limit' => 1]);
+    $rina = raceAccount(1);
+    $carts = array_map(fn () => raceCart($rina, $this->mug), range(1, 4));
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    $lines = DB::table('commerce_order_items')->get();
+    // Every cart is bought (none refused because the allowance went to another), one at the sale price.
+    expect($this->unexpected($results, []))->toBe([])
+        ->and(Order::query()->count())->toBe(4)
+        ->and($lines->whereNotNull('flash_sale_item_id')->sum('quantity'))->toBe(1)
+        ->and($lines->whereNotNull('flash_sale_item_id')->first()->unit_price)->toBe(20000)
+        ->and($lines->whereNull('flash_sale_item_id')->pluck('unit_price')->unique()->values()->all())->toBe([(int) $this->mug->price])
+        ->and((int) DB::table('commerce_flash_sale_items')->where('id', $item->id)->value('sold_quantity'))->toBe(1);
+});

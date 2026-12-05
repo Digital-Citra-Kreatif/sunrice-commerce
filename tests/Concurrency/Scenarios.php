@@ -82,6 +82,23 @@ final class Scenarios
         return app(AddToCart::class)->handle((int) $a['variant'], (int) ($a['quantity'] ?? 1))->quantity;
     }
 
+    /**
+     * A guest's tap of Add to cart in a browser session that has no cart
+     * cookie yet (its first add): only the session id is shared.
+     *
+     * @param  array{session: string, variant: int, quantity?: int}  $a  @return int the cart it went into
+     */
+    public static function guestAddToCart(array $a): int
+    {
+        $session = app('session')->driver();
+        $session->setId($a['session']);
+        $session->start();
+        request()->setLaravelSession($session);
+        app(CartManager::class)->refresh();
+
+        return app(AddToCart::class)->handle((int) $a['variant'], (int) ($a['quantity'] ?? 1))->cart_id;
+    }
+
     /** @param  array{payment: int, reference?: string}  $a */
     public static function gatewayPaid(array $a): bool
     {

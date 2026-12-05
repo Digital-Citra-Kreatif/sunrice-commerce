@@ -28,6 +28,20 @@ it('counts every tap of Add to cart once, on one line', function (bool $lineExis
         ->and((int) $lines->first()->quantity)->toBe(8 + ($lineExists ? 1 : 0));
 })->with(['new line' => false, 'existing line' => true]);
 
+it('puts a guest\'s parallel first taps into one cart', function () {
+    $session = Str::random(40);
+
+    $results = $this->race(array_fill(0, 8, ['guestAddToCart', ['session' => $session, 'variant' => $this->mug->id]]));
+
+    $lines = DB::table('commerce_cart_items')->get();
+    expect($this->unexpected($results, []))->toBe([])
+        // Every tap went into the same cart (the cookie any answer sets is that cart's).
+        ->and(collect($results)->pluck('result')->unique()->count())->toBe(1)
+        ->and(Cart::query()->count())->toBe(1)
+        ->and($lines)->toHaveCount(1)
+        ->and((int) $lines->first()->quantity)->toBe(8);
+});
+
 it('never adds more than the stock, whatever the taps', function () {
     $this->mug->update(['stock_quantity' => 3]);
     $rina = buyer();
