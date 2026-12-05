@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7 (2026-12-05)
+
+### Fixed
+
+- Cart: "Your cart was updated." no longer leaves an empty band under the line when it goes. `commerce-line-notice-out` now fades the message and then folds it away (height, padding and margin to 0), so the line closes up smoothly. `--commerce-line-notice-done-fade: none` still keeps it.
+
 ## 0.6.6 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for

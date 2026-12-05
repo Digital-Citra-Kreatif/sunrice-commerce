@@ -54,7 +54,7 @@
     /* A message under one cart line (partials.cart-line-messages): a limit or change, and a refusal. */
     --commerce-line-notice-color: #8a5a00;
     --commerce-line-notice-error: var(--commerce-accent);
-    /* On phones the message is a small band on its own row under the line; "updated" fades out after the delay
+    /* On phones the message is a small band on its own row under the line; "updated" fades and folds away after the delay
        (--commerce-line-notice-done-fade: none keeps it). */
     --commerce-line-notice-bg: var(--commerce-surface);
     --commerce-line-notice-done-delay: 4s;
@@ -704,9 +704,14 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-line-notice__message--done { color: var(--commerce-muted); }
 /* "Updated" goes after a few seconds (the band with it when it says nothing else); limits and refusals stay. */
 .commerce-line-notice__message--done, .commerce-line-notice:has(.commerce-line-notice__message--done):not(:has(.commerce-line-notice__message:not(.commerce-line-notice__message--done))) {
-    animation: var(--commerce-line-notice-done-fade) .4s ease var(--commerce-line-notice-done-delay) forwards; }
+    overflow: hidden; animation: var(--commerce-line-notice-done-fade) .6s ease var(--commerce-line-notice-done-delay) forwards; }
 .commerce-line-notice:focus { outline: none; }
-@keyframes commerce-line-notice-out { to { opacity: 0; visibility: hidden; } }
+/* Fades, then folds away (height, padding and margin to 0) so the line closes up instead of keeping an empty band. */
+@keyframes commerce-line-notice-out {
+    from { max-height: 8em; }
+    45% { opacity: 0; max-height: 8em; }
+    to { opacity: 0; visibility: hidden; max-height: 0; padding-block: 0; margin-block: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
     .commerce-line-notice__message--done, .commerce-line-notice:has(.commerce-line-notice__message--done):not(:has(.commerce-line-notice__message:not(.commerce-line-notice__message--done))) { animation-duration: .01s; }
 }
