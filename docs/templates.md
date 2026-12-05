@@ -531,6 +531,7 @@ layout directly.
 | `partials.reviews-page` | `$reviews` (a paginator, 10 a page). What `GET reviews/{product}/list?page=N` answers: the reviews (`data-commerce-reviews-list`), and Previous and Next buttons (`data-commerce-reviews-page`) around "Page 2 of 5". Since 0.6.6. |
 | `product.upsells`, `product.related`, `partials.recommendations` | Each product list takes `$entry`. The shared renderer receives `$items`, `$kind` and `$heading`. Cards use `partials.product-card`. |
 | `partials.compare-table`, `partials.wishlist-share` | Comparison receives `$entries`, `$fields`, `$specLabels` and `$specValues`. Sharing receives `$shareUrl`, `$sharedNotice` and `$sharesName`; see [Wishlist sharing](#wishlist-sharing). |
+| `partials.wishlist-sort` | The wishlist's sort (since 0.6.22): a GET form (`data-commerce-wishlist-sort`) with the catalog toolbar's `.commerce-listing__sort` markup, receiving `$sort` and `$sorts` (the `wishlist` view gets both). It keeps the page's other query parameters; commerce.js submits it on change. |
 | `partials.breadcrumbs` | `$items`: `[{label, url}]`, the last one the current page. |
 | `partials.empty` | `$title`, `$text`, `$action` (`{url, label}`), `$icon`: an empty state. |
 | `partials.pagination` | The page links (`$paginator->links(Layout::view('partials.pagination'))`). |
@@ -572,6 +573,7 @@ The listing's hooks, for themes that restyle it rather than override it:
 | `data-commerce-filters-badge` | The number of filters in use, in the panel heading |
 | `data-commerce-filters-open`, `data-commerce-filters-count` | The toolbar's Filters button (shown with JavaScript) and its count, kept in sync after updates |
 | `data-commerce-sort` (`form="commerce-filters"`), `data-commerce-sort-apply` | The toolbar sort, applied on change; its Apply button is the no-JavaScript fallback |
+| `data-commerce-wishlist-sort` (a form around `data-commerce-sort`) | The wishlist's sort (`partials.wishlist-sort`): submitted on change; its Apply button is the no-JavaScript fallback |
 | `data-commerce-filters-side="right\|left"` (on the listing) | The drawer's side |
 | `data-commerce-show-label`, `data-commerce-total` (on `.commerce-products`) | The results' "Show N products" label and total |
 

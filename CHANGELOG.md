@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.22 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`/`commerce.js`) and `php artisan view:clear`; no migration. Themes that override the `wishlist` view can include `partials.wishlist-sort` (it needs `$sort` and `$sorts`, which the view now receives).
+
+- **Wishlist sort.** The wishlist page and the shared wishlist now list the newest added first (before, they followed the catalog's featured order), with a sort above the products (two or more saved) in the catalog toolbar's markup: Recently added, Oldest added, Price: low to high, Price: high to low, Name: A–Z and Available first (`?sort=recent|oldest|price|-price|name|available`; unknown values fall back to the default). A plain GET form that keeps other query parameters and works without JavaScript; commerce.js submits it on change. Price is the current one (flash sales and pricing rules included): the saved variant's, else the from-price. No query per product. New config `commerce.wishlist.default_sort` (`COMMERCE_WISHLIST_DEFAULT_SORT`, `recent`), partial `partials.wishlist-sort`, class `Wishlist\WishlistProducts`, strings `storefront.wishlist.sorts.*` and `storefront.wishlist.saved_count` ("6 saved items", now the wishlist title's count).
+- Guest wishlist items keep the time they were saved when they merge into an account at sign-in.
+
 ## 0.6.21 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`/`commerce.js`) and `php artisan view:clear`; no migration. Themes that override `partials.buy` should include `partials.sold-out` right after the add form (instead of `partials.stock-alert`) and put `commerce-buy--sold-out` on the buying block (`$product->variantSoldOut($default)`); themes that override `partials.product-gallery` should port the `$galleryStart` changes.

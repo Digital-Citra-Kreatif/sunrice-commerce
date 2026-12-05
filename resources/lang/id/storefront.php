@@ -201,6 +201,15 @@ return [
         'stop_confirm' => 'Berhenti membagikan? Tautannya tidak bisa dibuka lagi oleh siapa pun.',
         'keep_sharing' => 'Tetap bagikan',
         'share_failed' => 'Pengaturan berbagi belum bisa diubah. Coba lagi.',
+        'saved_count' => '[0,*] :count produk disimpan',
+        'sorts' => [
+            'recent' => 'Terakhir ditambahkan',
+            'oldest' => 'Pertama ditambahkan',
+            'price' => 'Harga: termurah',
+            '-price' => 'Harga: termahal',
+            'name' => 'Nama: A–Z',
+            'available' => 'Tersedia dulu',
+        ],
     ],
     'sold_out' => [
         'title' => 'Habis',

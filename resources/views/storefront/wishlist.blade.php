@@ -1,5 +1,7 @@
 {{--
-    $wishlist, $products, $shareUrl, $readOnly and $ownerName for a shared account wishlist.
+    $wishlist, $products, $shareUrl, $readOnly and $ownerName for a shared account wishlist;
+    $sort and $sorts for the sort above the products (partials.wishlist-sort; newest added first
+    unless the shopper picks another, commerce.wishlist.default_sort).
     Each product is a card (its heart removes it) with Add to cart, or
     "Choose options" for products with variants.
 --}}
@@ -14,7 +16,7 @@
             <h1 class="commerce-page-title">{{ $readOnly && filled($ownerName ?? null)
                 ? __('commerce::storefront.wishlist.owner_title', ['name' => $ownerName])
                 : __('commerce::storefront.wishlist.title') }}
-                @if ($products->isNotEmpty())<span class="commerce-page-title__meta">{{ trans_choice('commerce::storefront.theme.products_count', $products->count(), ['count' => $products->count()]) }}</span>@endif
+                @if ($products->isNotEmpty())<span class="commerce-page-title__meta">{{ trans_choice('commerce::storefront.wishlist.saved_count', $products->count(), ['count' => $products->count()]) }}</span>@endif
             </h1>
             @if (! $readOnly && ($shareUrl || $products->isNotEmpty()))
                 @php($sharesName = $wishlist?->customer_id !== null)
@@ -26,6 +28,9 @@
             @include($L::view('partials.empty'), ['title' => __('commerce::storefront.wishlist.empty'), 'text' => __('commerce::storefront.theme.wishlist_empty_text'), 'icon' => 'heart',
                 'action' => ['url' => app(\Sunrice\Commerce\Storefront\ShoppingDestination::class)->url(), 'label' => __('commerce::storefront.cart.continue')]])
         @else
+            @if ($products->count() > 1 && isset($sort, $sorts))
+                @include($L::view('partials.wishlist-sort'))
+            @endif
             <div class="commerce-grid commerce-grid--wide">
                 @foreach ($products as $entry)
                     @php($view = commerce_product($entry))
