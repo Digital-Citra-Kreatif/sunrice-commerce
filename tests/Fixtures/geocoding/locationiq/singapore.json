@@ -1,0 +1,28 @@
+{
+  "place_id": "255667369",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "node",
+  "osm_id": "11813192670",
+  "lat": "1.2838828",
+  "lon": "103.8510202",
+  "display_name": "Tim Hortons, 1, Raffles Place, Civic District, Downtown Core, Central Region, Singapura, 048616, Singapura",
+  "address": {
+    "amenity": "Tim Hortons",
+    "house_number": "1",
+    "road": "Raffles Place",
+    "neighbourhood": "Raffles Place",
+    "suburb": "Civic District",
+    "borough": "Central Region",
+    "city": "Singapura",
+    "postcode": "048616",
+    "country": "Singapura",
+    "country_code": "sg"
+  },
+  "boundingbox": [
+    "1.2838328",
+    "1.2839328",
+    "103.8509702",
+    "103.8510702"
+  ],
+  "distance": 6.0
+}

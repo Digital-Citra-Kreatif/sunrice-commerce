@@ -1,0 +1,206 @@
+{
+  "plus_code": {
+    "compound_code": "XGFC+VV Pamekaran, Kabupaten Bandung, Jawa Barat, Indonesia",
+    "global_code": "6P55XGFC+VV"
+  },
+  "results": [
+    {
+      "address_components": [
+        {
+          "long_name": "Jalan Raya Soreang - Banjaran",
+          "short_name": "Jl. Raya Soreang - Banjaran",
+          "types": [
+            "route"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Soreang",
+          "short_name": "Kec. Soreang",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kabupaten Bandung",
+          "short_name": "Kabupaten Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "40912",
+          "short_name": "40912",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "Jl. Raya Soreang - Banjaran, Kec. Soreang, Kabupaten Bandung, Jawa Barat 40912, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -7.0249,
+          "lng": 107.5203
+        },
+        "location_type": "GEOMETRIC_CENTER",
+        "viewport": {
+          "northeast": {
+            "lat": -7.0236,
+            "lng": 107.5216
+          },
+          "southwest": {
+            "lat": -7.026199999999999,
+            "lng": 107.519
+          }
+        }
+      },
+      "place_id": "ChIJ-route-kab",
+      "types": [
+        "route"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "Pamekaran",
+          "short_name": "Pamekaran",
+          "types": [
+            "administrative_area_level_4",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Soreang",
+          "short_name": "Kec. Soreang",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kabupaten Bandung",
+          "short_name": "Kabupaten Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "40912",
+          "short_name": "40912",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "Pamekaran, Kec. Soreang, Kabupaten Bandung, Jawa Barat 40912, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -7.0282,
+          "lng": 107.5229
+        },
+        "location_type": "APPROXIMATE",
+        "viewport": {
+          "northeast": {
+            "lat": -7.0269,
+            "lng": 107.52420000000001
+          },
+          "southwest": {
+            "lat": -7.0295,
+            "lng": 107.5216
+          }
+        }
+      },
+      "place_id": "ChIJ-l4-kab",
+      "types": [
+        "administrative_area_level_4",
+        "political"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "Kabupaten Bandung",
+          "short_name": "Kabupaten Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        }
+      ],
+      "formatted_address": "Kabupaten Bandung, Jawa Barat, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -7.1341,
+          "lng": 107.6215
+        },
+        "location_type": "APPROXIMATE",
+        "viewport": {
+          "northeast": {
+            "lat": -7.1328000000000005,
+            "lng": 107.6228
+          },
+          "southwest": {
+            "lat": -7.1354,
+            "lng": 107.6202
+          }
+        }
+      },
+      "place_id": "ChIJ-l2-kab",
+      "types": [
+        "administrative_area_level_2",
+        "political"
+      ]
+    }
+  ],
+  "status": "OK"
+}

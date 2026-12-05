@@ -487,7 +487,8 @@ Bind your own implementation in your provider's `register()`:
 | `Contracts\Inventory` | `Inventory\DatabaseInventory` | External stock (ERP) |
 | `Contracts\TaxCalculator` | `Taxes\TableRateTaxCalculator` | External tax engines |
 | `Contracts\ShippingQuoter` | `Shipping\ShippingManager` | Replacing rate shopping as a whole |
-| `Contracts\ReverseGeocoder` | `Regions\Geocoding\PeliasReverseGeocoder` when configured | [Suggesting delivery address fields from a device position](checkout.md#use-my-location) |
+| `Contracts\ReverseGeocoder` | `Regions\Geocoding\GoogleReverseGeocoder`, `LocationIqReverseGeocoder` or `PeliasReverseGeocoder`, whichever is configured (`commerce.address_autofill.driver`) | [Suggesting delivery address fields from a device position](checkout.md#use-my-location) |
+| `Contracts\AttributedReverseGeocoder` | the Google and LocationIQ adapters | A reverse geocoder whose terms require a credit: `attribution()` returns the line shown under "Use my location" |
 | `Contracts\SaleLimits` | none | Per-customer purchase limits |
 | `Contracts\Tracking` | `Analytics\StatsTracking` | Sending storefront events elsewhere too |
 | `Documents\DocumentRenderer` | `Documents\DompdfRenderer` | Other PDF engines (`Documents\BatchRenderer` to render bulk documents in batches) |

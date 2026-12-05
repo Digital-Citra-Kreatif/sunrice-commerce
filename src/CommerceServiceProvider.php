@@ -119,9 +119,21 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Notifications\Templates::class);
         $this->app->singleton(Checkout\CheckoutFields::class);
         $this->app->bindIf(Contracts\ReverseGeocoder::class, function ($app): Contracts\ReverseGeocoder {
-            $pelias = $app->make(Regions\Geocoding\PeliasReverseGeocoder::class);
+            $drivers = [
+                'google' => Regions\Geocoding\GoogleReverseGeocoder::class,
+                'locationiq' => Regions\Geocoding\LocationIqReverseGeocoder::class,
+                'pelias' => Regions\Geocoding\PeliasReverseGeocoder::class,
+            ];
+            $driver = config('commerce.address_autofill.driver');
+            $candidates = is_string($driver) && $driver !== '' ? array_intersect_key($drivers, [$driver => true]) : $drivers;
+            foreach ($candidates as $class) {
+                $geocoder = $app->make($class);
+                if ($geocoder->available()) {
+                    return $geocoder;
+                }
+            }
 
-            return $pelias->available() ? $pelias : new Regions\Geocoding\NullReverseGeocoder;
+            return new Regions\Geocoding\NullReverseGeocoder;
         });
         $this->app->singleton(Orders\OrderPanels::class);
         $this->app->singleton(Checkout\Completion\Completions::class);

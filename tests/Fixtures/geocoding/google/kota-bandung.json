@@ -1,0 +1,321 @@
+{
+  "plus_code": {
+    "compound_code": "3JWC+PF Citarum, Kota Bandung, Jawa Barat, Indonesia",
+    "global_code": "6P553JWC+PF"
+  },
+  "results": [
+    {
+      "address_components": [
+        {
+          "long_name": "3JWC+PF Citarum, Kota Bandung, Jawa Barat, Indonesia",
+          "short_name": "3JWC+PF Citarum, Kota Bandung, Jawa Barat, Indonesia",
+          "types": [
+            "plus_code"
+          ]
+        }
+      ],
+      "formatted_address": "3JWC+PF Citarum, Kota Bandung, Jawa Barat, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.90316,
+          "lng": 107.61867
+        },
+        "location_type": "GEOMETRIC_CENTER"
+      },
+      "place_id": "GhIJplus",
+      "plus_code": {
+        "compound_code": "3JWC+PF Citarum, Kota Bandung, Jawa Barat, Indonesia",
+        "global_code": "6P5G3JWC"
+      },
+      "types": [
+        "plus_code"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "22",
+          "short_name": "22",
+          "types": [
+            "street_number"
+          ]
+        },
+        {
+          "long_name": "Jalan Diponegoro",
+          "short_name": "Jl. Diponegoro",
+          "types": [
+            "route"
+          ]
+        },
+        {
+          "long_name": "Citarum",
+          "short_name": "Citarum",
+          "types": [
+            "administrative_area_level_4",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Bandung Wetan",
+          "short_name": "Kec. Bandung Wetan",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kota Bandung",
+          "short_name": "Kota Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "40115",
+          "short_name": "40115",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "Jl. Diponegoro No.22, Citarum, Kec. Bandung Wetan, Kota Bandung, Jawa Barat 40115, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.90311,
+          "lng": 107.61878
+        },
+        "location_type": "ROOFTOP",
+        "viewport": {
+          "northeast": {
+            "lat": -6.90181,
+            "lng": 107.62008
+          },
+          "southwest": {
+            "lat": -6.9044099999999995,
+            "lng": 107.61748
+          }
+        }
+      },
+      "place_id": "ChIJ-street-bdg",
+      "types": [
+        "street_address"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "Jalan Diponegoro",
+          "short_name": "Jl. Diponegoro",
+          "types": [
+            "route"
+          ]
+        },
+        {
+          "long_name": "Citarum",
+          "short_name": "Citarum",
+          "types": [
+            "administrative_area_level_4",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Bandung Wetan",
+          "short_name": "Kec. Bandung Wetan",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kota Bandung",
+          "short_name": "Kota Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "40115",
+          "short_name": "40115",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "Jl. Diponegoro, Citarum, Kec. Bandung Wetan, Kota Bandung, Jawa Barat 40115, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.9026,
+          "lng": 107.6191
+        },
+        "location_type": "GEOMETRIC_CENTER",
+        "viewport": {
+          "northeast": {
+            "lat": -6.9013,
+            "lng": 107.6204
+          },
+          "southwest": {
+            "lat": -6.903899999999999,
+            "lng": 107.6178
+          }
+        }
+      },
+      "place_id": "ChIJ-route-bdg",
+      "types": [
+        "route"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "Citarum",
+          "short_name": "Citarum",
+          "types": [
+            "administrative_area_level_4",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kecamatan Bandung Wetan",
+          "short_name": "Kec. Bandung Wetan",
+          "types": [
+            "administrative_area_level_3",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Kota Bandung",
+          "short_name": "Kota Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        }
+      ],
+      "formatted_address": "Citarum, Kec. Bandung Wetan, Kota Bandung, Jawa Barat, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.9047,
+          "lng": 107.6167
+        },
+        "location_type": "APPROXIMATE",
+        "viewport": {
+          "northeast": {
+            "lat": -6.9034,
+            "lng": 107.618
+          },
+          "southwest": {
+            "lat": -6.906,
+            "lng": 107.6154
+          }
+        }
+      },
+      "place_id": "ChIJ-l4-bdg",
+      "types": [
+        "administrative_area_level_4",
+        "political"
+      ]
+    },
+    {
+      "address_components": [
+        {
+          "long_name": "Kota Bandung",
+          "short_name": "Kota Bandung",
+          "types": [
+            "administrative_area_level_2",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Jawa Barat",
+          "short_name": "Jawa Barat",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Indonesia",
+          "short_name": "ID",
+          "types": [
+            "country",
+            "political"
+          ]
+        }
+      ],
+      "formatted_address": "Kota Bandung, Jawa Barat, Indonesia",
+      "geometry": {
+        "location": {
+          "lat": -6.9175,
+          "lng": 107.6191
+        },
+        "location_type": "APPROXIMATE",
+        "viewport": {
+          "northeast": {
+            "lat": -6.916200000000001,
+            "lng": 107.6204
+          },
+          "southwest": {
+            "lat": -6.9188,
+            "lng": 107.6178
+          }
+        }
+      },
+      "place_id": "ChIJ-l2-bdg",
+      "types": [
+        "administrative_area_level_2",
+        "political"
+      ]
+    }
+  ],
+  "status": "OK"
+}

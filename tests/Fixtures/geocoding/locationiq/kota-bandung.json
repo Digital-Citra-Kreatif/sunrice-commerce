@@ -1,0 +1,29 @@
+{
+  "place_id": "31713798",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "node",
+  "osm_id": "7089926080",
+  "lat": "-6.9026206",
+  "lon": "107.6190522",
+  "display_name": "Gesa Kopi, 22, Jalan Diponegoro, Citarum, Bandung Wetan, Kota Bandung, Jawa Barat, 40115, Indonesia",
+  "address": {
+    "shop": "Gesa Kopi",
+    "house_number": "22",
+    "road": "Jalan Diponegoro",
+    "suburb": "Citarum",
+    "district": "Bandung Wetan",
+    "city": "Kota Bandung",
+    "state": "Jawa Barat",
+    "ISO3166-2-lvl4": "ID-JB",
+    "postcode": "40115",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-6.9026706",
+    "-6.9025706",
+    "107.6190022",
+    "107.6191022"
+  ],
+  "distance": 8.4
+}

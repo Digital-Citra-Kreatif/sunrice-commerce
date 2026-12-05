@@ -196,10 +196,19 @@ return [
         ],
     ],
 
-    // Server-side provider. An empty URL disables checkout location autofill.
+    // "Use my location" reverse geocoder (server-side). driver: google, locationiq, pelias or none; null picks the
+    // first configured one in that order. Without a configured provider the button stays hidden.
     'address_autofill' => [
+        'driver' => env('COMMERCE_GEOCODING_DRIVER'),
+        'google_key' => env('COMMERCE_GOOGLE_GEOCODING_KEY'),
+        'locationiq_key' => env('COMMERCE_LOCATIONIQ_KEY'),
+        'locationiq_region' => env('COMMERCE_LOCATIONIQ_REGION', 'us1'),
         'pelias_url' => env('COMMERCE_PELIAS_REVERSE_URL'),
         'pelias_token' => env('COMMERCE_PELIAS_TOKEN'),
+        // Google and LocationIQ only: uncached lookups per day for the whole store (0 = no cap), and how long
+        // one answer per rounded position (~11 m) is reused.
+        'daily_limit' => (int) env('COMMERCE_GEOCODING_DAILY_LIMIT', 300),
+        'cache_seconds' => (int) env('COMMERCE_GEOCODING_CACHE_SECONDS', 86400),
     ],
 
     /*

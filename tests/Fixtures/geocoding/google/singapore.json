@@ -1,0 +1,80 @@
+{
+  "plus_code": {
+    "compound_code": "7RM2+JC Singapura",
+    "global_code": "6PH57RM2+JC"
+  },
+  "results": [
+    {
+      "address_components": [
+        {
+          "long_name": "1",
+          "short_name": "1",
+          "types": [
+            "street_number"
+          ]
+        },
+        {
+          "long_name": "Raffles Place",
+          "short_name": "Raffles Pl",
+          "types": [
+            "route"
+          ]
+        },
+        {
+          "long_name": "Downtown Core",
+          "short_name": "Downtown Core",
+          "types": [
+            "neighborhood",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Singapura",
+          "short_name": "Singapura",
+          "types": [
+            "locality",
+            "political"
+          ]
+        },
+        {
+          "long_name": "Singapura",
+          "short_name": "SG",
+          "types": [
+            "country",
+            "political"
+          ]
+        },
+        {
+          "long_name": "048616",
+          "short_name": "048616",
+          "types": [
+            "postal_code"
+          ]
+        }
+      ],
+      "formatted_address": "1 Raffles Pl, Singapura 048616",
+      "geometry": {
+        "location": {
+          "lat": 1.28404,
+          "lng": 103.85107
+        },
+        "location_type": "ROOFTOP",
+        "viewport": {
+          "northeast": {
+            "lat": 1.2853400000000001,
+            "lng": 103.85237000000001
+          },
+          "southwest": {
+            "lat": 1.28274,
+            "lng": 103.84977
+          }
+        }
+      },
+      "place_id": "ChIJ-sg",
+      "types": [
+        "street_address"
+      ]
+    }
+  ],
+  "status": "OK"
+}

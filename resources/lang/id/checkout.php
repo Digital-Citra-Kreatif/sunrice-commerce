@@ -14,6 +14,7 @@ return [
         'timeout' => 'Pencarian lokasi terlalu lama. Coba lagi atau isi alamat Anda.',
         'failed' => 'Pencarian alamat gagal. Coba lagi atau isi alamat Anda.',
         'preserved' => 'Perubahan Anda tetap tersimpan di formulir. Lanjutkan mengisi alamat atau coba lagi.',
+        'attribution_google' => 'Pencarian alamat oleh',
     ],
     'title' => 'Checkout',
     'sections' => [

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Checkout\Actions;
 
+use Illuminate\Support\Collection;
 use Sunrice\Commerce\Regions\Countries;
 use Sunrice\Commerce\Regions\Geocoding\GeocodedAddress;
+use Sunrice\Commerce\Regions\Geocoding\GeocodedArea;
 use Sunrice\Commerce\Regions\Region;
 
 final class ResolveShippingAddress
@@ -62,21 +64,9 @@ final class ResolveShippingAddress
         $fields = ['country' => $country];
         $labels = [];
         if ($country === 'ID') {
-            $parent = null;
-            $names = [$candidate->province, $candidate->municipality, $candidate->district, $candidate->village];
-            foreach (Region::LEVELS as $level => $depth) {
-                if ($level === 'village' && ! $withVillage) {
-                    break;
-                }
-                $name = $names[$depth - 1];
-                if ($name === null) {
-                    break;
-                }
-                $row = $this->matchRegion($name, $level, $depth, $parent);
-                if ($row === null) {
-                    break;
-                }
-                $fields[$level.'_code'] = $parent = $row->code;
+            $rows = $candidate->areas !== [] ? $this->areaChain($candidate->areas, $withVillage) : $this->fieldChain($candidate, $withVillage);
+            foreach ($rows as $level => $row) {
+                $fields[$level.'_code'] = $row->code;
                 $labels[$level] = $row->name;
             }
         } else {
@@ -86,10 +76,114 @@ final class ResolveShippingAddress
         return [$fields + array_filter(['line1' => $candidate->street, 'postal_code' => $candidate->postalCode]), $labels];
     }
 
-    /** @param 'province'|'city'|'district'|'village' $level */
-    private function matchRegion(string $name, string $level, int $depth, ?string $parent): ?Region
+    /**
+     * The fixed fields, level by level down the local region tree.
+     *
+     * @return array<string, Region>
+     */
+    private function fieldChain(GeocodedAddress $candidate, bool $withVillage): array
     {
-        $regions = Region::query()->active()->where('level', $depth)->where('parent_code', $parent)->get();
+        $rows = [];
+        $parent = null;
+        $names = [$candidate->province, $candidate->municipality, $candidate->district, $candidate->village];
+        foreach (Region::LEVELS as $level => $depth) {
+            if ($level === 'village' && ! $withVillage) {
+                break;
+            }
+            $name = $names[$depth - 1];
+            $row = $name === null ? null : $this->matchRegion($name, $level, $this->children($depth, $parent));
+            if ($row === null) {
+                break;
+            }
+            $rows[$level] = $row;
+            $parent = $row->code;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Loosely levelled names (OpenStreetMap): at each level, the one child of the previous match that the
+     * names allowed there agree on. A name is used once. A kecamatan the provider left out is recovered
+     * from a village name that occurs once in the whole city or regency.
+     *
+     * @param  list<GeocodedArea>  $areas
+     * @return array<string, Region>
+     */
+    private function areaChain(array $areas, bool $withVillage): array
+    {
+        $rows = [];
+        $parent = null;
+        foreach (Region::LEVELS as $level => $depth) {
+            if ($level === 'village' && ! $withVillage) {
+                break;
+            }
+            [$row, $used] = $this->agreedArea($areas, $level, $this->children($depth, $parent));
+            if ($row === null && $level === 'district' && $parent !== null) {
+                // Region codes nest ("32.73.19.1003"): every village of this city or regency.
+                $villages = Region::query()->active()->where('level', Region::LEVELS['village'])
+                    ->where('parent_code', 'like', $parent.'.%')->get();
+                [$village, $used] = $this->agreedArea($areas, 'village', $villages);
+                $district = $village === null ? null
+                    : Region::query()->active()->where('level', $depth)->where('parent_code', $parent)->find($village->parent_code);
+                if ($village !== null && $district instanceof Region) {
+                    $rows['district'] = $district;
+                    if ($withVillage) {
+                        $rows['village'] = $village;
+                    }
+                }
+                break;
+            }
+            if ($row === null) {
+                break;
+            }
+            $rows[$level] = $row;
+            $parent = $row->code;
+            $areas = array_values(array_diff_key($areas, $used));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<GeocodedArea>  $areas
+     * @param  'province'|'city'|'district'|'village'  $level
+     * @param  Collection<int, Region>  $regions
+     * @return array{Region|null, array<int, true>}
+     */
+    private function agreedArea(array $areas, string $level, Collection $regions): array
+    {
+        $found = [];
+        $used = [];
+        foreach ($areas as $index => $area) {
+            if (! in_array($level, $area->levels, true)) {
+                continue;
+            }
+            foreach ($area->names as $name) {
+                $row = $this->matchRegion($name, $level, $regions);
+                if ($row !== null) {
+                    $found[$row->code] = $row;
+                    $used[$index] = true;
+                    break;
+                }
+            }
+        }
+
+        return count($found) === 1 ? [reset($found), $used] : [null, []];
+    }
+
+    /** @return Collection<int, Region> */
+    private function children(int $depth, ?string $parent): Collection
+    {
+        return Region::query()->active()->where('level', $depth)->where('parent_code', $parent)->get();
+    }
+
+    /**
+     * @param  'province'|'city'|'district'|'village'  $level
+     * @param  Collection<int, Region>  $regions
+     */
+    private function matchRegion(string $name, string $level, Collection $regions): ?Region
+    {
         $name = $this->canonicalName($name, $level);
         $exact = $regions->filter(fn (Region $region) => $this->canonicalName($region->name, $level) === $name);
         if ($exact->isNotEmpty()) {
@@ -111,7 +205,7 @@ final class ResolveShippingAddress
         $name = mb_strtolower(str($name)->squish()->toString());
         if ($level === 'province') {
             return match ($name) {
-                'jakarta', 'dki jakarta', 'special capital region of jakarta' => 'daerah khusus ibukota jakarta',
+                'jakarta', 'dki jakarta', 'special capital region of jakarta', 'daerah khusus jakarta', 'dk jakarta' => 'daerah khusus ibukota jakarta',
                 'west java' => 'jawa barat',
                 'central java' => 'jawa tengah',
                 'east java' => 'jawa timur',
@@ -120,10 +214,14 @@ final class ResolveShippingAddress
             };
         }
         if ($level === 'city') {
-            return preg_replace(['/^(.+) regency$/', '/^(.+) city$/', '/^kota administrasi /'], ['kabupaten $1', 'kota $1', 'kota '], $name) ?? $name;
+            return preg_replace(['/^(.+) regency$/', '/^(.+) city$/', '/^kota (?:administrasi|adm\.?) /', '/^kab\.? /'], ['kabupaten $1', 'kota $1', 'kota ', 'kabupaten '], $name) ?? $name;
         }
 
-        return $name;
+        if ($level === 'district') {
+            return preg_replace('/^kec(?:\.\s?|\s)/', 'kecamatan ', $name) ?? $name;
+        }
+
+        return preg_replace(['/^kel(?:\.\s?|\s)/', '/^ds(?:\.\s?|\s)/'], ['kelurahan ', 'desa '], $name) ?? $name;
     }
 
     /** @param 'province'|'city'|'district'|'village' $level */

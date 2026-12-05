@@ -1,0 +1,28 @@
+{
+  "place_id": "32561566",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "node",
+  "osm_id": "1361158451",
+  "lat": "-7.7162781",
+  "lon": "110.3547774",
+  "display_name": "DPRD Sleman, Jalan Parasamya, Tridadi, Sleman, Daerah Istimewa Yogyakarta, 55511, Indonesia",
+  "address": {
+    "office": "DPRD Sleman",
+    "road": "Jalan Parasamya",
+    "village": "Tridadi",
+    "town": "Sleman",
+    "county": "Sleman",
+    "state": "Daerah Istimewa Yogyakarta",
+    "ISO3166-2-lvl4": "ID-YO",
+    "postcode": "55511",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-7.7163281",
+    "-7.7162281",
+    "110.3547274",
+    "110.3548274"
+  ],
+  "distance": 12.0
+}

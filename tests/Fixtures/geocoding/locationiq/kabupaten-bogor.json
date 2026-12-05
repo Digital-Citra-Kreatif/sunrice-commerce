@@ -1,0 +1,26 @@
+{
+  "place_id": "30443188",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "way",
+  "osm_id": "917268787",
+  "lat": "-6.5958641",
+  "lon": "106.7194520",
+  "display_name": "Petir, Dramaga, Bogor, Jawa Barat, 16680, Indonesia",
+  "address": {
+    "village": "Petir",
+    "town": "Dramaga",
+    "county": "Bogor",
+    "state": "Jawa Barat",
+    "ISO3166-2-lvl4": "ID-JB",
+    "postcode": "16680",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-6.5959960",
+    "-6.5958641",
+    "106.7194520",
+    "106.7196989"
+  ],
+  "distance": 35.5
+}

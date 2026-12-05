@@ -1,0 +1,25 @@
+{
+  "place_id": "31794801",
+  "licence": "https://locationiq.com/attribution",
+  "osm_type": "way",
+  "osm_id": "682683352",
+  "lat": "-7.0253360",
+  "lon": "107.5196772",
+  "display_name": "Pamekaran, Kabupaten Bandung, Jawa Barat, 40912, Indonesia",
+  "address": {
+    "village": "Pamekaran",
+    "county": "Kabupaten Bandung",
+    "state": "Jawa Barat",
+    "ISO3166-2-lvl4": "ID-JB",
+    "postcode": "40912",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-7.0254651",
+    "-7.0250355",
+    "107.5193958",
+    "107.5199371"
+  ],
+  "distance": 61.0
+}
