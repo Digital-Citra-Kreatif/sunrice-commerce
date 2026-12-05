@@ -13,7 +13,8 @@ use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
-use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Seo\ProductSchema;
+use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Support\MoneyFormatter;
 
 /**
@@ -314,50 +315,22 @@ final class ProductView implements JsonSerializable
     }
 
     /**
-     * schema.org Product (JSON-LD): offers only when prices are visible, the
-     * rating when the product has approved reviews.
+     * schema.org Product (JSON-LD) on its own, with `@context`: offers only
+     * when prices are visible, the rating and newest reviews when the
+     * product has approved ones (Seo\ProductSchema::node()). Product pages
+     * get it in the CMS's structured data graph (Seo\StoreSeo); this is for
+     * templates that print it themselves. Empty when Google would reject
+     * it (no visible price and no reviews).
      *
      * @return array<string, mixed>
      */
     public function structuredData(): array
     {
-        $default = $this->defaultVariant();
-        $images = [];
-        $gallery = $this->value('gallery');
-        foreach ($gallery instanceof Media ? [$gallery] : (is_iterable($gallery) ? $gallery : []) as $media) {
-            if ($media instanceof Media) {
-                $images[] = url($media->url());
-            }
-        }
-        $data = array_filter([
-            '@context' => 'https://schema.org',
-            '@type' => 'Product',
-            'name' => $this->title(),
-            'url' => $this->url() !== null ? url($this->url()) : null,
-            'sku' => $this->isVariable() ? null : $default?->sku,
-            'image' => $images ?: null,
-            'description' => is_string($excerpt = $this->value('excerpt')) ? $excerpt : null,
-        ], fn ($v) => $v !== null);
-        if (! $this->price['hidden'] && ($this->price['amount'] ?? $this->price['from']) !== null) {
-            $currency = (string) app(StoreSettings::class)->get('general.currency.code', 'IDR');
-            $decimals = (int) app(StoreSettings::class)->get('general.currency.decimals', 0);
-            $amount = fn (int $minor) => number_format($minor / (10 ** $decimals), $decimals, '.', '');
-            $availability = match ($this->stock['status']) {
-                'out_of_stock' => 'https://schema.org/OutOfStock',
-                'backorder' => 'https://schema.org/BackOrder',
-                default => 'https://schema.org/InStock',
-            };
-            $data['offers'] = $this->price['isRange']
-                ? ['@type' => 'AggregateOffer', 'priceCurrency' => $currency, 'lowPrice' => $amount((int) $this->price['from']), 'highPrice' => $amount((int) $this->price['to']), 'availability' => $availability, 'offerCount' => count($this->variants)]
-                : ['@type' => 'Offer', 'priceCurrency' => $currency, 'price' => $amount((int) $this->price['amount']), 'availability' => $availability];
-        }
-        // The rating of the approved reviews the page shows (<x-commerce::reviews>).
-        if ($this->product->rating_count > 0 && commerce_feature('reviews')) {
-            $data['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => number_format((float) $this->product->rating_average, 1, '.', ''),
-                'reviewCount' => $this->product->rating_count, 'bestRating' => '5', 'worstRating' => '1'];
-        }
+        $url = $this->url() !== null ? url((string) $this->url()) : url()->current();
+        $description = is_string($excerpt = $this->value('excerpt')) && trim(strip_tags($excerpt)) !== '' ? StoreSeo::shorten($excerpt, 300) : null;
+        $node = app(ProductSchema::class)->node($this, $url, $description);
 
-        return $data;
+        return $node === null ? [] : ['@context' => 'https://schema.org', ...$node];
     }
 
     /** @return array<string, mixed> */

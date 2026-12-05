@@ -13,14 +13,20 @@ use Sunrice\Commerce\Settings\StoreSettings;
  * terms but no store pages.
  */
 
-/** @return array<string, mixed> */
+/** @return array<string, mixed> the Product node of the page's structured data graph (0.6.22: one graph, the CMS's), or [] */
 function productJsonLd(string $html): array
 {
-    // The page's own structured data comes first (the CMS's); the store's Product node is its own script.
     preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $all);
-    $m = [1 => collect($all[1])->first(fn (string $json) => str_contains($json, '"@type":"Product"')) ?? '{}'];
+    foreach ($all[1] as $json) {
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        foreach ($data['@graph'] ?? [$data] as $node) {
+            if (($node['@type'] ?? null) === 'Product') {
+                return $node;
+            }
+        }
+    }
 
-    return json_decode($m[1], true, flags: JSON_THROW_ON_ERROR);
+    return [];
 }
 
 function canonicalOf(string $html): ?string
@@ -49,9 +55,9 @@ it('describes a simple product as a Product with an Offer', function () {
     checkoutStore(['price' => 50000]);
     $data = productJsonLd($this->get('/products/mug')->assertOk()->getContent());
 
-    expect($data)->toMatchArray(['@context' => 'https://schema.org', '@type' => 'Product', 'name' => 'Mug', 'url' => url('/products/mug')])
+    expect($data)->toMatchArray(['@type' => 'Product', '@id' => url('/products/mug').'#product', 'name' => 'Mug', 'url' => url('/products/mug')])
         ->and($data['sku'])->toBeString()
-        ->and($data['offers'])->toBe(['@type' => 'Offer', 'priceCurrency' => 'IDR', 'price' => '50000', 'availability' => 'https://schema.org/InStock']);
+        ->and($data['offers'])->toMatchArray(['@type' => 'Offer', 'priceCurrency' => 'IDR', 'price' => '50000', 'availability' => 'https://schema.org/InStock']);
 });
 
 it('describes a variable product with an AggregateOffer', function () {
@@ -67,12 +73,12 @@ it('describes a variable product with an AggregateOffer', function () {
         ->and($data['offers'])->toMatchArray(['@type' => 'AggregateOffer', 'priceCurrency' => 'IDR', 'lowPrice' => '80000', 'highPrice' => '85000', 'offerCount' => 2]);
 });
 
-it('omits the offer when prices are hidden', function () {
+it('omits the offer when prices are hidden, and the Product with it when nothing is rated (Google rejects a Product without either)', function () {
     checkoutStore();
     app(StoreSettings::class)->saveSection('catalog', ['price_visibility' => 'signed_in']);
     $data = productJsonLd($this->get('/products/mug')->assertOk()->getContent());
 
-    expect($data)->not->toHaveKey('offers');
+    expect($data)->toBe([]);
 });
 
 it('points filtered and sorted listings at the unfiltered listing', function () {

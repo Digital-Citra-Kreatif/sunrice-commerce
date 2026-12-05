@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+Needs Sunrice CMS 0.8.4 (its new SEO hooks): update with `composer update sunrice/commerce sunrice/cms sunrice/admin -W`, then `php artisan sunrice:assets` and `php artisan cache:clear` (kept pages get the new head). No migration.
+
+### SEO by default
+
+Stores are search-engine ready without setup; what a product's, category's or listing's own **Search and sharing** card says still wins. See [SEO](docs/seo.md).
+
+- **Product pages**: title "Senja Sofa — Sofas | Store" (the category left out past 60 characters), a description from the summary cut to 155 characters at a word (else the name, brand, price and category), `og:type` `product` with `product:price:amount`, `product:price:currency`, `product:availability`, `product:brand`, `product:condition` and the SKU, the first gallery photo as share image with its size and alt text, and one structured data graph: the page is an `ItemPage` about a `Product` with `sku`, `gtin`, `brand`, `category`, images, an `Offer` (seller, item condition, `priceValidUntil` during a flash sale, the return policy with the Returns module on) or `AggregateOffer` for variants, and `aggregateRating` plus the newest approved reviews only when there are some; no Product when Google would reject it (prices hidden and no reviews). The category joins the breadcrumbs. The standalone Product `<script>` is gone (it duplicated the CMS's node): `partials.structured-data` prints nothing while `commerce.seo.enabled` is on.
+- **Shop, category, brand and tag pages**: a description when they have none ("Shop 12 Sofas products at Store. Including …"), the first product's photo as share image when the page has none, an `ItemList` of the products shown (read from the listing's own query: no extra query per card), the shop and parent categories in the breadcrumbs.
+- **Robots**: private pages (cart, checkout, orders, payment, account, wishlist, compare) say `noindex, nofollow` in the head as well as the header, whatever the layout passes; filtered listings and shop searches (`?q=`) `noindex, follow`. A hidden site stays `noindex, nofollow`.
+- **Sitemap**: product photos as `<image:image>`, and the brands page.
+- **Brands and flash sale pages** get descriptions (`Seo\StoreSeo::describe()`).
+- **Settings → Store → Catalog → Search and sharing**: product title pattern, written descriptions on/off, hide sold-out products from search engines (off by default). Config `commerce.seo.enabled`, `commerce.seo.country`.
+- New: `Seo\StoreSeo`, `Seo\ProductSchema`, `Seo\ListedProducts`, `Seo\SitemapEntries`; words in `commerce::seo.*` (English, Indonesian). `ProductView::structuredData()` returns the richer Product (empty when it would be rejected).
+- `composer.json` conflicts with `sunrice/cms` < 0.8.4.
+
+### Live search
+
+- **Live product suggestions start at 3 characters** (`commerce.storefront.live_search_min_chars`, `COMMERCE_LIVE_SEARCH_MIN_CHARS`, at least 1), counted as trimmed characters, SKUs and other digits included. Below it the list closes and nothing is fetched; the endpoint also answers an empty result without a lookup. commerce.js reads the minimum from its script tag (`data-commerce-search-min`), and a form's own `data-commerce-search-min` wins. A published `config/commerce.php` whose `storefront` block lacks the key gets the default (Commerce now fills missing `storefront` and `seo` keys like `address_autofill`'s).
+
 ## 0.6.20 (2026-12-05)
 
 - Order pages for shoppers (order confirmation, account order, order lists): a pending order whose payment the store still has to check shows **Awaiting confirmation** as its status (pill `commerce-status--awaiting_confirmation`, styled like pending) instead of "Pending payment". The Payment row shows the method alone ("Bank transfer (BCA or Mandiri)"), with the payment state in front only when it adds something ("Paid · …", "Refunded · …"). New `OrderStatus::shopperStatus()`, `shopperLabel()`, `shopperPayment()`. Admin is unchanged.

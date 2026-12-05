@@ -241,7 +241,7 @@ it('keeps combinations of filters out of search engines, canonical to the unfilt
     expect(filterCanonical($single->getContent()))->toBe(url('/products'));
 
     $combined = $this->get('/products?brand=acme&in_stock=1')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, follow')
-        ->assertSee('<meta name="robots" content="noindex">', false);
+        ->assertSee('<meta name="robots" content="noindex, follow">', false);
     expect(filterCanonical($combined->getContent()))->toBe(url('/products'));
     $this->get('/products?brand=acme,nusa-workshop')->assertHeader('X-Robots-Tag', 'noindex, follow');
     $this->get('/products?sort=price')->assertHeaderMissing('X-Robots-Tag');

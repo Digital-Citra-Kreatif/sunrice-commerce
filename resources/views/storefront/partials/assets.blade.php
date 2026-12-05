@@ -28,7 +28,7 @@
     @push('scripts')
         @if (is_file($commerceJs = public_path($commerceTheme.'/commerce.js')))
             @php($commerceDisabled = \Sunrice\Commerce\Storefront\Patterns::disabled())
-            <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif></script>
+            <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif data-commerce-search-min="{{ \Sunrice\Commerce\Catalog\ProductSearch::minChars() }}"></script>
         @endif
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.toast'))
         @if ($commerceThemeMissing !== [] && config('app.debug'))

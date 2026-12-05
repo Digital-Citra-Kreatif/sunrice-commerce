@@ -27,6 +27,22 @@ use Sunrice\Commerce\Settings\StoreSettings;
  */
 final class ProductSearch
 {
+    /**
+     * How many characters (trimmed) a live search needs before it looks
+     * anything up: commerce.storefront.live_search_min_chars, at least 1
+     * (3 when unset). The shop's search page itself takes any query.
+     */
+    public static function minChars(): int
+    {
+        return max(1, (int) config('commerce.storefront.live_search_min_chars', 3));
+    }
+
+    /** Whether a live search query is long enough (minChars(), counted in characters after trimming). */
+    public static function longEnough(string $query): bool
+    {
+        return mb_strlen(trim($query)) >= self::minChars();
+    }
+
     /** At most this many words are matched; the rest of a long query is ignored. */
     public const MAX_WORDS = 6;
 

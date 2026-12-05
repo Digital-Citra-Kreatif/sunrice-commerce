@@ -13,6 +13,9 @@
     // script tag's data-commerce-disable) or on part of a page (data-commerce-disable="buy-bar add-toast"
     // on <body> or any element around the pattern). A switched-off pattern does no work here.
     var disabledInConfig = (document.currentScript?.getAttribute?.('data-commerce-disable') || '').split(/\s+/);
+    // 0.6.22: the live search's minimum query length (commerce.storefront.live_search_min_chars), from the script tag;
+    // a form's own data-commerce-search-min wins.
+    var searchMinInConfig = parseInt(document.currentScript?.getAttribute?.('data-commerce-search-min') || '', 10);
     function patternOff(name, el) {
         if (disabledInConfig.indexOf(name) !== -1) return true;
         var scope = el || document.body;
@@ -219,6 +222,9 @@
         var timer;
         var pending;
         var revision = 0;
+        // Characters (trimmed, counted as characters, not bytes) before anything is fetched: 3 unless set.
+        var minChars = parseInt(form.dataset.commerceSearchMin || '', 10);
+        if (!(minChars >= 1)) minChars = searchMinInConfig >= 1 ? searchMinInConfig : 3;
 
         function clearResult() {
             clearTimeout(timer);
@@ -237,7 +243,8 @@
         function schedule(event) {
             clearResult();
             var query = input.value.trim();
-            if (!query || event.isComposing) return;
+            // Below the minimum (SKUs and other digits too): the list stays closed and nothing is fetched.
+            if (!query || event.isComposing || Array.from(query).length < minChars) return;
 
             var current = revision;
             timer = setTimeout(function () {

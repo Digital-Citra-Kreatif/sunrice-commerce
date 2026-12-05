@@ -14,13 +14,19 @@ use Sunrice\Commerce\Storefront\Layout;
  * The live search under a shop search box: how many products match, the
  * first few as a list (partials.product-search-results; how many:
  * storefront.live_search_products, 0 for none) and, when nothing matches,
- * a corrected search that finds something (`suggestion`).
+ * a corrected search that finds something (`suggestion`). Queries shorter
+ * than ProductSearch::minChars() get an empty answer without a lookup.
  */
 final class ProductSearchCountController
 {
     public function __invoke(Request $request, ProductSearch $search): JsonResponse
     {
         $data = $request->validate(['q' => ['required', 'string', 'max:100']]);
+        // Shorter than the store's minimum (storefront.live_search_min_chars): no lookup at all.
+        if (! ProductSearch::longEnough($data['q'])) {
+            return response()->json(['count' => 0, 'message' => '', 'html' => '', 'suggestion' => null, 'suggestion_message' => null,
+                'min_chars' => ProductSearch::minChars()]);
+        }
         // The listing's filters too, read as the listing reads them (Catalog\FilterUrls): ?q=kaos&brand=acme,nusa.
         $query = ProductQuery::fromRequest($request)->search($data['q']);
         $count = $query->count();

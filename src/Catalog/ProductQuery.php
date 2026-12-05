@@ -16,6 +16,7 @@ use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Query\EntryQuery;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Catalog\Models\Product;
+use Sunrice\Commerce\Seo\ListedProducts;
 use Sunrice\Commerce\Settings\StoreSettings;
 
 /**
@@ -56,6 +57,9 @@ class ProductQuery
     /** @var array<int, int>|null */
     protected ?array $entryIds = null;
 
+    /** Read from the request (fromRequest()): the page's listing, whose page of products the head describes (Seo\ListedProducts). */
+    protected bool $fromRequest = false;
+
     /** @var array<string, mixed> extensions' filters (CatalogFilters): key => value */
     protected array $custom = [];
 
@@ -83,6 +87,7 @@ class ProductQuery
     {
         $urls = app(FilterUrls::class);
         $query = self::fromState($urls->current($request), $collection);
+        $query->fromRequest = true;
         if (filled($q = $request->query('q')) && is_string($q)) {
             $query->search($q);
         }
@@ -310,8 +315,12 @@ class ProductQuery
         $ids = $products->getCollection()->pluck('entry_id')->map(fn ($id) => (int) $id)->all();
         $ordered = LiveEntries::shown($this->collection, $ids)->values();
         app(ProductViewFactory::class)->forEntries($ordered);
+        $products->setCollection($ordered);
+        if ($this->fromRequest && $page === null && app()->bound('request') && ! request()->expectsJson()) {
+            app(ListedProducts::class)->record($products);
+        }
 
-        return $products->setCollection($ordered);
+        return $products;
     }
 
     /** @return Collection<int, EntryTranslation> */
