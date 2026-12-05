@@ -17,18 +17,25 @@ use Sunrice\Commerce\Support\ValidationMessages;
 /** Creates or updates an address-book entry (region chain validated); handles the defaults. */
 class SaveAddress
 {
-    public function fromCheckout(Customer $customer, CheckoutData $data): Address
+    /** The checkout's shipping address saved to the address book: a new entry, or `$address` edited in place. */
+    public function fromCheckout(Customer $customer, CheckoutData $data, ?Address $address = null): Address
     {
         $input = $data->get('shipping_address', []);
         $label = trim((string) ($input['label'] ?? ''));
-        $input['label'] = $label !== '' ? $label : mb_substr(Str::squish((string) ($input['line1'] ?? '')), 0, 60);
+        $input['label'] = $label !== '' ? $label : ($address !== null && filled($address->label) ? $address->label
+            : mb_substr(Str::squish((string) ($input['line1'] ?? '')), 0, 60));
+        if ($address !== null) {
+            // An edit keeps the entry's defaults.
+            $input['default_shipping'] = $address->default_shipping;
+            $input['default_billing'] = $address->default_billing;
+        }
         $settings = app(StoreSettings::class);
 
-        return $this->handle($customer, $input, requirements: [
+        return $this->handle($customer, $input, $address, requirements: [
             'phone' => (bool) $settings->get('checkout.require_phone', true),
             'postal_code' => (bool) $settings->get('checkout.require_postal_code', false),
             'village' => (bool) $settings->get('checkout.village_level', false),
-        ], reuse: true);
+        ], reuse: $address === null);
     }
 
     /**

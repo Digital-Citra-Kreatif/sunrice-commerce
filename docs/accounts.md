@@ -41,6 +41,25 @@ and are copied here, where orders, audiences and Shop → Customers read them. U
 store email also withdraws marketing consent in Accounts. A customer can opt in again from their
 profile.
 
+### Accounts named after their email
+
+An account made from an email alone (a sign-in code) is named after the email's first part by the
+account package (`arisman.henry`). That is no name to show a shopper, so the store treats it as none:
+
+- The customer record keeps no name for it (`name` is null; `Customer::personName($name, $email)`
+  is the check, `$customer->realName()` reads it). A name typed at checkout becomes the record's
+  name and stays when the account signs in again; a real name saved on the profile replaces it.
+  Records named this way earlier are cleared by a migration and on the next sync.
+- On the account package's profile page the name field starts empty (or with the name typed at
+  checkout), and its dashboard greets with the email. Commerce does this with a view composer on
+  `account::profile` and `account::dashboard` (`Customers\AccountNameView`), so an app's copy of
+  those views gets the same `$user`; the account's stored name is not changed (the account
+  package's own emails and the staff lists read it).
+- Checkout, review author names, marketing smart tags (`{first_name}`, `{name}`), order emails and
+  a shared wishlist's title use `realName()`. Greet with it in a theme, else with the email.
+
+A capitalised plain word that matches the email (`Rina` for `rina@…`) is a person's name and stays.
+
 Every order placed at checkout belongs to an account. A customer record without an account
 (`user_id` is null) exists only when staff create a manual order for an email that has none
 (Orders → New). It is linked when someone signs in with that address; see

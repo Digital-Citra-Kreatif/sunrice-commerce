@@ -76,7 +76,7 @@ class StoreEmail extends Notification implements ShouldQueue
         $replace = [
             'store' => commerce_store_name(),
             'number' => $this->order?->displayNumber() ?? '',
-            'name' => $this->order->customer_name ?? $this->customer->name ?? '',
+            'name' => $this->order->customer_name ?? $this->customer?->realName() ?? '',
             'product' => $this->context['product'] ?? '',
             // An order paid with a deposit: the balance and when it is due.
             'balance' => $this->order !== null ? app(MoneyFormatter::class)->format($this->order->balanceDue()) : '',

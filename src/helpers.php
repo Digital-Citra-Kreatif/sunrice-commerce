@@ -12,8 +12,10 @@ use Sunrice\Cms\Models\TermTranslation;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Customers\CurrentCustomer;
+use Sunrice\Commerce\Customers\Models\Address;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\MoneyFormatter;
 
@@ -157,5 +159,33 @@ if (! function_exists('commerce_field_error_attributes')) {
         $ids = trim(($describedBy ?? '').($invalid ? ' '.($id ?? commerce_field_error_id($name)) : ''));
 
         return new HtmlString(trim(($invalid ? 'aria-invalid="true" ' : '').($ids !== '' ? 'aria-describedby="'.e($ids).'"' : '')));
+    }
+}
+
+if (! function_exists('commerce_address_dialog_attributes')) {
+    /**
+     * The attributes that make an Add address (no $address) or Edit link on My Account → Addresses open the
+     * address popup (account.address-dialog): data-commerce-address-open, the save URL, the title and, for
+     * Edit, the address's values (JSON). The link's href stays the no-JavaScript page (?add=1 / ?edit=N).
+     */
+    function commerce_address_dialog_attributes(?Address $address = null): HtmlString
+    {
+        if (! Patterns::enabled('address-dialog')) {
+            return new HtmlString('');
+        }
+        if ($address === null) {
+            return new HtmlString('data-commerce-address-open data-action="'.e(commerce_url('commerce.account.addresses.store')).'" data-title="'.e(__('commerce::account.addresses.add')).'"');
+        }
+        $values = [
+            ...$address->toAddress(),
+            'label' => $address->label,
+            'default_shipping' => (bool) $address->default_shipping,
+            'default_billing' => (bool) $address->default_billing,
+        ];
+
+        return new HtmlString('data-commerce-address-open data-address-id="'.$address->id.'"'
+            .' data-action="'.e(commerce_url('commerce.account.addresses.update', ['address' => $address->id])).'"'
+            .' data-title="'.e(__('commerce::account.addresses.edit_title')).'"'
+            .' data-address="'.e((string) json_encode($values, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)).'"');
     }
 }

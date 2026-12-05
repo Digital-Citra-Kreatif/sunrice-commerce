@@ -65,13 +65,26 @@ class Customer extends Model
      */
     public function realName(): ?string
     {
-        $name = trim((string) $this->name);
+        return self::personName($this->name, (string) $this->email);
+    }
+
+    /**
+     * A name as a person gave it, or null when it is empty or only the email's first part (what Sunrice Account
+     * names an account made from an email alone). The customer record stores null instead of such a name.
+     * A capitalised plain word that happens to match ("Rina" for rina@…) is a person's name and stays.
+     */
+    public static function personName(mixed $name, ?string $email): ?string
+    {
+        $name = is_string($name) ? trim($name) : '';
         if ($name === '') {
             return null;
         }
-        $email = (string) $this->email;
+        $local = strstr((string) $email, '@', true);
+        if (! is_string($local) || $local === '' || mb_strtolower($name) !== mb_strtolower($local)) {
+            return $name;
+        }
 
-        return $email !== '' && mb_strtolower($name) === mb_strtolower((string) strstr($email, '@', true)) ? null : $name;
+        return $name === mb_strtolower($name) || preg_match('/[^\pL\s]/u', $name) === 1 ? null : $name;
     }
 
     /** The customer record of a user (created on first need). */
@@ -89,7 +102,7 @@ class Customer extends Model
             if (Verification::verified($user) && ($byEmail->user_id === null || ! Staff::userModel()::query()->whereKey($byEmail->user_id)->exists())) {
                 $byEmail->forceFill([
                     'user_id' => $id,
-                    'name' => $byEmail->name ?: (string) $user->getAttribute('name'),
+                    'name' => $byEmail->name ?: self::personName($user->getAttribute('name'), $email),
                 ])->save();
 
                 return $byEmail;
@@ -99,14 +112,15 @@ class Customer extends Model
             return (new self)->forceFill([
                 'user_id' => $id,
                 'email' => $email,
-                'name' => (string) $user->getAttribute('name'),
+                'name' => self::personName($user->getAttribute('name'), $email),
             ]);
         }
 
+        // An account made from an email alone is named after the email's first part: no name for the store.
         return static::query()->create([
             'user_id' => $id,
             'email' => $email,
-            'name' => (string) $user->getAttribute('name'),
+            'name' => self::personName($user->getAttribute('name'), $email),
         ]);
     }
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.15 (2026-12-05)
 
 Needs `sunrice/cms` 0.8.2 or later (its WhatsApp component and Settings → Site → WhatsApp;
 `composer.json` now says `"conflict": {"sunrice/cms": "<0.8.2"}`). Update with
@@ -41,6 +41,86 @@ that overrides `partials.cta` or `partials.buy` should port the changes below.
   template written as `{product} {variant}` reads "Kaos M" instead of "Kaos (M)"; write
   `{product} ({variant})`. A placeholder without a value takes what it leaves behind with it (a
   line of only empty placeholders, empty brackets, a dangling dash), in order messages too.
+
+## 0.6.14 (2026-12-05)
+
+Run `php artisan migrate` (clears customer names taken from an email), `php artisan
+commerce:publish-assets` (for `commerce.js`) and `view:clear`. A theme that overrides
+`partials.shipping-methods` should use `$data->hasShippingAddress()` and the new
+`checkout.delivery_enter_address` text, and one that overrides `checkout.shipping-address` or
+`account.address-form` should include `partials.address-location` (below).
+
+### Fixed
+
+- **No name from the email's first part, anywhere a shopper sees it.** Accounts made by sign-in code
+  are named `arisman.henry` by the account package. Their customer record now keeps no name
+  (`Customer::personName()`; a migration clears existing ones, and the next sync clears any left),
+  a name typed at checkout is no longer overwritten by that name on the next sign-in, and the account
+  package's profile page starts with an empty name field (or the checkout name) while its dashboard
+  greets with the email (a view composer, `Customers\AccountNameView`; the account's stored name is
+  unchanged). Review author names, marketing smart tags, order emails, manual orders and a shared
+  wishlist's title use `realName()`. A capitalised plain word that matches the email (`Rina` for
+  `rina@…`) now counts as a real name.
+- **Checkout selects the customer's default saved address** (else the first) and lists its rates on
+  load, also when an earlier visit left only the form's country, name and phone on the cart (the
+  picker showed "A new address"). New `CheckoutData::hasShippingAddress()`: a street and its district
+  (Indonesia) or city (abroad).
+- **"Delivery to an address" asks for the address** ("Enter your address to see delivery options" /
+  "Masukkan alamat Anda untuk melihat pilihan pengiriman", `checkout.delivery_enter_address`) until
+  a whole address is entered; "No delivery to this address" shows only for one without rates.
+- The checkout's address card names the city of an Indonesian address again (the switched-off
+  overseas city field blanked it).
+- **Checkout: a chosen address is edited, not replaced.** With a saved (or typed) address selected, the
+  card's button reads "Edit address" / "Ubah alamat" and opens the popup filled with that address (it
+  said "Add address" and opened an empty form); a new address comes from the picker's "A new address".
+  Saving an edited saved address updates that entry (title and defaults kept) instead of adding a copy:
+  the refresh sends `edit_address_id`, and `SaveAddress::fromCheckout()` takes the address to update.
+  "Use my location" is offered while editing too.
+
+### Added
+
+- **"Use my location" in My Account's address popup**, the same control and behaviour as checkout's,
+  under the same conditions (secure page, a reverse geocoder, a store that ships). New
+  `POST account/addresses/location` (`commerce.account.addresses.location`, signed-in customers, no
+  cart, the checkout location rate limit) and the shared `partials.address-location` (`$url`), now
+  included by `checkout.shipping-address` and `account.address-form`. A theme overriding either should
+  include it. The storefront script's location and address-filling code is shared by both forms.
+
+## 0.6.13 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for
+`commerce.css` and `commerce.js`) and `view:clear`; no migration. A theme that overrides
+`account.addresses`, `account.address-card`, `account.address-form` or `checkout.address-dialog`
+should port the changes below.
+
+### Added
+
+- **My Account → Addresses: Add address and Edit open the same popup as checkout.** The shared
+  `partials.address-dialog` (title, close button, the form scrolling between the title and a fixed
+  footer with Cancel and Save address; full screen on phones, a centred card on wider screens) holds
+  the account's address form with checkout's fields and province → city → district behaviour, plus
+  the label and the default shipping / billing checkboxes. Edit fills it from the card's link. Saving
+  sends the form with fetch: errors show under their fields inside the popup; a save swaps the address
+  list in place (`account.address-list`), closes the popup and shows "The address was saved." as a
+  toast. Delete is unchanged (a theme's confirmation stays). Without JavaScript, or with
+  `storefront.account_address_dialog` (pattern `address-dialog`) off, the links still open the page's
+  form. `POST account/addresses` and `PUT account/addresses/{id}` answer JSON (`message`, `id`,
+  `count`, `html`; 422 with `errors`) to requests that ask for it; `commerce_address_dialog_attributes()`
+  adds the popup's attributes to a theme's own Add / Edit links; `commerce:address-saved` follows a
+  save. New strings `account.addresses.edit_title`, `.save`, `.invalid` (English and Indonesian).
+- **The address popup has a close button (×)** at the top right, in checkout too, doing what Cancel
+  does (off while the address is saving). A theme that added its own can drop it.
+
+### Changed
+
+- `checkout.address-dialog` now includes `partials.address-dialog`; its title's id is
+  `checkout-address-dialog-title`. The Addresses page always shows Add address.
+
+### Fixed
+
+- Deleting an address returns to the address book. It went "back", which could be the regions API
+  the address form had just called (a page of JSON); the form's region requests now also say they are
+  background requests (`X-Requested-With`), so they are not remembered as the previous page.
 
 ## 0.6.12 (2026-12-05)
 

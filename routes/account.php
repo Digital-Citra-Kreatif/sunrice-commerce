@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Sunrice\Commerce\Http\Controllers\Account;
+use Sunrice\Commerce\Http\Controllers\Storefront;
 use Sunrice\Commerce\Http\Middleware\SetStoreLocale;
 use Sunrice\Commerce\Storefront\StoreAccount;
 
@@ -20,6 +21,7 @@ Route::middleware([StoreAccount::middleware(), SetStoreLocale::class, 'commerce.
         Route::get('addresses', [Account\AccountController::class, 'addresses'])->name('commerce.account.addresses'.$suffix);
         Route::post('addresses', [Account\AccountController::class, 'storeAddress'])->middleware('throttle:commerce-cart')->name('commerce.account.addresses.store'.$suffix);
         Route::put('addresses/{address}', [Account\AccountController::class, 'updateAddress'])->whereNumber('address')->middleware('throttle:commerce-cart')->name('commerce.account.addresses.update'.$suffix);
+        Route::post('addresses/location', [Storefront\CheckoutLocationController::class, 'account'])->middleware('throttle:commerce-checkout-location')->name('commerce.account.addresses.location'.$suffix);
         Route::delete('addresses/{address}', [Account\AccountController::class, 'deleteAddress'])->whereNumber('address')->middleware('throttle:commerce-cart')->name('commerce.account.addresses.delete'.$suffix);
     });
     Route::get('orders', [Account\OrdersController::class, 'index'])->middleware('commerce.feature:orders')->name('commerce.account.orders'.$suffix);

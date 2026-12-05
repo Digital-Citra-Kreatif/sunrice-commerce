@@ -37,7 +37,7 @@ class WishlistController
     public function shared(string $token): View
     {
         $wishlist = Wishlist::query()->where('share_token', $token)->where('is_shared', true)->firstOrFail();
-        $owner = $wishlist->customer_id === null ? null : Customer::query()->whereKey($wishlist->customer_id)->value('name');
+        $owner = $wishlist->customer_id === null ? null : Customer::query()->find($wishlist->customer_id)?->realName();
 
         return view(Layout::view('wishlist'), ['wishlist' => $wishlist, 'products' => $this->products($wishlist), 'shareUrl' => null,
             'seoTitle' => __('commerce::storefront.wishlist.title'), 'readOnly' => true,

@@ -114,7 +114,7 @@ class CreateManualOrder
                 'user_id' => $user !== null && Verification::verified($user) ? $user->getAuthIdentifier() : null,
                 'email' => $customer->email,
                 'phone' => Phone::normalize($data['phone'] ?? $customer->phone, $country) ?? ($data['phone'] ?? $customer->phone),
-                'customer_name' => $data['name'] ?? $customer->name,
+                'customer_name' => $data['name'] ?? $customer->realName(),
                 'shipping_address' => $state->shipping['needed'] ? $shippingAddress : null,
                 'billing_address' => $billingAddress,
                 'shipping_method' => $state->shipping['rate'],

@@ -553,6 +553,179 @@
         dismissOnBackdrop(dialog);
     });
 
+    // Fills address inputs named prefix[key] (shipping_address[…], address[…]) from an address, region codes with their names.
+    function fillAddressFields(address, fields, draftFields = fields) {
+        fields.forEach(function (input) {
+            var key = input.name.slice(input.name.indexOf('[') + 1, -1);
+            var value = String(address[key] ?? '');
+            if (input.hasAttribute('data-commerce-region')) {
+                input.length = 1;
+                input.dataset.value = '';
+                if (value) input.add(new Option(address[input.dataset.commerceRegion] || value, value));
+            }
+            input.value = value;
+        });
+        // Resync the country and reload its region choices, keeping the selected codes.
+        draftFields.find(function (input) { return input.name.endsWith('[country]'); })?.dispatchEvent(new Event('change'));
+    }
+
+    // "Use my location" ([data-commerce-location], partials.address-location) in an address form: checkout's address
+    // and My Account's address popup. options: prefix (the inputs' name), saved (checkout's saved-address select),
+    // blocked() (no lookup now), refresh() (after filling an inline form).
+    function enhanceLocation(editor, dialog, options) {
+        var box = editor?.querySelector('[data-commerce-location]');
+        if (!box || !window.isSecureContext) return null;
+        var geolocation = navigator.geolocation;
+        var policy = document.permissionsPolicy || document.featurePolicy;
+        if (typeof geolocation?.getCurrentPosition !== 'function' || policy?.allowsFeature?.('geolocation') === false) return null;
+
+        var button = box.querySelector('[data-commerce-use-location]');
+        var feedback = box.querySelector('[data-commerce-location-status]');
+        var saved = options.saved || null;
+        var prefix = options.prefix + '[';
+        var keys = ['country', 'province_code', 'city_code', 'district_code', 'village_code', 'city', 'state', 'line1', 'line2', 'postal_code'];
+        var fields = keys.map(function (key) {
+            return editor.querySelector('[name="' + prefix + key + ']"]');
+        }).filter(Boolean);
+        var edited = new Set();
+        var active;
+        var editable = !dialog;
+
+        function eligible() {
+            return !options.blocked?.() && editable && (dialog ? dialog.open : !saved?.value);
+        }
+
+        function show(message) {
+            feedback.textContent = feedback.dataset[message] || '';
+            button.disabled = !!active;
+        }
+
+        function stop(message) {
+            active?.controller.abort();
+            active = null;
+            show(message);
+        }
+
+        function sync() {
+            box.hidden = !eligible();
+            if (box.hidden) stop('');
+        }
+
+        function reset(canEdit) {
+            stop('');
+            edited.clear();
+            editable = canEdit;
+            sync();
+        }
+
+        function values() {
+            return Object.fromEntries(fields.map(function (field) {
+                return [field.name.slice(prefix.length, -1), field.value || field.dataset.value || ''];
+            }));
+        }
+
+        function edit(event) {
+            if (!fields.includes(event.target)) return;
+            edited.add(event.target.name.slice(prefix.length, -1));
+            if (active) stop('preserved');
+        }
+
+        editor.addEventListener('input', edit);
+        editor.addEventListener('change', edit);
+        dialog?.addEventListener('close', function () { reset(false); });
+
+        function apply(result, before) {
+            var suggested = result.fields || {};
+            if (!suggested.country) {
+                stop(result.status);
+                return;
+            }
+            var same = function (left, right) {
+                return typeof right === 'string' && left.trim().toLowerCase() === right.trim().toLowerCase();
+            };
+            var hasAddress = keys.slice(1).some(function (key) { return !!before[key]; });
+            var mismatch = keys.some(function (key) {
+                if (key === 'country' && !hasAddress && !edited.has(key)) return false;
+                if (key === 'line2') return false;
+                if (edited.has(key) && !before[key] && suggested[key]) return true;
+                return before[key] && !same(before[key], suggested[key]);
+            });
+            if (mismatch || (before.line2 && !before.line1)) {
+                stop('preserved');
+                return;
+            }
+
+            var fill = fields.filter(function (field) {
+                var key = field.name.slice(prefix.length, -1);
+                return suggested[key] && !edited.has(key) && (!before[key] || (key === 'country' && !hasAddress && !same(before[key], suggested[key])));
+            });
+            if (!fill.length) {
+                stop(hasAddress || edited.size ? 'preserved' : 'ambiguous');
+                return;
+            }
+            // Set the accepted region chain together. The ordinary country handler loads its options.
+            stop(result.status);
+            fillAddressFields(Object.assign({}, suggested, result.regions), fill, fields);
+            if (!dialog) options.refresh?.();
+        }
+
+        button.addEventListener('click', function () {
+            if (!eligible() || active) return;
+
+            var before = values();
+            var attempt = { controller: new AbortController(), saved: saved?.value };
+            active = attempt;
+            show('working');
+
+            function current() {
+                if (active !== attempt) return false;
+                if (!eligible() || saved?.value !== attempt.saved || JSON.stringify(before) !== JSON.stringify(values())) {
+                    stop('preserved');
+                    return false;
+                }
+                return true;
+            }
+
+            function failed(message) {
+                if (current()) stop(message);
+            }
+
+            try {
+                geolocation.getCurrentPosition(function (position) {
+                    if (!current()) return;
+                    var coords = position.coords;
+                    var timeout = setTimeout(function () { failed('timeout'); }, 6500);
+                    fetch(box.dataset.url, {
+                        method: 'POST',
+                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                        body: JSON.stringify({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+                        credentials: 'same-origin',
+                        mode: 'same-origin',
+                        redirect: 'error',
+                        cache: 'no-store',
+                        signal: attempt.controller.signal,
+                    }).then(function (response) {
+                        if (response.status === 404) return { status: 'unavailable' };
+                        if (!response.ok) throw new Error('Address lookup failed');
+                        return response.json();
+                    }).then(function (result) {
+                        if (current()) apply(result, before);
+                    }).catch(function () {
+                        failed('failed');
+                    }).finally(function () {
+                        clearTimeout(timeout);
+                    });
+                }, function (error) {
+                    failed(error.code === 1 ? 'denied' : (error.code === 3 ? 'timeout' : 'unavailable'));
+                }, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
+            } catch (_) {
+                failed('unavailable');
+            }
+        });
+
+        return { sync: sync, reset: reset };
+    }
+
     // Checkout: show/hide toggled parts, and refresh rates, payments and totals on change.
     document.querySelectorAll('[data-commerce-checkout]').forEach(function (form) {
         function syncToggles() {
@@ -621,177 +794,17 @@
             return form.querySelector('input[name=shipping_rate]:checked')?.dataset.pickup === '1';
         }
 
-        function fillShippingAddress(address, fields, draftFields = fields) {
-            fields.forEach(function (input) {
-                var key = input.name.slice('shipping_address['.length, -1);
-                var value = String(address[key] ?? '');
-                if (input.hasAttribute('data-commerce-region')) {
-                    input.length = 1;
-                    input.dataset.value = '';
-                    if (value) input.add(new Option(address[input.dataset.commerceRegion] || value, value));
-                }
-                input.value = value;
-            });
-            // Resync the country and reload its region choices, keeping the selected codes.
-            draftFields.find(function (input) { return input.name === 'shipping_address[country]'; })?.dispatchEvent(new Event('change'));
-        }
+        var fillShippingAddress = fillAddressFields;
 
-        function enhanceLocation(editor, dialog) {
-            var box = editor?.querySelector('[data-commerce-location]');
-            if (!box || !window.isSecureContext) return null;
-            var geolocation = navigator.geolocation;
-            var policy = document.permissionsPolicy || document.featurePolicy;
-            if (typeof geolocation?.getCurrentPosition !== 'function' || policy?.allowsFeature?.('geolocation') === false) return null;
-
-            var button = box.querySelector('[data-commerce-use-location]');
-            var feedback = box.querySelector('[data-commerce-location-status]');
-            var saved = form.querySelector('[data-commerce-saved-address]');
-            var keys = ['country', 'province_code', 'city_code', 'district_code', 'village_code', 'city', 'state', 'line1', 'line2', 'postal_code'];
-            var fields = keys.map(function (key) {
-                return editor.querySelector('[name="shipping_address[' + key + ']"]');
-            }).filter(Boolean);
-            var edited = new Set();
-            var active;
-            var editable = !dialog;
-
-            function eligible() {
-                return !isPickup() && !submitting && editable && (dialog ? dialog.open : !saved?.value);
-            }
-
-            function show(message) {
-                feedback.textContent = feedback.dataset[message] || '';
-                button.disabled = !!active;
-            }
-
-            function stop(message) {
-                active?.controller.abort();
-                active = null;
-                show(message);
-            }
-
-            function sync() {
-                box.hidden = !eligible();
-                if (box.hidden) stop('');
-            }
-
-            function reset(canEdit) {
-                stop('');
-                edited.clear();
-                editable = canEdit;
-                sync();
-            }
-
-            function values() {
-                return Object.fromEntries(fields.map(function (field) {
-                    return [field.name.slice('shipping_address['.length, -1), field.value || field.dataset.value || ''];
-                }));
-            }
-
-            function edit(event) {
-                if (!fields.includes(event.target)) return;
-                edited.add(event.target.name.slice('shipping_address['.length, -1));
-                if (active) stop('preserved');
-            }
-
-            editor.addEventListener('input', edit);
-            editor.addEventListener('change', edit);
-            dialog?.addEventListener('close', function () { reset(false); });
-
-            function apply(result, before) {
-                var suggested = result.fields || {};
-                if (!suggested.country) {
-                    stop(result.status);
-                    return;
-                }
-                var same = function (left, right) {
-                    return typeof right === 'string' && left.trim().toLowerCase() === right.trim().toLowerCase();
-                };
-                var hasAddress = keys.slice(1).some(function (key) { return !!before[key]; });
-                var mismatch = keys.some(function (key) {
-                    if (key === 'country' && !hasAddress && !edited.has(key)) return false;
-                    if (key === 'line2') return false;
-                    if (edited.has(key) && !before[key] && suggested[key]) return true;
-                    return before[key] && !same(before[key], suggested[key]);
-                });
-                if (mismatch || (before.line2 && !before.line1)) {
-                    stop('preserved');
-                    return;
-                }
-
-                var fill = fields.filter(function (field) {
-                    var key = field.name.slice('shipping_address['.length, -1);
-                    return suggested[key] && !edited.has(key) && (!before[key] || (key === 'country' && !hasAddress && !same(before[key], suggested[key])));
-                });
-                if (!fill.length) {
-                    stop(hasAddress || edited.size ? 'preserved' : 'ambiguous');
-                    return;
-                }
-                // Set the accepted region chain together. The ordinary country handler loads its options.
-                stop(result.status);
-                fillShippingAddress(Object.assign({}, suggested, result.regions), fill, fields);
-                if (!dialog) refresh();
-            }
-
-            button.addEventListener('click', function () {
-                if (!eligible() || active) return;
-
-                var before = values();
-                var attempt = { controller: new AbortController(), saved: saved?.value };
-                active = attempt;
-                show('working');
-
-                function current() {
-                    if (active !== attempt) return false;
-                    if (!eligible() || saved?.value !== attempt.saved || JSON.stringify(before) !== JSON.stringify(values())) {
-                        stop('preserved');
-                        return false;
-                    }
-                    return true;
-                }
-
-                function failed(message) {
-                    if (current()) stop(message);
-                }
-
-                try {
-                    geolocation.getCurrentPosition(function (position) {
-                        if (!current()) return;
-                        var coords = position.coords;
-                        var timeout = setTimeout(function () { failed('timeout'); }, 6500);
-                        fetch(box.dataset.url, {
-                            method: 'POST',
-                            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-                            body: JSON.stringify({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
-                            credentials: 'same-origin',
-                            mode: 'same-origin',
-                            redirect: 'error',
-                            cache: 'no-store',
-                            signal: attempt.controller.signal,
-                        }).then(function (response) {
-                            if (response.status === 404) return { status: 'unavailable' };
-                            if (!response.ok) throw new Error('Address lookup failed');
-                            return response.json();
-                        }).then(function (result) {
-                            if (current()) apply(result, before);
-                        }).catch(function () {
-                            failed('failed');
-                        }).finally(function () {
-                            clearTimeout(timeout);
-                        });
-                    }, function (error) {
-                        failed(error.code === 1 ? 'denied' : (error.code === 3 ? 'timeout' : 'unavailable'));
-                    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
-                } catch (_) {
-                    failed('unavailable');
-                }
-            });
-
-            return { sync: sync, reset: reset };
-        }
 
         var addressEditor = form.querySelector('[data-commerce-address-editor]');
         var addressDialog = form.closest('.commerce-checkout-page')?.querySelector('[data-commerce-address-dialog]');
-        var locationAutofill = enhanceLocation(addressEditor, typeof addressDialog?.showModal === 'function' ? addressDialog : null);
+        var locationAutofill = enhanceLocation(addressEditor, typeof addressDialog?.showModal === 'function' ? addressDialog : null, {
+            prefix: 'shipping_address',
+            saved: form.querySelector('[data-commerce-saved-address]'),
+            blocked: function () { return isPickup() || submitting; },
+            refresh: function () { refresh(); },
+        });
 
         function enhanceShippingAddress() {
             var editor = addressEditor;
@@ -824,13 +837,16 @@
             var activeAddress;
             var activeId;
             var shouldSave;
+            // The saved address the popup is editing ("Edit address"), or '' for a new one.
+            var editingId = '';
 
             function apply() {
                 activeAddress = {};
                 fields.forEach(function (field, index) {
                     var key = field.name.slice('shipping_address['.length, -1);
                     inputs[index].value = field.disabled ? '' : field.value;
-                    activeAddress[key] = inputs[index].value;
+                    // A switched-off field (the overseas city in Indonesia) keeps the region's name read before it.
+                    if (!field.disabled || !(key in activeAddress)) activeAddress[key] = inputs[index].value;
                     if (field.dataset.commerceRegion) {
                         activeAddress[field.dataset.commerceRegion] = activeAddress[key] ? field.selectedOptions[0]?.text : '';
                     }
@@ -853,7 +869,8 @@
                     activeAddress.country === 'ID' ? '' : activeAddress.countryLabel].filter(Boolean).join(', ');
                 summary.textContent = [saved && !picker?.hidden ? '' : title, recipient, street].filter(Boolean).join('\n');
                 summary.hidden = !activeAddress.line1;
-                open.textContent = summary.hidden || activeId ? open.dataset.addLabel : open.dataset.changeLabel;
+                // A chosen address (saved or typed) is edited from the card; a new one comes from the picker's "A new address".
+                open.textContent = summary.hidden ? open.dataset.addLabel : open.dataset.changeLabel;
             }
 
             function showEditor(startNew, forErrors) {
@@ -862,11 +879,13 @@
                     name: activeAddress.name || form.elements.name?.value,
                     phone: activeAddress.phone || form.elements.phone?.value,
                 } : activeAddress;
+                editingId = startNew ? '' : activeId;
                 fillShippingAddress(draft, fields);
-                if (save) save.checked = draft !== activeAddress || !activeAddress.line1 || shouldSave;
+                // Editing a saved address updates it in the address book unless the shopper unticks saving.
+                if (save) save.checked = draft !== activeAddress || !activeAddress.line1 || shouldSave || !!editingId;
                 error.hidden = true;
                 dialog.showModal();
-                locationAutofill?.reset(startNew || !activeId);
+                locationAutofill?.reset(true);
                 // Reopened for the server's errors: start at the first invalid field, not the heading.
                 if (forErrors) focusFirstInvalid(dialog);
             }
@@ -875,8 +894,11 @@
             if (fallback) fallback.hidden = true;
             card.hidden = false;
             apply();
-            open.addEventListener('click', function () { showEditor(true); });
+            open.addEventListener('click', function () { showEditor(false); });
             cancel.addEventListener('click', function () { dialog.close(); });
+            // The close button (×, partials.address-dialog) does what Cancel does, and is off while Cancel is.
+            var closeButton = dialog.querySelector('[data-commerce-close-address]');
+            closeButton?.addEventListener('click', function () { cancel.click(); });
             dialog.addEventListener('cancel', function (event) {
                 if (applyButton.disabled) event.preventDefault();
             });
@@ -904,10 +926,13 @@
                 locationAutofill?.reset(false);
                 if (save?.checked && saved) {
                     applyButton.disabled = cancel.disabled = true;
+                    if (closeButton) closeButton.disabled = true;
                     addressRequest = {
-                        values: fields.map(function (field) { return [field.name, field.disabled ? '' : field.value]; }),
+                        values: fields.map(function (field) { return [field.name, field.disabled ? '' : field.value]; })
+                            .concat(editingId ? [['edit_address_id', editingId]] : []),
                         finish: function (result, message) {
                             applyButton.disabled = cancel.disabled = false;
+                            if (closeButton) closeButton.disabled = false;
                             if (!result) {
                                 error.textContent = message || error.dataset.saveFailed || '';
                                 error.hidden = false;
@@ -919,6 +944,8 @@
                             if (!option) {
                                 option = new Option(result.title, id);
                                 saved.add(option);
+                            } else if (result.title) {
+                                option.textContent = result.title;
                             }
                             option.dataset.address = JSON.stringify(result.address);
                             if (picker) picker.hidden = false;
@@ -1184,6 +1211,204 @@
         });
         if (update) update.hidden = true;
         syncToggles();
+    });
+
+    // My Account → Addresses (address-dialog, commerce.storefront.account_address_dialog): Add address and Edit
+    // ([data-commerce-address-open], commerce_address_dialog_attributes()) open the same popup as checkout's address
+    // (partials.address-dialog via account.address-dialog) with the account's address form in it, filled from the
+    // link's data-address (the region chain reloads as in checkout). Saving sends the form with fetch: a 422's
+    // errors show under their fields (the dialog's <template data-commerce-field-error-template>), a success swaps
+    // [data-commerce-address-list] for the server's HTML (account.address-list), closes and toasts the message.
+    // Focus goes back to the link (the new copy of it after a swap). Without a modal dialog the links and the
+    // form work as plain pages.
+    function fillAddressForm(form, address) {
+        var fields = Array.from(form.querySelectorAll('[name^="address["]'));
+        fields.forEach(function (input) {
+            var key = input.name.slice('address['.length, -1);
+            var value = address[key];
+            if (input.type === 'checkbox') {
+                input.checked = value === true || value === 1 || value === '1';
+                return;
+            }
+            value = String(value ?? (key === 'country' ? (input.dataset.default || 'ID') : ''));
+            if (input.hasAttribute('data-commerce-region')) {
+                input.length = 1;
+                input.dataset.value = '';
+                if (value) input.add(new Option(address[input.dataset.commerceRegion] || value, value));
+            }
+            input.value = value;
+        });
+        // Resync the country and reload its region choices, keeping the selected codes.
+        fields.find(function (input) { return input.name === 'address[country]'; })?.dispatchEvent(new Event('change'));
+    }
+
+    function clearFieldErrors(form) {
+        form.querySelectorAll('[data-commerce-field-error]').forEach(function (message) {
+            form.querySelectorAll('[aria-describedby]').forEach(function (field) {
+                var ids = field.getAttribute('aria-describedby').split(/\s+/).filter(function (id) { return id && id !== message.id; });
+                if (ids.length) field.setAttribute('aria-describedby', ids.join(' '));
+                else field.removeAttribute('aria-describedby');
+            });
+            message.remove();
+        });
+        form.querySelectorAll('[aria-invalid="true"]').forEach(function (field) { field.removeAttribute('aria-invalid'); });
+    }
+
+    // Shows a 422's errors ({"address.name": ["…"]}) under their fields; answers the messages no field took.
+    function showFieldErrors(form, errors, template) {
+        var unplaced = [];
+        Object.keys(errors || {}).forEach(function (key) {
+            var message = [].concat(errors[key])[0];
+            var parts = key.split('.');
+            var name = parts[0] + parts.slice(1).map(function (part) { return '[' + part + ']'; }).join('');
+            var field = form.querySelector('[name="' + name + '"]');
+            var span = template?.content.firstElementChild?.cloneNode(true);
+            if (!field || field.disabled || !span || field.closest('[hidden]')) {
+                unplaced.push(message);
+                return;
+            }
+            span.id = 'commerce-error-' + key.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+            span.textContent = message;
+            field.after(span);
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', ((field.getAttribute('aria-describedby') || '') + ' ' + span.id).trim());
+        });
+        return unplaced;
+    }
+
+    document.querySelectorAll('[data-commerce-address-book]').forEach(function (book) {
+        var dialog = book.querySelector('dialog[data-commerce-account-address-dialog]');
+        var form = book.querySelector('form[data-commerce-address-form]');
+        if (!dialog || !form || typeof dialog.showModal !== 'function' || patternOff('address-dialog', book)) return;
+
+        var body = dialog.querySelector('[data-commerce-address-dialog-body]');
+        var title = dialog.querySelector('[data-commerce-address-dialog-title]');
+        var error = dialog.querySelector('[data-commerce-address-dialog-error]');
+        var saveButton = dialog.querySelector('[data-commerce-apply-address]');
+        var cancel = dialog.querySelector('[data-commerce-cancel-address]');
+        var closeButton = dialog.querySelector('[data-commerce-close-address]');
+        var template = book.querySelector('template[data-commerce-field-error-template]');
+        var method = form.querySelector('[data-commerce-address-method]');
+        var list = book.querySelector('[data-commerce-address-list]');
+        var section = form.closest('[data-commerce-address-form-section]');
+        var opener = null;
+        var openerId = '';
+        var busy = false;
+
+        // The page's own form (?add=1 / ?edit=N) moves into the popup.
+        var openOnLoad = Boolean(section && !section.hidden);
+        if (body && !body.contains(form)) body.append(form);
+        if (section) section.hidden = true;
+        form.noValidate = true;
+        form.querySelectorAll('[data-commerce-address-form-actions]').forEach(function (el) { el.hidden = true; });
+        // "Use my location", as in checkout's address popup (partials.address-location, when the store offers it).
+        var locationAutofill = enhanceLocation(form, dialog, { prefix: 'address' });
+
+        function markOpeners() {
+            book.querySelectorAll('[data-commerce-address-open]').forEach(function (link) {
+                link.setAttribute('aria-haspopup', 'dialog');
+                link.setAttribute('aria-controls', dialog.id);
+            });
+        }
+        markOpeners();
+
+        function setBusy(value) {
+            busy = value;
+            saveButton.disabled = cancel.disabled = value;
+            if (closeButton) closeButton.disabled = value;
+            form.setAttribute('aria-busy', value ? 'true' : 'false');
+        }
+
+        function open(link, address) {
+            opener = link || null;
+            openerId = link?.dataset.addressId || '';
+            var editing = Boolean(openerId);
+            form.action = link?.dataset.action || dialog.dataset.storeUrl || form.action;
+            if (method) method.disabled = !editing;
+            title.textContent = link?.dataset.title || (editing ? dialog.dataset.titleEdit : dialog.dataset.titleAdd) || title.textContent;
+            clearFieldErrors(form);
+            fillAddressForm(form, address || {});
+            error.hidden = true;
+            body.scrollTop = 0;
+            dialog.showModal();
+            locationAutofill?.reset(true);
+        }
+
+        book.addEventListener('click', function (event) {
+            var link = event.target.closest?.('[data-commerce-address-open]');
+            if (!link || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            var address = {};
+            try { address = JSON.parse(link.dataset.address || '{}'); } catch (_) { address = {}; }
+            open(link, address);
+        });
+
+        cancel.addEventListener('click', function () { if (!busy) dialog.close(); });
+        closeButton?.addEventListener('click', function () { cancel.click(); });
+        dialog.addEventListener('cancel', function (event) { if (busy) event.preventDefault(); });
+        dialog.addEventListener('close', function () {
+            if (!opener?.isConnected) {
+                opener = (openerId && book.querySelector('[data-commerce-address-open][data-address-id="' + openerId + '"]'))
+                    || book.querySelector('[data-commerce-address-open]:not([data-address-id])');
+            }
+            opener?.focus({ preventScroll: true });
+        });
+        saveButton.addEventListener('click', function () { if (!busy) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); });
+
+        form.addEventListener('submit', function (event) {
+            if (!dialog.open) return;
+            event.preventDefault();
+            if (busy) return;
+            clearFieldErrors(form);
+            error.hidden = true;
+            setBusy(true);
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() },
+                credentials: 'same-origin',
+            }).then(function (response) {
+                return response.json().catch(function () { return {}; }).then(function (json) { return { status: response.status, ok: response.ok, json: json }; });
+            }).then(function (result) {
+                setBusy(false);
+                if (result.status === 422) {
+                    var unplaced = showFieldErrors(form, result.json.errors, template);
+                    error.textContent = unplaced.length ? unplaced.join(' ') : (error.dataset.invalid || result.json.message || '');
+                    error.hidden = false;
+                    if (!focusFirstInvalid(dialog)) error.scrollIntoView?.({ block: 'nearest' });
+                    return;
+                }
+                if (!result.ok || typeof result.json.html !== 'string') throw new Error('Address save failed');
+                if (list) list.innerHTML = result.json.html;
+                markOpeners();
+                openerId = String(result.json.id || openerId);
+                opener = null;
+                if (window.history?.replaceState && /[?&](add|edit)=/.test(location.search)) {
+                    history.replaceState(history.state, '', location.pathname);
+                }
+                dialog.close();
+                if (result.json.message) toast(result.json.message);
+                book.dispatchEvent(new CustomEvent('commerce:address-saved', { bubbles: true, detail: { id: result.json.id, count: result.json.count } }));
+            }).catch(function () {
+                setBusy(false);
+                error.textContent = error.dataset.saveFailed || '';
+                error.hidden = false;
+            });
+        });
+
+        if (openOnLoad) {
+            var editing = method && !method.disabled;
+            var link = editing
+                ? Array.from(book.querySelectorAll('[data-commerce-address-open][data-address-id]')).find(function (el) { return form.action === el.dataset.action || form.action.endsWith(el.dataset.action); })
+                : book.querySelector('[data-commerce-address-open]:not([data-address-id])');
+            opener = link || null;
+            openerId = link?.dataset.addressId || '';
+            title.textContent = editing ? dialog.dataset.titleEdit : dialog.dataset.titleAdd;
+            dialog.showModal();
+            locationAutofill?.reset(true);
+            // Back with the server's errors: start at the first invalid field, not the heading.
+            focusFirstInvalid(dialog);
+        }
     });
 
     // Copies text; resolves true once it is on the clipboard. navigator.clipboard needs a secure

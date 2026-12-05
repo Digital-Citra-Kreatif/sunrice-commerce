@@ -26,7 +26,7 @@ final class CreateManualReview
         $review = Review::query()->createOrFirst(['product_id' => $product->id, 'customer_id' => $customer->id], [
             ...$content,
             'order_id' => $order->id,
-            'name' => $customer->name ?: ($order->customer_name ?: __('commerce::storefront.reviews.buyer')),
+            'name' => $customer->realName() ?: ($order->customer_name ?: __('commerce::storefront.reviews.buyer')),
             'email' => $customer->email,
             'locale' => $order->locale ?? app()->getLocale(),
         ]);
