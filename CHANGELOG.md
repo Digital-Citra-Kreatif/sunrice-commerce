@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.9 (2026-12-05)
+
+Update with `composer update sunrice/commerce`; no assets, migration or template changes.
+
+### Changed
+
+- Shop search order (the default sort): after products whose title holds the whole query, products
+  come by how many of its words their title holds, in any form (plural, synonym). "kursi" with
+  `[['kursi', 'chair']]` lists the chairs before a table whose text only mentions chairs, and "Lighting"
+  lists lamps before the storage products of a "Storage & Lighting" category.
+
 ## 0.6.8 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for

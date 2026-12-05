@@ -83,6 +83,17 @@ it('lists products whose title holds the search first in the default order', fun
         ->and(ProductQuery::make()->search('sofa')->sort('newest')->get()->pluck('title')->all())->toBe(['Lembah Coffee Table', 'Dago Corner Sofa']);
 });
 
+it('lists products whose title holds more of the words, in any of their forms, first', function () {
+    config(['commerce.catalog.search_synonyms' => [['kursi', 'chair']]]);
+    // Newest first alone would list the table (whose text mentions chairs) before the chair.
+    publishProduct(['variants' => [['id' => 'a', 'sku' => 'A1', 'price' => 1000]]], title: 'Aruna Dining Chair');
+    $this->travel(1)->minutes();
+    publishProduct(['variants' => [['id' => 'b', 'sku' => 'CHAIR-SET-1', 'price' => 1000]]], title: 'Surya Dining Table');
+
+    expect(searchTitles('kursi'))->toBe(['Aruna Dining Chair', 'Surya Dining Table'])
+        ->and(searchTitles('dining chairs'))->toBe(['Aruna Dining Chair', 'Surya Dining Table']);
+});
+
 it('suggests the closest catalogue word when a search finds nothing', function () {
     config(['commerce.catalog.search_synonyms' => [['kursi', 'chair']]]);
     publishProduct(['variants' => [['id' => 'a', 'sku' => 'A1', 'price' => 1000]]], title: 'Senja Sofa');
