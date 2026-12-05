@@ -52,6 +52,7 @@ return [
     ],
     'product' => [
         'quantity' => 'Quantity',
+        'quantity_limit' => 'Only :count available',
         'choose_options' => 'Choose options',
         'unavailable' => 'This combination is not available.',
         'sku' => 'SKU',

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.4 (2026-12-05)
+
+### Added
+
+- Product page: when the quantity reaches what one add can take (the stock left, or the per-order maximum), "Only N available" appears under the quantity, so a greyed-out + always comes with a reason. Hook `data-commerce-quantity-limit` (with its `data-message`) in `product/buy-controls.blade.php`, class `.commerce-add__limit`, language key `storefront.product.quantity_limit`. A copied `buy-controls` without the hook simply shows no message.
+
+### Fixed
+
+- Lightbox: a tap on the empty space around a photo closes it again. Since 0.6.3 each slide's image filled the whole slide (letterboxed with `object-fit: contain`), so the space beside a photo counted as the photo; the image is now only as large as the photo (`max-width`/`max-height: 100%`).
+
 ## 0.6.3 (2026-12-05)
 
 Storefront fixes from testing a store on a phone. Update with `composer update sunrice/commerce`, then
