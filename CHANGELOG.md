@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.11 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for
+`commerce.css`) and `view:clear`; no migration. A theme that overrides `account.orders`,
+`account.quotes`, `account.order` or `partials.order-items` should port the changes below; one that
+published `account.order-table` to restyle the order list should restyle `account.order-list` instead.
+
+### Added
+
+- `commerce.storefront.account_home` (default `'orders'`): where My Account (`/account`) opens, by the
+  key of a page on its menu (`'wishlist'`, `'addresses'`, `'profile'`, `'points'`, an extension's), or
+  `'overview'` for the account package's dashboard. A page that isn't on the menu falls back to Orders.
+- While My Account opens elsewhere, the account package's dashboard ("My account") leaves the menu
+  unless something adds cards to it: it was an empty first tab that customers opened and found blank.
+  It stays reachable at `/account/overview`. `Storefront\AccountHome` resolves both.
+- `Orders\OrderThumbnails`: photos of what was ordered (the variant's photo, else the product's
+  first), a few queries for a whole page of orders.
+
+### Changed
+
+- My Account → Orders and Quotes list orders as cards (`account.order-list`): number, date, status
+  badge, up to four photos of what was ordered ("+2" for more), item count, total and "View order"; the
+  whole card opens the order. The search and filters show only once the customer has an order, and the
+  empty state reads "No orders yet" with a short line and a Start shopping button.
+- The order page in My Account: the date under the title, the status as a badge, payment method and
+  delivery state, the items with their photos (`partials.order-items` takes optional `$thumbnails`), the
+  delivery address, method and tracking, then Buy again as the main action beside the order page and
+  invoice links.
+
 ## 0.6.10 (2026-12-05)
 
 ### Fixed
