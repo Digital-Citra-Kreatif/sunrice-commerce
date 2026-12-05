@@ -334,6 +334,24 @@ test('a failed page shows Try again, which loads it; infinite scroll waits meanw
     assert.equal(broken.products.querySelector('[data-commerce-pager-error]').hidden, false);
 });
 
+test('after Try again, infinite scroll goes on by itself while the pager is still near the screen', async () => {
+    let fail = true;
+    const page = listingPage({
+        last: 4,
+        respond: (url) => (fail ? Promise.reject(new TypeError('offline')) : Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve('page:' + new URL(url).searchParams.get('page')) })),
+    });
+    page.near();
+    await flush();
+    assert.equal(page.products.querySelector('[data-commerce-pager-error]').hidden, false);
+    fail = false;
+    fire(page.products.querySelector('[data-commerce-pager-retry]'), 'click', {}); // pager still at 900px: near
+    await flush();
+    await flush();
+    // Page 2 by the button, then pages 3 and 4 by themselves: nothing left waiting behind a hidden button.
+    assert.equal(page.cards().length, 8);
+    assert.equal(page.pager.hasAttribute('data-commerce-pager-done'), true);
+});
+
 test('aborts a page on its way when the listing changes (filters, sort), and adds nothing afterwards', async () => {
     let signal;
     let release;
