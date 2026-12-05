@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.21 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`/`commerce.js`) and `php artisan view:clear`; no migration. Themes that override `partials.buy` should include `partials.sold-out` right after the add form (instead of `partials.stock-alert`) and put `commerce-buy--sold-out` on the buying block (`$product->variantSoldOut($default)`); themes that override `partials.product-gallery` should port the `$galleryStart` changes.
+
+- Product page: a sold-out variant (or product) shows a **sold-out block in place of the quantity and Add to cart**: "Sold out" / "Habis", a short note (":variant is sold out." / ":variant sedang habis.", overridable with `$soldOutNote` / `$soldOutVariantNote`) and the back-in-stock form as its primary action, with no separate "Sold out?" box below. Switching to a variant that can be bought brings the controls back at once, and back again. The "Out of stock" stock line is hidden meanwhile (one message). Backorder/preorder variants are not sold out. New `partials.sold-out`, `ProductView::soldOut()` and `variantSoldOut()`, strings `storefront.sold_out.*`.
+- The sticky buy bar never offers Add to cart for a sold-out variant: it shows **Notify me** (scrolls to the form and focuses the email field) or a greyed-out **Sold out** without stock alerts.
+- "Email me when it's back" is sent in place (JSON) and confirmed inside the block; errors still fall back to a normal post.
+- Back-in-stock email: the button links to the product page opened on the variant that is back (`?variant=<uid>`).
+- Listing cards carry `commerce-card--sold-out` when no variant can be bought (every variant out of stock, none on backorder); a product with one variant left is not sold out. Worked out from the data the card already loads (no extra queries).
+- Low stock is said once: when + stops at the count the stock line already names ("Only 2 left"), the quantity's limit line no longer adds "Only 2 available"; the stock line gets `commerce-stock--at-max`. Picker rows carry `low_count`, the stock line `data-low-count`.
+- A link naming a variant (`?variant=<uid>` from listing swatches and the feed, or its numeric id) opens the product page on that variant's photo: the gallery starts on it server-side (`ProductGallery::start()`, `data-commerce-gallery-start`, eager + `fetchpriority=high` image, counters and thumbnail, `scroll-initial-target` plus a one-line fallback script), so there is no jump. `ProductView::defaultVariant()` also accepts the numeric id; the WhatsApp link resolves a uid from the address.
+- Whole-page cache: `variant` is a keyed query parameter and product pages `read()` it, so each variant link is kept apart from the plain product page (a made-up value is never kept).
+- Whole-page cache: a product selling out, coming back or running low now really drops the kept pages (`PageCache::forget()` bumps the site cache's pages version via `SiteCache::changed()`); before, it only fired `ContentChanged`, so listings and product pages kept the old stock (and no "Sold out") until the product pages' lifetime (5 minutes) ran out.
+
 ## 0.6.20 (2026-12-05)
 
 - Order pages for shoppers (order confirmation, account order, order lists): a pending order whose payment the store still has to check shows **Awaiting confirmation** as its status (pill `commerce-status--awaiting_confirmation`, styled like pending) instead of "Pending payment". The Payment row shows the method alone ("Bank transfer (BCA or Mandiri)"), with the payment state in front only when it adds something ("Paid · …", "Refunded · …"). New `OrderStatus::shopperStatus()`, `shopperLabel()`, `shopperPayment()`. Admin is unchanged.

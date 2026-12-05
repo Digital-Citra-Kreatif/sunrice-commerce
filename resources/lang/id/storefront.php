@@ -202,6 +202,13 @@ return [
         'keep_sharing' => 'Tetap bagikan',
         'share_failed' => 'Pengaturan berbagi belum bisa diubah. Coba lagi.',
     ],
+    'sold_out' => [
+        'title' => 'Habis',
+        'product' => 'Produk ini sedang habis.',
+        'variant' => ':variant sedang habis.',
+        'alert' => 'Kami bisa mengabari Anda lewat email saat tersedia lagi.',
+        'notify' => 'Kabari saya',
+    ],
     'stock_alert' => [
         'title' => 'Stok habis? Kami bisa mengabari Anda lewat email saat tersedia lagi.',
         'variant' => 'Pilihan',

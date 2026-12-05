@@ -362,14 +362,23 @@ threshold dispatches `StockLow`, reaching zero `StockOut`, and going back above 
 | Low stock at | `catalog.low_stock_threshold` | `5` |
 | Hide out-of-stock products from listings | `catalog.hide_out_of_stock` | off |
 
-**Back-in-stock alerts** (`stock_alerts` module, needs Stock tracking): the form appears under the
-stock line when the selected variant is sold out and asks guests for an email
-(`partials.stock-alert`). Within a minute of the variant
+**Sold out on the product page** (0.6.21): while the selected variant (or a product without
+options) is out of stock with no backorders, the sold-out block (`partials.sold-out`) takes the place
+of the quantity and Add to cart: "Sold out", a short note (":variant is sold out.") and the
+back-in-stock form as its main action; picking a variant that can be bought brings the controls back
+at once. Backorder and preorder variants are not sold out. Listing cards are sold out
+(`ProductView::soldOut()`, `commerce-card--sold-out`) only when no variant can be bought.
+
+**Back-in-stock alerts** (`stock_alerts` module, needs Stock tracking): the form appears in the
+sold-out block when the selected variant is sold out and asks guests for an email
+(`partials.stock-alert`, sent in place with JavaScript). Within a minute of the variant
 becoming available again (in stock or on backorder, by any route: a stock adjustment, an order
 cancelled, the product editor), `commerce:tick` sends the "Back in stock" email
-([emails.md](emails.md)) once to everyone waiting, 200 a minute. Shop → Inventory shows how many
+([emails.md](emails.md)) once to everyone waiting, 200 a minute, linking to the product page opened
+on that variant (`?variant=<uid>`). Shop → Inventory shows how many
 wait for each variant (the **Waiting** column and the **Alerts** filter). `commerce:prune` deletes
-alerts 30 days after they were sent, and unsent ones after 180 days.
+alerts 30 days after they were sent, and unsent ones after 180 days. One address can ask 20 times an
+hour; the email is one-off (no unsubscribe link: nothing else is sent to that address).
 
 With Stock tracking off, quantities are ignored and kept: only `stock_status` counts and orders
 don't take stock. To use stock from another system, bind your own `Contracts\Inventory` (see

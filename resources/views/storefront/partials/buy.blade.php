@@ -7,7 +7,8 @@
 @if ($product->price['isRange'] && ! request()->filled('variant') && ! old('variant'))
     @php($variantPrice = null)
 @endif
-<div class="commerce-buy" data-commerce-product="{{ $product->id() }}">
+{{-- commerce-buy--sold-out (0.6.21): the chosen variant is sold out; partials.sold-out takes the quantity's and Add to cart's place. --}}
+<div @class(['commerce-buy', 'commerce-buy--sold-out' => $product->cta['type'] === 'cart' && $product->variantSoldOut($default)]) data-commerce-product="{{ $product->id() }}">
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'))
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['variantPrice' => $variantPrice, 'updateVariantPrice' => $product->isVariable()])
     @if ($product->flashSale)
@@ -65,6 +66,7 @@
                 @include(\Sunrice\Commerce\Storefront\Layout::view('partials.add-recovery'))
             @endif
         </form>
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.sold-out'))
     @else
         @if ($product->isVariable())
             <div class="commerce-add">@include(\Sunrice\Commerce\Storefront\Layout::view('partials.variant-picker'))</div>
@@ -73,7 +75,9 @@
     @endif
 
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stock'))
-    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stock-alert'))
+    @if ($product->cta['type'] !== 'cart')
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.stock-alert'))
+    @endif
     @if (app(\Sunrice\Cms\Site\WhatsApp::class)->floatingEverywhere())
         {{-- Settings → Site → WhatsApp shows a floating button on every page: here, one that knows the product (at the
              end of the body, outside any containing block; the CMS then leaves out its own). --}}

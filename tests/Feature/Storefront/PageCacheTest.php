@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Site\Page;
 use Sunrice\Cms\Site\PageCache as SitePageCache;
+use Sunrice\Cms\Support\SiteCache;
 use Sunrice\Commerce\Catalog\CatalogVersion;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Contracts\Inventory;
@@ -92,3 +93,15 @@ it('clears the page cache when a reviewer is anonymised', function () {
     app(AnonymizeCustomer::class)->handle($customer);
     Event::assertDispatched(ContentChanged::class, fn (ContentChanged $e) => $e->what === 'commerce.reviews_changed');
 })->skip(fn () => ! SitePageCache::enabled(), 'Needs the full-page cache (spatie/laravel-responsecache)');
+
+it('moves kept pages on to a new version when a product sells out or comes back (0.6.21)', function () {
+    $cache = app(SiteCache::class);
+    $before = $cache->version(SiteCache::PAGES);
+
+    app(Inventory::class)->adjust($this->mug, 0, set: true);
+    $soldOut = $cache->version(SiteCache::PAGES);
+    expect($soldOut)->toBeGreaterThan($before);
+
+    app(Inventory::class)->adjust(Variant::query()->findOrFail($this->mug->id), 3, set: true);
+    expect($cache->version(SiteCache::PAGES))->toBeGreaterThan($soldOut);
+})->skip(fn () => ! SitePageCache::enabled() || ! SiteCache::enabled(), 'Needs the full-page cache (spatie/laravel-responsecache)');

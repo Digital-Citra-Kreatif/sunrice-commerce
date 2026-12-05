@@ -52,7 +52,10 @@ class SendStockAlerts
                         try {
                             $sent += $this->notifier->sendTo('back_in_stock', $alert->email, (string) ($alert->locale ?? ''), $alert->variant, [
                                 'product' => trim((string) $page?->title.($alert->variant->title !== '' ? ' — '.$alert->variant->title : '')),
-                                'url' => $page?->url() !== null ? url((string) $page->url()) : url('/'),
+                                // The product page opened on the variant that is back (?variant=<uid>, as the feed links it).
+                                'url' => $page?->url() !== null
+                                    ? url((string) $page->url()).($alert->product->isVariable() && $alert->variant->uid !== '' ? '?variant='.rawurlencode((string) $alert->variant->uid) : '')
+                                    : url('/'),
                             ]);
                         } catch (Throwable $e) {
                             // Not sent (the queue is down…): the next tick tries again.
