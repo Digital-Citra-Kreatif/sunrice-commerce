@@ -217,6 +217,9 @@ return [
         'enabled' => (bool) env('COMMERCE_SEO', true),
         // Where the store's return policy applies (schema.org MerchantReturnPolicy, with the Returns module on).
         'country' => env('COMMERCE_SEO_COUNTRY', 'ID'),
+        // One address per category, brand and tag page: the taxonomy's shared page (/products/category/sofas);
+        // the CMS's copies in the collection (/products/product-categories/sofas) and index pages 301 there (Seo\TermAddresses).
+        'canonical_term_urls' => (bool) env('COMMERCE_CANONICAL_TERM_URLS', true),
     ],
 
     'address_autofill' => [

@@ -224,6 +224,9 @@ class CommerceServiceProvider extends PackageServiceProvider
         $router->aliasMiddleware('commerce.noindex', Http\Middleware\NoIndex::class);
         // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
         Seo\StoreSeo::register();
+        // One address per category, brand and tag page; no hidden sold-out products in the sitemap.
+        $this->app->singleton(Seo\TermAddresses::class);
+        Seo\TermAddresses::register();
 
         $this->app->booted(function (): void {
             if ($this->app->routesAreCached()) {

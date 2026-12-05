@@ -84,6 +84,7 @@ Each storefront UI pattern can also be turned off on part of a page with
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `seo.enabled` | `true` (`COMMERCE_SEO`) | The store's [SEO defaults](seo.md) on top of the CMS's: product and listing titles, descriptions, `product:*` share tags, the Product, ItemList and breadcrumb structured data, robots on private and filtered pages, product photos and the brands page in the sitemap. `false`: only the CMS's tags (and the old standalone Product script). Since 0.6.23. |
+| `seo.canonical_term_urls` | `true` (`COMMERCE_CANONICAL_TERM_URLS`) | One address per category, brand and tag page: the taxonomy's shared page (`/products/category/sofas`); the CMS's copies in the products collection (`/products/product-categories/sofas`) and its index pages 301 there and leave the sitemap ([SEO](seo.md#one-address-per-category-brand-and-tag)). `false`: the CMS's pages as they are. Since 0.6.28. |
 | `seo.country` | `'ID'` (`COMMERCE_SEO_COUNTRY`) | Where the store's return policy applies, for the Product's `hasMerchantReturnPolicy` (only with the Returns module on and `checkout.returns_days` above 0). |
 
 ### address_autofill
