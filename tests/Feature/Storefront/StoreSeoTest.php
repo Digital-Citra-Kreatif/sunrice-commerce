@@ -148,6 +148,8 @@ it('gives a product page a store title, a short description, product share tags 
     expect(storeSeoNode($page, 'ItemPage')['mainEntity'])->toBe(['@id' => url('/products/mug').'#product'])
         ->and(array_column($crumbs, 'name'))->toBe([__('sunrice-cms::site.home'), 'Products', 'Dapur', 'Mug'])
         ->and(array_column($crumbs, 'position'))->toBe([1, 2, 3, 4])
+        // The category's own page, not its page within the products collection.
+        ->and($crumbs[2]['item'])->toBe(url('/products/category/dapur'))
         ->and(collect($page['graph'])->where('@type', 'WebSite'))->toHaveCount(1);
 });
 
@@ -235,6 +237,9 @@ it('describes listings with their products as an ItemList, and keeps sorting and
         ->and($page['head']['canonical'])->toBe([url('/products/category/dapur')])
         ->and(array_column(storeSeoNode($page, 'BreadcrumbList')['itemListElement'], 'name'))->toBe([__('sunrice-cms::site.home'), 'Products', 'Dapur'])
         ->and(storeSeoNode($page, 'ItemList')['itemListElement'])->toHaveCount(4);
+
+    // A filtered shop says how many match, not "all".
+    expect(storeSeoPage($this->get('/products?category=dapur')->assertOk()->getContent())['head']['description'][0])->not->toContain(__('commerce::seo.shop', ['count' => 4, 'store' => $this->store]));
 
     // Sorting canonicalizes to the listing; combined filters stay out of the index, their links followed.
     expect(storeSeoPage($this->get('/products?sort=price')->assertOk()->getContent())['head']['canonical'])->toBe([url('/products')])

@@ -7,9 +7,13 @@ namespace Sunrice\Commerce\Seo;
 use Illuminate\Support\Str;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Content as Cms;
+use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Models\TermTranslation;
 use Sunrice\Cms\Settings\SiteSettings;
 use Sunrice\Cms\Site\Page;
+use Sunrice\Cms\Site\Site;
+use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\StorefrontStructure;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -197,9 +201,13 @@ final class StoreSeo
     {
         $store = commerce_store_name();
         $count = (int) $listed->total();
-        $text = $page->term !== null
-            ? trans_choice('commerce::seo.listing', $count, ['name' => $page->term->title, 'store' => $store])
-            : trans_choice('commerce::seo.shop', $count, ['store' => $store]);
+        // Filtered, the count is the filter's, not "all" of the shop's.
+        $filtered = app(FilterUrls::class)->current()->count() > 0;
+        $text = match (true) {
+            $page->term !== null => trans_choice('commerce::seo.listing', $count, ['name' => $page->term->title, 'store' => $store]),
+            $filtered => trans_choice('commerce::seo.shop_filtered', $count, ['store' => $store]),
+            default => trans_choice('commerce::seo.shop', $count, ['store' => $store]),
+        };
         $names = array_slice(array_map(fn ($entry): string => (string) $entry->title, $listed->entries()), 0, 3);
         if ($names !== []) {
             $text .= ' '.__('commerce::seo.including', ['items' => self::listOf($names)]);
@@ -225,7 +233,7 @@ final class StoreSeo
                 return $graph;
             }
             $graph = self::mainEntity($graph, $url, $node['@id'], 'ItemPage');
-            if (($category = app(ProductSchema::class)->terms($view)['category']) !== null && ($categoryUrl = $category->url($page->locale)) !== null) {
+            if (($category = app(ProductSchema::class)->terms($view)['category']) !== null && ($categoryUrl = self::termUrl($category, $page->locale)) !== null) {
                 $graph = self::crumbs($graph, $url, [[$category->title($page->locale), $categoryUrl]]);
             }
 
@@ -273,7 +281,7 @@ final class StoreSeo
         $seen = [];
         while (($term = $term->parent_id !== null ? $term->parent : null) !== null && ! isset($seen[$term->id]) && count($parents) < 5) {
             $seen[$term->id] = true;
-            if (($parentUrl = $term->url($locale)) !== null) {
+            if (($parentUrl = self::termUrl($term, $locale)) !== null) {
                 array_unshift($parents, [$term->title($locale), $parentUrl]);
             }
         }
@@ -338,6 +346,23 @@ final class StoreSeo
         }
 
         return array_values($graph);
+    }
+
+    /**
+     * A term's own page (the taxonomy's route, /products/category/sofas), not
+     * the page of it in the collection shown (/products/product-categories/sofas,
+     * what Term::url() gives on a product page): the address its listing is
+     * canonical at.
+     */
+    private static function termUrl(Term $term, string $locale): ?string
+    {
+        $translation = $term->translations->firstWhere('locale', $locale) ?? $term->translations->firstWhere('locale', Locales::default());
+        if (! $translation instanceof TermTranslation) {
+            return $term->url($locale);
+        }
+        $translation->setRelation('term', $term);
+
+        return app(Site::class)->termUrl($translation, $locale, followPage: false) ?? $term->url($locale);
     }
 
     /** @param array<int, array<string, mixed>> $graph */
