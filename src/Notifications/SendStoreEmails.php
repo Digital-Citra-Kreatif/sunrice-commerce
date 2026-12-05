@@ -18,6 +18,7 @@ use Sunrice\Commerce\Orders\Events\OrderPaid;
 use Sunrice\Commerce\Orders\Events\OrderPlaced;
 use Sunrice\Commerce\Orders\Events\OrderRefunded;
 use Sunrice\Commerce\Orders\Events\PaymentLinkRequested;
+use Sunrice\Commerce\Orders\Events\PickupReady;
 use Sunrice\Commerce\Orders\Events\QuoteRequested;
 use Sunrice\Commerce\Orders\Events\QuoteSent;
 use Sunrice\Commerce\Orders\Events\ShipmentCreated;
@@ -56,7 +57,13 @@ class SendStoreEmails
         });
         $events->listen(PaymentConfirmationRejected::class, fn (PaymentConfirmationRejected $e) => $this->notifier->send('payment_rejected', $e->confirmation->order,
             ['reason' => $e->confirmation->review_note]));
-        $events->listen(ShipmentCreated::class, fn (ShipmentCreated $e) => $this->notifier->send('order_shipped', $e->order, ['shipment' => $e->shipment]));
+        $events->listen(ShipmentCreated::class, function (ShipmentCreated $e): void {
+            // A pickup order's "shipment" is the customer collecting it: nothing is on its way.
+            if (! $e->order->isPickup()) {
+                $this->notifier->send('order_shipped', $e->order, ['shipment' => $e->shipment]);
+            }
+        });
+        $events->listen(PickupReady::class, fn (PickupReady $e) => $this->notifier->send('order_ready_for_pickup', $e->order));
         $events->listen(OrderCompleted::class, fn (OrderCompleted $e) => $this->notifier->send('order_completed', $e->order));
         $events->listen(OrderCancelled::class, function (OrderCancelled $e): void {
             $this->notifier->send('order_cancelled', $e->order, ['reason' => $e->reason]);

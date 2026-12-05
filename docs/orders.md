@@ -17,6 +17,7 @@ taken when it was placed, so later changes to products or regions don't rewrite 
 - [Editing unpaid orders](#editing-unpaid-orders)
 - [Quotes](#quotes)
 - [Shipments](#shipments)
+- [Pickup orders](#pickup-orders)
 - [Refunds](#refunds)
 - [Returns](#returns)
 - [Documents](#documents)
@@ -42,7 +43,8 @@ Labels come from `commerce::orders.status.*`, `commerce::orders.payment.*` and
 `commerce::orders.fulfillment.*`; `OrderStatus::label($status, $kind)` gives one.
 
 Handy checks on `Order`: `isQuote()`, `isPaid()` (paid or refunded in part or full),
-`isUnpaid()` (unpaid, awaiting confirmation or failed), `isOpen()`, `needsShipping()`,
+`isUnpaid()` (unpaid, awaiting confirmation or failed), `isOpen()`, `needsShipping()`, `isPickup()`,
+`readyForPickup()`,
 `displayNumber()` and `url()` (the customer's page).
 
 ## Status transitions
@@ -263,6 +265,46 @@ customer-visible line, and `ShipmentCreated` emails "order shipped" with the tra
 `in_transit`, `returned`, `cancelled`), or marks it delivered (`ShipmentDelivered`). See
 [shipping.md](shipping.md#shipments-and-tracking).
 
+## Pickup orders
+
+An order placed with a pickup rate keeps its location in order meta `pickup` (`name`, `address`,
+`instructions`) and asks no address (`Order::isPickup()`). Its fulfilment status works like any
+other (it "ships" when the customer collects it), but shoppers never see shipping words:
+
+| Order | Shopper sees (en) | Indonesian |
+| --- | --- | --- |
+| Pending payment, unfulfilled | Pickup: Prepared after payment · Toko Dago | Ambil sendiri: Disiapkan setelah pembayaran · Toko Dago |
+| Paid, unfulfilled | Pickup: Preparing · Toko Dago | Ambil sendiri: Sedang disiapkan · Toko Dago |
+| Marked ready | Pickup: Ready for pickup · Toko Dago | Ambil sendiri: Siap diambil · Toko Dago |
+| Partly collected | Pickup: Partly picked up | Ambil sendiri: Sebagian sudah diambil |
+| Collected (`shipped`) | Pickup: Picked up | Ambil sendiri: Sudah diambil |
+
+On the order page, staff get two buttons for a paid pickup order (permission
+`commerce.shipments.manage`):
+
+- **Mark ready for pickup** (`Orders\Actions\MarkReadyForPickup`): sets meta `pickup.ready_at`,
+  adds a customer-visible timeline line and dispatches `PickupReady`, which sends the **Ready for
+  pickup** email (`order_ready_for_pickup`: the location, address and instructions; switch it off
+  in Settings → Emails). Allowed once, for Processing or On hold orders not collected yet.
+- **Mark picked up** (`Orders\Actions\MarkPickedUp`): one shipment named after the location for
+  everything left, so the fulfilment status becomes `shipped` ("Picked up"). No "order shipped"
+  email goes out for pickup orders, and the shopper's order page lists no shipment for them.
+
+`OrderStatus::shopperFulfillment($order)` gives the row for any order as
+`['label' => …, 'state' => …, 'text' => …]` (`null` when nothing ships, or when the order was
+cancelled, failed or refunded before anything left). Delivery orders read Not shipped yet (while
+unpaid), Preparing, Partly shipped and Shipped. The labels are
+`commerce::orders.shopper_fulfillment.*`. Use it in a theme's copy of `order.sidebar` or
+`account.order`:
+
+```blade
+@if ($delivery = \Sunrice\Commerce\Orders\OrderStatus::shopperFulfillment($order))
+    <div class="commerce-order__delivery commerce-order__delivery--{{ $delivery['state'] }}">
+        <dt>{{ $delivery['label'] }}</dt><dd>{{ $delivery['text'] }}</dd>
+    </div>
+@endif
+```
+
 ## Refunds
 
 `Orders\Actions\RecordRefund` records money returned:
@@ -376,6 +418,7 @@ Order events are dispatched after the transaction commits:
 | `OrderNoteAdded` | A staff note |
 | `OrderRefunded` | A refund recorded |
 | `ShipmentCreated`, `ShipmentDelivered` | Shipment steps |
+| `PickupReady` | Staff marked a pickup order ready to collect |
 | `PaymentLinkRequested` | Staff send the payment link |
 
 Payloads are in [extending.md](extending.md#events); the emails they send are in

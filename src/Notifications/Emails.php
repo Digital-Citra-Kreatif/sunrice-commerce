@@ -20,6 +20,7 @@ class Emails
             new EmailDefinition('payment_failed', 'Payment failed', feature: 'payments', description: 'The payment didn\'t go through: a link to try again or pay another way.'),
             new EmailDefinition('payment_received', 'Payment received', feature: 'orders', attachments: ['invoice'], defaultAttachments: ['invoice']),
             new EmailDefinition('order_shipped', 'Order shipped', feature: 'shipping', description: 'With the courier and tracking link.'),
+            new EmailDefinition('order_ready_for_pickup', 'Ready for pickup', feature: 'shipping', description: 'When staff mark a pickup order ready: where and how to collect it.'),
             new EmailDefinition('order_completed', 'Order completed', feature: 'orders', attachments: ['invoice']),
             new EmailDefinition('order_cancelled', 'Order cancelled', feature: 'orders'),
             new EmailDefinition('order_refunded', 'Order refunded', feature: 'orders'),

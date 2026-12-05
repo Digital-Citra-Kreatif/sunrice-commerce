@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.6.30 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`,
+`commerce.js` and admin bundle); no migration.
+
+### Added
+
+- **Pickup orders read like pickup.** Order pages (order confirmation sidebar, My Account order) show
+  a **Pickup** row instead of "Shipping: Unfulfilled": *Prepared after payment*, *Preparing*,
+  *Ready for pickup* (with the location name), *Partly picked up*, *Picked up* (Indonesian: *Ambil
+  sendiri: Disiapkan setelah pembayaran / Sedang disiapkan / Siap diambil · Toko Dago / Sudah
+  diambil*). Delivery orders read *Not shipped yet* (while unpaid), *Preparing*, *Partly shipped*,
+  *Shipped*; the row is hidden for orders cancelled before anything left. New
+  `OrderStatus::shopperFulfillment($order)` (label, state, text) next to the 0.6.20 shopper helpers;
+  labels `commerce::orders.shopper_fulfillment.*`. Themes overriding `order.sidebar` or
+  `account.order` should switch their Shipping row to it. See
+  [docs/orders.md](docs/orders.md#pickup-orders).
+- **Mark ready for pickup / Mark picked up** on the admin order page for paid pickup orders
+  (`commerce.shipments.manage`): `Orders\Actions\MarkReadyForPickup` sets order meta
+  `pickup.ready_at`, adds a customer-visible timeline line and sends the new **Ready for pickup**
+  email (`order_ready_for_pickup`, event `PickupReady`); `Orders\Actions\MarkPickedUp` hands over
+  everything left as one shipment named after the location. `Order::isPickup()`,
+  `Order::readyForPickup()`.
+- **One popup shell** for every storefront dialog ([docs/dialogs.md](docs/dialogs.md)): title left
+  and close × right in a header of one height, content scrolling, a fixed footer (a single button
+  full width), with `--commerce-dialog-*` tokens (padding, header height, title, radius, shadow,
+  prose). `<x-commerce::dialog>` takes an optional `footer` slot.
+- **Readable text in popups**: CMS text (`.commerce-prose`) inside any popup gets sentence-case
+  15px/600 headings, 14.5px/1.6 body text, 10px paragraph gaps and underlined links, instead of the
+  page's spaced-capitals headings.
+
+### Changed
+
+- **Checkout terms popup**: the address popup's shell (title with a close ×, the text scrolling,
+  one full-width Close fixed at the bottom); both close buttons are `<form method="dialog">`
+  buttons. Full screen on phones, like the address popup (it was a floating box).
+- **One phone rule for popups** (under 600px): forms and long text full screen (address, terms,
+  product information and size guide, all reviews), short content as a bottom sheet (wishlist
+  share, now also the voucher list), confirmations (remove from cart, cancel order) as a bottom
+  sheet with Cancel + the action in one row. The address popup's breakpoint moved from 560px to
+  600px; product information popups are full screen on phones (they were centred boxes).
+- The address popup's header and footer carry the shell classes (`commerce-dialog__header`,
+  `commerce-dialog__footer`); its title is 18px like every popup (was 20px).
+- The cart's remove confirmation also closes on a backdrop tap, and focus returns to the bin
+  however it closes.
+- Pickup orders send no "Order shipped" email when they are collected, and the shopper's order
+  page lists no shipment for them.
+
 ## 0.6.29 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css` rules); no migration.

@@ -231,6 +231,18 @@ class Order extends Model
         return $this->fulfillment_status !== OrderStatus::NOT_REQUIRED;
     }
 
+    /** Collected by the customer at a pickup location (order meta "pickup": name, address, instructions). */
+    public function isPickup(): bool
+    {
+        return is_array($this->meta('pickup'));
+    }
+
+    /** A pickup order staff marked ready to collect (MarkReadyForPickup), still waiting to be picked up. */
+    public function readyForPickup(): bool
+    {
+        return $this->isPickup() && filled($this->meta('pickup.ready_at')) && $this->fulfillment_status !== OrderStatus::SHIPPED;
+    }
+
     public function shippingAddress(): ?Address
     {
         return $this->shipping_address === null ? null : Address::fromArray($this->shipping_address);

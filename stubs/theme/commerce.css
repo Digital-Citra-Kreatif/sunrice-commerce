@@ -82,6 +82,20 @@
     --commerce-drawer-width: 420px;
     --commerce-drawer-duration: .25s;
     --commerce-drawer-shadow: 0 0 24px rgb(0 0 0 / .15);
+    /* Every popup (docs/dialogs.md): one shell. Header (title left, close × right), content scrolling, footer.
+       Full screen on phones for forms and long text; bottom sheet for short content and confirmations. */
+    --commerce-dialog-pad: 16px;
+    --commerce-dialog-radius: 0px;
+    --commerce-dialog-header-height: 56px;
+    --commerce-dialog-title-size: 18px;
+    --commerce-dialog-title-weight: 700;
+    --commerce-dialog-shadow: none;
+    /* Long CMS text in a popup (terms, product information): readable, not the page's heading style. */
+    --commerce-dialog-prose-size: 14.5px;
+    --commerce-dialog-prose-line: 1.6;
+    --commerce-dialog-prose-color: var(--commerce-fg);
+    --commerce-dialog-heading-size: 15px;
+    --commerce-dialog-heading-weight: 600;
 }
 /* Review stars: every rating (cards, the product heading, reviews and the review form) reads these.
    Set them once, at :root or on any container. Zero specificity, so a skin's :root wins. */
@@ -90,6 +104,7 @@
     --commerce-review-star-empty: var(--commerce-review-star);
 }
 @media (min-width: 1024px) { :root { --commerce-gutter: 32px; --commerce-header: 68px; } }
+@media (min-width: 600px) { :root { --commerce-dialog-pad: 24px; --commerce-dialog-header-height: 64px; } }
 
 /* The account pages (sign in, register, profile, My Account's menu: the Accounts plugin's) in the store's colours.
    The plugin's own styles read these; it only sets them in its minimal layout, not in a theme's. */
@@ -333,26 +348,45 @@ dialog:where([class*="commerce-"]) { margin: auto; }
     max-height: calc(100dvh - 24px);
     padding: 0;
     border: 1px solid var(--commerce-line);
+    border-radius: var(--commerce-dialog-radius);
+    box-shadow: var(--commerce-dialog-shadow);
     color: var(--commerce-fg);
     background: var(--commerce-bg);
     overflow: hidden;
 }
 .commerce-dialog[open] { display: flex; flex-direction: column; }
 .commerce-dialog::backdrop { background: var(--commerce-backdrop); }
-.commerce-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--commerce-line); }
-.commerce-dialog__header h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
-/* The close control: an icon-only X with a 44px tap target, top right beside the title. */
-.commerce-dialog__close { display: grid; flex: none; place-items: center; width: var(--commerce-dialog-close-size, 44px); height: var(--commerce-dialog-close-size, 44px); margin: -4px -8px -4px auto; padding: 0; border: 0; border-radius: var(--commerce-radius); background: none; color: var(--commerce-fg); cursor: pointer; }
+/* The popup shell (0.6.30), shared by <x-commerce::dialog>, the address popup (partials.address-dialog) and the
+   checkout terms: a header with the title left and the close × right, the content scrolling, a fixed footer. */
+.commerce-dialog__header { display: flex; flex: none; align-items: center; gap: 12px; box-sizing: border-box; min-height: var(--commerce-dialog-header-height); padding: 8px var(--commerce-dialog-pad); border-bottom: 1px solid var(--commerce-line); }
+.commerce-dialog__header h2 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--commerce-dialog-title-size); font-weight: var(--commerce-dialog-title-weight); line-height: 1.3; letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
+.commerce-dialog__header form { display: contents; }
+/* The close control: an icon-only X with a 44px tap target, top right beside the title (its icon lines up with the padding). */
+.commerce-dialog__close { display: grid; flex: none; place-items: center; width: var(--commerce-dialog-close-size, 44px); height: var(--commerce-dialog-close-size, 44px); margin: -8px -11px -8px auto; padding: 0; border: 0; border-radius: var(--commerce-radius); background: none; color: var(--commerce-fg); cursor: pointer; }
 @media (hover: hover) { .commerce-dialog__close:hover { background: var(--commerce-surface); } }
 .commerce-dialog__close:focus { outline: none; }
 .commerce-dialog__close:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .commerce-dialog__close .commerce-icon { width: 22px; height: 22px; }
-.commerce-dialog__body { overflow: auto; overscroll-behavior: contain; padding: 12px; }
+.commerce-dialog__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--commerce-dialog-pad); }
 .commerce-dialog__body:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .commerce-dialog__body .commerce-information__content { max-width: none; overflow-x: visible; }
-/* .commerce-dialog--sheet: a centred dialog on wider screens, a bottom sheet on phones. Two classes, so the
-   sheet wins over a dialog's own width (.commerce-wishlist-share__dialog) wherever that comes in the file. */
+/* The footer: the actions on the right (Cancel + the primary one); a single button (Close) takes the full width. */
+.commerce-dialog__footer { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px var(--commerce-dialog-pad); border-top: 1px solid var(--commerce-line); }
+.commerce-dialog__footer > :only-child { flex: 1 1 100%; }
+.commerce-dialog__footer > form { margin: 0; }
+.commerce-dialog__footer > form:only-child > .commerce-button { width: 100%; }
+/* Long CMS text in any popup (terms, product information, size guide): sentence-case headings, comfortable lines. */
+:is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose { max-width: none; font-size: var(--commerce-dialog-prose-size); line-height: var(--commerce-dialog-prose-line); color: var(--commerce-dialog-prose-color); overflow-wrap: anywhere; }
+:is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose > :first-child { margin-top: 0; }
+:is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose > :last-child { margin-bottom: 0; }
+:is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose :is(p, ul, ol) { margin: 0 0 10px; }
+:is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose :is(h1, h2, h3, h4, h5, h6) { margin: 22px 0 6px; font-size: var(--commerce-dialog-heading-size); font-weight: var(--commerce-dialog-heading-weight); line-height: 1.35; letter-spacing: 0; text-transform: none; color: var(--commerce-fg); }
+:is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose a { color: var(--commerce-fg); text-decoration: underline; text-underline-offset: 3px; }
+/* Phones: forms and long text fill the screen (no card, corners or double padding); short content and
+   confirmations are bottom sheets (.commerce-dialog--sheet, the cart and order-cancel confirmations). */
 @media (max-width: 599px) {
+    .commerce-dialog:not(.commerce-dialog--sheet), .commerce-checkout-address-dialog { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+    .commerce-dialog__footer, .commerce-dialog:not(.commerce-dialog--sheet) .commerce-dialog__body:last-child { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .commerce-dialog.commerce-dialog--sheet { width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 48px); border-width: 1px 0 0; border-radius: var(--commerce-sheet-radius, 12px) var(--commerce-sheet-radius, 12px) 0 0; padding-bottom: env(safe-area-inset-bottom); }
     .commerce-dialog--sheet[open] { animation: commerce-sheet-in .2s ease-out; }
 }
@@ -608,11 +642,19 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-cart__remove-disclosure { position: relative; }
 .commerce-cart__remove-fallback { position: absolute; inset: 100% 0 auto auto; z-index: 1; width: min(220px, 76vw); padding: 12px; border: 1px solid var(--commerce-line); background: var(--commerce-bg); box-shadow: 0 6px 16px rgb(0 0 0 / .15); }
 .commerce-cart__remove-fallback p { margin: 0 0 8px; }
-.commerce-cart__remove-dialog { width: min(400px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--commerce-line); background: var(--commerce-bg); color: var(--commerce-fg); }
+/* Confirmations (cart line removal, order cancel): the title, a line of context and Cancel + the action.
+   No ×: Cancel and a tap on the backdrop do that. Centred on wider screens, a bottom sheet on phones. */
+.commerce-cart__remove-dialog { box-sizing: border-box; width: min(400px, calc(100% - 32px)); padding: var(--commerce-dialog-pad); border: 1px solid var(--commerce-line); border-radius: var(--commerce-dialog-radius); box-shadow: var(--commerce-dialog-shadow); background: var(--commerce-bg); color: var(--commerce-fg); }
 .commerce-cart__remove-dialog::backdrop { background: var(--commerce-backdrop); }
-.commerce-cart__remove-dialog h2 { margin: 0; font-size: 18px; }
+.commerce-cart__remove-dialog h2 { margin: 0; font-size: var(--commerce-dialog-title-size); font-weight: var(--commerce-dialog-title-weight); line-height: 1.3; letter-spacing: normal; text-transform: none; }
 .commerce-cart__remove-dialog p { margin: 8px 0 20px; color: var(--commerce-muted); overflow-wrap: anywhere; }
 .commerce-cart__remove-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 599px) {
+    .commerce-cart__remove-dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--commerce-sheet-radius, 12px) var(--commerce-sheet-radius, 12px) 0 0; padding-bottom: max(var(--commerce-dialog-pad), env(safe-area-inset-bottom)); }
+    .commerce-cart__remove-dialog[open] { animation: commerce-sheet-in .2s ease-out; }
+    .commerce-cart__remove-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .commerce-cart__remove-dialog[open] { animation: none; } }
 .commerce-order__cancel-actions { margin-top: 20px; }
 .commerce-order__cancel [hidden] { display: none; }
 .commerce-cart__continue { margin: 20px 0 0; font-size: 14px; font-weight: 700; }
@@ -795,38 +837,33 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-checkout__notes > summary { min-height: 44px; padding-block: 10px; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: normal; }
 .commerce-checkout__notes > summary:focus-visible { outline-offset: -2px; }
 .commerce-checkout__notes > .commerce-field { padding-bottom: 0; margin-bottom: 12px; }
-.commerce-checkout-address-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--commerce-line); color: var(--commerce-fg); background: var(--commerce-bg); font-family: var(--commerce-font); }
+.commerce-checkout-address-dialog { box-sizing: border-box; width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--commerce-line); border-radius: var(--commerce-dialog-radius); box-shadow: var(--commerce-dialog-shadow); color: var(--commerce-fg); background: var(--commerce-bg); font-family: var(--commerce-font); overflow: hidden; }
 .commerce-checkout-address-dialog[open] { display: flex; flex-direction: column; }
 .commerce-checkout-address-dialog::backdrop { background: var(--commerce-backdrop); }
-.commerce-checkout-address-dialog header, .commerce-checkout-address-dialog footer { padding: 16px; }
-.commerce-checkout-address-dialog header { border-bottom: 1px solid var(--commerce-line); }
-.commerce-checkout-address-dialog h2 { margin: 0; font-size: 20px; }
-/* 0.6.13: the address popup (partials.address-dialog, checkout and My Account → Addresses) has a close button (×)
-   at the top right; the title and the buttons stay put while the form scrolls between them. */
-.commerce-address-dialog header.commerce-address-dialog__header { display: flex; align-items: center; gap: 12px; padding-block: 10px; min-height: 64px; box-sizing: border-box; }
-.commerce-address-dialog__header h2 { flex: 1 1 auto; min-width: 0; }
-.commerce-address-dialog__header .commerce-address-dialog__close { margin: 0 -10px 0 auto; }
+/* The address popup (partials.address-dialog, checkout and My Account → Addresses) and the checkout terms use the
+   popup shell above (.commerce-dialog__header/__body/__footer). The old element selectors stay for themes that
+   override these views without the shell classes. */
+.commerce-checkout-address-dialog > header:not(.commerce-dialog__header) { display: flex; align-items: center; gap: 12px; padding: 8px var(--commerce-dialog-pad); min-height: var(--commerce-dialog-header-height); border-bottom: 1px solid var(--commerce-line); }
+.commerce-checkout-address-dialog > header:not(.commerce-dialog__header) h2 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--commerce-dialog-title-size); }
+.commerce-checkout-address-dialog > footer:not(.commerce-dialog__footer) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px var(--commerce-dialog-pad); border-top: 1px solid var(--commerce-line); }
+.commerce-checkout-address-dialog > header, .commerce-checkout-address-dialog > footer { flex-shrink: 0; }
 .commerce-address-dialog__close:disabled { opacity: .4; cursor: default; }
-.commerce-address-dialog header, .commerce-address-dialog footer { flex-shrink: 0; }
 .commerce-address-dialog--account .commerce-form[aria-busy="true"] { opacity: .6; }
 /* In My Account the popup's title looks like checkout's, not like the account page's spaced capitals. */
-.commerce-account__page .commerce-address-dialog h2 { margin: 0; font-size: 20px; text-transform: none; letter-spacing: normal; }
+.commerce-account__page .commerce-address-dialog h2 { margin: 0; font-size: var(--commerce-dialog-title-size); text-transform: none; letter-spacing: normal; }
 .commerce-address-dialog--account .commerce-checkout-address-dialog__body .commerce-form { padding-bottom: 16px; }
-.commerce-checkout-address-dialog__body { min-height: 0; overflow: auto; padding: 16px 16px 0; }
-.commerce-checkout-address-dialog__error { margin: 0; padding: 8px 16px 0; }
-.commerce-checkout-address-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--commerce-line); }
-.commerce-checkout-terms-dialog { width: min(680px, calc(100% - 24px)); }
-.commerce-checkout-terms-dialog .commerce-checkout-address-dialog__body { padding: 20px; flex: 0 1 auto; overflow-y: auto; overscroll-behavior-y: contain; }
-.commerce-checkout-terms-dialog .commerce-checkout-address-dialog__body > :first-child { margin-top: 0; }
-.commerce-checkout-terms-dialog .commerce-checkout-address-dialog__body > :last-child { margin-bottom: 0; }
-.commerce-checkout-terms-dialog header, .commerce-checkout-terms-dialog footer { flex-shrink: 0; }
-.commerce-checkout-address-dialog.commerce-checkout-terms-dialog footer { display: flex; }
-@media (max-width: 560px) {
-    /* Phones: the address dialog fills the screen, so the form has the whole width. */
-    .commerce-checkout-address-dialog:not(.commerce-checkout-terms-dialog) { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border: 0; }
-    .commerce-checkout-address-dialog:not(.commerce-checkout-terms-dialog) footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-    .commerce-checkout-address-dialog footer { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-    .commerce-checkout-address-dialog footer button { min-width: 0; padding-inline: 12px; white-space: normal; }
+.commerce-checkout-address-dialog__body { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--commerce-dialog-pad) var(--commerce-dialog-pad) 0; }
+.commerce-checkout-address-dialog__error { margin: 0; padding: 8px var(--commerce-dialog-pad) 0; }
+/* The checkout terms: the address popup's shell with the text in readable prose and one full-width Close. */
+.commerce-checkout-terms-dialog { max-height: min(720px, calc(100dvh - 48px)); }
+.commerce-checkout-terms-dialog .commerce-checkout-address-dialog__body { padding: var(--commerce-dialog-pad); }
+.commerce-checkout-terms-dialog__intro { color: var(--commerce-muted); }
+@media (max-width: 599px) {
+    /* Phones: two footer buttons share one row, the primary one taking the rest; one button spans it. */
+    .commerce-checkout-address-dialog > footer { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .commerce-checkout-address-dialog > footer > :only-child { grid-column: 1 / -1; }
+    .commerce-checkout-address-dialog > footer button { min-width: 0; padding-inline: 12px; white-space: normal; }
+    .commerce-checkout-address-dialog .commerce-checkout-address-dialog__body { flex: 1 1 auto; }
 }
 .commerce-checkout__summary { padding: 24px; background: var(--commerce-surface); }
 .commerce-checkout__summary-title, .commerce-checkout__summary h2 { font-size: 16px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 16px; }
@@ -1126,7 +1163,6 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-wishlist-share__confirm-text { flex: 1 0 100%; margin: 0; font-size: 14px; }
 .commerce-wishlist-share__confirm .commerce-link--action { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .commerce-wishlist-share__dialog { width: min(480px, calc(100% - 24px)); }
-.commerce-wishlist-share__dialog .commerce-dialog__body { padding: 16px; }
 .commerce-compare__scroll { overflow-x: auto; }
 .commerce-compare table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
 .commerce-compare th, .commerce-compare td { padding: 12px; border-bottom: 1px solid var(--commerce-line); text-align: left; vertical-align: top; }
@@ -1392,7 +1428,7 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-reviews--all { width: 100%; margin-inline: auto; }
 .commerce-reviews--all .commerce-pages { margin-top: 8px; }
 .commerce-dialog.commerce-reviews-dialog { width: min(760px, calc(100% - 24px)); height: min(860px, calc(100dvh - 48px)); border-radius: var(--commerce-reviews-dialog-radius, var(--commerce-radius)); }
-.commerce-reviews-dialog .commerce-dialog__body { flex: 1; padding: 16px; overflow-wrap: anywhere; }
+.commerce-reviews-dialog .commerce-dialog__body { flex: 1; overflow-wrap: anywhere; }
 .commerce-reviews-dialog__content { display: grid; gap: 20px; transition: opacity .15s; }
 .commerce-reviews-dialog__content[aria-busy="true"] { opacity: var(--commerce-reviews-busy-opacity, .5); cursor: progress; }
 .commerce-reviews-dialog__list { display: grid; gap: 16px; }
@@ -1405,7 +1441,7 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-reviews-dialog__step[disabled] { opacity: .4; cursor: not-allowed; }
 @media (max-width: 599px) {
     .commerce-dialog.commerce-reviews-dialog { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
-    .commerce-reviews-dialog .commerce-dialog__body { padding: 12px 16px; }
+    .commerce-reviews-dialog .commerce-dialog__body { padding-block: 12px; }
     .commerce-reviews-dialog__pages { gap: 8px; }
     .commerce-reviews-dialog__step { padding-inline: 10px; letter-spacing: .02em; }
     .commerce-reviews-dialog__status { font-size: 13px; }

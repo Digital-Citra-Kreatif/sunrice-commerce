@@ -46,6 +46,12 @@ return [
         'intro' => 'Pesanan :number sedang dalam perjalanan.',
         'action' => 'Lihat pesanan',
     ],
+    'order_ready_for_pickup' => [
+        'subject' => 'Pesanan :number siap diambil',
+        'heading' => 'Siap diambil',
+        'intro' => 'Pesanan :number sudah siap. Silakan ambil di:',
+        'action' => 'Lihat pesanan',
+    ],
     'order_completed' => [
         'subject' => 'Pesanan :number selesai',
         'heading' => 'Pesanan selesai',

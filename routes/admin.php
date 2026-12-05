@@ -107,6 +107,8 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::put('orders/{order}/addresses', [Admin\OrdersController::class, 'addresses'])->whereNumber('order')->name('orders.addresses');
         Route::post('orders/{order}/mark-paid', [Admin\OrdersController::class, 'markPaid'])->whereNumber('order')->name('orders.mark-paid');
         Route::post('orders/{order}/shipments', [Admin\OrdersController::class, 'storeShipment'])->whereNumber('order')->name('orders.shipments.store');
+        Route::post('orders/{order}/pickup-ready', [Admin\OrdersController::class, 'pickupReady'])->whereNumber('order')->name('orders.pickup-ready');
+        Route::post('orders/{order}/picked-up', [Admin\OrdersController::class, 'pickedUp'])->whereNumber('order')->name('orders.picked-up');
         Route::put('orders/{order}/shipments/{shipment}', [Admin\OrdersController::class, 'updateShipment'])->whereNumber('order')->name('orders.shipments.update');
         Route::post('orders/{order}/shipments/{shipment}/delivered', [Admin\OrdersController::class, 'deliveredShipment'])->whereNumber('order')->name('orders.shipments.delivered');
         Route::post('orders/{order}/refunds', [Admin\OrdersController::class, 'storeRefund'])->whereNumber('order')->name('orders.refunds.store');
