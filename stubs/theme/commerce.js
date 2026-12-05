@@ -556,17 +556,27 @@
     // Checkout: show/hide toggled parts, and refresh rates, payments and totals on change.
     document.querySelectorAll('[data-commerce-checkout]').forEach(function (form) {
         function syncToggles() {
+            var pickup = isPickup();
             form.querySelectorAll('[data-commerce-toggle]').forEach(function (box) {
                 var name = box.dataset.commerceToggle;
-                var show = name === 'billing' ? !box.checked : box.checked;
+                // Pickup asks no billing address either.
+                var show = name === 'billing' ? !box.checked && !pickup : box.checked;
                 form.querySelectorAll('[data-commerce-toggled="' + name + '"]').forEach(function (el) { el.hidden = !show; });
             });
+            // Pickup asks no address: delivery-only parts hide, pickup-only parts show. The inputs stay in the
+            // form so courier rates stay listed; the server ignores them for pickup.
+            form.querySelectorAll('[data-commerce-delivery-only]').forEach(function (el) { el.hidden = pickup; });
+            form.querySelectorAll('[data-commerce-pickup-only]').forEach(function (el) { el.hidden = !pickup; });
             var address = form.querySelector('[data-commerce-shipping-address]');
-            var pickup = isPickup();
+            if (address) address.hidden = pickup;
             locationAutofill?.sync();
+            // Older copied templates: the note about the address kept for delivery has nothing to explain any more.
             var pickupNote = form.querySelector('[data-commerce-pickup-note]');
-            if (pickupNote) pickupNote.hidden = !pickup;
-            if (address) address.hidden = !pickupNote && pickup;
+            if (pickupNote) pickupNote.hidden = true;
+            var rate = form.querySelector('input[name=shipping_rate]:checked')?.value;
+            form.querySelectorAll('[data-commerce-pickup-detail]').forEach(function (el) { el.hidden = el.dataset.commercePickupDetail !== rate; });
+            var shippingStep = form.closest('.commerce-checkout-page')?.querySelector('[data-commerce-shipping-step]');
+            if (shippingStep) shippingStep.setAttribute('href', pickup ? '#shipping-method' : '#shipping');
             var pickupContact = form.querySelector('[data-commerce-pickup-contact]');
             if (pickupContact) {
                 pickupContact.hidden = !pickup;
@@ -943,6 +953,30 @@
         }
 
         var chooseSavedAddress = enhanceShippingAddress();
+
+        // "Use a different billing address": the disclosure's open state sets billing_same; its radios are the no-JS fallback.
+        var billing = form.querySelector('[data-commerce-billing]');
+        var billingSame = billing?.querySelector('input[name=billing_same][value="1"]');
+        var billingOther = billing?.querySelector('input[name=billing_same][value="0"]');
+        function syncBillingLabels() {
+            billing.querySelectorAll('[data-commerce-billing-label]').forEach(function (label) {
+                label.hidden = (label.dataset.commerceBillingLabel === 'same') !== billing.open;
+            });
+        }
+        if (billing && billingSame && billingOther) {
+            var billingChoice = billing.querySelector('[data-commerce-billing-choice]');
+            if (billingChoice) billingChoice.hidden = true;
+            if (billing.open !== billingOther.checked) billing.open = billingOther.checked;
+            syncBillingLabels();
+            billing.addEventListener('toggle', function () {
+                syncBillingLabels();
+                if (billing.open === billingOther.checked) return;
+                (billing.open ? billingOther : billingSame).checked = true;
+                syncToggles();
+                // Taxes can follow the billing address.
+                if (!submitting) refresh();
+            });
+        }
 
         function showStatus(message) {
             if (status) status.textContent = status.dataset[message] || '';

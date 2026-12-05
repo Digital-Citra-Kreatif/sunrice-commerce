@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Dom\HTMLDocument;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Event;
@@ -83,8 +84,11 @@ it('uses the shipping recipient as the order contact for a delivery', function (
     unset($input['name'], $input['phone']);
 
     $page = $this->get('/checkout')->assertOk();
-    preg_match('/<fieldset[^>]+id="contact"[^>]*>(.*?)<\/fieldset>/s', (string) $page->getContent(), $section);
-    expect($section[1])->toContain('name="email"')->not->toContain('name="name"', 'name="phone"');
+    // Name and phone wait, hidden, for pickup: a delivery takes them from the recipient.
+    $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
+    expect($document->querySelector('#contact [name=email]'))->not->toBeNull()
+        ->and($document->querySelector('#contact [name=name]')?->closest('[data-commerce-pickup-contact]')?->hasAttribute('hidden'))->toBeTrue()
+        ->and($document->querySelector('#contact [name=phone]')?->closest('[data-commerce-pickup-contact]')?->hasAttribute('hidden'))->toBeTrue();
 
     $this->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => seenHash($cart, $input)])
         ->assertSessionHasNoErrors();

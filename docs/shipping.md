@@ -100,8 +100,9 @@ zone's own methods.
   L × W × H (cm) ÷ `divisor` per unit, with the divisor from the method or
   `config('commerce.shipping.volumetric_divisor')` (6000).
 
-**Local pickup** needs no shipping address: choosing it hides the address at checkout, the order
-keeps no shipping address, and the location is saved in the order's `meta.pickup`. The order
+**Local pickup** needs no address: choosing it hides the shipping and billing address at checkout
+(only the name and phone are asked, and the location's instructions show under the rate), the
+order keeps no shipping or billing address, and the location is saved in the order's `meta.pickup`. The order
 still counts as something to fulfil.
 
 ## Road distance shipping

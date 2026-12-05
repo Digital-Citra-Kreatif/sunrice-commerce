@@ -117,9 +117,16 @@ final class CheckoutData
         return (bool) $this->get('billing_same', true);
     }
 
-    /** @return array<string, string|null>|null */
+    /**
+     * The billing address: the shipping address unless another was given; none for pickup, which asks no address.
+     *
+     * @return array<string, string|null>|null
+     */
     public function billingAddress(): ?array
     {
+        if ($this->isPickup()) {
+            return null;
+        }
         if ($this->billingSame()) {
             return $this->shippingAddress();
         }

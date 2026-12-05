@@ -39,7 +39,7 @@ test('checkout reveals the payment step and confirms the auto-selected fee befor
     const form = {
         dataset: { refresh: '/checkout/refresh' },
         elements: { namedItem: () => voucherCode },
-        closest: () => ({ querySelector: () => step }),
+        closest: () => ({ querySelector: (selector) => selector === '[data-commerce-payment-step]' ? step : null }),
         querySelectorAll: () => [],
         querySelector: (selector) => selector.endsWith(':checked') && selector.includes('payment_method')
             ? selectedMethod()

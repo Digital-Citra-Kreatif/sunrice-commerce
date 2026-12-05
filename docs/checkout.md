@@ -86,9 +86,12 @@ The page has these sections, in order:
 1. contact: the account's email, read-only (and company and tax number when asked). Orders without
    shipping collect a name and phone here when required;
 2. shipping address, when something needs shipping and Shipping is on: recipient name and phone,
-   a saved-address selector, "save this address", "billing is the same".
-   Pickup collects the contact details in the shipping section;
-3. billing address, when it differs;
+   a saved-address selector and "save this address". With a pickup rate chosen this section, the
+   billing address and the saved addresses are hidden: pickup asks only the contact's name and
+   phone (in the contact section) and shows the location's address and instructions under the rate;
+3. billing address: the shipping address by default. "Use a different billing address" (a
+   `<details>` disclosure; `billing_same` = `0`) opens the billing fields, "Same as shipping
+   address" closes them again. Without JavaScript the disclosure holds a `billing_same` radio pair;
 4. shipping method;
 5. vouchers, followed by loyalty points for customers with a balance and payment
    methods for the remaining total in Online store mode;
@@ -303,9 +306,14 @@ order is placed.
     delivery rate in the store's configured order and includes it in the total. Store pickup
     requires the shopper to choose it.
   - For a quote request (Quotation mode, or **Request a quote instead**) the rate is optional: staff can set shipping in the quote.
-  - Choosing a pickup rate (`pickup:…`) keeps the address and delivery rates available in case
-    the customer switches back to delivery. The pickup order stores the location in `meta.pickup`
-    and has an empty shipping address.
+  - Choosing a pickup rate (`pickup:…`) asks no address: the shipping and billing addresses are
+    neither shown, validated, saved to the account nor stored on the order (`shipping_address` and
+    `billing_address` are null; `CheckoutData::billingAddress()` is null for pickup, so taxes based
+    on billing fall back to the store). Only the name and phone are required. A typed address stays
+    on the cart so the delivery rates stay listed in case the customer switches back; while only
+    pickup rates are listed (no address yet) a "Delivery to an address" choice brings the address
+    form back. The pickup order stores the location in `meta.pickup`; the order page, admin,
+    invoice ("Pickup at …") and WhatsApp message show it.
 - **Payment** is chosen in Online store mode when the total is more than zero. The method must be
   available for the order (active, its module on, its rules met); see [payments.md](payments.md).
   The chosen method's fee is part of the totals. If a free cart gains a shipping charge, the

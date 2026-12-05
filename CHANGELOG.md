@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.6.12 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for
+`commerce.css` and `commerce.js`) and `view:clear`; no migration. A theme that overrides
+`checkout`, `checkout.contact`, `checkout.shipping-address`, `checkout.billing-address` or
+`partials.shipping-methods` should port the changes below.
+
+### Changed
+
+- **Pickup asks no address.** With a pickup rate chosen, checkout hides the shipping address, the
+  saved-address picker, "save this address" and the billing address (server-rendered and live when the
+  shopper switches rate), asks only the name and phone in the contact section and shows the chosen
+  location's instructions (opening hours) under its rate. The "This address will be used if you
+  select delivery" note is gone (`checkout.pickup_address` stays for copied templates; the script
+  keeps an older template's `data-commerce-pickup-note` hidden). The hidden address stays in the form
+  so the courier rates stay listed, but the server neither validates nor saves it: a half-filled
+  address can't block a pickup order. A pickup order stores no billing address any more
+  (`CheckoutData::billingAddress()` is null for pickup, so taxes based on billing use the store's)
+  and normalizes the phone without the hidden address's country.
+- While only pickup rates are listed (no address yet), the rates list offers **Delivery to an
+  address** (`shipping_rate` empty, `data-commerce-delivery-choice`), which brings the address form
+  back. The checkout view gets `$deliveryOffered`.
+- **Billing is the shipping address by default**, behind a quiet "Use a different billing address"
+  link (a `<details>` disclosure, `data-commerce-billing`) that reveals the billing fields, with "Same
+  as shipping address" to go back. The `billing_same` field is unchanged (`1` same, `0` different):
+  without JavaScript the disclosure holds a radio pair. The checkbox in `checkout.shipping-address`
+  is gone; its billing fieldset moved into `checkout.billing-address`.
+- The invoice shows "Pickup at" with the location for a pickup order, and the WhatsApp order message
+  fills `{address}` with it.
+
+### Added
+
+- Hooks `data-commerce-delivery-only` / `data-commerce-pickup-only` (hidden / shown while pickup is
+  chosen), `data-commerce-billing`, `data-commerce-billing-choice`, `data-commerce-billing-label`,
+  `data-commerce-pickup-detail`, `data-commerce-delivery-choice` and `data-commerce-shipping-step`;
+  `data-commerce-pickup-contact` moved to `checkout.contact`. See
+  [theming.md](docs/theming.md#checkout).
+- Translations `checkout.billing_different`, `checkout.billing_same_as_shipping`,
+  `checkout.delivery_option`, `checkout.delivery_unavailable` and `documents.pickup_at`.
+
 ## 0.6.11 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for

@@ -19,7 +19,12 @@ class WhatsAppMessage
     {
         $order->loadMissing('items');
         $items = $order->items->whereNull('parent_id')->map(fn (OrderItem $i) => '- '.$i->quantity.' × '.$i->title().' — '.$this->money->format($i->subtotal))->implode("\n");
-        $address = $order->shipping_address !== null ? Address::fromArray($order->shipping_address)->format($order->locale, ', ') : '';
+        $pickup = $order->meta('pickup');
+        $address = match (true) {
+            $order->shipping_address !== null => Address::fromArray($order->shipping_address)->format($order->locale, ', '),
+            is_array($pickup) => __('commerce::documents.pickup_at', [], $order->locale).' '.implode(', ', array_filter([$pickup['name'] ?? null, $pickup['address'] ?? null])),
+            default => '',
+        };
 
         return $this->whatsapp->message('order_message', [
             'order_number' => $order->displayNumber(),

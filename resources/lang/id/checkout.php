@@ -51,6 +51,8 @@ return [
     ],
     'save_address' => 'Simpan alamat ini ke akun saya',
     'billing_same' => 'Alamat penagihan sama',
+    'billing_different' => 'Gunakan alamat penagihan lain',
+    'billing_same_as_shipping' => 'Sama dengan alamat pengiriman',
     'shipping_pending' => 'Pilih metode pengiriman',
     'refresh' => [
         'updating' => 'Memperbarui total pesanan…',
@@ -60,7 +62,10 @@ return [
         'submitting' => 'Memproses pesanan…',
     ],
     'enter_address' => 'Isi alamat Anda untuk melihat pilihan pengiriman.',
+    // No longer used by the core templates (pickup asks no address); kept for copied templates.
     'pickup_address' => 'Alamat ini dipakai jika Anda memilih kurir.',
+    'delivery_option' => 'Kirim ke alamat',
+    'delivery_unavailable' => 'Belum ada pengiriman ke alamat ini. Ubah alamat atau pilih ambil sendiri.',
     'free' => 'Gratis',
     'dropship' => 'Kirim sebagai dropshipper (nama Anda di paket)',
     'terms' => 'Saya menyetujui :link',

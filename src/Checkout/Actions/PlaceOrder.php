@@ -210,7 +210,7 @@ class PlaceOrder
             // The address is a customer's already (one staff made for an order): the account joins it once the address is proven.
             throw new CheckoutRefused(__('commerce::checkout.errors.verify_email'));
         }
-        $country = (string) ($data->shippingAddress()['country'] ?? 'ID');
+        $country = (string) (($data->isPickup() ? null : $data->shippingAddress())['country'] ?? 'ID');
         $customer->forceFill([
             // A typed name replaces one taken from the email ("arisman.henry"); a real one stays.
             'name' => $customer->realName() ?? ($data->get('name') ?: $customer->name),
@@ -235,7 +235,7 @@ class PlaceOrder
             ? $this->payments->get($data->paymentMethod()) : null;
         $draft = $method instanceof StartsCheckoutSession && $completion::key() === 'order';
         $whatsapp = $completion::key() === 'whatsapp';
-        $country = (string) ($data->shippingAddress()['country'] ?? 'ID');
+        $country = (string) (($data->isPickup() ? null : $data->shippingAddress())['country'] ?? 'ID');
         $rate = $state->shipping['rate'];
         $totals = $state->totals;
         // 8. The unique transfer code (bank transfer with the setting on).

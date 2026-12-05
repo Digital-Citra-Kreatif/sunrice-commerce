@@ -155,8 +155,9 @@ it('keeps the selected address and courier rates available while pickup is selec
     $this->withCredentials()->postJson('/checkout/refresh', [...$input, 'shipping_rate' => $pickupRate])
         ->assertOk()->assertJsonPath('selected_rate', $pickupRate)->assertJsonPath('totals.shipping.amount', 0)
         ->assertJsonFragment(['id' => $input['shipping_rate']]);
-    $this->get('/checkout')->assertOk()->assertSee('Jl. Sarijadi 1')
-        ->assertSee('Alamat ini dipakai jika Anda memilih kurir.')->assertDontSee('data-commerce-shipping-address hidden', false);
+    // The address is kept (for the courier rates) but not shown or asked while pickup is chosen.
+    $page = $this->get('/checkout')->assertOk()->assertSee('Jl. Sarijadi 1')->assertDontSee('Alamat ini dipakai jika Anda memilih kurir.');
+    expect($page->getContent())->toMatch('/data-commerce-shipping-address\s+hidden/');
     $this->withCredentials()->postJson('/checkout/refresh', ['shipping_rate' => $input['shipping_rate']])
         ->assertOk()->assertJsonPath('selected_rate', $input['shipping_rate'])->assertJsonPath('totals.shipping.amount', 10000);
     expect($cart->fresh()->checkout['shipping_address']['line1'])->toBe('Jl. Sarijadi 1');
@@ -166,6 +167,7 @@ it('keeps the selected address and courier rates available while pickup is selec
         ->assertRedirect()->assertSessionHasNoErrors();
     $order = Order::query()->sole();
     expect($order->shipping_address)->toBeNull()
+        ->and($order->billing_address)->toBeNull()
         ->and($order->shipping_total)->toBe(0)
         ->and($order->meta['pickup']['name'])->toBe('Bandung');
 });

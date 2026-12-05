@@ -783,6 +783,14 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-checkout__summary-title, .commerce-checkout__summary h2 { font-size: 16px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 16px; }
 .commerce-checkout__place { padding: 16px 0 0; display: grid; gap: 4px; }
 .commerce-checkout__pickup-note { margin: 0 0 8px; font-size: 13px; }
+.commerce-checkout-billing { margin: 0 0 12px; }
+.commerce-checkout-billing[hidden], .commerce-checkout-billing [hidden] { display: none; }
+.commerce-checkout-billing__toggle { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; list-style: none; }
+.commerce-checkout-billing__toggle::-webkit-details-marker { display: none; }
+.commerce-checkout-billing__choice { margin: 0 0 8px; }
+.commerce-checkout-billing__choice .commerce-check { margin: 8px 0; }
+.commerce-radio__instructions { white-space: pre-line; }
+.commerce-radio__instructions[hidden] { display: none; }
 .commerce-checkout__vouchers { display: grid; gap: 10px; min-width: 0; margin-block: 8px; padding: clamp(12px, 3vw, 18px); border: 1px solid var(--commerce-line); border-inline-start: 3px solid var(--commerce-accent); background: var(--commerce-surface); }
 .commerce-checkout__vouchers .commerce-checkout__voucher-title { margin: 0; font-size: 15px; font-weight: 800; }
 .commerce-checkout__vouchers :is(.commerce-field__error, .commerce-notice) { margin: 0; }
