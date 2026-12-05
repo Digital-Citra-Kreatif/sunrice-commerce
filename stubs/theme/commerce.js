@@ -124,6 +124,67 @@
         open(trigger);
     });
 
+    // All reviews (reviews-dialog, commerce.storefront.reviews_dialog): "See all reviews (23)" under the product
+    // page's reviews ([data-commerce-reviews-all], a link to the reviews page) opens its <dialog>
+    // ([data-commerce-reviews-dialog], the fragment endpoint) on the shared dialog code above (focus trap, Escape,
+    // backdrop tap, focus back to the link) and loads page 1 from the server: GET reviews/{product}/list?page=N
+    // answers partials.reviews-page, swapped into [data-commerce-reviews-dialog-content] (aria-busy meanwhile).
+    // Previous and Next ([data-commerce-reviews-page]) load their page in place, back at the top of the list with
+    // focus on it. A failed request follows the link to that page of the reviews page.
+    document.querySelectorAll('[data-commerce-reviews-all]').forEach(function (link) {
+        var dialog = link.dataset.commerceReviewsAll ? document.getElementById(link.dataset.commerceReviewsAll) : null;
+        var open = dialog && storefrontDialogs.get(dialog.id);
+        var content = dialog?.querySelector('[data-commerce-reviews-dialog-content]');
+        if (!open || !content || !dialog.dataset.commerceReviewsDialog || patternOff('reviews-dialog', link)) return;
+
+        var body = dialog.querySelector('[data-commerce-dialog-body]') || content;
+        var shown = 0;
+        var latest = 0;
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.setAttribute('aria-controls', dialog.id);
+
+        function pageUrl(base, page) {
+            var url = new URL(base, window.location.href);
+            if (page > 1) url.searchParams.set('page', String(page)); else url.searchParams.delete('page');
+            return url.toString();
+        }
+        function load(page, focusList) {
+            var request = ++latest;
+            content.setAttribute('aria-busy', 'true');
+            return fetch(pageUrl(dialog.dataset.commerceReviewsDialog, page), { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.text();
+                })
+                .then(function (html) {
+                    if (request !== latest) return;
+                    content.innerHTML = html;
+                    content.removeAttribute('aria-busy');
+                    shown = page;
+                    body.scrollTop = 0;
+                    if (focusList) (content.querySelector('[data-commerce-reviews-list]') || body).focus({ preventScroll: true });
+                    dialog.dispatchEvent(new CustomEvent('commerce:reviews', { bubbles: true, detail: { page: page } }));
+                })
+                .catch(function () {
+                    if (request !== latest) return;
+                    window.location.href = pageUrl(link.href, page);
+                });
+        }
+
+        link.addEventListener('click', function (event) {
+            if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            open(link);
+            if (shown !== 1) load(1, false);
+        });
+        dialog.addEventListener('click', function (event) {
+            var button = event.target.closest?.('[data-commerce-reviews-page]');
+            if (!button || button.disabled || content.getAttribute('aria-busy') === 'true') return;
+            event.preventDefault();
+            load(Number(button.dataset.commerceReviewsPage) || 1, true);
+        });
+    });
+
     // "Code … applied." under the voucher field (cart.vouchers, partials.checkout-vouchers): a visible
     // role=status line, its text in [data-commerce-voucher-status-text] and a check icon shown with it.
     // Older templates have a visually hidden live region without the parts: its text is set.

@@ -77,6 +77,11 @@ Route::middleware(['commerce.feature:manual_payments', 'commerce.noindex', Store
     Route::post('/', [Storefront\ConfirmPaymentController::class, 'submit'])->middleware([ProtectAgainstSpam::class, 'throttle:commerce-confirm'])->name('commerce.confirm-payment.submit'.$suffix);
 });
 
+// Every approved review of a product ("See all reviews"), and one page of them for the All reviews dialog.
+Route::get(StorefrontRoutes::path('reviews').'/{product}', [Storefront\ReviewsController::class, 'index'])->whereNumber('product')
+    ->middleware('commerce.feature:reviews')->name('commerce.reviews.index'.$suffix);
+Route::get(StorefrontRoutes::path('reviews').'/{product}/list', [Storefront\ReviewsController::class, 'list'])->whereNumber('product')
+    ->middleware('commerce.feature:reviews')->name('commerce.reviews.list'.$suffix);
 Route::post(StorefrontRoutes::path('reviews').'/{product}', [Storefront\ReviewsController::class, 'store'])->whereNumber('product')
     ->middleware(['commerce.feature:reviews', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-reviews'])->name('commerce.reviews.store'.$suffix);
 

@@ -1262,6 +1262,34 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-review__reply p { margin: 0; }
 .commerce-review__reply p + p { margin-top: 4px; }
 .commerce-reviews__empty, .commerce-reviews__eligibility { margin: 0; color: var(--commerce-muted); }
+/* "See all reviews (23)" under the product page's reviews, and the All reviews dialog (partials.reviews-dialog,
+   pattern reviews-dialog): a centred panel on wider screens, the whole screen on phones. Its pages
+   (partials.reviews-page) dim while the next one loads ([aria-busy]). */
+.commerce-reviews__all { margin: 4px 0 0; }
+.commerce-reviews__back { margin: 0; font-size: 14px; }
+.commerce-reviews__average { margin: 0; color: var(--commerce-muted); }
+.commerce-reviews--all { width: 100%; margin-inline: auto; }
+.commerce-reviews--all .commerce-pages { margin-top: 8px; }
+.commerce-dialog.commerce-reviews-dialog { width: min(760px, calc(100% - 24px)); height: min(860px, calc(100dvh - 48px)); border-radius: var(--commerce-reviews-dialog-radius, var(--commerce-radius)); }
+.commerce-reviews-dialog .commerce-dialog__body { flex: 1; padding: 16px; overflow-wrap: anywhere; }
+.commerce-reviews-dialog__content { display: grid; gap: 20px; transition: opacity .15s; }
+.commerce-reviews-dialog__content[aria-busy="true"] { opacity: var(--commerce-reviews-busy-opacity, .5); cursor: progress; }
+.commerce-reviews-dialog__list { display: grid; gap: 16px; }
+.commerce-reviews-dialog__list:focus { outline: none; }
+.commerce-reviews-dialog__list:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.commerce-reviews-dialog__loading { margin: 0; color: var(--commerce-muted); }
+.commerce-reviews-dialog__pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--commerce-line); }
+.commerce-reviews-dialog__step { flex: none; white-space: nowrap; overflow-wrap: normal; }
+.commerce-reviews-dialog__status { flex: 1; min-width: 0; margin: 0; font-size: 14px; color: var(--commerce-muted); font-variant-numeric: tabular-nums; text-align: center; }
+.commerce-reviews-dialog__step[disabled] { opacity: .4; cursor: not-allowed; }
+@media (max-width: 599px) {
+    .commerce-dialog.commerce-reviews-dialog { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
+    .commerce-reviews-dialog .commerce-dialog__body { padding: 12px 16px; }
+    .commerce-reviews-dialog__pages { gap: 8px; }
+    .commerce-reviews-dialog__step { padding-inline: 10px; letter-spacing: .02em; }
+    .commerce-reviews-dialog__status { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .commerce-reviews-dialog__content { transition: none; } }
 .commerce-reviews__receipt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--commerce-surface); font-size: 14px; }
 .commerce-reviews__receipt--pending { border-inline-start: 2px solid var(--commerce-review-star); }
 .commerce-reviews__receipt p { margin: 4px 0 0; color: var(--commerce-muted); }

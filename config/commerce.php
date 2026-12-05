@@ -167,6 +167,9 @@ return [
         // lines and order summary are swapped in place (the page doesn't reload or jump); false: each
         // is a normal form post that reloads the cart at the line.
         'cart_in_place' => true,
+        // On product pages, "See all reviews (23)" opens the reviews in a dialog, 10 a page, with Previous
+        // and Next; false: the link goes to the reviews page (/reviews/{product}).
+        'reviews_dialog' => true,
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and
@@ -449,6 +452,7 @@ return [
             'compare_max' => 4,
             'compare_fields' => [],
             'reviews_approval' => 'manual',
+            'reviews_on_product' => 5,
             'price_range' => 'range',
             'attribute_taxonomies' => [],
             'store_vouchers' => 'product',

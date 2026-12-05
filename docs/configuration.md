@@ -59,6 +59,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.live_search` | `true` | The live match count under the shop search. |
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
 | `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |
+| `storefront.reviews_dialog` | `true` | On product pages with more reviews than they show, "See all reviews (N)" opens the All reviews dialog (10 a page, Previous and Next, loaded from `GET reviews/{product}/list`); `false`: the link goes to the reviews page `reviews/{product}` (pattern `reviews-dialog`). Since 0.6.6. |
 | `storefront.cart_in_place` | `true` | On the cart page a line's quantity change and Remove are saved in the background and the lines and summary are swapped in place, without a reload or a jump; `false`: normal form posts that reload the cart at the line (pattern `cart-in-place`). |
 | `storefront.free_shipping_progress` | `cart` and `mini_cart` `true`, `checkout` and `buy_bar` `false` | Where the [free-shipping progress](blade-components.md#commercefree-shipping-progress) shows: the cart's order summary, the mini-cart drawer, the checkout summary and the product page's sticky buy bar. |
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
@@ -203,7 +204,7 @@ Weights are always stored in grams and sizes in millimetres. `weight_unit` (`g`,
 and on the storefront compare table (`Support\Units`). Changing them converts nothing. The product
 CSV's `weight` column stays in grams.
 | `features` (Features) | One switch per module — see [features.md](features.md) |
-| `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields`, `store_vouchers` (`product`, `product_and_cards`, `off`), `store_vouchers_card_limit` |
+| `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields`, `reviews_approval`, `reviews_on_product` (reviews shown on the product page, 1–50, default `5`), `store_vouchers` (`product`, `product_and_cards`, `off`), `store_vouchers_card_limit` |
 | `digital` (Digital products; catalog permission) | `delivery`, `grant_on`, `download_limit`, `expiry_days` |
 | `checkout` (Checkout) | `quote_requests`, `quote_request_roles`, `require_phone`, `company_fields`, `address_line2`, `require_postal_code`, `village_level`, `order_notes`, `dropshipper`, `minimum_order`, `terms_page`, `free_shipping_combines`, `customer_cancel`, `order_number_format`, `order_number_reset`, `quote_number_format`, `quote_number_reset`, `quote_valid_days`, `auto_complete_shipped`, `auto_complete_digital` |
 | `payments` (Payments page) | `methods.<key>` (each method's settings, `active`, `title`…), `order` — see [payments.md](payments.md) |

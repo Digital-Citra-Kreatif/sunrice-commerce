@@ -266,6 +266,8 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-stock-low` | `var(--commerce-ok)` | The stock line when it shows a low count (`.commerce-stock--low`, "Only 2 left") | `var(--commerce-warn)` |
 | `--commerce-review-star` | `#956300` | Star colour in every rating: product cards, the product heading, the reviews, the review form and pending reviews. Set it once at `:root` | `#b4532a` |
 | `--commerce-review-star-empty` | `var(--commerce-review-star)` | The empty stars (☆) of a rating (`.commerce-rating__empty`) | `#d8c6b4` |
+| `--commerce-reviews-dialog-radius` | `var(--commerce-radius)` | The All reviews dialog's corners on wider screens (on phones it fills the screen, square) | `12px` |
+| `--commerce-reviews-busy-opacity` | `.5` (unset) | The All reviews dialog's page while the next one loads (`[aria-busy="true"]`) | `.3` |
 
 ### Set by Commerce
 
@@ -370,7 +372,7 @@ them on the same elements.
 | `commerce-sku`, `commerce-extras`, `commerce-bundle` | `commerce-extras__title`, `__list`; `commerce-bundle__items` | |
 | `commerce-information` | `__trigger`, `__content` | Product information popups and accordions |
 | `commerce-stock-alert` | `__title` | "Tell me when it's back" |
-| `commerce-reviews`, `commerce-review` | `commerce-reviews__summary`, `__score`, `__stars`, `__breakdown`, `__write`, `__form`, `__empty`; `commerce-review__meta`, `__body`, `__reply`, `__verified`; `commerce-rating`, `commerce-rating__empty` | |
+| `commerce-reviews`, `commerce-review` | `commerce-reviews__summary`, `__score`, `__stars`, `__breakdown`, `__write`, `__form`, `__empty`; `commerce-review__meta`, `__body`, `__reply`, `__verified`; `commerce-rating`, `commerce-rating__empty`; since 0.6.6 `commerce-reviews__all`, `__all-link`, `commerce-reviews--all` (the reviews page), `__back`, `__average`; the dialog `commerce-reviews-dialog`, `__content`, `__list`, `__loading`, `__pages`, `__step` (`--previous`, `--next`), `__status` | |
 | `commerce-inquiry`, `commerce-related`, `commerce-product-video` | — | |
 
 ### Cart, mini-cart and checkout
@@ -617,6 +619,9 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-dialog`, `data-commerce-dialog-body`, `data-commerce-dialog-close` | `<x-commerce::dialog>` | A native modal | Keep |
 | `data-commerce-dialog-open` | a trigger (the dialog id) | Opens that dialog | Keep |
 | `data-commerce-dialog-content`, `data-commerce-dialog-fallback` | product information | Content moved into the dialog; the no-JS disclosure | Keep |
+| `data-commerce-reviews-all` | "See all reviews (N)" in `partials.reviews` (the dialog's id, empty while `reviews-dialog` is off) | Opens the All reviews dialog instead of the reviews page | Keep for the dialog |
+| `data-commerce-reviews-dialog`, `data-commerce-reviews-dialog-content` | `partials.reviews-dialog` (the fragment endpoint), the part the pages go in | Loads `partials.reviews-page` into it (`aria-busy` meanwhile) | Keep |
+| `data-commerce-reviews-list`, `data-commerce-reviews-page` | `partials.reviews-page`: the reviews (`tabindex="-1"`, `data-page`, `data-pages`), Previous and Next (the page they load) | Swaps in that page, back at the top with focus on the list | Keep |
 | `data-commerce-copy-button`, `data-commerce-copy` | a copy button and its value | Copies amounts and account numbers; `data-copied` and `data-copy-manual` (the Ctrl+C hint) on the button | Keep |
 | `data-commerce-wishlist-share` (the dialog id), `data-commerce-shared`, `data-commerce-share-open`, `data-commerce-share-trigger`, `-status`, `-link`, `-copy`, `-copy-label`, `-native`, `-hint`, `-live`, `-stop`, `-stop-ask`, `-stop-confirm`, `-stop-cancel` | `partials.wishlist-share` | Creates the share link as JSON, opens the share dialog, copies, shares and stops sharing | Keep |
 | `data-commerce-countdown` | `partials.countdown` (ISO time) | Ticks every second (its own script) | Keep |
@@ -639,6 +644,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `commerce:toast` | the form, else `document`, bubbles, cancelable | `message`, `error`, `form` | Before a toast shows. `preventDefault()` replaces it with yours |
 | `commerce:listing` | `[data-commerce-listing]`, bubbles | `url`, `source` (`filter`, `page`, `view`, `history`) | After a live listing update |
 | `commerce:mega-menu` | `[data-commerce-mega]`, bubbles | `open` (true or false), `key` (the item's) | A mega menu panel opens or closes |
+| `commerce:reviews` | `[data-commerce-reviews-dialog]`, bubbles | `page` | After a page of the All reviews dialog is swapped in (reviews-dialog) |
 
 ```js
 document.addEventListener('commerce:cart-updated', (event) => {
@@ -680,6 +686,7 @@ underneath takes over.
 | `quantity-stepper` | `storefront.quantity_stepper` | No − and + buttons; the number input alone |
 | `mega-menu` | `storefront.mega_menu.enabled` | `<x-commerce::mega-menu>` renders nothing, wherever it is placed; the theme's own links stay |
 | `cart-in-place` | `storefront.cart_in_place` | A cart page line's quantity change and Remove are normal form posts that reload the cart at the line |
+| `reviews-dialog` | `storefront.reviews_dialog` | No All reviews dialog; "See all reviews (N)" goes to the reviews page (`reviews/{product}`) |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -729,7 +736,8 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Wishlist and compare buttons | `wishlist`, `compare` features | `.commerce-wishlist-button*`, `[aria-pressed]` | `<x-commerce::wishlist-button>`, `<x-commerce::compare-button>`, `partials.collection-button` | `data-commerce-collection*`, the wishlist and compare routes | — | OK |
 | Wishlist share action and dialog | `wishlist` feature | `.commerce-wishlist-share*` | `partials.wishlist-share` | `data-commerce-wishlist-share`, `data-commerce-share-*`, the share routes | No switch for sharing alone (its sheet is an `<x-commerce::dialog>` on the shared backdrop) | To do: a switch |
 | Compare table | `compare` feature | `.commerce-compare__*` | `partials.compare-table` | The compare page | — | OK |
-| Reviews and rating summary | `reviews` feature | `.commerce-reviews__*`, `.commerce-review__*`, `.commerce-card__rating` | `<x-commerce::reviews>`, `partials.reviews` | `ReviewsController` routes | Card rating has no switch of its own (hide `.commerce-card__rating`) | OK |
+| Reviews and rating summary | `reviews` feature | `.commerce-reviews__*`, `.commerce-review__*`, `.commerce-card__rating` | `<x-commerce::reviews>`, `partials.reviews`, `partials.review`, `reviews` (the reviews page) | `ReviewsController` routes | Card rating has no switch of its own (hide `.commerce-card__rating`) | OK |
+| All reviews dialog (0.6.6) | `reviews_dialog`; `data-commerce-disable="reviews-dialog"` | `.commerce-reviews-dialog*`, `--commerce-reviews-dialog-radius`, `--commerce-reviews-busy-opacity`, `[aria-busy]` | `partials.reviews-dialog`, `partials.reviews-page`, `partials.review` | `GET reviews/{product}/list?page=N` (HTML), `GET reviews/{product}` (the page), `commerce:reviews`, `data-commerce-reviews-*` | — | Done: [All reviews dialog](#all-reviews-dialog) |
 | Size guide and product information | Leave the content empty; `accordion` or `popup` | `.commerce-size-guide`, `.commerce-information*` | `product.size-guide`, `product.information`, `product.information-block` | `data-commerce-dialog-*` | — | OK |
 | Stock line and back-in-stock form | `inventory`, `stock_alerts` features; `catalog.show_stock` | `.commerce-stock*` (`--low`), `--commerce-stock-low`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`, `stock_message`, `low_stock`, `max`), `data-commerce-stock-alert*` | — | OK |
 | Cart page lines in place (0.6.2) | `cart_in_place`; `data-commerce-disable="cart-in-place"` | `[data-commerce-cart-lines][aria-busy]`, `--commerce-cart-busy-opacity` | `cart.lines`, `cart.line`, `cart.summary` | `PATCH`/`DELETE` `cart/items/{id}` with `Accept: application/json`, `commerce:cart-page`, `commerce:cart-updated`, `data-commerce-cart-lines` | — | Done: [Cart page lines](#cart-page-lines-in-place) |
@@ -994,6 +1002,28 @@ document.addEventListener('commerce:toast', (event) => {
   quantity; after a removal, the next line's Remove. One request at a time: changes made meanwhile
   wait (the latest per line). A network error, 419 or 5xx posts the form as before.
 
+### All reviews dialog
+
+- **Off:** `'reviews_dialog' => false` or `data-commerce-disable="reviews-dialog"` around the reviews.
+  "See all reviews (N)" is then a plain link to the reviews page.
+- **Data:** `GET reviews/{product}` is the reviews page (every approved review, newest first, 10 a
+  page with `?page=2`, `noindex, follow`, template `reviews`). `GET reviews/{product}/list?page=N`
+  answers one such page as HTML (`partials.reviews-page`, `X-Robots-Tag: noindex`); past the last
+  page, or for a product that is removed or not published in this language, 404. Both are off with
+  the `reviews` module.
+- **Keep:** `data-commerce-reviews-all` on the link (the dialog's id) with its `href` (the fallback),
+  `data-commerce-reviews-dialog` on the `<x-commerce::dialog>` (the fragment endpoint) and
+  `data-commerce-reviews-dialog-content` inside it; in the fragment, `data-commerce-reviews-list` and
+  `data-commerce-reviews-page` on Previous and Next.
+- **Behaviour:** the link opens the dialog (full screen on phones, a centred panel from 600px) on
+  the shared dialog code: focus on its close button, kept inside, Escape and a tap on the backdrop
+  close it, focus goes back to the link. Page 1 loads on opening (`aria-busy` on the content
+  meanwhile; it stays loaded for the next opening). Previous and Next load their page in place,
+  back at the top of the list with focus on it ("All reviews, Page 2 of 5"). A network error or an
+  error answer goes to that page of the reviews page instead. `commerce:reviews` follows each page.
+- **Your own:** leave `$dialogUrl` out of a copied `partials.reviews` (or switch the pattern off) and
+  open the reviews page, or fetch `reviews/{product}/list` into your own panel.
+
 ### Live search count
 
 - **Off:** `'live_search' => false` or `data-commerce-disable="live-search"`.
@@ -1163,6 +1193,7 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Mini-cart line | `partials.mini-cart-line` | `data-commerce-drawer-line`, `data-commerce-drawer-quantity` (with `quantity` and the `step` buttons), `data-commerce-drawer-remove`, and the `partials.cart-line-messages` include with the quantity's `aria-describedby` |
 | Wishlist sharing | `partials.wishlist-share` | `data-commerce-wishlist-share` and every `data-commerce-share-*` hook, the two share forms (`on=1`, `on=0`), and the `data-commerce-dialog-fallback` / `-content` wrapper |
 | Bottom navigation | `partials.bottom-nav` | `data-commerce-bottom-nav`, `data-commerce-cart-count`, `aria-current` |
+| Reviews | `partials.reviews`, `partials.review`, `partials.reviews-dialog`, `partials.reviews-page` | `id="reviews"`, the `product.review-form` include, and (0.6.6) the "See all reviews" link with `data-commerce-reviews-all` and the `partials.reviews-dialog` include, `data-commerce-reviews-list` and `data-commerce-reviews-page` in the fragment |
 
 Then list the copy, and why, in the theme's docs, and run `php artisan commerce:overrides` after
 every Commerce upgrade.

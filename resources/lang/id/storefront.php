@@ -234,6 +234,13 @@ return [
         'sign_in_link' => '<a href=":url">Masuk</a> untuk menulis ulasan.',
         'buyers_only' => 'Hanya pembeli produk ini yang dapat menulis ulasan.',
         'captcha' => 'Mohon selesaikan verifikasi.',
+        'see_all' => 'Lihat semua ulasan (:count)',
+        'all' => 'Semua ulasan',
+        'all_for' => 'Ulasan :product',
+        'back' => 'Kembali ke :product',
+        'loading' => 'Memuat ulasan…',
+        'page' => 'Halaman :page dari :pages',
+        'pages' => 'Halaman ulasan',
     ],
     'compare' => [
         'view' => 'Lihat perbandingan',
