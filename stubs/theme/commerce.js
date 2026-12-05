@@ -2798,7 +2798,11 @@
                 if (trigger !== 'restore') {
                     announce(direction, cards.length);
                     if (trigger === 'button' && direction === 'next' && cards[0]) {
-                        (cards[0].querySelector('a[href], button, [tabindex]') || cards[0]).focus?.({ preventScroll: true });
+                        // The first new product's first reachable link (not a duplicate one taken out of the tab order).
+                        var focusTarget = Array.prototype.find.call(cards[0].querySelectorAll('a[href], button'), function (el) {
+                            return el.getAttribute('tabindex') !== '-1' && el.getAttribute('aria-hidden') !== 'true';
+                        });
+                        (focusTarget || cards[0]).focus?.({ preventScroll: true });
                     }
                 }
                 finish(result, cards, direction, trigger);

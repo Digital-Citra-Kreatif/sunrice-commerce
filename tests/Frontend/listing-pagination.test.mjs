@@ -78,7 +78,8 @@ const fire = (el, type, event = {}) => (el.listeners[type] || []).forEach((handl
 const click = () => ({ button: 0, prevented: false, defaultPrevented: false, preventDefault() { this.prevented = true; } });
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setImmediate(resolve)); };
 
-const card = (n) => new El('article', { class: 'commerce-card' }, [new El('a', { href: `/products/p-${n}` })]);
+// A card: a photo link out of the tab order (as some themes have), then the title link.
+const card = (n) => new El('article', { class: 'commerce-card' }, [new El('a', { href: `/products/p-${n}`, tabindex: '-1' }), new El('a', { href: `/products/p-${n}` })]);
 const BASE = 'https://shop.test/products?sort=name';
 const pageUrl = (n) => (n === 1 ? BASE : `${BASE}&page=${n}`);
 
@@ -270,7 +271,7 @@ test('load more: the button fetches the next page, focus moves to the first new 
     assert.equal(more.hidden, true); // the spinner takes its place while loading
     await flush();
     const grid = page.products.querySelector('[data-commerce-products-grid]');
-    assert.equal(focused.current, grid.children[2].querySelector('a'));
+    assert.equal(focused.current, grid.children[2].querySelectorAll('a')[1]); // not the link out of the tab order
     assert.equal(focused.current.focused.preventScroll, true);
     assert.equal(more.hidden, false);
 
