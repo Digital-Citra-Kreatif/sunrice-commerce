@@ -7,6 +7,7 @@ namespace Sunrice\Commerce;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
@@ -47,6 +48,7 @@ class CommerceServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
+        $this->fillAddressAutofillConfig();
         $policy = config('commerce.store-portal');
         if (is_array($policy) && ! $this->app['config']->has(Storefront\StoreAccount::CONFIG)) {
             $this->app['config']->set(Storefront\StoreAccount::CONFIG, $policy);
@@ -159,6 +161,22 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->bindIf(Contracts\SaleLimits::class, fn ($app) => $app->make(Features\Features::class)->active('flash_sales')
             ? $app->make(Promotions\FlashSales\FlashSaleSaleLimits::class)
             : $app->make(Support\Nulls\NullSaleLimits::class));
+    }
+
+    /**
+     * Stores that published config/commerce.php before 0.6.17 have an `address_autofill` block with only the
+     * Pelias keys, and Laravel merges package config one level deep: fill in the provider keys it lacks.
+     */
+    private function fillAddressAutofillConfig(): void
+    {
+        if ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached()) {
+            return;
+        }
+        $config = $this->app['config'];
+        $current = $config->get('commerce.address_autofill');
+        $package = require dirname(__DIR__).'/config/commerce.php';
+        $defaults = is_array($package) && is_array($package['address_autofill'] ?? null) ? $package['address_autofill'] : [];
+        $config->set('commerce.address_autofill', array_replace($defaults, is_array($current) ? $current : []));
     }
 
     public function packageBooted(): void

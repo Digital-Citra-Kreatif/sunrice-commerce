@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Sunrice\Commerce\CommerceServiceProvider;
 use Sunrice\Commerce\Contracts\ReverseGeocoder;
 use Sunrice\Commerce\Regions\Geocoding\GoogleReverseGeocoder;
 use Sunrice\Commerce\Regions\Geocoding\LocationIqReverseGeocoder;
@@ -259,4 +260,21 @@ it('drops a LocationIQ street that lies beyond the device accuracy, and oversize
     $match = $geocoder->reverse(-6.9032, 107.6187, 30)[0];
     expect($match->street)->toBeNull()->and($match->areas)->not->toBeEmpty()
         ->and($geocoder->reverse(-6.91, 107.6187, 30))->toBeNull();
+});
+
+it('fills the provider keys into an address_autofill block published before 0.6.17', function () {
+    config(['commerce.address_autofill' => ['pelias_url' => null, 'pelias_token' => null]]);
+    $_ENV['COMMERCE_GOOGLE_GEOCODING_KEY'] = $_SERVER['COMMERCE_GOOGLE_GEOCODING_KEY'] = GOOGLE_TEST_KEY;
+    try {
+        $provider = app()->getProvider(CommerceServiceProvider::class);
+        (fn () => $this->fillAddressAutofillConfig())->call($provider);
+    } finally {
+        unset($_ENV['COMMERCE_GOOGLE_GEOCODING_KEY'], $_SERVER['COMMERCE_GOOGLE_GEOCODING_KEY']);
+    }
+
+    expect(config('commerce.address_autofill'))->toMatchArray([
+        'pelias_url' => null, 'google_key' => GOOGLE_TEST_KEY, 'locationiq_region' => 'us1', 'daily_limit' => 300, 'cache_seconds' => 86400,
+    ]);
+    app()->forgetInstance(ReverseGeocoder::class);
+    expect(app(ReverseGeocoder::class))->toBeInstanceOf(GoogleReverseGeocoder::class);
 });

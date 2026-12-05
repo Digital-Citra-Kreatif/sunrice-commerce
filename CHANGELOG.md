@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.18 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan config:cache`; nothing else.
+
+### Fixed
+
+- **Google and LocationIQ keys are read in stores with a published `config/commerce.php`.** Laravel
+  merges package config only one level deep, so an `address_autofill` block published before
+  0.6.17 (Pelias keys only) hid `COMMERCE_GOOGLE_GEOCODING_KEY`, `COMMERCE_LOCATIONIQ_KEY`,
+  `COMMERCE_GEOCODING_DRIVER`, the daily limit and the cache period, and "Use my location" stayed
+  hidden. Commerce now fills in the keys the published block lacks; values the store set win.
+
 ## 0.6.17 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then run `php artisan sunrice:assets` (or

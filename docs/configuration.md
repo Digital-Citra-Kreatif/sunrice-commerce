@@ -89,7 +89,8 @@ Each storefront UI pattern can also be turned off on part of a page with
 | `address_autofill.daily_limit` | `COMMERCE_GEOCODING_DAILY_LIMIT` or `300` | Google and LocationIQ: uncached lookups per day for the whole store; `0` = no cap. |
 | `address_autofill.cache_seconds` | `COMMERCE_GEOCODING_CACHE_SECONDS` or `86400` | Google and LocationIQ: how long one answer per rounded position is reused; `0` = no cache. |
 
-Without a configured provider the action stays hidden.
+Without a configured provider the action stays hidden. A store whose published `config/commerce.php`
+predates these keys gets them filled in from the environment (0.6.18).
 
 See [Use my location](checkout.md#use-my-location) for setup and testing.
 
