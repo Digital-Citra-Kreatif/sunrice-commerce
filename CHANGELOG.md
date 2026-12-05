@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- SEO (0.6.23): a product's breadcrumbs link its category's own page (`/products/category/sofas`), not the category's page within the products collection that `Term::url()` gives on a product page.
+- SEO: a filtered shop listing's written description says how many products match ("Shop 2 products at Store."), not "Shop all 2 products" (`commerce::seo.shop_filtered`).
+
 ## 0.6.23 (2026-12-05)
 
 Needs Sunrice CMS 0.8.4 (its new SEO hooks): update with `composer update sunrice/commerce sunrice/cms sunrice/admin -W`, then `php artisan sunrice:assets` and `php artisan cache:clear` (kept pages get the new head). No migration.

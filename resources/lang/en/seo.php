@@ -12,6 +12,7 @@ return [
     'product_at' => 'At :store.',
     'listing' => '{0} :name at :store.|{1} :count :name product at :store.|[2,*] Shop :count :name products at :store.',
     'shop' => '{0} Shop :store.|{1} Shop :count product at :store.|[2,*] Shop all :count products at :store.',
+    'shop_filtered' => '{0} Shop :store.|{1} Shop :count product at :store.|[2,*] Shop :count products at :store.',
     'including' => 'Including :items.',
     'and' => 'and',
     'brands' => 'Brands at :store: :items.',

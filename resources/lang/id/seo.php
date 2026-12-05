@@ -10,6 +10,7 @@ return [
     'product_at' => 'Di :store.',
     'listing' => '{0} :name di :store.|[1,*] Belanja :count produk :name di :store.',
     'shop' => '{0} Belanja di :store.|[1,*] Belanja semua :count produk di :store.',
+    'shop_filtered' => '{0} Belanja di :store.|[1,*] Belanja :count produk di :store.',
     'including' => 'Termasuk :items.',
     'and' => 'dan',
     'brands' => 'Merek di :store: :items.',
