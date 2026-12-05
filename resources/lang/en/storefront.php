@@ -202,6 +202,13 @@ return [
         'keep_sharing' => 'Keep sharing',
         'share_failed' => 'We couldn’t update sharing. Try again.',
     ],
+    'sold_out' => [
+        'title' => 'Sold out',
+        'product' => 'This product is sold out.',
+        'variant' => ':variant is sold out.',
+        'alert' => 'We can email you when it\'s back.',
+        'notify' => 'Notify me',
+    ],
     'stock_alert' => [
         'title' => 'Sold out? We can email you when it\'s back.',
         'variant' => 'Option',

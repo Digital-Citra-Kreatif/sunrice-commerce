@@ -2605,6 +2605,64 @@
         }).observe(bottomNav);
     }
 
+    // 0.6.21: the sold-out block (partials.sold-out). While the chosen variant is sold out (out of stock,
+    // no backorders: its picker row's stock) the buying block carries commerce-buy--sold-out, which hides
+    // the quantity, Add to cart and the "Out of stock" line, and the block shows in their place with the
+    // back-in-stock form; another variant brings them back at once. The note names the variant
+    // (data-template, ":variant is sold out."). A product without options keeps the server's state.
+    document.querySelectorAll('[data-commerce-product]').forEach(function (root) {
+        var block = root.querySelector('[data-commerce-sold-out]');
+        if (!block) return;
+        var note = block.querySelector('[data-commerce-sold-out-note]');
+        root.addEventListener('commerce:variant', function (event) {
+            var variant = event.detail || null;
+            var out = Boolean(variant && variant.stock === 'out_of_stock');
+            root.classList.toggle('commerce-buy--sold-out', out);
+            if (block.hidden === out) block.hidden = !out;
+            var template = note?.getAttribute('data-template');
+            if (out && note && template) note.textContent = template.replace(':variant', variant.title || '');
+            // A confirmation from an earlier variant doesn't belong to this one.
+            var form = block.querySelector('[data-commerce-stock-alert]');
+            var done = form?.querySelector('[data-commerce-stock-alert-done]');
+            if (form && done && !done.hidden) {
+                done.hidden = true;
+                form.classList.remove('is-done');
+            }
+        });
+    });
+
+    // 0.6.21: "Email me when it's back" is sent in place (the JSON the endpoint answers with), so the
+    // shopper stays where they were and [data-commerce-stock-alert-done] confirms it. Anything else
+    // (a mistake in the address, the hourly limit) posts the form as before and the page says why.
+    document.addEventListener('submit', function (event) {
+        var form = event.target?.closest?.('[data-commerce-stock-alert]');
+        var done = form?.querySelector('[data-commerce-stock-alert-done]');
+        if (!form || !done || typeof fetch !== 'function') return;
+        event.preventDefault();
+        var button = form.querySelector('button[type=submit]');
+        if (button) button.disabled = true;
+        fetch(form.action, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+            credentials: 'same-origin',
+        })
+            .then(function (response) {
+                return response.json().then(function (json) { return { ok: response.ok, json: json }; });
+            })
+            .then(function (result) {
+                if (!result.ok || typeof result.json?.message !== 'string') throw new Error('Not saved');
+                if (button) button.disabled = false;
+                done.textContent = result.json.message;
+                done.hidden = false;
+                form.classList.add('is-done');
+            })
+            .catch(function () {
+                if (button) button.disabled = false;
+                form.submit();
+            });
+    });
+
     // Use the original form to submit from the floating controls on product pages.
     document.querySelectorAll('.commerce-product [data-commerce-buy-controls]').forEach(function (controls) {
         if (typeof IntersectionObserver !== 'function' || typeof ResizeObserver !== 'function') return;
@@ -2625,6 +2683,9 @@
         buttons.className = 'commerce-buy-bar__controls';
         var button = buttons.querySelector('button[type=submit]');
         button.type = 'button';
+        // The bar's button says it can't add with aria-disabled (kept in step in updateBar()); a copy of a source
+        // button that was off when the page loaded (a sold-out variant) must not stay disabled for good.
+        button.disabled = false;
         var quantity = buttons.querySelector('input[name=quantity]');
         quantity.removeAttribute('name');
         // The product summary (partials/buy-bar): thumbnail, title, chosen variant and price, shown on wider screens.
@@ -2646,6 +2707,17 @@
         }
         page.after(bar);
         buyBars.set(form, bar);
+        // 0.6.21: while the chosen variant is sold out (partials.sold-out shows) the bar offers "Notify me",
+        // which leads to the back-in-stock form, or a greyed-out "Sold out" without one; never Add to cart.
+        var buyRoot = controls.closest('[data-commerce-product]');
+        var soldOutBlock = buyRoot?.querySelector('[data-commerce-sold-out]') || null;
+        var addLabel = button.textContent;
+        function soldOut() {
+            return Boolean(soldOutBlock && buyRoot.classList.contains('commerce-buy--sold-out'));
+        }
+        function soldOutForm() {
+            return soldOutBlock?.querySelector('[data-commerce-stock-alert]:not([hidden])') || null;
+        }
 
         // A variable product's option groups; one with nothing chosen yet sends the shopper back to it.
         var picker = form.querySelector('[data-commerce-picker]');
@@ -2692,7 +2764,8 @@
         function updateBar() {
             // While an option is still to be chosen the bar stays, and its button leads back to the picker.
             var choosing = Boolean(missingOption());
-            var visible = !inView && (!sourceButton.disabled || choosing);
+            var out = !choosing && soldOut();
+            var visible = !inView && (out || !sourceButton.disabled || choosing);
             if (!visible && bar.contains(document.activeElement)) {
                 var target = document.activeElement === button && !sourceButton.disabled ? sourceButton : sourceQuantity;
                 target.focus({ preventScroll: true });
@@ -2700,7 +2773,11 @@
             bar.inert = !visible;
             bar.classList.toggle('is-visible', visible);
             setStickyBar(visible ? 'buy-bar' : '');
-            button.setAttribute('aria-disabled', choosing ? 'false' : sourceButton.getAttribute('aria-disabled') || 'false');
+            bar.classList.toggle('commerce-buy-bar--sold-out', out);
+            var notify = out && Boolean(soldOutForm());
+            var label = out ? (notify ? soldOutBlock.dataset.notifyLabel : soldOutBlock.dataset.soldOutLabel) || addLabel : addLabel;
+            if (button.textContent !== label) button.textContent = label;
+            button.setAttribute('aria-disabled', out ? String(!notify) : choosing ? 'false' : sourceButton.getAttribute('aria-disabled') || 'false');
         }
 
         function syncQuantity() {
@@ -2719,6 +2796,14 @@
         });
         function addFromBar() {
             var group = missingOption();
+            if (!group && soldOut()) {
+                var alertForm = soldOutForm();
+                if (!alertForm) return;
+                var still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                soldOutBlock.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+                alertForm.querySelector('input[type=email], button[type=submit]')?.focus({ preventScroll: true });
+                return;
+            }
             if (group) {
                 var reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
                 group.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
@@ -2735,10 +2820,15 @@
             event.preventDefault();
             addFromBar();
         });
+        var wasSoldOut = soldOut();
         controls.closest('[data-commerce-product]')?.addEventListener('commerce:variant', function (event) {
             syncQuantity();
             updateSummary(event.detail);
-            updateBar();
+            // The sold-out block and the controls swap places: where the shopper is counts again.
+            if (soldOut() !== wasSoldOut) {
+                wasSoldOut = soldOut();
+                checkPosition();
+            } else updateBar();
         });
         new MutationObserver(updateBar).observe(sourceButton, { attributeFilter: ['disabled', 'aria-disabled'] });
         syncQuantity();
@@ -2752,6 +2842,11 @@
         // Decided from where the controls are now, not only from intersection changes: a jump (Home/End,
         // an anchor, tapping the status bar) can skip from one side of the form to the other without one.
         function checkPosition() {
+            if (soldOut()) {
+                inView = controlsInView(soldOutBlock.getBoundingClientRect(), edges.top, edges.bottom, window.innerHeight, bottomNavHeight() > 0);
+                updateBar();
+                return;
+            }
             inView = controlsInView(controls.getBoundingClientRect(), edges.top, edges.bottom, window.innerHeight, bottomNavHeight() > 0);
             updateBar();
         }
@@ -2765,6 +2860,7 @@
             observer?.disconnect();
             observer = new IntersectionObserver(checkPosition, { rootMargin: '-' + top + 'px 0px -' + bottom + 'px', threshold: [0, 0.95] });
             observer.observe(controls);
+            if (soldOutBlock) observer.observe(soldOutBlock);
         }
         var scrollFrame = 0;
         function checkSoon() {
@@ -2792,6 +2888,9 @@
             var variant = event.detail;
             if (!variant) return;
             var stock = root.querySelector('[data-commerce-stock]');
+            // 0.6.21: the count a low line names ("Only 2 left"), for the quantity's limit line (bounds()).
+            if (stock && variant.low_stock && variant.low_count != null) stock.setAttribute('data-low-count', String(variant.low_count));
+            else stock?.removeAttribute('data-low-count');
             if (stock && typeof variant.stock_message === 'string' && stock.classList.contains('commerce-stock--' + variant.stock)) {
                 stock.classList.toggle('commerce-stock--low', Boolean(variant.low_stock));
                 if (stock.textContent !== variant.stock_message) stock.textContent = variant.stock_message;
@@ -2939,6 +3038,15 @@
                 var max = input.max === '' ? NaN : parseFloat(input.max);
                 var atMax = !isNaN(max) && value >= max && !(input.min !== '' && max <= parseFloat(input.min));
                 var text = atMax ? String(limit.getAttribute('data-message') || '').replace(':count', String(max)) : '';
+                // 0.6.21: the stock line already says "Only 2 left" and + stops at that count: one message,
+                // not a second "Only 2 available". The stock line is marked (commerce-stock--at-max) instead.
+                var stock = stepper.closest('[data-commerce-product]')?.querySelector('[data-commerce-stock]');
+                var lowCount = stock && !stock.hidden && stock.classList?.contains('commerce-stock--low') ? parseFloat(stock.getAttribute('data-low-count')) : NaN;
+                var repeats = atMax && lowCount === max;
+                if (repeats) {
+                    atMax = false;
+                    text = '';
+                }
                 // 0.6.5: with some of the variant in the cart (data-in-cart-count, data-remaining: the
                 // cart-aware block above) it always says how many: "You have 2 in your bag · 4 more
                 // available", or "You already have all 6 in your bag" when nothing more fits.
@@ -2952,6 +3060,7 @@
                 }
                 if (limit.textContent !== text) limit.textContent = text;
                 if (limit.hidden === atMax) limit.hidden = !atMax;
+                stock?.classList?.toggle('commerce-stock--at-max', repeats && !atMax);
             }
         }
         bounds();
@@ -3153,7 +3262,11 @@
                 show(Number.isInteger(image) ? image : 0);
             }
         });
-        mark(0);
+        // 0.6.21: a link naming a variant opens on its photo: the server marks it (data-commerce-gallery-start)
+        // and starts the track there; here the counters, thumbnails and track agree with it, with no animation.
+        var start = Math.min(slides.length - 1, Math.max(0, parseInt(gallery.dataset.commerceGalleryStart || '0', 10) || 0));
+        if (start > 0 && main.clientWidth && Math.round(main.scrollLeft / main.clientWidth) !== start) main.scrollTo({ left: start * main.clientWidth, behavior: 'instant' });
+        mark(start);
     });
 
     // <x-commerce::whatsapp>: its link (/go/whatsapp/{entry}?variant=…&qty=…) follows the variant the shopper picks
@@ -3186,6 +3299,14 @@
         });
         var chosen = root.querySelector('[data-commerce-variant]')?.value
             || (root.querySelector('[data-commerce-picker]') ? new URLSearchParams(window.location.search).get('variant') : null);
+        // 0.6.21: the address may name the variant by its uid (listing swatches, the feed): find its id.
+        if (chosen && !/^\d+$/.test(chosen)) {
+            try {
+                var named = JSON.parse(root.querySelector('[data-commerce-picker]')?.dataset.commercePicker || 'null')?.variants
+                    ?.find(function (v) { return v.uid === chosen; });
+                chosen = named ? String(named.id) : null;
+            } catch (error) { chosen = null; }
+        }
         if (chosen && /^\d+$/.test(chosen)) set('variant', chosen);
         var quantity = root.querySelector('input[name=quantity]');
         if (quantity) {

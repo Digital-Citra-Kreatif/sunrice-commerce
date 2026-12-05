@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Storefront;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Site\Page;
 use Sunrice\Cms\Site\PageCache as SitePageCache;
+use Sunrice\Cms\Support\SiteCache;
 use Sunrice\Commerce\Cart\CompareList;
 use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Customers\CurrentCustomer;
@@ -45,7 +44,7 @@ final class PageCache
 
     /**
      * The listing filters' parameters (brand, color, min_price, in_stock,
-     * sort, view…: Catalog\FilterUrls) join `sunrice-cms.cache.query`, so a
+     * sort, view…: Catalog\FilterUrls) and `variant` join `sunrice-cms.cache.query`, so a
      * filtered listing is kept apart from the unfiltered one. Listings
      * read() the ones they use; a clean address is the only one kept
      * (old and untidy ones redirect).
@@ -54,7 +53,9 @@ final class PageCache
     {
         $query = config('sunrice-cms.cache.query', []);
         $query = is_array($query) ? $query : [];
-        $missing = array_diff(app(FilterUrls::class)->cacheParams(), $query);
+        // 0.6.21: and `variant`, which product pages open on (?variant=<uid>, read by ProductView::defaultVariant()):
+        // without it a kept product page would be served for every variant's link.
+        $missing = array_diff([...app(FilterUrls::class)->cacheParams(), 'variant'], $query);
         if ($missing !== []) {
             config(['sunrice-cms.cache.query' => array_values([...$query, ...$missing])]);
         }
@@ -125,6 +126,9 @@ final class PageCache
         if (! SitePageCache::enabled()) {
             return;
         }
-        DB::afterCommit(fn () => ContentChanged::dispatch('commerce.'.$reason));
+        // 0.6.21: a new version of the kept pages (SiteCache::changed() bumps it once the transaction commits, then
+        // fires ContentChanged): kept pages are keyed by it (PageCacheProfile). ContentChanged alone only asked
+        // for a preload, so a sold-out product kept its old page and cards until the product pages' lifetime ran out.
+        app(SiteCache::class)->changed('commerce.'.$reason, SiteCache::PAGES);
     }
 }
