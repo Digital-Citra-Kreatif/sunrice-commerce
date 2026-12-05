@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.20 (2026-12-05)
+
+- Order pages for shoppers (order confirmation, account order, order lists): a pending order whose payment the store still has to check shows **Awaiting confirmation** as its status (pill `commerce-status--awaiting_confirmation`, styled like pending) instead of "Pending payment". The Payment row shows the method alone ("Bank transfer (BCA or Mandiri)"), with the payment state in front only when it adds something ("Paid · …", "Refunded · …"). New `OrderStatus::shopperStatus()`, `shopperLabel()`, `shopperPayment()`. Admin is unchanged.
+- Order details labels (Status, Payment, …) no longer break mid-word on narrow screens.
+
 ## 0.6.19 (2026-12-05)
 
 - Checkout summary: the folded extra lines open with a clear full-width toggle, "Show 2 more items" / "Show fewer" ("Tampilkan 2 produk lainnya" / "Tampilkan lebih sedikit") with a chevron that turns when open, instead of the browser's triangle marker and "and 2 more". New strings `storefront.cart.show_more_lines` (plural) and `storefront.cart.show_fewer_lines`; `cart.more_lines` stays for the mini cart.

@@ -23,7 +23,7 @@
                         <time class="commerce-order-card__date" datetime="{{ $order->placed_at->toIso8601String() }}">{{ $order->placed_at->translatedFormat('j M Y') }}</time>
                     @endif
                 </p>
-                <span class="commerce-status commerce-status--{{ $order->status }}">{{ $S::label($order->status) }}</span>
+                <span class="commerce-status commerce-status--{{ $S::shopperStatus($order) }}">{{ $S::shopperLabel($order) }}</span>
             </div>
             @if ($shown->isNotEmpty())
                 <ul class="commerce-order-card__items" role="list" aria-label="{{ trans_choice('commerce::account.orders.items_count', $count, ['count' => $count]) }}">

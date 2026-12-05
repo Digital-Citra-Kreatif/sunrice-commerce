@@ -20,9 +20,9 @@
         @endif
     </header>
     <dl class="commerce-order__states">
-        <div><dt>{{ __('commerce::checkout.order.status') }}</dt><dd><span class="commerce-status commerce-status--{{ $order->status }}">{{ $S::label($order->status) }}</span></dd></div>
+        <div><dt>{{ __('commerce::checkout.order.status') }}</dt><dd><span class="commerce-status commerce-status--{{ $S::shopperStatus($order) }}">{{ $S::shopperLabel($order) }}</span></dd></div>
         @unless ($order->isQuote())
-            <div><dt>{{ __('commerce::checkout.order.payment') }}</dt><dd>{{ $S::label($order->payment_status, 'payment') }}@if ($order->payment_method_title)<span class="commerce-muted"> · {{ $order->payment_method_title }}</span>@endif</dd></div>
+            <div><dt>{{ __('commerce::checkout.order.payment') }}</dt><dd>{{ $S::shopperPayment($order) }}</dd></div>
             @if ($order->needsShipping())
                 <div><dt>{{ __('commerce::checkout.order.fulfillment') }}</dt><dd>{{ $S::label($order->fulfillment_status, 'fulfillment') }}</dd></div>
             @endif
