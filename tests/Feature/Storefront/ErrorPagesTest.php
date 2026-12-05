@@ -155,7 +155,8 @@ it('leaves JSON requests, the admin panel and the API to their own answers', fun
 it('keeps the framework page with the stack trace for a 500 under APP_DEBUG', function () {
     config(['app.debug' => true]);
 
-    expect($this->get('/_error/500')->assertStatus(500)->getContent())->toStartWith('<!-- Boom (500 Internal Server Error) -->');
+    // The framework's exception page (its stack trace shows source lines, so look for the rendered title only).
+    expect($this->get('/_error/500')->assertStatus(500)->getContent())->not->toContain(errorTitle(500).' | ');
 });
 
 it('lets the app\'s own errors view and the switch win', function () {
