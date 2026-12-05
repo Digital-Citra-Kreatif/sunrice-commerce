@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Settings;
 
 use Illuminate\Support\Arr;
+use Sunrice\Cms\Support\SiteCache;
 use Sunrice\Commerce\Storefront\PageCache;
 use Sunrice\Commerce\Support\Defaults;
 use Throwable;
@@ -72,6 +73,10 @@ class StoreSettings
         $this->flush();
         // What pages and the feed show can depend on any setting (who sees prices, currency, tax display…).
         PageCache::forget('settings_saved');
+        // The sitemap leaves out sold-out products only while catalog.seo_noindex_out_of_stock is on.
+        if ($section === 'catalog' && ($values['seo_noindex_out_of_stock'] ?? null) !== null) {
+            app(SiteCache::class)->changed('commerce.settings', SiteCache::SITEMAP);
+        }
     }
 
     /** Forget what this request has read (after a save, or between queued jobs). */

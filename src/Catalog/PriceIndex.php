@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Support\Collection;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
+use Sunrice\Commerce\Seo\TermAddresses;
 
 /**
  * The listing columns of a product: everyone's current min/max price
@@ -72,6 +73,7 @@ class PriceIndex
         }
         if ($product->in_stock !== $inStock) {
             $product->forceFill(['in_stock' => $inStock])->save();
+            TermAddresses::stockChanged();
         }
     }
 
