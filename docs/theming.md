@@ -1187,7 +1187,7 @@ scripting on, a `data-commerce-mega="on"` menu already shows `__toggle` and keep
 screen (`@media (scripting: enabled)`), so the header doesn't paint the links and then collapse them
 when `.is-ready` arrives (a layout shift). A theme that restyles the ready button should give the
 not-yet-ready one the same size, e.g. `.my-menu:is(.is-ready, [data-commerce-mega="on"]:not(.is-ready))
-.commerce-mega__toggle { … }`. Since 0.6.32 the button has no `hidden` attribute (a theme's
+.commerce-mega__toggle { … }`. Since 0.6.33 the button has no `hidden` attribute (a theme's
 `[hidden] { display: none !important }` would keep it hidden until the script ran); CSS hides it
 where it isn't used. Overrides of `partials.mega-menu.menu` should drop it too.
 

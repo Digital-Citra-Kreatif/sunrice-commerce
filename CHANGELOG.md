@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.32 (2026-12-05)
+## 0.6.33 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that overrides
 `partials.mega-menu.menu` should remove `hidden` from its `commerce-mega__toggle` button (see below).
@@ -14,6 +14,14 @@ Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets
   later start photo in the next frame), and the buy bar measures itself after the first paint and writes
   `--commerce-buy-bar-space` on `<html>` only when the height changes. Before, `commerce.js` forced a style and
   layout pass of the whole page while it started and restyled it again from `<html>` on the way to the first paint.
+
+## 0.6.32 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`); no migration.
+
+- Popups (0.6.30): on phones the checkout terms and address popups now really fill the screen. Their
+  base width and height came later in `commerce.css` than the phone rule and won, so without a theme
+  rule of its own the terms popup stayed a 366px box. The phone rule now follows the base rules.
 
 ## 0.6.31 (2026-12-05)
 

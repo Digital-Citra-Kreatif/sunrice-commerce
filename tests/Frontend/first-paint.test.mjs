@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 0.6.29: commerce.js is deferred and runs before a product page's first paint, so its start-up must not force a
+// 0.6.33: commerce.js is deferred and runs before a product page's first paint, so its start-up must not force a
 // style and layout pass of the whole page or restyle it from <html>; and the phone menu must look the same before
 // and after the script marks it ready (no layout shift in the header).
 const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');

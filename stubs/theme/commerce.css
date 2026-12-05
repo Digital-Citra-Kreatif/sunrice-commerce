@@ -385,7 +385,7 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 /* Phones: forms and long text fill the screen (no card, corners or double padding); short content and
    confirmations are bottom sheets (.commerce-dialog--sheet, the cart and order-cancel confirmations). */
 @media (max-width: 599px) {
-    .commerce-dialog:not(.commerce-dialog--sheet), .commerce-checkout-address-dialog { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+    .commerce-dialog:not(.commerce-dialog--sheet) { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
     .commerce-dialog__footer, .commerce-dialog:not(.commerce-dialog--sheet) .commerce-dialog__body:last-child { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .commerce-dialog.commerce-dialog--sheet { width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 48px); border-width: 1px 0 0; border-radius: var(--commerce-sheet-radius, 12px) var(--commerce-sheet-radius, 12px) 0 0; padding-bottom: env(safe-area-inset-bottom); }
     .commerce-dialog--sheet[open] { animation: commerce-sheet-in .2s ease-out; }
@@ -859,7 +859,9 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-checkout-terms-dialog .commerce-checkout-address-dialog__body { padding: var(--commerce-dialog-pad); }
 .commerce-checkout-terms-dialog__intro { color: var(--commerce-muted); }
 @media (max-width: 599px) {
-    /* Phones: two footer buttons share one row, the primary one taking the rest; one button spans it. */
+    /* Phones: the address and terms popups fill the screen (after their base rules above, which they must beat);
+       two footer buttons share one row, the primary one taking the rest; one button spans it. */
+    .commerce-checkout-address-dialog, .commerce-checkout-address-dialog.commerce-checkout-terms-dialog { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
     .commerce-checkout-address-dialog > footer { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .commerce-checkout-address-dialog > footer > :only-child { grid-column: 1 / -1; }
     .commerce-checkout-address-dialog > footer button { min-width: 0; padding-inline: 12px; white-space: normal; }
