@@ -489,8 +489,10 @@ class ProductQuery
     }
 
     /**
-     * With a search, the products whose title (in the main language) holds
-     * the whole query, then those holding its first word, before the rest.
+     * With a search, products by how well their title (in the main
+     * language) matches: the whole query first, then by how many of its
+     * words (in any of their forms: plural, synonym) the title holds, so
+     * "kursi" lists the chairs before products that only mention one.
      *
      * @param  Builder<Product>  $query
      * @return Builder<Product>
@@ -501,9 +503,15 @@ class ProductQuery
             return $query;
         }
         $escape = fn (string $text): string => '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($text)).'%';
-        $first = app(ProductSearch::class)->words($this->search)[0] ?? $this->search;
+        $query->orderByRaw("CASE WHEN LOWER(pt.title) LIKE ? ESCAPE '!' THEN 0 ELSE 1 END", [$escape($this->search)]);
+        $words = [];
+        $bindings = [];
+        foreach (app(ProductSearch::class)->groups($this->search) as $forms) {
+            $words[] = 'CASE WHEN '.implode(' OR ', array_fill(0, count($forms), "LOWER(pt.title) LIKE ? ESCAPE '!'")).' THEN 1 ELSE 0 END';
+            array_push($bindings, ...array_map($escape, $forms));
+        }
 
-        return $query->orderByRaw("CASE WHEN LOWER(pt.title) LIKE ? ESCAPE '!' THEN 0 WHEN LOWER(pt.title) LIKE ? ESCAPE '!' THEN 1 ELSE 2 END", [$escape($this->search), $escape($first)]);
+        return $words === [] ? $query : $query->orderByRaw('('.implode(' + ', $words).') DESC', $bindings);
     }
 
     /**
