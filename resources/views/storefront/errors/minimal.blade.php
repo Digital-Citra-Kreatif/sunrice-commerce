@@ -25,7 +25,7 @@
         .commerce-error{width:100%;max-width:520px;text-align:center;animation:commerce-error-in .4s ease-out both}
         .commerce-error__brand{display:inline-block;margin-bottom:40px;color:inherit;font-weight:700;font-size:20px;letter-spacing:-.01em;text-decoration:none}
         .commerce-error__code{margin:0 0 8px;color:#6b6b6b;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-        .commerce-error__title{margin:0;font-size:clamp(28px,6vw,40px);font-weight:600;line-height:1.15;letter-spacing:-.02em}
+        .commerce-error__title{margin:0;font-size:clamp(28px,6vw,40px);font-weight:600;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
         .commerce-error__text{margin:14px auto 0;max-width:42ch;color:#555}
         .commerce-error__actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
         .commerce-error__button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border:1px solid #1b1b1b;border-radius:999px;background:#1b1b1b;color:#fff;font-weight:600;font-size:15px;text-decoration:none}

@@ -264,7 +264,7 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 /* Error pages in the layout (403, 404, 419, 429: Storefront\ErrorPages, errors.page). 500 and 503 carry their own inline style. */
 .commerce-error { max-width: 620px; margin: 0 auto; padding: clamp(48px, 9vw, 112px) 16px; text-align: center; animation: commerce-error-in .4s ease-out both; }
 .commerce-error__code { margin: 0 0 10px; color: var(--commerce-muted); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.commerce-error__title { margin: 0; font-size: clamp(28px, 5vw, 44px); line-height: 1.12; letter-spacing: -.02em; }
+.commerce-error__title { margin: 0; font-size: clamp(28px, 5vw, 44px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 .commerce-error__text { max-width: 46ch; margin: 14px auto 0; color: var(--commerce-muted); }
 .commerce-error .commerce-error__search { max-width: 460px; margin: 28px auto 0; }
 .commerce-error__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
