@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css` rules); no migration.
+
+### Added
+
+- **Error pages for every store.** Storefront requests now get designed pages instead of Laravel's plain ones:
+  **404** (search box, Shop all, Home and the menu's main categories), **403**, **419** ("Your session expired" with
+  a way back to the form), **429** (the `Retry-After` wait) in the store layout, and self-contained **500** and
+  **503** pages (inline style, no database, session or view composers; the store's name, WhatsApp, phone and email
+  from a cached copy, else `app.name`). Correct status codes, `noindex`, `no-store`, no canonical or hreflang,
+  English and Indonesian copy. The admin panel, JSON requests, `commerce/api`, webhooks and a 500 under
+  `APP_DEBUG` keep their own answers; an app's own `resources/views/errors/{status}.blade.php` still wins.
+  Themes override `commerce/errors/{404,page,minimal,…}.blade.php` via `Layout::view()`. Switch:
+  `commerce.storefront.error_pages.enabled` (`COMMERCE_ERROR_PAGES`), `…error_pages.categories` (6). Maintenance:
+  `php artisan down --render="commerce::storefront.errors.503"`. See [docs/error-pages.md](docs/error-pages.md).
+
 ## 0.6.27 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.

@@ -224,6 +224,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         $router->aliasMiddleware('commerce.noindex', Http\Middleware\NoIndex::class);
         // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
         Seo\StoreSeo::register();
+        // 403, 404, 419, 429, 500 and 503 on store pages: the store's error pages (not the panel, JSON or the API).
+        Storefront\ErrorPages::register();
 
         $this->app->booted(function (): void {
             if ($this->app->routesAreCached()) {
