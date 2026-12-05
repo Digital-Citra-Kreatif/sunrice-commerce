@@ -498,7 +498,8 @@ layout directly.
 | `partials.inquiry-form` | `$product`: the Sunrice form `commerce.catalog.inquiry_form`. |
 | `partials.structured-data` | `$product`: schema.org Product JSON-LD. |
 | `partials.product-card` | `$entry`: a product in a listing. |
-| `partials.products` | `$products` (paginator of entries), `$query`, `$paginate`, `$filters`, `$limit`. The body of `<x-commerce::products>`. |
+| `partials.products` | `$products` (paginator of entries), `$query`, `$paginate`, `$filters`, `$limit`, `$table`, `$pagination` (`infinite`, `load_more` or `pages`). The body of `<x-commerce::products>`. A paginated grid carries `data-commerce-products-grid` and includes `partials.listing-pager` before (`'position' => 'start'`) and after it (`'end'`). |
+| `partials.listing-pager` | `$products`, `$pagination`, `$position` (`start` or `end`). Start: the fragment mark and, past page 1, "Show previous products". End: the numbered page links (always), then for infinite scroll and Load more the pager (`data-commerce-pager`: the Load more link, progress, loading and error states, live region) and the end mark. See [listing-pagination.md](listing-pagination.md#theming). Since 0.6.26. |
 | `partials.filters` | `$facets`, `$titles`, `$prices`, `$without`, `$param()` (a taxonomy's or filter's query parameter: `brand`, `color`, `min_price`), `$value()` (a facet term's value: its slug), `$isAttribute()`, `$leavesOut()` (the page's own facet), `$state` (`Catalog\FilterState`), `$urls` (`Catalog\FilterUrls`), `$sort`, `$openSections`, `$instant`, `$activeCount`, `$slot`. The body of `<x-commerce::product-filter>`: accordion sections, Clear all and Apply. The form carries `$urls->formAttributes()`. |
 | `partials.flash-sale` | `$sale`, `$products` (entries), `$limit`. The body of `<x-commerce::flash-sale>`. |
 | `partials.countdown` | `$until`: an ISO 8601 time. |
@@ -534,7 +535,7 @@ layout directly.
 | `partials.wishlist-sort` | The wishlist's sort (since 0.6.22): a GET form (`data-commerce-wishlist-sort`) with the catalog toolbar's `.commerce-listing__sort` markup, receiving `$sort` and `$sorts` (the `wishlist` view gets both). It keeps the page's other query parameters; commerce.js submits it on change. |
 | `partials.breadcrumbs` | `$items`: `[{label, url}]`, the last one the current page. |
 | `partials.empty` | `$title`, `$text`, `$action` (`{url, label}`), `$icon`: an empty state. |
-| `partials.pagination` | The page links (`$paginator->links(Layout::view('partials.pagination'))`). |
+| `partials.pagination` | The page links (`$paginator->links(Layout::view('partials.pagination'))`). Product listings wrap them in `partials.listing-pager`; the cart, account orders and the reviews page use them directly ([listing-pagination.md](listing-pagination.md#other-paginated-pages)). |
 | `partials.icon` | `$name`: a decorative line icon (search, user, heart, bag, menu, close, filter, share, link…). |
 | `partials.field-error` | `$name`, optional `$id`: a field's validation message under the field, with the id `commerce_field_error_id($name)` that the input's `commerce_field_error_attributes($name)` points at. See [Form errors](theming.md#form-errors). |
 | `partials.checkout-contact-fields` | `$data` (CheckoutData), `$settings`, optional `$contactDefaults` (`name`, `phone`). The name and phone fields with their errors, shared by `checkout.contact` and its pickup contact (`data-commerce-pickup-contact`, which passes the shipping address as defaults). The phone is required while `checkout.require_phone` is on. Keep the field names `name` and `phone`: the pickup switch copies them from the shipping address. |
@@ -547,7 +548,9 @@ The storefront script fetches the selected catalog URL and replaces the filter p
 place. Keep `data-commerce-listing`, `data-commerce-filter-panel`, `data-commerce-listing-results`
 and the status and filter controls when overriding the listing. The filter form and result links
 also work as regular GET navigation. Filter changes, sorting, view switches and pagination use the
-browser's history so the chosen catalog URL can be bookmarked or shared.
+browser's history so the chosen catalog URL can be bookmarked or shared. How the grid goes past its
+first page (infinite scroll by default, Load more or numbered pages) is in
+[listing-pagination.md](listing-pagination.md).
 
 Every filter link is a clean address from `Catalog\FilterUrls` (`?brand=acme,nusa&color=oak`; see
 [Filter addresses](catalog.md#filter-addresses)). Build your own links with it rather than

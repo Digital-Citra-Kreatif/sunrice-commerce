@@ -70,6 +70,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Seo\ProductSchema::class);
         $this->app->scoped(Seo\StoreSeo::class);
         $this->app->singleton(Storefront\Slots::class);
+        $this->app->singleton(Storefront\ListingPagination::class);
         $this->app->singleton(Storefront\MegaMenu::class);
         $this->app->singleton(Shipping\ShippingOrigins::class);
         $this->app->singleton(Orders\AdminOrderScopes::class);
@@ -79,8 +80,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         $site = config('sunrice-cms.site.middleware', ['web']);
         $site = is_array($site) ? $site : ['web'];
         if (! in_array(Http\Middleware\FilterRobots::class, $site, true)) {
-            config(['sunrice-cms.site.middleware' => [...$site, Http\Middleware\FilterRobots::class]]);
+            $site = [...$site, Http\Middleware\FilterRobots::class];
         }
+        // A listing's next page for infinite scroll / Load more: ?fragment=products answers with the products only.
+        if (! in_array(Http\Middleware\ListingFragment::class, $site, true)) {
+            $site = [...$site, Http\Middleware\ListingFragment::class];
+        }
+        config(['sunrice-cms.site.middleware' => $site]);
         $this->app->singleton(Cart\LineDetails::class);
         $this->app->singleton(Health\HealthRegistry::class);
         $this->app->singleton(Admin\Setup\SetupChecklist::class);

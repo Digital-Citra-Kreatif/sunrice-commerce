@@ -55,6 +55,6 @@
             </nav>
             @include($L::view('partials.active-filters'), ['query' => $query, 'without' => $without])
         </div>
-        <x-commerce::products :query="$query" :table="$table" />
+        <x-commerce::products :query="$query" :table="$table" :pagination="$pagination ?? null" :listing="$listingType ?? null" />
     </div>
 </div>

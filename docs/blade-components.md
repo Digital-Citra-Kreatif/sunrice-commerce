@@ -45,7 +45,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::price>` | `entry` or `product`, `price-display` | `partials.price` | No product |
 | `<x-commerce::product-gallery>` | `entry` | `partials.product-gallery` | — (no photos: only the video, if any) |
 | `<x-commerce::product-card>` | `entry` | `partials.product-card` | No product |
-| `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query` | `partials.products` | — (an empty message) |
+| `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query`, `table`, `pagination`, `listing` | `partials.products` | — (an empty message) |
 | `<x-commerce::product-filter>` | `query`, `without`, `sort`, `open`, `instant` | `partials.filters` | — |
 | `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
 | `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
@@ -201,9 +201,14 @@ A grid of product cards (`partials.product-card`: image, title, badges, price) w
 | `paginate` | bool | `true` | Read filters from the query string and show page links |
 | `filters` | bool | `false` | Show `<x-commerce::product-filter>` above the grid |
 | `query` | `?ProductQuery` | `null` | A query you built; the attributes above are added to it |
+| `table` | bool | `false` | The table view (`partials.product-table`), with numbered pages |
+| `pagination` | `?string` | `null` | How the grid goes past page 1: `infinite`, `load_more` or `pages`; `null`: the resolvers and `storefront.listing_pagination` decide ([listing-pagination.md](listing-pagination.md)) |
+| `listing` | `?string` | `null` | The kind of listing the pagination resolvers see (`shop`, `category`, `brand`, `tag`, `search`…); `null`: read from the page |
 
 With `paginate` (the default), the grid starts from the query string, so the filter form, sorting
-and page links work. Without it, the grid ignores the query string's filters and shows the first
+and page links work. Past the first page it loads more products as the shopper scrolls (infinite
+scroll, the default), with a Load more button, or as numbered pages, always on top of real `?page=N`
+links ([listing-pagination.md](listing-pagination.md)). Without it, the grid ignores the query string's filters and shows the first
 `limit` products, for blocks such as "New arrivals". It shows "No products found" when nothing
 matches.
 
@@ -214,6 +219,9 @@ matches.
 {{-- A home page block --}}
 <x-commerce::products :featured="true" :limit="4" :paginate="false" />
 <x-commerce::products brand="acme" sort="best_selling" :limit="8" :paginate="false" />
+
+{{-- A grid with a Load more button, whatever the store's default --}}
+<x-commerce::products category="chairs" :limit="12" pagination="load_more" />
 ```
 
 To share one query with the filter form, build it once and pass it to both, as the category, brand

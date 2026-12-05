@@ -341,7 +341,9 @@ them on the same elements.
 | `commerce-grid` | `--wide` | The product grid |
 | `commerce-card` | `__link`, `__media`, `__image`, `__image--alt`, `__wishlist`, `__title`, `__meta`, `__swatches`, `__sizes`, `__rating`, `__more` | `__image--alt` is the second photo shown on hover |
 | `commerce-swatch` | — | A colour dot; its colour is `--swatch` |
-| `commerce-products` | `__count` | **JS**: the listing announces `__count` |
+| `commerce-products` | `__count` | **JS**: the listing announces `__count`; infinite scroll and Load more update it |
+| `commerce-pager` | `--infinite`, `--load-more`, `--previous`, `__progress`, `__button`, `__more`, `__loading`, `__spinner`, `__error`, `__retry` | Infinite scroll and Load more under a listing grid ([listing-pagination.md](listing-pagination.md#theming)); tokens `--commerce-pager-*` |
+| `commerce-card--appended` | — | **JS**: a card added by infinite scroll or Load more (fades in; `--commerce-pager-card-in`) |
 | `commerce-wishlist-button`, `commerce-compare-button` | `__label`, `--compact` | The heart on a card is `--compact` |
 
 ### Listings and filters
@@ -562,6 +564,9 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-wishlist-sort` | `partials.wishlist-sort` (the wishlist's GET sort form) | Submits the form when its `data-commerce-sort` select changes | Keep |
 | `data-commerce-filters-side` | the listing root | `right` or `left`: the drawer's side | Optional |
 | `data-commerce-show-label`, `data-commerce-total` | `.commerce-products` | The drawer button's label and the total | Keep |
+| `data-commerce-pager` (+ `data-page`, `data-last-page`, `data-next-url`, `data-label-*`…), `data-commerce-pager-more`, `-previous`, `-previous-link`, `-progress`, `-loading`, `-error`, `-retry`, `-status` | `partials.listing-pager` | Infinite scroll and Load more: fetch `?page=N&fragment=products` and append the cards ([listing-pagination.md](listing-pagination.md)) | Keep for infinite scroll and Load more |
+| `data-commerce-products-grid`, `data-commerce-products-count` | the grid, the "Showing 1–24 of 48 products" count | Where pages are appended; the count follows | Keep |
+| `data-commerce-pages` | the numbered page links | Hidden while the pager shows | Keep |
 | `data-commerce-filter-parent` | a parent category checkbox | Selects its branch | Keep in category trees |
 | `data-commerce-product-search` | the search `<form>` (count API URL) | Shows a live match count | Optional |
 | `data-commerce-search-result`, `data-commerce-search-count`, `data-commerce-search-link` | in `partials.product-search-feedback` | The count and its link | Keep with the live count |
@@ -656,6 +661,8 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `commerce:sticky-bar` | `document` | `bar`: `buy-bar` or `bottom-nav` | The bottom bars swap |
 | `commerce:toast` | the form, else `document`, bubbles, cancelable | `message`, `error`, `form` | Before a toast shows. `preventDefault()` replaces it with yours |
 | `commerce:listing` | `[data-commerce-listing]`, bubbles | `url`, `source` (`filter`, `page`, `view`, `history`) | After a live listing update |
+| `commerce:listing-page-loaded` | `.commerce-products`, bubbles | `page`, `count`, `url`, `mode`, `direction` (`next`, `previous`), `trigger` (`auto`, `button`, `restore`) | After infinite scroll or Load more adds a page ([listing-pagination.md](listing-pagination.md#events)) |
+| `commerce:cards-added` | `.commerce-products`, bubbles | `cards`, `page`, `direction` | Product cards were added to a grid (set up card scripts that don't use delegated handlers) |
 | `commerce:mega-menu` | `[data-commerce-mega]`, bubbles | `open` (true or false), `key` (the item's) | A mega menu panel opens or closes |
 | `commerce:reviews` | `[data-commerce-reviews-dialog]`, bubbles | `page` | After a page of the All reviews dialog is swapped in (reviews-dialog) |
 
@@ -736,6 +743,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Bag count | `cart` feature | `.commerce-mini-cart__count`, `.commerce-bottom-nav__count` | Any element with the hook | `data-commerce-cart-count`, `commerce:cart-updated` | — | OK |
 | Bottom navigation | `bottom_nav.enabled`; `data-commerce-disable="bottom-nav"` | `--commerce-bottom-nav-*`, `.commerce-bottom-nav__*`, `__item--{key}` | `bottom_nav.items`, place the component | `commerce:sticky-bar`, `--commerce-sticky-space`, `data-commerce-cart-count` | `enabled` only covered Commerce's own layout | Done |
 | Filter drawer | `filter_drawer`; `data-commerce-disable="filter-drawer"` | `.commerce-listing--drawer`, `.commerce-filters*` | `<x-commerce::product-filter>`, `partials.filters`, `filter-option`, `filter-tree` | A plain GET form; `data-commerce-filters-*` | Always on; drawer CSS keyed off `.js` | Done, and on the [shared drawer](#shared-drawer) |
+| Listing pagination (infinite scroll, Load more; 0.6.26) | `listing_pagination` = `pages` (per listing: `Commerce::listingPagination()`, `pagination="pages"`); `data-commerce-disable="listing-pagination"` | `.commerce-pager*`, `--commerce-pager-*`, `.commerce-card--appended`, `[aria-busy]` on the grid | `partials.listing-pager`, `partials.products` | `GET <listing>?page=N&fragment=products` (HTML), `commerce:listing-page-loaded`, `commerce:cards-added`, `data-commerce-pager*` | — | Done: [listing-pagination.md](listing-pagination.md) |
 | Live listing updates | `live_filters`; `data-commerce-disable="live-filters"` | `[aria-busy]` on the results | `partials.listing` | The page's own HTML, `commerce:listing` | Always on; no event after an update | Done |
 | Gallery lightbox (scroll-snap track since 0.6.3) | `gallery_lightbox`; `data-commerce-disable="gallery-lightbox"` | `.commerce-gallery__lightbox`, `__lightbox-track`, `__lightbox-slide`, `--commerce-lightbox-*` | `<x-commerce::product-gallery>`, `partials.product-gallery` | Photo links (`href` = full size), `commerce:gallery` | Always on | Done |
 | Gallery counter (stage and lightbox) | `gallery_counter`; `data-commerce-disable="gallery-counter"` | `--commerce-gallery-counter-*`, `--commerce-lightbox-counter-*`, `.commerce-gallery__counter--lightbox` | As above | `commerce:gallery` (`index`, `count`), `data-commerce-gallery-current` | No per-page switch | Done |
@@ -1043,6 +1051,17 @@ document.addEventListener('commerce:toast', (event) => {
   `count`) bubbles from the book. Escape, Cancel and × close it (not while saving). A page opened with
   `?add=1` / `?edit={id}` (or back with errors) opens its form in the popup.
 - **Your own:** post the address form with `Accept: application/json` and render `html` where you like.
+
+### Listing pagination
+
+- **Off:** `'listing_pagination' => 'pages'` (or per listing: a resolver or `pagination="pages"`), or
+  `data-commerce-disable="listing-pagination"` around a listing (the numbered links show).
+- **Data:** every page is a real `?page=N` address. Add `&fragment=products` for only that page's
+  products, count, page links and pager (`Http\Middleware\ListingFragment`, `noindex`).
+- **Keep:** `data-commerce-pager` and its data attributes, `data-commerce-products-grid`, the pager's
+  hooks ([listing-pagination.md](listing-pagination.md#theming)).
+- **Your own:** set `pages` and read `?page=N&fragment=products` yourself, or listen to
+  `commerce:listing-page-loaded` / `commerce:cards-added` to extend the built-in one.
 
 ### All reviews dialog
 
