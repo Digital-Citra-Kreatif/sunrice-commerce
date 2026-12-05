@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.28 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css` rules); no migration.
 
