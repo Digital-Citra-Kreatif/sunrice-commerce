@@ -3,8 +3,8 @@
 A store is search-engine ready without setup. Commerce builds on the CMS's SEO (each entry's and
 term's **Search and sharing** card, Settings → Site and Settings → SEO, `<x-sunrice-cms::seo />`,
 the sitemap) and fills in what a shop needs, through the CMS's hooks (`Cms::seoUsing()`,
-`Cms::structuredDataUsing()`, `Cms::sitemapImagesUsing()`, `Cms::sitemapUrlsUsing()`, Sunrice CMS
-0.8.4+). Every layout that prints `<x-sunrice-cms::seo />` in its `<head>` gets it: the store's
+`Cms::structuredDataUsing()`, `Cms::sitemapImagesUsing()`, `Cms::sitemapUrlsUsing()`,
+`Cms::sitemapEntriesUsing()`, `Cms::taxonomyUrlUsing()`, Sunrice CMS 0.8.5+). Every layout that prints `<x-sunrice-cms::seo />` in its `<head>` gets it: the store's
 own layout, the starters' and yours. `Seo\StoreSeo` does the work; `commerce.seo.enabled` turns it
 off.
 
@@ -15,6 +15,7 @@ leaves empty.
 
 - [Product pages](#product-pages)
 - [Listing pages](#listing-pages)
+- [One address per category, brand and tag](#one-address-per-category-brand-and-tag)
 - [Private, filtered and search pages](#private-filtered-and-search-pages)
 - [Sitemap and robots.txt](#sitemap-and-robotstxt)
 - [Store settings](#store-settings)
@@ -72,6 +73,28 @@ The shop (`/products`), category, brand and tag pages:
 Commerce reads the products from the listing's own query as it loads them (`Seo\ListedProducts`,
 filled by `ProductQuery::fromRequest(…)->paginate()`), so the head costs no extra query per card.
 
+## One address per category, brand and tag
+
+The CMS gives a taxonomy's terms a shared page (the taxonomy's route: `/products/category/sofas`,
+`/brands/kriya`, `/products/tag/new-arrival`, the store's listings) and, for each collection the
+taxonomy is ticked for, a copy listing that collection's entries (`/products/product-categories/sofas`,
+`/products/brands/kriya`) plus index pages (`/products/brands`). For the store's category, tag and
+brand taxonomies (`commerce.catalog.category_taxonomy`, `tag_taxonomy`, `brand_taxonomy`) Commerce
+claims the shared page (`Seo\TermAddresses`, through `Cms::taxonomyUrlUsing()`), so each has one
+address:
+
+- every link to a term (`$term->url()`, `Term::url($locale, 'products')`, menus, breadcrumbs, the
+  product page's category), its canonical and hreflang links, and the sitemap (once) use the
+  shared page;
+- the copies answer with a **301** to it, keeping the query string (`?utm_source=…`) but the CMS's
+  `page`;
+- the index pages go to the taxonomy's shared index page when it has one, else the brands page
+  (`/brands`, brands with the Brands module on), else the shop listing.
+
+A taxonomy without a shared page keeps its first collection's page as the one address. Other
+taxonomies (a blog's categories) keep all their pages. Turn it off with
+`commerce.seo.canonical_term_urls` (`COMMERCE_CANONICAL_TERM_URLS=false`).
+
 ## Private, filtered and search pages
 
 | Page | Robots | Also |
@@ -96,6 +119,14 @@ listing, and the pages of other collections, without drafts and without pages wh
 - each product's gallery photos as `<image:image>` (up to 20 per product; two queries per 500
   products while the sitemap is built, then kept until content changes);
 - the brands page (`/brands`), with the Brands module on.
+
+Commerce leaves out:
+
+- the collection copies of category, brand and tag pages ([one address](#one-address-per-category-brand-and-tag));
+- sold-out products while **Hide sold-out products from search engines** is on (their pages say
+  `noindex`): products with no variant in stock or on backorder (`commerce_products.in_stock`,
+  through `Cms::sitemapEntriesUsing()`). The kept sitemap is built again when a product sells out
+  or comes back, and when the setting changes.
 
 Cart, checkout, account, wishlist, compare and order pages are never in it.
 

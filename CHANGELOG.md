@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.28 (2026-12-05)
+## 0.6.29 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css` rules); no migration.
 
@@ -16,6 +16,13 @@ Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets
   Themes override `commerce/errors/{404,page,minimal,…}.blade.php` via `Layout::view()`. Switch:
   `commerce.storefront.error_pages.enabled` (`COMMERCE_ERROR_PAGES`), `…error_pages.categories` (6). Maintenance:
   `php artisan down --render="commerce::storefront.errors.503"`. See [docs/error-pages.md](docs/error-pages.md).
+
+## 0.6.28 (2026-12-05)
+
+Update with `composer update sunrice/commerce sunrice/cms sunrice/admin -W`. Needs Sunrice CMS 0.8.5 (`conflict: sunrice/cms <0.8.5`).
+
+- **One address per category, brand and tag page.** The CMS also served each product taxonomy's term pages inside the products collection (`/products/product-categories/sofas`, `/products/brands/kriya`, `/products/product-tags/new-arrival`) and index pages (`/products/brands`, `/products/product-categories`), each canonical to itself and in the sitemap: duplicates of the store's listings. New `Seo\TermAddresses` claims the taxonomy's shared page for the store's category, tag and brand taxonomies (`Cms::taxonomyUrlUsing()`, CMS 0.8.5): links, menus, breadcrumbs, canonicals and the sitemap use `/products/category/sofas`, `/brands/kriya`, `/products/tag/new-arrival`; the copies 301 there (query string kept but `page`), the index pages to the brands page or the shop. Other taxonomies are unchanged. Off with `commerce.seo.canonical_term_urls` (`COMMERCE_CANONICAL_TERM_URLS`). See [SEO](docs/seo.md#one-address-per-category-brand-and-tag).
+- **Sold-out products hidden from search engines are left out of the sitemap** (Settings → Store → Catalog → Hide sold-out products from search engines): their pages said `noindex` while the sitemap still listed them. The kept sitemap is rebuilt when a product sells out or comes back and when the setting changes.
 
 ## 0.6.27 (2026-12-05)
 

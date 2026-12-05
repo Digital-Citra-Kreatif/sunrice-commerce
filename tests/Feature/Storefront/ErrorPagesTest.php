@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\ErrorPages;
 
-// The store's error pages (Storefront\ErrorPages, 0.6.28): 403/404/419/429 in the layout, 500/503 self-contained.
+// The store's error pages (Storefront\ErrorPages, 0.6.29): 403/404/419/429 in the layout, 500/503 self-contained.
 
 beforeEach(function () {
     checkoutStore();
