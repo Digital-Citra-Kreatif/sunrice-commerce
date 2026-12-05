@@ -53,6 +53,9 @@ return [
     'product' => [
         'quantity' => 'Quantity',
         'quantity_limit' => 'Only :count available',
+        // 0.6.5: the product page's quantity limit when the cart already holds some of the variant.
+        'quantity_in_cart' => 'You have :in_cart in your bag · :count more available',
+        'quantity_all_in_cart' => 'You already have all :count in your bag',
         'choose_options' => 'Choose options',
         'unavailable' => 'This combination is not available.',
         'sku' => 'SKU',

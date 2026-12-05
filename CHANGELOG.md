@@ -39,6 +39,44 @@ Update with `composer update sunrice/commerce`, then `php artisan commerce:publi
   `$reviews->links()` renders nothing), but has no "See all reviews" link: merge the package's
   partial to get it (`commerce:overrides`).
 
+## 0.6.5 (2026-12-05)
+
+Storefront fixes from a phone. Update with `composer update sunrice/commerce`, then
+`php artisan commerce:publish-assets` (`commerce.css`, `commerce.js`) and `view:clear`; no migration.
+A copied `product/buy-controls.blade.php` keeps 0.6.4's behaviour until it is merged
+(`commerce:overrides`); the server's "Only N of … left." stays the fallback either way.
+
+### Fixed
+
+- Product page: the quantity's max counts what the cart already holds of the chosen variant. A shopper
+  with some of a variant in the cart could pick the whole stock, and the add was then refused ("Only 6
+  of Kala Lounge Chair (Ivory Bouclé) left.") with no warning on the page. The max is now what the add
+  endpoint accepts: the per-order maximum or the stock left, less every cart line of the variant
+  (`ProductView::inCart()`, `addMax()`, `addMin()`; once some are in the cart the least one add takes
+  is one quantity step). The line under the quantity says "You have 2 in your bag · 4 more available"
+  (`storefront.product.quantity_in_cart`), and when nothing more fits "You already have all 6 in your
+  bag" (`storefront.product.quantity_all_in_cart`) with Add to cart off; with nothing in the cart it
+  stays "Only N available" at the max. New on `[data-commerce-quantity-limit]`: `data-in-cart`,
+  `data-variant`, `data-min`, `data-order-max`, `data-message-in-cart`, `data-message-all-in-cart`,
+  `data-cart-state`; `commerce.js` writes `data-in-cart-count` and `data-remaining` there and marks a
+  button it turned off with `data-commerce-cart-full`. Cache-safe: the in-cart quantities are rendered
+  only on pages the full-page cache never keeps (a visitor with a cart gets a fresh page), then follow
+  every `commerce:cart` event that lists the whole cart (the add response's cart, also on a refused
+  add), so after an add the max and message update without a reload; a page restored from the
+  back-forward cache asks the cart API again.
+- Error toasts (and every other bottom toast) sit above the bottom navigation, buy bar or a theme's own
+  bottom bar like the add-to-cart toast: the offset (`--commerce-sticky-space`,
+  `--commerce-toast-bottom-offset`, the safe area; `max()`) is now in the `.commerce-toast` rule
+  itself, with either `toast_position`. The `html:has(.commerce-bottom-nav) .commerce-toast:not(…)`
+  rule is gone. Toasts showing at once stack (newest at the edge, older ones moved by
+  `--commerce-toast-stack`, set by `commerce.js`) instead of covering each other.
+- No sticky hover on phones: a tapped button kept its `:hover` colour, so after Add to cart the dark
+  button turned grey (`#3a3a3a`) and looked disabled. Every `commerce.css` rule whose selector applies
+  only on `:hover` is now inside `@media (hover: hover)`, in its old place; rules shared with a real
+  state (`[aria-current]`) are split, `:is(:hover, :focus-within)` is unchanged. A frontend test keeps
+  it that way; the convention is in [theming](docs/theming.md#hover-styles-only-where-there-is-hover).
+  Themes overriding hover colours should wrap theirs the same way.
+
 ## 0.6.4 (2026-12-05)
 
 ### Added

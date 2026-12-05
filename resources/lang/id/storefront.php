@@ -53,6 +53,9 @@ return [
     'product' => [
         'quantity' => 'Jumlah',
         'quantity_limit' => 'Hanya tersedia :count',
+        // 0.6.5: the product page's quantity limit when the cart already holds some of the variant.
+        'quantity_in_cart' => 'Sudah ada :in_cart di keranjang · tersisa :count lagi',
+        'quantity_all_in_cart' => 'Semua :count sudah ada di keranjang',
         'choose_options' => 'Pilih opsi',
         'unavailable' => 'Kombinasi ini tidak tersedia.',
         'sku' => 'SKU',

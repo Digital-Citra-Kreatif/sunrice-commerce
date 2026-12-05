@@ -355,12 +355,15 @@ test('without the lightbox the track is left alone', () => {
 
 test('css: bottom toasts clear the sticky bars, and an action toast opens its link anywhere', () => {
     // max(), not a sum: a theme's own bar and Commerce's reserved space overlap (0.6.3).
-    assert.match(css, /\.commerce-toast--bottom:is\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ top: auto;\s+bottom: calc\(16px \+ max\(var\(--commerce-sticky-space, 0px\), var\(--commerce-toast-bottom-offset, 0px\), env\(safe-area-inset-bottom, 0px\)\)\); \}/);
+    const offset = 'calc\\(16px \\+ max\\(var\\(--commerce-sticky-space, 0px\\), var\\(--commerce-toast-bottom-offset, 0px\\), env\\(safe-area-inset-bottom, 0px\\)\\) \\+ var\\(--commerce-toast-stack, 0px\\)\\)';
+    assert.match(css, new RegExp('\\.commerce-toast--bottom:is\\(\\.commerce-toast--cart-success, \\.commerce-toast--collection-success\\) \\{ top: auto;\\s+bottom: ' + offset + '; \\}'));
+    // 0.6.5: every bottom toast (an error too, with or without commerce-toast--bottom) takes the same offset.
+    assert.match(css, new RegExp('\\.commerce-toast \\{ position: fixed; right: 16px; left: 16px;\\s+bottom: ' + offset + ';'));
     assert.doesNotMatch(css, /\+ var\(--commerce-toast-bottom-offset/);
     assert.match(css, /\.commerce-toast--bottom \{ border-radius: var\(--commerce-toast-radius, var\(--commerce-radius\)\); \}/);
     assert.match(css, /:is\(\.commerce-toast__cart, \.commerce-toast__action\)::after \{ content: ""; position: absolute; inset: 0; \}/);
     // The top position stays the default.
-    assert.match(css, /:is\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ top: max\(var\(--commerce-toast-top, 16px\)/);
+    assert.match(css, /:is\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ top: calc\(max\(var\(--commerce-toast-top, 16px\), env\(safe-area-inset-top\)\) \+ var\(--commerce-toast-stack, 0px\)\)/);
 });
 
 test('css: the lightbox is a native scroll-snap track, and has its own counter', () => {

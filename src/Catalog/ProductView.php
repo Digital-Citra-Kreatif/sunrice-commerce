@@ -10,6 +10,7 @@ use JsonSerializable;
 use LogicException;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\EntryTranslation;
+use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -194,6 +195,65 @@ final class ProductView implements JsonSerializable
         $variant ??= $this->defaultVariant();
 
         return $variant === null ? null : app(ProductViewFactory::class)->orderMax($this->product, $variant);
+    }
+
+    /**
+     * How many of each of this product's variants the visitor's cart holds now, every line of a
+     * variant summed (variant id => quantity), as AddToCart counts them. Read on every render, never
+     * kept with the product: a page kept in the full-page cache is only ever one rendered for a
+     * visitor without a cart (Storefront\PageCache::personal()), for whom this is empty.
+     *
+     * @return array<int, int>
+     */
+    public function inCart(): array
+    {
+        if (! commerce_feature('cart')) {
+            return [];
+        }
+        $cart = app(CartManager::class)->current();
+        if ($cart === null) {
+            return [];
+        }
+
+        return $cart->items()->whereIn('variant_id', $this->product->variants->modelKeys())
+            ->selectRaw('variant_id, SUM(quantity) as quantity')->groupBy('variant_id')->pluck('quantity', 'variant_id')
+            ->mapWithKeys(fn ($quantity, $variantId): array => [(int) $variantId => (int) $quantity])->filter()->all();
+    }
+
+    /**
+     * The most of a variant (the default one when null) the next add to cart can take: orderMax()
+     * less what the cart already holds of it (AddToCart checks the cart's total against the per-order
+     * maximum and the stock), never below 0. Null when nothing limits it.
+     *
+     * @param  array<int, int>|null  $inCart  inCart(), when already read
+     */
+    public function addMax(?Variant $variant = null, ?array $inCart = null): ?int
+    {
+        $variant ??= $this->defaultVariant();
+        $max = $this->orderMax($variant);
+        if ($variant === null || $max === null) {
+            return $max;
+        }
+
+        return max(0, $max - (($inCart ?? $this->inCart())[$variant->id] ?? 0));
+    }
+
+    /**
+     * The least the next add can take: the variant's minimum on a first add, one step once the cart
+     * holds some (its total only has to stay on the quantity step above the minimum).
+     *
+     * @param  array<int, int>|null  $inCart  inCart(), when already read
+     */
+    public function addMin(?Variant $variant = null, ?array $inCart = null): int
+    {
+        $variant ??= $this->defaultVariant();
+        if ($variant === null) {
+            return 1;
+        }
+        $have = ($inCart ?? $this->inCart())[$variant->id] ?? 0;
+        $step = max(1, (int) $variant->qty_step);
+
+        return $have > 0 ? max($step, $variant->minOrderQuantity() - $have) : max(1, $variant->minOrderQuantity());
     }
 
     /** Variant data for the picker script, without prices when they are hidden. */
