@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.6.15 (2026-12-05)
+
+Needs `sunrice/cms` 0.8.2 or later (its WhatsApp component and Settings → Site → WhatsApp;
+`composer.json` now says `"conflict": {"sunrice/cms": "<0.8.2"}`). Update with
+`composer update sunrice/commerce sunrice/cms sunrice/admin -W`, then `php artisan
+commerce:publish-assets` (`commerce.css` and `commerce.js`) and `view:clear`; no migration. A theme
+that overrides `partials.cta` or `partials.buy` should port the changes below.
+
+### Added
+
+- **`<x-commerce::whatsapp>`**: a WhatsApp chat button that knows the product, built on Sunrice
+  CMS's `<x-sunrice-cms::whatsapp>` (`variant="button|floating|link|plain"`, `position`, `label`,
+  the `--sunrice-whatsapp-*` tokens). On a product page (found by itself, or `:entry`) its link
+  goes through `/go/whatsapp/{entry}?variant=…&qty=…`, so the click is counted and the number
+  rotates, and the store's product message is filled on the server with the product as the
+  visitor sees it: `{product}`, `{variant}`, `{options}`, `{price}` (empty while prices are hidden
+  from them), `{sku}`, `{quantity}` and `{url}` (with `?variant=`). `commerce.js` keeps `?variant=`
+  and `?qty=` current as the shopper picks options (`commerce:variant`) and changes the quantity
+  (`data-commerce-whatsapp` names the product). Away from a product it's the CMS's button with the
+  site's message. New partial `partials.whatsapp`; `WhatsApp::productValues()`, `storeNumbers()`,
+  `available()`. See [Blade components](docs/blade-components.md#commercewhatsapp).
+- With Settings → Site → WhatsApp → **Show a floating WhatsApp button on every page** on,
+  `<x-commerce::product>` adds the floating button that knows the product, and the site's generic
+  one is left out there. `commerce.css` lifts it above the bottom navigation and the buy bar.
+
+### Changed
+
+- **One WhatsApp number source.** A store without numbers of its own (Settings → Store → General →
+  WhatsApp) uses the site's (Settings → Site → WhatsApp): product buttons, the Catalog-mode call to
+  action, WhatsApp orders, the WhatsApp-mode check when saving the selling mode and the store health
+  check. The store's numbers still come first. Numbers, placeholders and `wa.me` links follow the
+  CMS's rules (`Sunrice\Cms\Site\WhatsApp`).
+- **The Catalog-mode "Order on WhatsApp" call to action is `<x-commerce::whatsapp variant="plain">`**:
+  the same `/go/whatsapp` link and `.commerce-cta__button` look, now with the WhatsApp glyph and the
+  chosen variant.
+- **Product messages say more.** The default is "Hello, I'm interested in {product} ({variant}) —
+  {price}" with the quantity, SKU and address on their own lines (Indonesian: "Halo, saya tertarik
+  dengan …"). `{variant}` is now the variant's title alone (it was wrapped in brackets): a store
+  template written as `{product} {variant}` reads "Kaos M" instead of "Kaos (M)"; write
+  `{product} ({variant})`. A placeholder without a value takes what it leaves behind with it (a
+  line of only empty placeholders, empty brackets, a dangling dash), in order messages too.
+
 ## 0.6.14 (2026-12-05)
 
 Run `php artisan migrate` (clears customer names taken from an email), `php artisan

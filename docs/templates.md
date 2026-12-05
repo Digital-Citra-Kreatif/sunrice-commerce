@@ -506,6 +506,7 @@ layout directly.
 | `partials.mini-cart` | `$count`. The body of `<x-commerce::mini-cart>`, with the drawer (`data-commerce-drawer-lines`, `data-commerce-drawer-item-api`). Its lines and totals come from `partials.mini-cart-lines`, `partials.mini-cart-line` and `partials.mini-cart-summary`. |
 | `partials.bottom-nav` | `$links` (`key`, `label`, `url`, `icon`, `current`, `count`). The body of `<x-commerce::bottom-nav>`. |
 | `partials.wishlist-button` | `$productId`, `$saved`. |
+| `partials.whatsapp` | `$product` (a ProductView, or null away from a product), `$href` (`/go/whatsapp/{entry}?variant=…` on a product), `$phone` (away from a product), `$variant`, `$label`, `$position`, `$message`, `$query`. `<x-commerce::whatsapp>`: renders Sunrice CMS's `<x-sunrice-cms::whatsapp>`; a copy keeps `data-commerce-whatsapp` (the product id) so `commerce.js` keeps `?variant=` and `?qty=` current. |
 | `partials.compare-button` | `$productId`, `$added`. |
 | `partials.totals` | `$state` (CalculationState). |
 | `partials.checkout-summary` | `$cart`, `$state`. Lines after `commerce.cart.preview_lines` are folded in a `<details>`. |

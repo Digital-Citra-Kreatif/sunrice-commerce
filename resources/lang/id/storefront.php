@@ -36,7 +36,8 @@ return [
         'automatic' => 'Otomatis terpasang di keranjang jika syarat terpenuhi.',
     ],
     'whatsapp' => [
-        'product_message' => "Halo, saya tertarik dengan {product} {variant}\n{url}",
+        'ask' => 'Tanya via WhatsApp',
+        'product_message' => "Halo, saya tertarik dengan {product} ({variant}) — {price}\nJumlah: {quantity}\nSKU: {sku}\n{url}",
         'order_message' => "Halo, saya ingin memesan (#{order_number}):\n{items}\nTotal: {total}\n\nNama: {name}\nTelepon: {phone}\nAlamat: {address}\nPengiriman: {shipping}\nCatatan: {notes}\n{url}",
     ],
     'price' => [

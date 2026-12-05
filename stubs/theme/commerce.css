@@ -1253,6 +1253,11 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-flash .commerce-countdown { background: #fff; color: var(--commerce-sale); }
 .commerce-flash progress { width: 120px; accent-color: #fff; }
 .commerce-cta { display: grid; gap: 8px; }
+/* WhatsApp (<x-commerce::whatsapp>, Sunrice CMS's button): the CTA keeps the CTA's look and gains the glyph; the floating
+   one sits above the bottom navigation or buy bar (--commerce-sticky-space; the CMS adds the safe area itself). */
+.commerce-cta__button.sunrice-whatsapp { gap: 8px; }
+.commerce-cta__button .sunrice-whatsapp__icon { width: 18px; height: 18px; }
+:root { --sunrice-whatsapp-bottom: calc(16px + max(0px, var(--commerce-sticky-space, 0px) - env(safe-area-inset-bottom, 0px))); }
 .commerce-cta__button, .commerce-cta__link { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; background: var(--commerce-fg); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.3; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
 .commerce-product__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .commerce-product__actions .commerce-compare-button button { padding-inline: 6px; border: 0; background: none; }

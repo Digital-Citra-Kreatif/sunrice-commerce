@@ -10,7 +10,7 @@ use Sunrice\Commerce\Health\HealthCheck;
 use Sunrice\Commerce\Health\HealthResult;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Payments\PaymentMethodBase;
-use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Storefront\WhatsApp;
 
 /**
  * What customers need to be able to order (SPEC.md, store health): a
@@ -39,8 +39,8 @@ class StoreReadinessCheck implements HealthCheck
                 return HealthResult::error('The online store has no active payment method: customers can\'t place orders.', 'Switch one on in Settings → Store → Payments.');
             }
         }
-        if ($mode === 'whatsapp' && (array) app(StoreSettings::class)->get('general.whatsapp.numbers', []) === []) {
-            return HealthResult::error('WhatsApp order mode has no WhatsApp number.', 'Add one in Settings → Store → General → WhatsApp.');
+        if ($mode === 'whatsapp' && ! app(WhatsApp::class)->available()) {
+            return HealthResult::error('WhatsApp order mode has no WhatsApp number.', 'Add one in Settings → Store → General → WhatsApp, or the site\'s in Settings → Site → WhatsApp.');
         }
         if (in_array($mode, ['shop', 'whatsapp'], true) && $features->active('shipping')) {
             $physical = DB::table('commerce_variants')->join('commerce_products', 'commerce_products.id', '=', 'commerce_variants.product_id')
