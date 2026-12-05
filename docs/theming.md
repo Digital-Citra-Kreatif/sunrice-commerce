@@ -318,6 +318,7 @@ them on the same elements.
 | `commerce-page-title` | `__meta` | |
 | `commerce-eyebrow`, `commerce-muted`, `commerce-visually-hidden`, `commerce-icon` | — | Helpers |
 | `commerce-section` | `__head`, `__title`, `__more` | Cross-sells, recommendations, related products |
+| `commerce-error` | `--{status}`, `__code`, `__title`, `__text`, `__wait`, `__search`, `__actions`, `__categories`, `__label` | The 403/404/419/429 pages in the layout; see [Error pages](error-pages.md) |
 | `commerce-button` | `--primary`, `--secondary`, `--accent`, `--danger`, `--whatsapp`, `--block` | |
 | `commerce-link` | `--action` | A text button |
 | `commerce-price` | `__amount`, `__compare`, `__tax`, `__suffix` | |

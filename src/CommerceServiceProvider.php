@@ -227,6 +227,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         // One address per category, brand and tag page; no hidden sold-out products in the sitemap.
         $this->app->singleton(Seo\TermAddresses::class);
         Seo\TermAddresses::register();
+        // 403, 404, 419, 429, 500 and 503 on store pages: the store's error pages (not the panel, JSON or the API).
+        Storefront\ErrorPages::register();
 
         $this->app->booted(function (): void {
             if ($this->app->routesAreCached()) {

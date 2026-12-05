@@ -17,6 +17,7 @@ use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\StorefrontStructure;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Storefront\ErrorPages;
 use Sunrice\Commerce\Storefront\FilterPages;
 
 /**
@@ -84,6 +85,13 @@ final class StoreSeo
         $strict = ($tags['robots'] ?? null) === 'noindex, nofollow';
         if ($request->attributes->get('commerce.private') === true) {
             return ['noindex' => true, 'robots' => 'noindex, nofollow'];
+        }
+        // An error page (Storefront\ErrorPages) describes no page: no canonical, no other languages, its own title.
+        if (is_int($status = $request->attributes->get(ErrorPages::ATTRIBUTE))) {
+            $title = (string) __('commerce::storefront.errors.'.$status.'.title');
+
+            return ['noindex' => true, 'robots' => $strict ? 'noindex, nofollow' : 'noindex', 'canonical' => null, 'alternates' => [],
+                'title' => app(SiteSettings::class)->title($title), 'page_title' => $title, 'own_title' => true];
         }
         if ($request->attributes->get('commerce.noindex') === true) {
             $changes = ['noindex' => true, 'robots' => $strict ? 'noindex, nofollow' : 'noindex, follow'];
@@ -223,6 +231,10 @@ final class StoreSeo
      */
     public function graph(array $graph, ?Page $page, array $tags): array
     {
+        // An error page raised on a found page (a listing past its last page): only the site's own nodes.
+        if (is_int(request()->attributes->get(ErrorPages::ATTRIBUTE))) {
+            return array_values(array_filter($graph, fn (array $node): bool => (bool) preg_match('/#(website|publisher)$/', (string) ($node['@id'] ?? ''))));
+        }
         if ($page === null || $page->preview) {
             return $graph;
         }

@@ -43,6 +43,8 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | --- | --- | --- |
 | `storefront.paths.*` | `cart`, `checkout`, `order`, `confirm-payment`, `quote`, `wishlist`, `compare`, `brands`, `flash-sale`, `downloads`, `go`, `commerce/api`, `commerce/webhooks` | URL segments of the store's pages (translated paths per language come from Sunrice). The account address is the account package's (`sunrice-account.paths.prefix`, or Settings → Accounts) |
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
+| `storefront.error_pages.enabled` | `true` (`COMMERCE_ERROR_PAGES`) | The store's error pages for 403, 404, 419, 429, 500 and 503 on store pages; `false` leaves them to Laravel. See [Error pages](error-pages.md). |
+| `storefront.error_pages.categories` | `6` | How many of the menu's main categories the 404 page links; `0` for none. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 | `storefront.card_price` | `null` | How product cards show a product whose variants cost different amounts: `range`, `from` ("From Rp99.000") or `null` for the store setting `catalog.price_range`. |
 | `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>`: `false` renders nothing, in Commerce's minimal store layout and wherever a theme places it. |

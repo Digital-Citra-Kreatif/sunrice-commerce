@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Settings;
 
 use Illuminate\Support\Arr;
 use Sunrice\Cms\Support\SiteCache;
+use Sunrice\Commerce\Storefront\ErrorPages;
 use Sunrice\Commerce\Storefront\PageCache;
 use Sunrice\Commerce\Support\Defaults;
 use Throwable;
@@ -77,6 +78,8 @@ class StoreSettings
         if ($section === 'catalog' && ($values['seo_noindex_out_of_stock'] ?? null) !== null) {
             app(SiteCache::class)->changed('commerce.settings', SiteCache::SITEMAP);
         }
+        // The error pages keep the store's name and contact details in the cache.
+        ErrorPages::forgetStore();
     }
 
     /** Forget what this request has read (after a save, or between queued jobs). */
