@@ -95,3 +95,23 @@ it('asks for an address on the delivery choice until one is entered, and says no
     app()->setLocale('en');
     expect(__('commerce::checkout.delivery_enter_address'))->toBe('Enter your address to see delivery options');
 });
+
+it('updates the saved address edited at checkout, keeping its title and defaults', function () {
+    $home = app(SaveAddress::class)->handle($this->customer, [...checkoutInput()['shipping_address'], 'label' => 'Rumah']);
+    cartWith([[$this->mug, 1]]);
+    $edited = [...checkoutInput()['shipping_address'], 'label' => '', 'line1' => 'Jl. Sarijadi 22'];
+
+    $this->withCredentials()->postJson('/checkout/refresh', ['action' => 'apply_address', 'save_address' => '1', 'edit_address_id' => $home->id, 'shipping_address' => $edited])
+        ->assertOk()->assertJsonPath('saved_address.id', $home->id)->assertJsonPath('saved_address.title', 'Rumah · Rina');
+    expect($this->customer->addresses()->count())->toBe(1)
+        ->and($home->fresh())->line1->toBe('Jl. Sarijadi 22')->label->toBe('Rumah')->default_shipping->toBeTrue();
+
+    // Someone else's entry is never edited: the address is added as a new one.
+    $other = Customer::forUser(buyer('ana@example.com', 'Ana'));
+    $theirs = app(SaveAddress::class)->handle($other, [...checkoutInput()['shipping_address'], 'label' => 'Kantor']);
+    buyer();
+    $this->withCredentials()->postJson('/checkout/refresh', ['action' => 'apply_address', 'save_address' => '1', 'edit_address_id' => $theirs->id, 'shipping_address' => [...$edited, 'line1' => 'Jl. Lain 3']])
+        ->assertOk();
+    expect($theirs->fresh()->line1)->toBe('Jl. Sarijadi 1')
+        ->and($this->customer->addresses()->count())->toBe(2);
+});

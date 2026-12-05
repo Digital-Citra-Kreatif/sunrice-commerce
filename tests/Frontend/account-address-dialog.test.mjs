@@ -64,7 +64,7 @@ function select(name, level) {
 }
 
 /** The Addresses page: Add + one Edit link, the list, the dialog with the form; `respond()` answers each fetch. */
-function addressesPage({ respond, formOnPage = false, editingOnPage = false, disabled = '' } = {}) {
+function addressesPage({ respond, formOnPage = false, editingOnPage = false, disabled = '', locationUrl = null, position = null } = {}) {
     const calls = { fetches: [], toasts: [], events: [], replaced: [] };
     const fields = {
         label: input('address[label]'),
@@ -84,11 +84,20 @@ function addressesPage({ respond, formOnPage = false, editingOnPage = false, dis
     const method = input('_method', { disabled: !editingOnPage });
     const actions = element();
     const section = element({ hidden: !formOnPage });
+    const locationButton = element();
+    const locationStatus = element({ textContent: '' });
+    Object.assign(locationStatus.dataset, { working: 'Finding…', review: 'Check the address.' });
+    const locationBox = locationUrl ? element({
+        hidden: true,
+        querySelector: (selector) => ({ '[data-commerce-use-location]': locationButton, '[data-commerce-location-status]': locationStatus })[selector] ?? null,
+    }) : null;
+    if (locationBox) locationBox.dataset.url = locationUrl;
     const form = element({
         action: editingOnPage ? 'https://shop.test/account/addresses/5' : 'https://shop.test/account/addresses',
         closest: (selector) => (selector === '[data-commerce-address-form-section]' ? section : null),
         querySelector(selector) {
             if (selector === '[data-commerce-address-method]') return method;
+            if (selector === '[data-commerce-location]') return locationBox;
             const match = selector.match(/^\[name="(.+)"\]$/);
             return match ? Object.values(fields).find((field) => field.name === match[1]) ?? null : null;
         },
@@ -175,6 +184,8 @@ function addressesPage({ respond, formOnPage = false, editingOnPage = false, dis
         location,
         history,
         window: element({ location, history, matchMedia: () => ({ matches: false }), requestAnimationFrame: () => 0, innerHeight: 800, isSecureContext: true }),
+        navigator: { geolocation: { getCurrentPosition: (success) => success({ coords: position }) } },
+        AbortController,
         fetch: (url, options) => { calls.fetches.push({ url, options }); return respond(url, options); },
         IntersectionObserver: class { observe() {} disconnect() {} },
         ResizeObserver: class { observe() {} },
@@ -186,12 +197,13 @@ function addressesPage({ respond, formOnPage = false, editingOnPage = false, dis
         URLSearchParams,
         FormData: class { constructor(target) { this.form = target; } },
         AbortSignal,
-        setTimeout: (callback) => { callback(); return 0; },
+        // The location lookup's 6.5s give-up timer never fires here.
+        setTimeout: (callback, ms) => { if (!(ms > 5000)) callback(); return 0; },
         clearTimeout() {},
         getComputedStyle: () => ({ display: 'block', visibility: 'visible' }),
     });
 
-    return { book, calls, fields, method, actions, section, form, body, title, error, apply, cancel, close, dialog, addLink, editLink, newEdit, list, errorSpans,
+    return { locationBox, locationButton, locationStatus, book, calls, fields, method, actions, section, form, body, title, error, apply, cancel, close, dialog, addLink, editLink, newEdit, list, errorSpans,
         swapLinks: () => { editLink.isConnected = false; links = [addLink, newEdit]; } };
 }
 
@@ -348,4 +360,42 @@ test('switched off (address-dialog), the links and the form stay plain', () => {
 test('checkout\'s address dialog wires its close button to Cancel', () => {
     assert.match(theme, /closeButton\?\.addEventListener\('click', function \(\) \{ cancel\.click\(\); \}\);/);
     assert.match(theme, /applyButton\.disabled = cancel\.disabled = true;\s+if \(closeButton\) closeButton\.disabled = true;/);
+});
+
+test('the popup offers "Use my location" like checkout: it fills the empty fields from the account lookup', async () => {
+    const page = addressesPage({
+        locationUrl: '/account/addresses/location',
+        position: { latitude: -6.87, longitude: 107.58, accuracy: 20 },
+        respond: (url) => json(200, url === '/account/addresses/location' ? {
+            status: 'review',
+            fields: { country: 'ID', province_code: '32', city_code: '32.73', district_code: '32.73.01', line1: 'Jl. Sarijadi 1' },
+            regions: { province: 'Jawa Barat', city: 'Kota Bandung', district: 'Sukasari' },
+        } : {}),
+    });
+    assert.equal(page.locationBox.hidden, true);
+
+    fire(page.book, 'click', click(page.addLink));
+    assert.equal(page.dialog.open, true);
+    assert.equal(page.locationBox.hidden, false);
+
+    fire(page.locationButton, 'click');
+    await flush();
+    const lookup = page.calls.fetches.find((call) => call.url === '/account/addresses/location');
+    assert.ok(lookup);
+    assert.deepEqual(JSON.parse(lookup.options.body), { latitude: -6.87, longitude: 107.58, accuracy: 20 });
+    assert.equal(page.fields.line1.value, 'Jl. Sarijadi 1');
+    assert.equal(page.fields.district_code.value, '32.73.01');
+    assert.equal(page.fields.city_code.options.at(-1).text, 'Kota Bandung');
+    assert.equal(page.locationStatus.textContent, 'Check the address.');
+
+    // Closed: hidden until the popup opens again.
+    page.dialog.close();
+    assert.equal(page.locationBox.hidden, true);
+});
+
+test('without a lookup URL the account popup shows no location button', () => {
+    const page = addressesPage({ respond: () => json(200, {}) });
+    fire(page.book, 'click', click(page.addLink));
+    assert.equal(page.locationBox, null);
+    assert.equal(page.dialog.open, true);
 });

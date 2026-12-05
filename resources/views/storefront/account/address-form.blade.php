@@ -11,6 +11,7 @@
 @endunless
     <form method="POST" action="{{ $editing ? commerce_url('commerce.account.addresses.update', ['address' => $editing->id]) : commerce_url('commerce.account.addresses.store') }}" class="commerce-form" data-commerce-address-form>
         @csrf
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.address-location'), ['url' => \Sunrice\Commerce\Http\Controllers\Storefront\CheckoutLocationController::accountUrl()])
         <input type="hidden" name="_method" value="PUT" data-commerce-address-method @unless ($editing) disabled @endunless>
         <label class="commerce-field"><span>{{ __('commerce::account.addresses.label') }}</span>
             <input type="text" name="address[label]" value="{{ old('address.label', $editing?->label) }}" maxlength="60" {{ commerce_field_error_attributes('address.label') }}>

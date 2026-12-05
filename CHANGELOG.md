@@ -5,7 +5,8 @@
 Run `php artisan migrate` (clears customer names taken from an email), `php artisan
 commerce:publish-assets` (for `commerce.js`) and `view:clear`. A theme that overrides
 `partials.shipping-methods` should use `$data->hasShippingAddress()` and the new
-`checkout.delivery_enter_address` text (below).
+`checkout.delivery_enter_address` text, and one that overrides `checkout.shipping-address` or
+`account.address-form` should include `partials.address-location` (below).
 
 ### Fixed
 
@@ -27,6 +28,21 @@ commerce:publish-assets` (for `commerce.js`) and `view:clear`. A theme that over
   a whole address is entered; "No delivery to this address" shows only for one without rates.
 - The checkout's address card names the city of an Indonesian address again (the switched-off
   overseas city field blanked it).
+- **Checkout: a chosen address is edited, not replaced.** With a saved (or typed) address selected, the
+  card's button reads "Edit address" / "Ubah alamat" and opens the popup filled with that address (it
+  said "Add address" and opened an empty form); a new address comes from the picker's "A new address".
+  Saving an edited saved address updates that entry (title and defaults kept) instead of adding a copy:
+  the refresh sends `edit_address_id`, and `SaveAddress::fromCheckout()` takes the address to update.
+  "Use my location" is offered while editing too.
+
+### Added
+
+- **"Use my location" in My Account's address popup**, the same control and behaviour as checkout's,
+  under the same conditions (secure page, a reverse geocoder, a store that ships). New
+  `POST account/addresses/location` (`commerce.account.addresses.location`, signed-in customers, no
+  cart, the checkout location rate limit) and the shared `partials.address-location` (`$url`), now
+  included by `checkout.shipping-address` and `account.address-form`. A theme overriding either should
+  include it. The storefront script's location and address-filling code is shared by both forms.
 
 ## 0.6.13 (2026-12-05)
 
