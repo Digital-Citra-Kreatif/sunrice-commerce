@@ -73,6 +73,7 @@ with `general.pause_message` (or a default text).
 | `POST /checkout` | `commerce.checkout.submit` | Saves the form. With `action=place` it places the order; with `action=update` it saves and recalculates totals (the "Update total" button). |
 | `POST /checkout/voucher` | `commerce.checkout.voucher` | Applies or removes a voucher and recalculates totals when Vouchers are enabled. |
 | `POST /checkout/location` | `commerce.checkout.location` | JSON: suggests editable delivery fields from a device position when a reverse geocoder is available. |
+| `POST /account/addresses/location` | `commerce.account.addresses.location` | The same for My Account's address form (signed-in customers, no cart). |
 | `POST /checkout/refresh` | `commerce.checkout.refresh` | JSON: saves what was entered and returns rates, payment methods, totals, notices, the new hash and rendered partials. |
 
 The path comes from `commerce.storefront.paths.checkout`; other languages get the `/{locale}`
@@ -182,12 +183,23 @@ $address = AddressRules::normalize($input); // names from the region table, phon
 
 The order keeps the address as a snapshot, codes and names together. See [regions.md](regions.md).
 
+A signed-in customer with saved addresses starts checkout on their default shipping address (else
+the first one), selected in the picker with its delivery rates listed, unless they already entered a
+whole address on this cart. The form's leftovers from an earlier visit (its country, the contact's name
+and phone) are no address: `CheckoutData::hasShippingAddress()` is true only with a street and its
+place (the district in Indonesia, the city abroad). The rates list uses the same check: while only
+pickup is listed and no address is entered, **Delivery to an address** reads "Enter your address to
+see delivery options"; "No delivery to this address" shows only for a whole address without rates.
+
 At checkout, choosing a saved address fills both its fields and its region codes. Switching
 addresses also clears optional values missing from the new selection. The shipping section shows a
 summary and a saved-address selector when available. **Add address** opens a dialog. Give the
 address an optional title to identify it in the selector. The street address is used if the title is
 blank. **Save this address to my account** is selected by default for a new address.
-**Use this address** saves and selects the address immediately when checked, then refreshes shipping
+With an address chosen (saved or typed) the card's button reads **Edit address** and opens the popup
+filled with it; a new address comes from the picker's **A new address**. Saving an edited saved address
+updates that entry in the address book (its title and defaults stay; the refresh sends
+`edit_address_id`). **Use this address** saves and selects the address immediately when checked, then refreshes shipping
 rates. Uncheck it to use the address for this checkout only. **Cancel** keeps the previous address.
 With JavaScript off, the form is inline and **Use saved address** applies the
 selection through a regular form submission. For separate billing, the
@@ -198,9 +210,16 @@ billing address is used for any tax rules based on billing. The **Update total**
 The editable delivery address offers **Use my location** in English and **Gunakan lokasi saya**
 in Indonesian. The shopper starts the lookup and the browser handles permission. In the address
 dialog the shopper reviews the suggestions, adds the house or building number and applies the
-address. Applying uses checkout's existing address validation, shipping quotes and totals. To use
-location while a saved address is selected, open a new address draft. The original saved address
-stays selected until the new one is applied.
+address. Applying uses checkout's existing address validation, shipping quotes and totals. It is
+offered in the popup for a new address and while editing one; the address in use stays until the
+popup's address is applied.
+
+My Account → Addresses offers the same action in its address popup (and the page's form), with the
+same conditions (a secure page, a reverse geocoder, a store that ships). It looks up through
+`POST account/addresses/location` (`commerce.account.addresses.location`, signed-in customers, no
+cart needed, the same rate limit) and fills only the empty fields. The control is the shared
+`partials.address-location` (`$url`), included by `checkout.shipping-address` and
+`account.address-form`; `CheckoutLocationController::accountUrl()` gives the account form's URL.
 
 ### Enable it in a store
 
@@ -433,7 +452,7 @@ Staff mark the order paid from the admin once payment is settled in the chat.
 | Limiter | Limit | Used by |
 | --- | --- | --- |
 | `commerce-checkout` | 20 a minute per IP | `POST /checkout`, `POST /order/{key}/pay` |
-| `commerce-checkout-location` | 6 a minute per account; 30 a minute per IP | `POST /checkout/location` |
+| `commerce-checkout-location` | 6 a minute per account; 30 a minute per IP | `POST /checkout/location`, `POST /account/addresses/location` |
 | `commerce-cart` | 120 a minute per shopper (their account, else their session) and IP; 600 a minute per IP | `POST /checkout/refresh`, returning from a payment page, adding, changing and removing cart lines, the wishlist and compare list, removing a voucher, cart points, account address changes, cancelling an order, returns, buying again, accepting or declining a quote, the cart JSON API |
 | `commerce-voucher` | 10 a minute per cart and IP; 20 a minute per IP | Applying a voucher code |
 | `commerce-confirm` | 10 an hour per order and IP; 30 an hour per IP | Submitting a payment confirmation |

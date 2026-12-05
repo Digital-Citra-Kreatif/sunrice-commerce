@@ -29,17 +29,7 @@
         <div data-commerce-address-editor @if ($errors->has('shipping_address') || $errors->has('shipping_address.*')) data-commerce-address-errors @endif
             data-phone-required="{{ $settings->get('checkout.require_phone', true) ? '1' : '0' }}"
             data-postal-required="{{ $settings->get('checkout.require_postal_code', false) ? '1' : '0' }}">
-            @if ($locationAutofillUrl ?? null)
-                <div data-commerce-location data-url="{{ $locationAutofillUrl }}" hidden>
-                    <button type="button" class="commerce-link"
-                        data-commerce-use-location>{{ __('commerce::checkout.location.action') }}</button>
-                    <p class="commerce-muted" data-commerce-location-status role="status"
-                        @foreach (['working', 'review', 'partial', 'ambiguous', 'denied', 'unavailable', 'timeout', 'failed', 'preserved'] as $message)
-                            data-{{ $message }}="{{ __('commerce::checkout.location.'.$message) }}"
-                        @endforeach
-                    ></p>
-                </div>
-            @endif
+            @include($L::view('partials.address-location'), ['url' => $locationAutofillUrl ?? null])
             <label class="commerce-field">
                 <span>{{ __('commerce::checkout.address_picker.label') }}</span>
                 <input type="text" name="shipping_address[label]" value="{{ $data->get('shipping_address.label') }}"

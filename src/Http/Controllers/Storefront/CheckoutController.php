@@ -210,7 +210,9 @@ class CheckoutController
             $customer = $user !== null ? Customer::forUser($user) : null;
             abort_if($customer === null || ! $customer->exists, 403);
 
-            $address = app(SaveAddress::class)->fromCheckout($customer, $data);
+            // "Edit address" on a saved address updates that entry; a new address is added (or matched).
+            $editing = $request->filled('edit_address_id') ? $customer->addresses()->find($request->integer('edit_address_id')) : null;
+            $address = app(SaveAddress::class)->fromCheckout($customer, $data, $editing);
             $data = $data->merge([
                 'address_id' => $address->id,
                 'shipping_address' => $address->toAddress(),
@@ -298,7 +300,7 @@ class CheckoutController
 
     private function postedData(Request $request, Cart $cart, bool $fullForm = false): CheckoutData
     {
-        $input = $request->except(['totals_hash', 'action']);
+        $input = $request->except(['totals_hash', 'action', 'edit_address_id']);
         if ($fullForm) {
             $input['_form'] = 'checkout';
         }
@@ -326,7 +328,9 @@ class CheckoutController
             return $data->merge(['email' => mb_strtolower(trim((string) $user->getAttribute('email')))]);
         }
         $defaults = $data->get('name') === null ? ['name' => $customer->realName(), 'phone' => $customer->phone] : [];
-        if ($data->shippingAddress() === null) {
+        // No address entered yet (the cart may hold only the form's country, name and phone from an earlier visit):
+        // the default saved address, or the first, is chosen and its rates are listed.
+        if (! $data->hasShippingAddress()) {
             $address = $customer->addresses()->orderByDesc('default_shipping')->orderBy('id')->first();
             if ($address !== null) {
                 $defaults['shipping_address'] = $address->toAddress();

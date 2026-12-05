@@ -214,6 +214,7 @@ with slashes and add `.blade.php`.
 | `checkout.shipping-address` | `$data`, `$settings`, `$savedAddresses`, `$extraFields`. Saved addresses and the address editor; hidden while pickup is chosen (`data-commerce-delivery-only`, `data-commerce-shipping-address`). |
 | `checkout.billing-address` | `$data`. The "Use a different billing address" disclosure (`data-commerce-billing`) with the `billing_same` radio pair and the billing fields; hidden for pickup. |
 | `checkout.address-dialog` | Dialog shell (`partials.address-dialog` since 0.6.13). The storefront script mounts the shipping address editor here. |
+| `partials.address-location` | "Use my location" for an address form: `$url` (nothing renders without it). Included by `checkout.shipping-address` and `account.address-form`. |
 | `partials.address-dialog` | The address popup shared by checkout and My Account → Addresses (0.6.13): `$id`, `$title`, `$apply`, optional `$class`, `$attributes`, `$errorAttributes`, `$body`. Title with a close button (`data-commerce-close-address`, does what Cancel does), body, error line, footer with Cancel and the primary button. |
 | `checkout.delivery`, `partials.shipping-methods` | `$data`, `$state`, optional `$deliveryOffered`. Delivery section and rates list, with the chosen pickup location's instructions and "Delivery to an address" while only pickup is listed. |
 | `checkout.payment`, `partials.payment-methods` | `$state`, `$data`, `$paymentMethods` in the section. The list uses `$data` and `$paymentMethods` and is shared with the pay page. |

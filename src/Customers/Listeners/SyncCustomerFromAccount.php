@@ -42,8 +42,10 @@ class SyncCustomerFromAccount
         // The address follows the account's, unless another customer record already has it (one staff made for an
         // order): that one joins the account when it signs in with the address proven.
         $taken = $email === '' || $email === $customer->email || Customer::query()->where('email', $email)->whereKeyNot($customer->id)->exists();
+        // An account named after its email ("arisman.henry") has no name to pass on: a name typed at checkout stays.
+        $name = Customer::personName($name, $email !== '' ? $email : $customer->email);
         $customer->forceFill([
-            'name' => is_string($name) && $name !== '' ? $name : $customer->name,
+            'name' => $name ?? Customer::personName($customer->name, $email !== '' ? $email : $customer->email),
             'email' => $taken ? $customer->email : $email,
             // A checkout phone stays until the customer sets or clears the profile phone.
             'phone' => $phoneChanged || filled($profile->phone) ? Phone::normalize($profile->phone) : $customer->phone,

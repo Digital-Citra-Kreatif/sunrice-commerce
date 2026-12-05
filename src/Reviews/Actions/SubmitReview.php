@@ -42,7 +42,7 @@ class SubmitReview
         $approval = (string) $this->settings->get('catalog.reviews_approval', 'manual');
         $approved = in_array($approval, ['none', 'buyers'], true);
         $attributes = [
-            'name' => $customer->name ?: ($order->customer_name ?: __('commerce::storefront.reviews.buyer')),
+            'name' => $customer->realName() ?: ($order->customer_name ?: __('commerce::storefront.reviews.buyer')),
             'email' => mb_strtolower(trim($customer->email)),
             'order_id' => $order->id,
             'rating' => $input['rating'],

@@ -235,3 +235,27 @@ it('accepts a host reverse geocoder without configuring Pelias', function () {
         ->assertOk()->assertJsonPath('fields.country', 'SG')->assertJsonPath('fields.line1', 'Victoria Street');
     Http::assertNothingSent();
 });
+
+it('offers the same action in My Account\'s address form, looked up without a cart', function () {
+    buyer();
+    $this->get('http://localhost/account/addresses')->assertOk()->assertDontSee('data-commerce-use-location', false);
+
+    config(['commerce.address_autofill.pelias_url' => $this->provider]);
+    $this->get('http://shop.example.test/account/addresses')->assertOk()->assertDontSee('data-commerce-use-location', false);
+    $page = $this->get('http://localhost/account/addresses')->assertOk()
+        ->assertSee('Gunakan lokasi saya')->assertSee('data-url="/account/addresses/location"', false);
+    expect(substr_count($page->getContent(), 'data-commerce-use-location'))->toBe(1);
+    $edit = $this->get('http://localhost/account/addresses?add=1')->assertOk();
+    expect(substr_count($edit->getContent(), 'data-commerce-use-location'))->toBe(1);
+
+    Http::fake([$this->provider.'*' => Http::response(['features' => [peliasFeature()]])]);
+    $this->postJson('http://localhost/account/addresses/location', $this->coordinates)->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('status', 'review')->assertJsonPath('fields.city_code', '32.73');
+    $this->postJson('http://localhost/account/addresses/location', ['latitude' => 200])->assertUnprocessable();
+
+    // Not on an insecure page, and not without a geocoder.
+    $this->postJson('http://shop.example.test/account/addresses/location', $this->coordinates)->assertNotFound();
+    config(['commerce.address_autofill.pelias_url' => null]);
+    $this->postJson('http://localhost/account/addresses/location', $this->coordinates)->assertNotFound();
+});
