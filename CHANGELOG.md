@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.31 (2026-12-05)
+
+Race conditions found by running parallel checkouts against MySQL (a copy of a real store, 10–50 shoppers
+at once). Update with `composer update sunrice/commerce`; no migration, no config.
+
+### Fixed
+
+- **The first orders of a new day no longer fail or share a number.** With the daily (or monthly)
+  counter not created yet, simultaneous checkouts all tried to create it; on MySQL some answered with an
+  error page and others got the same order number. Counters are now one atomic upsert, and a deadlock
+  retries the whole checkout instead of carrying on outside its transaction.
+- **Invoice numbers no longer deadlock** when several orders are placed at once (the shopper saw an
+  error although the order was placed, and later emails were skipped). The order row is the lock now.
+- **Per-customer and first-order voucher limits hold when one account checks out several carts at
+  once** (each one redeemed the voucher). Placing an order locks the account's customer record before
+  reading anything, so the limits count orders placed a moment earlier. Flash sale per-customer limits
+  benefit too.
+- **Loyalty points can't be spent twice** by parallel checkouts: the balance is read from the locked
+  row, not from an earlier snapshot.
+- **Double taps on Add to cart count every tap**, and no longer answer with an error when the line is
+  new; quantity changes and adds to one cart now take turns. An add that arrives just after the cart was
+  checked out in another tab goes into a new cart instead of the finished one.
+- **A second click on Place order shows the order**, not an empty cart, when the first click already
+  turned the cart into an order.
+
+### Added
+
+- `tests/Concurrency`: a MySQL/MariaDB concurrency suite (parallel PHP processes, invariants checked in
+  the database) and a CI job running it. See [Testing concurrency](docs/testing-concurrency.md).
+
 ## 0.6.30 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`,

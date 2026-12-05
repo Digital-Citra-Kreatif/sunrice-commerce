@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Tests\Concurrency;
 
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Console\Kernel;
 use Sunrice\Commerce\Tests\TestCase;
 use Symfony\Component\Process\Process;
+use Workbench\App\Models\User;
 
 /**
  * Real concurrency against MySQL/MariaDB (docs/testing-concurrency.md):
@@ -45,7 +47,7 @@ abstract class ConcurrencyTestCase extends TestCase
         $config->set('sunrice-cms.locales', ['id', 'en']);
         $config->set('sunrice-cms.locale_names', ['id' => 'Bahasa Indonesia', 'en' => 'English']);
         $config->set('sunrice-admin.auth.password_uncompromised', false);
-        $config->set('auth.providers.users.model', \Workbench\App\Models\User::class);
+        $config->set('auth.providers.users.model', User::class);
         $config->set('app.key', 'base64:2fl+Ktvkfl+Fve4Qp/sF3rJf2fDR2lHo4SY9mZhJb+s=');
         $config->set('honeypot.enabled', false);
     }
@@ -57,7 +59,7 @@ abstract class ConcurrencyTestCase extends TestCase
     protected function refreshTestDatabase()
     {
         $this->migrateDatabases();
-        $this->app[\Illuminate\Contracts\Console\Kernel::class]->setArtisan(null);
+        $this->app[Kernel::class]->setArtisan(null);
     }
 
     /**

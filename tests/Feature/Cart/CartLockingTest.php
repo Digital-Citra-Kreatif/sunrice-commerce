@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Sunrice\Commerce\Cart\Actions\AddToCart;
 use Sunrice\Commerce\Cart\Actions\UpdateCartItem;
+use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -44,5 +45,5 @@ it('sets a quantity under the cart lock and still caps it at the stock', functio
     $item = app(AddToCart::class)->handle($this->mug->id, 1);
 
     expect(app(UpdateCartItem::class)->handle($item->id, 3)->quantity)->toBe(3)
-        ->and(fn () => app(UpdateCartItem::class)->handle($item->id, 11))->toThrow(Sunrice\Commerce\Cart\CartException::class);
+        ->and(fn () => app(UpdateCartItem::class)->handle($item->id, 11))->toThrow(CartException::class);
 });
