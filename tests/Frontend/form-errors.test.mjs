@@ -114,8 +114,11 @@ test('form errors: one focus ring token for inputs, filters and the rest', () =>
 });
 
 test('form errors: on phones the checkout address and terms popups fill the screen', () => {
-    const start = css.indexOf('@media (max-width: 599px) {\n    .commerce-dialog:not(.commerce-dialog--sheet), .commerce-checkout-address-dialog {');
-    assert.notEqual(start, -1);
-    assert.match(css.slice(start, start + 300), /\.commerce-checkout-address-dialog \{ width: 100%; max-width: 100%; height: 100%; height: 100dvh;/);
+    // The phone rule must come after the popup's base rule (same specificity), or the base width wins.
+    const base = css.indexOf('.commerce-checkout-address-dialog { box-sizing: border-box; width: min(560px');
+    const phone = css.indexOf('    .commerce-checkout-address-dialog, .commerce-checkout-address-dialog.commerce-checkout-terms-dialog { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0;');
+    assert.notEqual(base, -1);
+    assert.ok(phone > base, 'the phone rule follows the base rule');
+    assert.ok(css.lastIndexOf('@media (max-width: 599px) {', phone) > base, 'inside a phone media block after the base rule');
     assert.doesNotMatch(css, /:not\(\.commerce-checkout-terms-dialog\)/);
 });
