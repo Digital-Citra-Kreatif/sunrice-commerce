@@ -330,6 +330,8 @@ class ProductViewFactory
                 // What the stock line says for this variant ("Only 2 left"), as catalog.show_stock allows.
                 'stock_message' => $this->stockMessage($statuses[$i], $quantity, $v),
                 'low_stock' => $this->lowStock($statuses[$i], $quantity, $v),
+                // The count a low stock line names ("Only 2 left"), else null: the quantity's limit message stays quiet when it would repeat it.
+                'low_count' => $this->lowStock($statuses[$i], $quantity, $v) ? $quantity : null,
                 'min_qty' => $v->minOrderQuantity(),
                 'max_qty' => $v->maxOrderQuantity(),
                 // The most one add can take: max_qty, or less when tracked stock without backorders runs lower.

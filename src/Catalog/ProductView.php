@@ -10,6 +10,7 @@ use JsonSerializable;
 use LogicException;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\EntryTranslation;
+use Sunrice\Cms\Site\PageCache;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -169,6 +170,34 @@ final class ProductView implements JsonSerializable
         return in_array($badge, $this->badges, true);
     }
 
+    /**
+     * Whether nothing of the product can be bought (0.6.21): every active variant out of stock and
+     * none on backorder or preorder (the stock status the price and stock line use). A product with
+     * one variant still available is not sold out. Listing cards show their "Sold out" from this.
+     */
+    public function soldOut(): bool
+    {
+        return $this->stock['status'] === 'out_of_stock';
+    }
+
+    /**
+     * Whether a variant (the default one when null) is sold out (0.6.21): out of stock with no
+     * backorders, as its picker row says. A product without options asks soldOut(). The product
+     * page shows the sold-out block in place of the quantity and Add to cart while it is.
+     */
+    public function variantSoldOut(?Variant $variant = null): bool
+    {
+        if (! $this->isVariable()) {
+            return $this->soldOut();
+        }
+        $variant ??= $this->defaultVariant();
+        if ($variant === null) {
+            return false;
+        }
+
+        return (collect($this->variants)->firstWhere('id', $variant->id)['stock'] ?? null) === 'out_of_stock';
+    }
+
     public function canAddToCart(): bool
     {
         return $this->cta['type'] === 'cart' && $this->purchasable && (! $this->price['hidden'] || ($this->price['quotable'] ?? false) === true);
@@ -176,13 +205,19 @@ final class ProductView implements JsonSerializable
 
     /** The default variant (the first active one). */
     /**
-     * The variant shown first: the one a link names (`?variant=<uid>`, as the
-     * product feed links each variant) when it is active, else the first active one.
+     * The variant shown first: the one a link names (`?variant=<uid>`, as the product feed and
+     * listing swatches link each variant, or its id) when it is active, else the first active one.
      */
     public function defaultVariant(): ?Variant
     {
         $wanted = app()->bound('request') ? request()->query('variant') : null;
-        $named = is_string($wanted) && $wanted !== '' ? $this->product->variants->first(fn (Variant $v) => $v->active && $v->uid === $wanted) : null;
+        // By uid, or (0.6.21) by id as the storefront's own links (WhatsApp, the add form) carry it.
+        $named = is_string($wanted) && $wanted !== '' ? ($this->product->variants->first(fn (Variant $v) => $v->active && $v->uid === $wanted)
+            ?? (ctype_digit($wanted) ? $this->product->variants->first(fn (Variant $v) => $v->active && $v->id === (int) $wanted) : null)) : null;
+        if ($named !== null) {
+            // The page differs by it: the whole-page cache keeps it apart (Storefront\PageCache::keyFilters()).
+            app(PageCache::class)->read('variant');
+        }
 
         return $named ?? $this->product->variants->first(fn (Variant $v) => $v->active) ?? $this->product->variants->first();
     }

@@ -49,4 +49,21 @@ final class ProductGallery
 
         return ['gallery' => $gallery, 'variantImages' => $variantImages];
     }
+
+    /**
+     * The photo the page opens on (0.6.21): a link naming a variant (`?variant=<uid or id>`, as listing
+     * swatches and the product feed link) opens on that variant's photo, so the photo matches the
+     * finish the picker shows; otherwise the first. $variantImages: variant id => photo index.
+     *
+     * @param  array<int|string, int>  $variantImages
+     */
+    public static function start(array $variantImages, ?ProductView $product): int
+    {
+        if ($product === null || ! $product->isVariable() || ! app()->bound('request') || ! request()->filled('variant')) {
+            return 0;
+        }
+        $id = $product->defaultVariant()?->id;
+
+        return $id === null ? 0 : max(0, (int) ($variantImages[$id] ?? 0));
+    }
 }

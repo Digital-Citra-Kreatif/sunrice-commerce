@@ -137,14 +137,17 @@ test('theme: the buy bar shows the product summary on wider screens and keeps it
     assert.match(js, /attribute\.name\.startsWith\('data-commerce'\)/);
     assert.match(js, /price\.replaceChildren\(copy\)/);
     // No extra requests: the picker's commerce:variant event drives it.
-    assert.match(js, /addEventListener\('commerce:variant', function \(event\) \{\s+syncQuantity\(\);\s+updateSummary\(event\.detail\);\s+updateBar\(\);/);
+    assert.match(js, /addEventListener\('commerce:variant', function \(event\) \{\s+syncQuantity\(\);\s+updateSummary\(event\.detail\);/);
+    // 0.6.21: when the sold-out block and the controls swap places, where the shopper is counts again.
+    assert.match(js, /if \(soldOut\(\) !== wasSoldOut\) \{\s+wasSoldOut = soldOut\(\);\s+checkPosition\(\);\s+\} else updateBar\(\);/);
 });
 
 test('theme: with an option still to choose, the buy bar stays and its button leads to the picker', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
-    assert.match(js, /var visible = !inView && \(!sourceButton\.disabled \|\| choosing\)/);
-    assert.match(js, /button\.setAttribute\('aria-disabled', choosing \? 'false' : /);
-    assert.match(js, /var group = missingOption\(\);\s+if \(group\) \{[^}]*group\.scrollIntoView\(\{ block: 'center'/);
+    // 0.6.21: a sold-out variant keeps the bar too, offering "Notify me" (sold-out.test.mjs).
+    assert.match(js, /var visible = !inView && \(out \|\| !sourceButton\.disabled \|\| choosing\)/);
+    assert.match(js, /button\.setAttribute\('aria-disabled', out \? String\(!notify\) : choosing \? 'false' : /);
+    assert.match(js, /var group = missingOption\(\);\s+if \(!group && soldOut\(\)\) \{[\s\S]*?\}\s+if \(group\) \{[^}]*group\.scrollIntoView\(\{ block: 'center'/);
     assert.match(js, /group\.querySelector\('input\[type=radio\]:not\(:disabled\)'\)\?\.focus\(\{ preventScroll: true \}\)/);
 });
 

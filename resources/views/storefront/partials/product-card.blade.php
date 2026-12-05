@@ -24,7 +24,8 @@
         }
     }
 @endphp
-<article class="commerce-card">
+{{-- commerce-card--sold-out (0.6.21): nothing of it can be bought (every variant out of stock, none on backorder: ProductView::soldOut()). --}}
+<article @class(['commerce-card', 'commerce-card--sold-out' => $card?->soldOut()])>
     <a href="{{ $entry->url() }}" class="commerce-card__link">
         <span class="commerce-card__media">
             @if ($images->isNotEmpty())
