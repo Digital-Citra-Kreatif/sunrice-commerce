@@ -104,8 +104,9 @@ test('theme: the gallery counts photos and announces the selected one', () => {
     assert.match(css, /\.commerce-gallery__counter \{[^}]*position: absolute/);
 });
 
-test('theme: the bottom navigation offsets only bottom-anchored toasts', () => {
-    assert.match(css, /html:has\(\.commerce-bottom-nav\) \.commerce-toast:not\(\.commerce-toast--cart-success, \.commerce-toast--collection-success\) \{ bottom:/);
+test('theme: every bottom-anchored toast clears the bottom navigation (0.6.5: one offset in the base rule)', () => {
+    assert.match(css, /\.commerce-toast \{ position: fixed; right: 16px; left: 16px;\s+bottom: calc\(16px \+ max\(var\(--commerce-sticky-space, 0px\)/);
+    assert.doesNotMatch(css, /html:has\(\.commerce-bottom-nav\) \.commerce-toast:not/);
 });
 
 test('theme: wishlist sharing lives in a dialog that is a bottom sheet on phones', () => {
@@ -322,4 +323,58 @@ test('theme: Commerce dialogs centre themselves, under a reset that zeroes margi
         }
     }
     assert.ok(count >= 6);
+});
+
+// 0.6.5: a phone keeps :hover on the last tapped element ("sticky hover"), so a hover colour there
+// looks like a state (the dark Add to cart button stayed grey and read as disabled). Rules whose
+// selector only applies on :hover live in @media (hover: hover); a selector that also covers a real
+// state (`:is(:hover, :focus-within)`, `a[aria-current]` in its own selector) stays outside.
+function hoverOnlyRulesOutsideHoverMedia(source) {
+    const text = source.replace(/\/\*[\s\S]*?\*\//g, '');
+    const found = [];
+    const stack = [];
+    let prelude = '';
+    const splitTop = (selector) => {
+        const out = []; let depth = 0; let current = '';
+        for (const ch of selector) {
+            if (ch === '(' || ch === '[') depth++;
+            if (ch === ')' || ch === ']') depth--;
+            if (ch === ',' && depth === 0) { out.push(current.trim()); current = ''; } else current += ch;
+        }
+        return [...out, current.trim()];
+    };
+    // :is()/:where() groups that list another alternative beside :hover don't depend on hover alone.
+    const hoverOnly = (selector) => selector
+        .replace(/:(?:is|where)\(([^()]*(?:\([^()]*\))*[^()]*)\)/g, (group, inner) => (splitTop(inner).some((s) => !s.includes(':hover')) ? '' : group))
+        .includes(':hover');
+    for (const ch of text) {
+        if (ch === '{') {
+            const head = prelude.trim();
+            if (!head.startsWith('@') && !stack.some((h) => /^@media[^{]*\(hover:\s*hover\)/.test(h))) {
+                splitTop(head).filter(hoverOnly).forEach((selector) => found.push(selector));
+            }
+            stack.push(head);
+            prelude = '';
+        } else if (ch === '}') {
+            stack.pop();
+            prelude = '';
+        } else if (ch === ';' ) {
+            prelude = '';
+        } else {
+            prelude += ch;
+        }
+    }
+    return found;
+}
+
+test('css: no rule that only applies on :hover sits outside @media (hover: hover)', () => {
+    assert.deepEqual(hoverOnlyRulesOutsideHoverMedia(css), []);
+    // The check itself: it catches a bare hover rule, and leaves real states and wrapped rules alone.
+    assert.deepEqual(hoverOnlyRulesOutsideHoverMedia('.a:hover, .a[aria-current] { color: red; }'), ['.a:hover']);
+    assert.deepEqual(hoverOnlyRulesOutsideHoverMedia('@media (min-width: 1px) { .b:hover .c { color: red; } }'), ['.b:hover .c']);
+    assert.deepEqual(hoverOnlyRulesOutsideHoverMedia('.d:is(:hover, :focus-within) > .e { opacity: 1; } @media (hover: hover) { .f:hover { color: red; } }'), []);
+    // The button that turned grey after a tap.
+    assert.match(css, /@media \(hover: hover\) \{ \.commerce-button--primary:hover, \.commerce-add__button:hover \{ background: #3a3a3a; \} \}/);
+    // Split rules keep their state outside.
+    assert.match(css, /\n\.commerce-listing__views a\[aria-current\] \{ background: var\(--commerce-surface\); \}\n@media \(hover: hover\) \{ \.commerce-listing__views a:hover \{/);
 });

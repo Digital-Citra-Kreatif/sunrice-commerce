@@ -223,6 +223,32 @@
         el.className = 'commerce-toast';
         return el;
     }
+    // 0.6.5: toasts showing at once stack instead of covering each other. The newest sits at its edge;
+    // each older one at the same edge moves away by the newer ones' height and a gap (--commerce-toast-stack).
+    var liveToasts = [];
+    function stackToasts() {
+        var offsets = { top: 0, bottom: 0 };
+        liveToasts.slice().reverse().forEach(function (el) {
+            var has = function (name) { return Boolean(el.classList?.contains?.(name)); };
+            var top = has('commerce-toast--cart-success') || has('commerce-toast--collection-success');
+            var edge = top && !has('commerce-toast--bottom') ? 'top' : 'bottom';
+            if (offsets[edge]) el.style?.setProperty?.('--commerce-toast-stack', offsets[edge] + 'px');
+            else el.style?.removeProperty?.('--commerce-toast-stack');
+            var height = el.getBoundingClientRect?.().height || 0;
+            if (height) offsets[edge] += height + 8;
+        });
+    }
+    function showToast(el) {
+        liveToasts.push(el);
+        stackToasts();
+    }
+    function dropToast(el) {
+        el.remove();
+        var index = liveToasts.indexOf(el);
+        if (index < 0) return;
+        liveToasts.splice(index, 1);
+        stackToasts();
+    }
     function toast(message, isError, form) {
         // A theme replaces the toast by cancelling this event (detail: message, error, form) and showing its own.
         var request = new CustomEvent('commerce:toast', { bubbles: true, cancelable: true, detail: { message: message, error: Boolean(isError), form: form || null } });
@@ -251,11 +277,12 @@
             el.setAttribute('role', isError ? 'alert' : 'status');
             el.textContent = message;
             document.body.appendChild(el);
-            setTimeout(function () { el.remove(); }, 4000);
+            showToast(el);
+            setTimeout(function () { dropToast(el); }, 4000);
             return;
         }
 
-        actionToast?.remove();
+        if (actionToast) dropToast(actionToast);
         actionToast = el;
         el.classList.add('commerce-toast--with-action');
         var text = messageSlot || document.createElement('span');
@@ -266,12 +293,13 @@
         var bar = buyBars.get(form);
         var origin = bar?.contains(document.activeElement) ? bar : form;
         origin.after(el);
+        showToast(el);
 
         var timer;
         function dismissLater() {
             clearTimeout(timer);
             timer = setTimeout(function () {
-                el.remove();
+                dropToast(el);
                 if (actionToast === el) actionToast = null;
             }, 8000);
         }
@@ -2431,6 +2459,96 @@
         });
     });
 
+    // 0.6.5: what one add can take counts what the cart already holds of the chosen variant, as the
+    // add endpoint does (the cart's total against the per-order maximum and the stock), so the page
+    // never offers a quantity the server refuses. The quantities in the cart come from data-in-cart
+    // on [data-commerce-quantity-limit] (rendered with the page: one kept in the full-page cache is
+    // only ever rendered for a visitor without a cart) and then from every commerce:cart event (the
+    // add response's cart, the drawer, the cart page), so the max follows each add without a reload.
+    // A page restored from the back-forward cache asks data-cart-state (the cart endpoint) again.
+    // commerce.js writes data-in-cart-count and data-remaining there; the stepper's bounds() words them.
+    document.querySelectorAll('[data-commerce-product]').forEach(function (root) {
+        var limit = root.querySelector('[data-commerce-quantity-limit]');
+        var quantity = root.querySelector('input[name=quantity]');
+        if (!limit || !quantity || !limit.hasAttribute('data-in-cart')) return;
+        var chosen = null;
+        function inCart() {
+            try { return JSON.parse(limit.getAttribute('data-in-cart') || '{}') || {}; } catch (error) { return {}; }
+        }
+        function current() {
+            if (chosen) return chosen;
+            var id = root.querySelector('[data-commerce-variant]')?.value || limit.getAttribute('data-variant');
+            if (!id) return null;
+            try {
+                var row = JSON.parse(root.querySelector('[data-commerce-picker]')?.dataset.commercePicker || 'null')?.variants
+                    ?.find(function (v) { return String(v.id) === String(id); });
+                if (row) return row;
+            } catch (error) {}
+            if (String(id) !== limit.getAttribute('data-variant')) return null;
+            var max = limit.getAttribute('data-order-max');
+            return { id: id, max: max === null || max === '' ? null : Number(max), min_qty: Number(limit.getAttribute('data-min')) || 1, qty_step: Number(quantity.step) || 1 };
+        }
+        function apply() {
+            var variant = current();
+            var button = root.querySelector('button.commerce-add__button');
+            if (!variant) {
+                limit.removeAttribute('data-in-cart-count');
+                limit.removeAttribute('data-remaining');
+                return;
+            }
+            var have = Number(inCart()[variant.id]) || 0;
+            var step = Number(variant.qty_step) || 1;
+            var min = Math.max(1, Number(variant.min_qty) || 1);
+            // Once some are in the cart the next add only has to keep the total on the step.
+            var addMin = have > 0 ? Math.max(step, min - have) : min;
+            var base = 'max' in variant ? variant.max : variant.max_qty;
+            var remaining = base == null ? null : Math.max(0, Number(base) - have);
+            limit.setAttribute('data-in-cart-count', String(have));
+            if (remaining === null) limit.removeAttribute('data-remaining'); else limit.setAttribute('data-remaining', String(remaining));
+            if (quantity.min !== String(addMin)) quantity.min = addMin;
+            var max = remaining === null ? null : Math.max(remaining, addMin);
+            if (max === null) quantity.removeAttribute('max'); else if (quantity.max !== String(max)) quantity.max = max;
+            var value = parseFloat(quantity.value) || 0;
+            var next = remaining === 0 ? addMin : Math.min(Math.max(value, addMin), max === null ? Infinity : max);
+            if (next !== value) quantity.value = next;
+            // Nothing more fits: Add to cart is off and the message under the quantity says why.
+            if (button && remaining === 0) {
+                button.disabled = true;
+                button.setAttribute('data-commerce-cart-full', '');
+            } else if (button?.hasAttribute('data-commerce-cart-full')) {
+                button.removeAttribute('data-commerce-cart-full');
+                button.disabled = variant.stock === 'out_of_stock';
+            }
+            if (typeof Event === 'function') quantity.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        root.addEventListener('commerce:variant', function (event) {
+            chosen = event.detail || null;
+            apply();
+        });
+        // The whole cart (a partial line list can't say what is missing): every line of a variant counts.
+        document.addEventListener('commerce:cart', function (event) {
+            var cart = event.detail;
+            if (!cart || !Array.isArray(cart.lines) || (Number.isInteger(cart.line_count) && cart.lines.length < cart.line_count)) return;
+            var held = {};
+            cart.lines.forEach(function (line) {
+                if (line.variant_id != null) held[line.variant_id] = (held[line.variant_id] || 0) + (Number(line.quantity) || 0);
+            });
+            limit.setAttribute('data-in-cart', JSON.stringify(held));
+            apply();
+        });
+        var state = limit.getAttribute('data-cart-state');
+        if (state && typeof window.addEventListener === 'function') {
+            window.addEventListener('pageshow', function (event) {
+                if (!event.persisted) return;
+                fetch(state, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                    .then(function (response) { return response.ok ? response.json() : null; })
+                    .then(function (json) { if (json && Number.isInteger(json.cart?.count)) updateMiniCart(json.cart); })
+                    .catch(function () {});
+            });
+        }
+        apply();
+    });
+
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
     // The buttons come from partials/quantity-stepper (hidden until here); older templates get them built here.
     // setUpStepper() also runs on cart lines swapped in place (cartLines below).
@@ -2477,6 +2595,17 @@
                 var max = input.max === '' ? NaN : parseFloat(input.max);
                 var atMax = !isNaN(max) && value >= max && !(input.min !== '' && max <= parseFloat(input.min));
                 var text = atMax ? String(limit.getAttribute('data-message') || '').replace(':count', String(max)) : '';
+                // 0.6.5: with some of the variant in the cart (data-in-cart-count, data-remaining: the
+                // cart-aware block above) it always says how many: "You have 2 in your bag · 4 more
+                // available", or "You already have all 6 in your bag" when nothing more fits.
+                var have = parseFloat(limit.getAttribute('data-in-cart-count')) || 0;
+                var remaining = limit.getAttribute('data-remaining');
+                if (have > 0 && remaining !== null && remaining !== '') {
+                    atMax = true;
+                    text = parseFloat(remaining) > 0
+                        ? String(limit.getAttribute('data-message-in-cart') || '').replace(':in_cart', String(have)).replace(':count', remaining)
+                        : String(limit.getAttribute('data-message-all-in-cart') || '').replace(':count', String(have));
+                }
                 if (limit.textContent !== text) limit.textContent = text;
                 if (limit.hidden === atMax) limit.hidden = !atMax;
             }
