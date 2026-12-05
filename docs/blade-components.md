@@ -676,8 +676,14 @@ It's a form that posts and comes back. The button has `aria-pressed`. The partia
 
 ## commerce::reviews
 
-The product's rating, its approved reviews (10 a page, `?reviews=2`) and the form to write one
-(see [Reviews](catalog.md#reviews)). The default product page shows it after the details.
+The product's rating, its newest approved reviews and the form to write one (see
+[Reviews](catalog.md#reviews)). The default product page shows it after the details. It shows as
+many reviews as Settings → Store → Catalog → Reviews → **Reviews shown on the product page**
+(`catalog.reviews_on_product`, 1–50, default 5), with no page links. With more, "See all reviews
+(23)" links to the reviews page (`/reviews/{product}`, 10 a page) and, with `commerce.js`, opens
+the All reviews dialog instead (pattern `reviews-dialog`, see
+[theming.md](theming.md#all-reviews-dialog)). Since 0.6.6; before, it showed 10 a page with
+`?reviews=2` links.
 
 | Attribute | Type | Default | |
 | --- | --- | --- | --- |
@@ -688,8 +694,12 @@ The product's rating, its approved reviews (10 a page, `?reviews=2`) and the for
 ```
 
 The section has `id="reviews"`, so `#reviews` links to it. The partial gets `$product` (its
-`rating_count` and `rating_average`), `$reviews` (a paginator), `$breakdown` (rating => count),
-`$blocked` (`sign_in`, `buyers_only` or `null` when the form shows), `$guest` and `$captcha`.
+`rating_count` and `rating_average`), `$reviews` (the newest `$limit` reviews, as a paginator with
+one page), `$limit`, `$total` (approved reviews in all), `$allUrl` (the reviews page, or `null` when
+every review shows), `$dialogUrl` (the dialog's fragment endpoint, or `null` while the
+`reviews-dialog` pattern is off), `$breakdown` (rating => count), `$blocked` (`sign_in`,
+`buyers_only` or `null` when the form shows), `$ownReview`, `$guest` and `$captcha`. Each review is
+`partials.review`.
 
 ## @commerceFeature
 

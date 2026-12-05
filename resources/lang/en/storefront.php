@@ -231,6 +231,13 @@ return [
         'sign_in_link' => '<a href=":url">Sign in</a> to write a review.',
         'buyers_only' => 'Only customers who bought this product can review it.',
         'captcha' => 'Please complete the verification.',
+        'see_all' => 'See all reviews (:count)',
+        'all' => 'All reviews',
+        'all_for' => 'Reviews of :product',
+        'back' => 'Back to :product',
+        'loading' => 'Loading reviews…',
+        'page' => 'Page :page of :pages',
+        'pages' => 'Review pages',
     ],
     'compare' => [
         'view' => 'View comparison',

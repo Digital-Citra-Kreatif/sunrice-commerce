@@ -183,9 +183,12 @@ final class BuiltinSections
             ['handle' => 'compare_fields', 'type' => 'select', 'label' => 'Compare also', 'config' => ['multiple' => true, 'options' => self::options([
                 'sku' => 'SKU', 'brand' => 'Brand', 'categories' => 'Categories', 'stock' => 'Stock', 'weight' => 'Weight', 'dimensions' => 'Dimensions', 'attributes' => 'Attributes', 'excerpt' => 'Summary',
             ])]],
-            ['handle' => 'reviews_approval', 'type' => 'select', 'label' => 'Reviews show',
+            ['handle' => 'reviews_approval', 'section' => 'Reviews', 'type' => 'select', 'label' => 'Reviews show',
                 'instructions' => 'Only verified buyers can submit reviews on the storefront.',
                 'config' => ['options' => self::options(['manual' => 'Once approved in Shop → Reviews', 'none' => 'Immediately', 'buyers' => 'Immediately (legacy buyer setting)'])]],
+            ['handle' => 'reviews_on_product', 'section' => 'Reviews', 'type' => 'number', 'label' => 'Reviews shown on the product page',
+                'instructions' => 'The newest approved reviews. With more, a "See all reviews" link opens the rest.',
+                'config' => ['min' => 1, 'max' => 50], 'validation' => ['integer', 'min:1', 'max:50']],
         ];
     }
 

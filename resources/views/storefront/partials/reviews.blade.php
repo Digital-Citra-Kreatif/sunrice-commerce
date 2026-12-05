@@ -1,8 +1,12 @@
 {{--
     <x-commerce::reviews>: the product's rating, its approved reviews and the
-    form. $product (rating_count, rating_average), $reviews (paginator),
-    $breakdown (rating => count), $blocked (sign_in | buyers_only | null),
-    $ownReview is visible only to its signed-in buyer.
+    form. $product (rating_count, rating_average), $reviews (the newest
+    $limit approved reviews, catalog.reviews_on_product), $total (approved
+    reviews in all), $allUrl (the reviews page, null when $reviews shows them
+    all), $dialogUrl (the All reviews dialog's pages, null while the
+    reviews-dialog pattern is off), $breakdown (rating => count), $blocked
+    (sign_in | buyers_only | null), $ownReview is visible only to its
+    signed-in buyer. Each review is partials.review.
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
 @php($stars = fn (float $rating) => new \Illuminate\Support\HtmlString(str_repeat('★', (int) round($rating)).'<span class="commerce-rating__empty">'.str_repeat('☆', 5 - (int) round($rating)).'</span>'))
@@ -35,28 +39,17 @@
                 <p class="commerce-reviews__empty">{{ __('commerce::storefront.reviews.none') }}</p>
             @endif
             @foreach ($reviews as $review)
-                <article class="commerce-review">
-                    <header>
-                        <div class="commerce-review__rating-row">
-                            <p class="commerce-rating"><span class="commerce-visually-hidden">{{ trans_choice('commerce::storefront.reviews.stars', $review->rating) }}</span><span aria-hidden="true">{{ $stars($review->rating) }}</span></p>
-                            <time datetime="{{ $review->created_at?->toDateString() }}">{{ $review->created_at?->isoFormat('D MMM YYYY') }}</time>
-                        </div>
-                        @if ($review->title)<h3>{{ $review->title }}</h3>@endif
-                        <p class="commerce-review__meta">
-                            <strong>{{ $review->name }}</strong>
-                            @if ($review->verified()) <span class="commerce-review__verified">{{ __('commerce::storefront.reviews.verified') }}</span>@endif
-                        </p>
-                    </header>
-                    <p class="commerce-review__body">{!! nl2br(e($review->body)) !!}</p>
-                    @if ($review->reply)
-                        <div class="commerce-review__reply">
-                            <p><strong>{{ __('commerce::storefront.reviews.reply', ['store' => commerce_store_name()]) }}</strong></p>
-                            <p>{!! nl2br(e($review->reply)) !!}</p>
-                        </div>
-                    @endif
-                </article>
+                @include($L::view('partials.review'))
             @endforeach
-            {{ $reviews->onEachSide(1)->links($L::view('partials.pagination')) }}
+            @if ($allUrl ?? null)
+                {{-- More than the page shows: the reviews page, or with commerce.js the All reviews dialog (partials.reviews-dialog). --}}
+                <p class="commerce-reviews__all">
+                    <a class="commerce-reviews__all-link commerce-button commerce-button--secondary" href="{{ $allUrl }}" data-commerce-reviews-all="{{ ($dialogUrl ?? null) ? 'reviews-dialog' : '' }}">{{ __('commerce::storefront.reviews.see_all', ['count' => $total]) }}</a>
+                </p>
+                @if ($dialogUrl ?? null)
+                    @include($L::view('partials.reviews-dialog'), ['url' => $dialogUrl])
+                @endif
+            @endif
 
             @include($L::view('product.review-form'))
         </div>

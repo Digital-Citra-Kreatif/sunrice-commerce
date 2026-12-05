@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.6 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for
+`commerce.css` and `commerce.js`) and `view:clear`; no migration.
+
+### Added
+
+- Product page reviews: the page shows only the newest approved reviews, as many as the new store
+  setting Settings → Store → Catalog → Reviews → **Reviews shown on the product page**
+  (`catalog.reviews_on_product`, 1–50, default 5; config default `commerce.defaults.catalog.reviews_on_product`),
+  with no page links. The rating summary and breakdown still count them all, and the buyer's own
+  review and the form are unchanged. **Reviews show** (`catalog.reviews_approval`) moved into the
+  same Reviews group.
+- With more reviews than that, "See all reviews (23)" / "Lihat semua ulasan (23)" under the list
+  (`.commerce-reviews__all-link`, hook `data-commerce-reviews-all`). Without JavaScript it goes to the
+  new reviews page `GET reviews/{product}` (route `commerce.reviews.index`, template `reviews`, body class `commerce-reviews-index`): every
+  approved review, newest first, 10 a page with `?page=2` links, marked `noindex, follow` (the
+  product page stays the reviews' page in search results); 404 for a product that is removed or not
+  published in that language, and while the `reviews` module is off.
+- All reviews dialog (pattern `reviews-dialog`, `commerce.storefront.reviews_dialog`, on by default;
+  `data-commerce-disable="reviews-dialog"`): with `commerce.js` the link opens a native `<dialog>`
+  (`partials.reviews-dialog` on `<x-commerce::dialog>`: focus kept inside, Escape and a backdrop tap
+  close it, focus back to the link), full screen on phones and a centred panel from 600px. It loads
+  the reviews 10 a page from `GET reviews/{product}/list?page=N` (route `commerce.reviews.list`, the
+  HTML of `partials.reviews-page`), with Previous / Next and "Page 2 of 5" swapped in place, back
+  at the top of the list with focus on it, `aria-busy` while loading; a failed request goes to that
+  page of the reviews page. Hooks `data-commerce-reviews-dialog`, `data-commerce-reviews-dialog-content`,
+  `data-commerce-reviews-list`, `data-commerce-reviews-page`; event `commerce:reviews`; tokens
+  `--commerce-reviews-dialog-radius`, `--commerce-reviews-busy-opacity`.
+- `partials.review`: one review's markup, shared by the product page, the reviews page and the dialog.
+- Language keys `storefront.reviews.see_all`, `all`, `all_for`, `back`, `loading`, `page`, `pages`.
+
+### Changed
+
+- The product page no longer pages its reviews with `?reviews=2`. A published copy of
+  `partials.reviews` keeps working and shows the newest reviews without page links (its
+  `$reviews->links()` renders nothing), but has no "See all reviews" link: merge the package's
+  partial to get it (`commerce:overrides`).
+
 ## 0.6.4 (2026-12-05)
 
 ### Added

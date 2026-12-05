@@ -711,8 +711,13 @@ write a review on its page (`<x-commerce::reviews :entry="$entry" />`).
 
 - Buyers must sign in and have a paid order for that product in Processing or Completed status.
   Writing again replaces the buyer's existing review and applies the approval setting again.
-- Settings → Store → Catalog → **Reviews show** (`catalog.reviews_approval`) controls publication
+- Settings → Store → Catalog → Reviews → **Reviews show** (`catalog.reviews_approval`) controls publication
   after approval (`manual`) or immediately (`none`). Existing `buyers` values still publish immediately.
+- Settings → Store → Catalog → Reviews → **Reviews shown on the product page**
+  (`catalog.reviews_on_product`, 1–50, default 5): the product page shows that many of the newest
+  approved reviews. With more, "See all reviews (23)" links to the reviews page
+  (`/reviews/{product}`, 10 a page, `noindex, follow`) and, with `commerce.js`, opens them in a
+  dialog with Previous and Next (`storefront.reviews_dialog`). The rating summary always counts them all.
 - Staff with `commerce.reviews.manage` can record a review from a buyer in Shop → Products → Reviews.
   Enter the paid order number and select its product. The system takes the buyer identity from the
   order. Staff can edit the rating, title, text, reply and status, or delete a review.
