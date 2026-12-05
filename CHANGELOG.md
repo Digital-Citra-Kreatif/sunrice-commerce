@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.6.1 (2026-12-05)
+
+Storefront fixes and polish from testing a store on phones. Update with
+`composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for `commerce.css` and
+`commerce.js`) and `view:clear`; no migration. Published copies of `partials.stock`,
+`partials.variant-picker`, `product.buy-controls`, `partials.product-gallery`, `partials.toast` and
+`partials.cart-line-messages` keep working; merge them to get the changes (`commerce:overrides`).
+
+- Fix: a variant with few left showed "In stock". Each picker row (`ProductView::$variants`) now
+  carries `stock_message` and `low_stock`, worked out like a simple product's line (`catalog.show_stock`
+  and the variant's own low-stock threshold; no count when Show stock is `never`). `partials.stock`
+  shows the selected variant's line, and the picker and `commerce.js` swap it on variant change
+  (`aria-live` kept). A low count adds `commerce-stock--low` next to the status modifier, for simple
+  products too; it keeps the in-stock colour unless a theme sets `--commerce-stock-low`.
+- Fix: the product page's quantity could go above the stock left. Its `max` is now what one add can
+  take: the per-order maximum, lowered to the stock left when stock is tracked without backorders
+  (a bundle: `Bundles::available()`), from the new `ProductViewFactory::orderMax()` and
+  `ProductView::orderMax()`. Picker rows carry it as `max` (`max_qty` is unchanged); on variant change
+  the picker and `commerce.js` update it, and the stepper clamps the value and re-checks − and +
+  whenever the input's `min` or `max` changes (the buy bar's copy too).
+- Fix: changing a cart line's quantity on a phone opened the keyboard. Back on the cart after a
+  change, a touch screen (`pointer: coarse`) now focuses the line's message (`tabindex="-1"` in
+  `partials.cart-line-messages`) instead of the number input, so it is still read out; mouse and
+  keyboard users keep focus on the quantity. In the cart drawer a disabled + hands focus to −
+  rather than the quantity on touch screens. − and + never move focus into the input, and tapping
+  the field still lets the shopper type.
+- The gallery lightbox changes photo on a horizontal touch swipe of 40px or more: the photo follows
+  the finger (not with reduced motion; `--commerce-lightbox-drag`,
+  `.commerce-gallery__lightbox--dragging`) and vertical gestures and pinch zoom stay the browser's
+  (`touch-action: pan-y pinch-zoom`). It shows a "2 / 4" counter of its own
+  (`.commerce-gallery__counter--lightbox` in `partials.product-gallery`, with the gallery counter
+  switch, `--commerce-lightbox-counter-*`); every `data-commerce-gallery-current` in a gallery is
+  kept current.
+- New `commerce.storefront.toast_position`: `'top'` (default, as before) or `'bottom'`, which puts the
+  add-to-cart and wishlist toasts just above the bottom navigation or buy bar
+  (`.commerce-toast--bottom`, `--commerce-sticky-space`). A theme with its own bottom bar adds its
+  height with `--commerce-toast-bottom-offset`. A toast with an action (View cart, View wishlist)
+  now opens it when tapped anywhere in the box: the link stretches over the toast and stays its only
+  focusable element.
+- On phones a cart line's message gets its own full-width row under the line, as a small band
+  (`--commerce-line-notice-bg`), instead of squeezing under the stepper. The "updated" confirmation
+  fades out after `--commerce-line-notice-done-delay` (4s; without the fade with reduced motion,
+  `--commerce-line-notice-done-fade: none` keeps it); limits and refusals stay.
+- Fix: the listing filters showed an empty accordion for a facet with no terms (sizes in a category
+  where no product has a size). `partials.filters` now leaves out a term facet without options;
+  price and availability are unchanged.
+
 ## 0.6.0 (2026-12-04)
 
 **Commerce is the engine; its storefront UI is optional.** 0.6 moves the KAIN theme out to

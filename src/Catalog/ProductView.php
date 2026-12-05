@@ -60,7 +60,7 @@ final class ProductView implements JsonSerializable
     /**
      * @param  array{amount: int|null, compareAt: int|null, isRange: bool, from: int|null, to: int|null, hidden: bool, signIn: bool, quotable?: bool, formatted: string, compareFormatted: string|null}  $price
      * @param  array<int, string>  $badges  sale | new | out_of_stock | backorder | featured
-     * @param  array{status: string, quantity: int|null, message: string}  $stock
+     * @param  array{status: string, quantity: int|null, message: string, low?: bool}  $stock  low: the message is a low count ("Only 2 left")
      * @param  array{type: string, label: string, url: string|null, links: array<int, array{label: string, url: string}>}  $cta
      * @param  array<int, array{min_qty: int, label: string, price: string|null}>  $tiers
      * @param  array<int, array<string, mixed>>  $options
@@ -183,6 +183,17 @@ final class ProductView implements JsonSerializable
         $named = is_string($wanted) && $wanted !== '' ? $this->product->variants->first(fn (Variant $v) => $v->active && $v->uid === $wanted) : null;
 
         return $named ?? $this->product->variants->first(fn (Variant $v) => $v->active) ?? $this->product->variants->first();
+    }
+
+    /**
+     * The most one add to cart can take of a variant (the default one when null): its per-order
+     * maximum, or less when its tracked stock runs lower. For the quantity input's `max`.
+     */
+    public function orderMax(?Variant $variant = null): ?int
+    {
+        $variant ??= $this->defaultVariant();
+
+        return $variant === null ? null : app(ProductViewFactory::class)->orderMax($this->product, $variant);
     }
 
     /** Variant data for the picker script, without prices when they are hidden. */

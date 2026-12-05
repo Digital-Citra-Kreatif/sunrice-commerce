@@ -381,7 +381,12 @@ The navigation is hidden from 1024px up. To show it there too, or to hide it ear
 photo is selected, so screen readers skip the counter. When the selected photo changes, the gallery
 sends `commerce:gallery` with `detail.index` (from 0) and `detail.count`, and sets
 `--commerce-gallery-index` and `--commerce-gallery-count` on itself. The `product.gallery_stage`
-slot (`$entry`, `$gallery`) adds to the photo stage, for example a badge or a share button.
+slot (`$entry`, `$gallery`) adds to the photo stage, for example a badge or a share button. The
+lightbox has its own counter (`.commerce-gallery__counter--lightbox`, the same
+`data-commerce-gallery-current` hook, `--commerce-lightbox-counter-*`) and changes photo on a
+horizontal touch swipe. A published `partials.product-gallery` from before 0.6.1 keeps working
+without the lightbox counter; copy the `<p class="commerce-gallery__counter commerce-gallery__counter--lightbox">`
+into its `<dialog>` to get it.
 
 ## Mega menu
 

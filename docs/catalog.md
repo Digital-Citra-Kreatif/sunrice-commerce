@@ -533,7 +533,12 @@ With a line on request:
 | `featured` | The product is featured |
 
 Templates show them with `$product->hasBadge('sale')`. The stock message (`$product->stock`) follows
-`catalog.show_stock`, and the price display of variable products follows `catalog.price_range`:
+`catalog.show_stock` (`$product->stock['low']` is true while it shows a low count). For a product
+with options each picker row (`$product->variants`) carries its own `stock_message` and `low_stock`,
+worked out the same way with the variant's own low-stock threshold (no count when Show stock is
+`never`), and `max`: the most one add can take, `max_qty` lowered to the stock left when stock is
+tracked without backorders (a bundle: what its components make). `$product->orderMax($variant)`
+gives the same number for the buy form's quantity. The price display of variable products follows `catalog.price_range`:
 `range` (Rp10.000 – Rp25.000), `from` (From Rp10.000) or `min` (the lowest only).
 
 ## Categories, tags, brands and attributes

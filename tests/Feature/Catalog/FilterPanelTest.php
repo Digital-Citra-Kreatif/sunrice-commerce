@@ -10,6 +10,7 @@ use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
+use Sunrice\Commerce\Catalog\ProductQuery;
 use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Settings\StoreSettings;
 
@@ -173,4 +174,20 @@ it('shows short attribute sets as one-line chips and long ones as a checkbox lis
     $apply = $document->querySelector('[data-commerce-filters-apply]');
     expect(trim($apply->textContent))->toBe('Terapkan')
         ->and($apply->querySelector('[data-commerce-filters-show]')->textContent)->toBe('');
+});
+
+it('renders no section for a facet without terms, and keeps the others', function () {
+    // A facet left with no terms (no product in this listing has a size) is an empty accordion otherwise.
+    Taxonomy::query()->firstOrCreate(['handle' => 'sizes'], ['title' => 'Sizes']);
+    $query = Mockery::mock(ProductQuery::class);
+    $query->shouldReceive('facets')->andReturn(['terms' => [
+        'sizes' => [],
+        'brands' => [['id' => $this->acme->id, 'name' => 'Acme', 'slug' => 'acme', 'count' => 2, 'selected' => false]],
+    ], 'price' => null]);
+
+    $html = (string) $this->blade('<x-commerce::product-filter :query="$query" />', ['query' => $query]);
+    $document = HTMLDocument::createFromString('<!doctype html><body>'.$html, LIBXML_NOERROR);
+
+    expect(array_keys(filterSections($document)))->toBe(['brand', 'availability'])
+        ->and($html)->not->toContain('Sizes');
 });

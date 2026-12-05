@@ -4,7 +4,9 @@
     changes and keeps the "2 / 5" counter (commerce.storefront.gallery_counter)
     current. The product.gallery_stage slot adds to the photo stage. The lightbox
     (commerce.storefront.gallery_lightbox) opens a photo full screen; without it a
-    photo links to its full size.
+    photo links to its full size; in it a touch swipe changes the photo, and the counter
+    there (commerce-gallery__counter--lightbox, same data-commerce-gallery-current hook)
+    shows the same number.
 --}}
 <div class="commerce-product__gallery" data-commerce-gallery="{{ json_encode((object) $variantImages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
     @if ($gallery->isNotEmpty())
@@ -41,6 +43,9 @@
             @if ($gallery->count() > 1)
                 <button type="button" class="commerce-gallery__arrow commerce-gallery__arrow--prev" data-commerce-gallery-step="-1" aria-label="{{ __('commerce::storefront.theme.previous') }}" hidden><span aria-hidden="true">‹</span></button>
                 <button type="button" class="commerce-gallery__arrow commerce-gallery__arrow--next" data-commerce-gallery-step="1" aria-label="{{ __('commerce::storefront.theme.next') }}" hidden><span aria-hidden="true">›</span></button>
+                @if (\Sunrice\Commerce\Storefront\Patterns::enabled('gallery-counter'))
+                    <p class="commerce-gallery__counter commerce-gallery__counter--lightbox" data-commerce-gallery-counter aria-hidden="true"><span data-commerce-gallery-current>1</span><span class="commerce-gallery__counter-separator"> / </span><span data-commerce-gallery-total>{{ $gallery->count() }}</span></p>
+                @endif
             @endif
         </dialog>
         @endif

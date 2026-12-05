@@ -57,7 +57,8 @@
         <x-commerce::slot name="filters.start" :facets="$facets" :without="$without" />
 
         @foreach ($facets['terms'] as $taxonomy => $terms)
-            @continue($leavesOut($taxonomy))
+            {{-- A facet with no terms here (no product in this listing has a size) gets no empty section. --}}
+            @continue($leavesOut($taxonomy) || $terms === [] || $terms === null)
             @php
                 $name = $param($taxonomy);
                 $models = $termData->only(array_column($terms, 'id'));
