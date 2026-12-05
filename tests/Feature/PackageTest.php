@@ -27,11 +27,11 @@ it('gives the panel its admin bundle for the Commerce pages', function () {
 
     $this->get('/admin/commerce')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('sunrice.bundles', fn ($bundles) => collect($bundles)->contains(fn (array $b) => $b['id'] === 'commerce'
-            && str_contains((string) $b['module'], 'vendor/commerce/admin.js?v=') && $b['pages'] === ['Commerce/'])));
+            && str_contains((string) $b['module'], 'vendor/commerce/admin/admin.js?v=') && $b['pages'] === ['Commerce/'])));
 });
 
 it('publishes the admin bundle', function () {
     $this->artisan('commerce:publish-assets')->assertSuccessful();
 
-    expect(public_path('vendor/commerce/admin.js'))->toBeFile();
+    expect(public_path('vendor/commerce/admin/admin.js'))->toBeFile();
 });

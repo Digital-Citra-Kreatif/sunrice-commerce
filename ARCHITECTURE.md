@@ -1469,7 +1469,7 @@ interface TracksShipments { public function track(Shipment $shipment): TrackingI
 
 - **Source**: `resources/js/admin/` (TypeScript, React 19 types). Vite builds it in library mode to
   `dist/admin.js` (one ES module) and `dist/admin.css`. The provider registers both with
-  `Sunrice::registerAdminScript('vendor/commerce/admin.js?v=…')`; they are published with the
+  `Sunrice::registerAdminScript('vendor/commerce/admin/admin.js?v=…')`; they are published with the
   `commerce-assets` tag.
 - **React and Inertia** are not bundled. `react`, `react-dom` and `react/jsx-runtime` resolve to
   small shim modules that re-export `window.Sunrice.React` / `ReactDOM`, and Inertia comes from
@@ -1595,7 +1595,10 @@ public/commerce-theme/commerce.css · commerce.js
 ```
 
 - Without publishing, the theme is served from `public/vendor/commerce/theme` (published with the
-  admin assets); a published copy in `public/commerce-theme` wins.
+  admin assets, which live beside it in `public/vendor/commerce/admin` so `sunrice:assets`, which
+  empties a bundle's folder, never removes it; `sunrice:assets` refreshes the theme too); a
+  published copy in `public/commerce-theme` wins. `Storefront\ThemeAssets` publishes and checks it
+  (the `storefront_assets` health check).
 - Each file starts with a comment listing the variables and components it uses, as in Sunrice's
   starter templates.
 - Templates extend `sunrice.layouts.app` when it exists, else commerce's minimal layout.

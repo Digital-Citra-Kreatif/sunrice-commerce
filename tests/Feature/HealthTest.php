@@ -14,6 +14,7 @@ use Sunrice\Commerce\Health\HealthResult;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Storefront\PageCache;
+use Sunrice\Commerce\Storefront\ThemeAssets;
 
 class FailingCheck implements HealthCheck
 {
@@ -46,6 +47,7 @@ it('reports the scheduler stale until commerce:tick runs', function () {
 
 it('fails commerce:doctor on an error', function () {
     checkoutStore(); // a store that can take orders
+    ThemeAssets::publish(); // and has its theme
     $this->artisan('commerce:tick');
     config(['mail.default' => 'smtp', 'mail.mailers.smtp.transport' => 'smtp']);
     $this->artisan('commerce:doctor')->assertSuccessful();

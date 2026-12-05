@@ -7,9 +7,14 @@
     every store page. The script tag's data-commerce-disable lists the UI
     patterns switched off in config (Storefront\Patterns), so commerce.js
     skips them; the toast template is what commerce.js clones for toasts.
+    Missing theme files are logged (Storefront\ThemeAssets::reportMissing())
+    and, with APP_DEBUG on, shown on the page, so an unstyled store is never
+    silent.
 --}}
 @once
-    @php($commerceTheme = is_file(public_path('commerce-theme/commerce.css')) ? 'commerce-theme' : 'vendor/commerce/theme')
+    @php($commerceTheme = \Sunrice\Commerce\Storefront\ThemeAssets::served())
+    @php($commerceThemeMissing = \Sunrice\Commerce\Storefront\ThemeAssets::missing())
+    @php(\Sunrice\Commerce\Storefront\ThemeAssets::reportMissing($commerceThemeMissing))
     @push('head')
         @if (is_file($commerceCss = public_path($commerceTheme.'/commerce.css')))
             <link rel="stylesheet" href="{{ asset($commerceTheme.'/commerce.css') }}?v={{ filemtime($commerceCss) }}">
@@ -26,5 +31,10 @@
             <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif></script>
         @endif
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.toast'))
+        @if ($commerceThemeMissing !== [] && config('app.debug'))
+            <div class="commerce-theme-missing" role="alert" style="position:fixed;inset:auto 0 0 0;z-index:2147483647;padding:12px 16px;background:#b91c1c;color:#fff;font:14px/1.4 system-ui,sans-serif">
+                Sunrice Commerce: this page is missing its theme ({{ implode(', ', $commerceThemeMissing) }}). Run <code>php artisan commerce:publish-assets</code>.
+            </div>
+        @endif
     @endpush
 @endonce

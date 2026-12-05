@@ -14,6 +14,7 @@ SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
 - [Mail](#mail)
 - [Customer accounts](#customer-accounts)
 - [Set up the store](#set-up-the-store)
+- [Deploying](#deploying)
 - [Check the setup](#check-the-setup)
 
 ## Install
@@ -140,7 +141,8 @@ In the package's workbench, `vendor/bin/testbench workbench:build` seeds the dem
 
 ## What the installer does
 
-1. Publishes `config/commerce.php` and the admin and storefront assets (`public/vendor/commerce`).
+1. Publishes `config/commerce.php`, the admin bundle (`public/vendor/commerce/admin`) and the
+   storefront theme (`public/vendor/commerce/theme`).
 2. Runs the migrations (already run by `sunrice:install` on a new app).
 3. Publishes the [storefront signup policy](accounts.md#storefront-signup) on a fresh store.
 4. Creates the store structure in Sunrice: the Products collection with its blueprint, product
@@ -243,6 +245,36 @@ Store → Features ([features.md](features.md)).
 Give staff the **Shop Manager** role (Users → Roles), or build your own roles from the `Store: …`
 permissions.
 
+## Deploying
+
+A deploy script runs the usual Laravel steps plus one of the asset commands, after `composer
+install`:
+
+```bash
+php artisan migrate --force
+php artisan sunrice:assets          # the panel's and every plugin's assets, Commerce's theme included
+php artisan optimize:clear
+php artisan commerce:doctor         # fails the deploy when something is broken (e.g. a missing theme)
+```
+
+Where Commerce's files go, under `public/vendor/commerce/`:
+
+| Folder | What | Published by |
+| --- | --- | --- |
+| `admin/` | The admin bundle (`admin.js`, `admin.css`, chunks) | `sunrice:assets` (emptied and refilled), `commerce:publish-assets`, `vendor:publish --tag=commerce-assets` or `laravel-assets` |
+| `theme/` | The storefront theme as shipped (`commerce.css`, `commerce.js`) | the same commands; `sunrice:assets` overwrites changed files and removes nothing |
+
+Any order of those commands leaves both in place. Gzip (and Brotli, when PHP has it) copies are
+written next to the theme files for `gzip_static`-style servers. A theme you published and edited
+lives in `public/commerce-theme/` and is never touched by them.
+
+Store pages link the theme only when its files exist. When they don't, Commerce logs a warning
+(once an hour), `commerce:doctor` and the dashboard's health card report an error (**Storefront
+theme**), and with `APP_DEBUG=true` every store page shows a red notice. Before 0.6.16 the admin
+bundle was published to `public/vendor/commerce` itself, so `sunrice:assets` deleted the theme
+folder inside it. Files left there by older versions (`admin.js`, `manifest.json`, chunks) are no
+longer used and can be deleted; keep `admin/` and `theme/`.
+
 ## Check the setup
 
 ```bash
@@ -250,4 +282,4 @@ php artisan commerce:doctor
 ```
 
 It runs the same health checks as the dashboard (payments, shipping, mail, queue, scheduler,
-regions, full-page cache) and fails when something is broken.
+regions, full-page cache, the storefront theme's files) and fails when something is broken.

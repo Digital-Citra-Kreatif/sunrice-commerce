@@ -676,8 +676,9 @@ Third-party gateways can return their own namespaced Blade view via `instruction
 
 ## Theme assets
 
-The theme ships with the admin assets in `public/vendor/commerce/theme/` (`commerce:install` and
-`commerce:publish-assets` copy it). Publishing the templates also copies it to
+The theme ships in `public/vendor/commerce/theme/`, next to the admin bundle's
+`public/vendor/commerce/admin/` (`commerce:install`, `commerce:publish-assets` and Sunrice's
+`sunrice:assets` copy it; see [Deploying](installation.md#deploying)). Publishing the templates also copies it to
 `public/commerce-theme/` for you to edit; `partials.assets` links that copy when it exists, else the
 shipped one, with a version from the file time. See [Upgrading](upgrading.md#published-templates)
 for updates to a published theme.

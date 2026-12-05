@@ -12,8 +12,9 @@ php artisan view:clear
 ```
 
 - `migrate` adds new tables and columns. Migrations never drop your data.
-- `commerce:publish-assets` refreshes the admin bundle and the fallback storefront theme under
-  `public/vendor/commerce/`.
+- `commerce:publish-assets` refreshes the admin bundle (`public/vendor/commerce/admin/`) and the
+  fallback storefront theme (`public/vendor/commerce/theme/`). Sunrice's `sunrice:assets` does
+  both too ([Deploying](installation.md#deploying)).
 - `sunrice:sync-permissions` and `commerce:seed-roles` add new permissions and give them to the
   Shop Manager role.
 

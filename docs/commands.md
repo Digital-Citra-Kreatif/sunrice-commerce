@@ -152,9 +152,15 @@ away are given back, so build custom roles for narrower access.
 
 ## commerce:publish-assets
 
-Copies the prebuilt admin bundle to `public/vendor/commerce` and the fallback storefront theme to
-`public/vendor/commerce/theme`. Run it after every upgrade
-([upgrading.md](upgrading.md)).
+Copies the prebuilt admin bundle to `public/vendor/commerce/admin` and the fallback storefront
+theme to `public/vendor/commerce/theme` (with `.gz` copies for servers that serve precompressed
+files). Run it after every upgrade ([upgrading.md](upgrading.md)).
+
+Sunrice's `php artisan sunrice:assets`, which Sunrice CMS deploy scripts run, publishes the admin
+bundle to the same folder and refreshes the storefront theme too, so either command is enough.
+`sunrice:assets` empties `public/vendor/commerce/admin` before copying; it never touches
+`public/vendor/commerce/theme`. The two commands and `vendor:publish --tag=laravel-assets` can run
+in any order. See [Deploying](installation.md#deploying).
 
 ## commerce:overrides
 

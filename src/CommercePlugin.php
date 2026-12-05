@@ -66,9 +66,10 @@ final class CommercePlugin extends BasePlugin
         $panel->routes(function (): void {
             require __DIR__.'/../routes/admin.php';
         });
-        // dist/ published to public/vendor/commerce (sunrice:assets, commerce:publish-assets).
+        // dist/ published to public/vendor/commerce/admin (sunrice:assets, commerce:publish-assets): a folder of
+        // its own, since sunrice:assets empties it first and the storefront theme lives in public/vendor/commerce/theme.
         $panel->bundle(PluginBundle::make(self::ID)->named('Sunrice Commerce')
-            ->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/commerce'))
+            ->publishedFrom(dirname(__DIR__).'/dist', public_path(Storefront\ThemeAssets::ADMIN_DIRECTORY))
             ->module('admin.js')->style('admin.css')->pages('Commerce/')
             // The Product data and other field inputs in the CMS's editors.
             ->extends('Cms/'));
