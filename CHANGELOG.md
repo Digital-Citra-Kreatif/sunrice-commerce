@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.34 (2026-12-05)
+
+Race conditions left open by 0.6.31. Update with `composer update sunrice/commerce`; no migration, no
+config. Sunrice Account 0.3.2 fixes the sign-in code races on its side (update it too).
+
+### Fixed
+
+- **A guest's first taps of Add to cart land in one cart.** Tapping several times before any cart
+  cookie existed made one cart per tap, and only the last cookie survived: the other units were lost.
+  A new cart's token now comes from the browser session (a keyed hash of its id), so parallel first
+  adds name the same cart, insert it once (`INSERT IGNORE` on the unique token) and fill it together.
+  A session whose cart was ordered gets a new one; requests without a session keep a random token.
+- **A used-up flash sale allowance no longer blocks buying.** Once a customer had bought their
+  per-customer allowance, the item was refused in the cart and removed at checkout, although only the
+  sale price should stop. Past the allowance the item is bought at the regular price, with the notice
+  "Flash sale limit reached — regular price applies." (`commerce::storefront.flash.limit_reached`)
+  in the cart and at checkout. An allowance used from another cart while checking out re-prices the
+  line under the account lock of 0.6.31, and the totals check asks the shopper to confirm.
+  Quantity above what may still be bought at the sale price is refused as before (SPEC).
+- **docs/testing-concurrency.md** was empty: it now explains how to run and write the MySQL
+  concurrency tests and the patterns behind the fixes.
+
+### Tests
+
+- Concurrency (MySQL): a guest's 8 parallel first taps → one cart, quantity 8 (8 carts before); one
+  account's 4 carts with a flash sale allowance of 1 → 4 orders, 1 at the sale price (3 refused
+  before).
 ## 0.6.33 (2026-12-05)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that overrides

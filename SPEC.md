@@ -365,7 +365,11 @@ and totals are sums of lines.
   refused.
 - The sale price applies only between start and end, and while sale quantity remains. When the sale
   quantity runs out, the item goes back to its normal price.
-- While the sale price applies, quantity above the per-customer limit is refused.
+- While the sale price applies, quantity above the per-customer limit is refused. Once a customer
+  has bought their allowance, the sale price no longer applies to them: they can still buy the item,
+  at the regular price, and the cart and checkout say "Flash sale limit reached — regular price
+  applies". An allowance used from another cart while checking out re-prices the line the same way
+  (the shopper confirms the new total).
 - Sale quantity is reserved when an order is placed and released if the order is cancelled.
 - `/flash-sale` lists the current and upcoming sales; each sale also has its own page.
 - Carts recalculate when a sale starts or ends. If that happens during checkout, checkout shows
