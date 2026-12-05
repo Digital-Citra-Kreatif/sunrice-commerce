@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Cart\Actions;
 
+use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\Events\CartItemUpdated;
 use Sunrice\Commerce\Cart\LineTitle;
+use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Cart\Models\CartItem;
 use Sunrice\Commerce\Catalog\Catalog;
 
@@ -22,7 +24,22 @@ class UpdateCartItem
             throw new CartException(__('commerce::storefront.cart.quantity_positive'), 'qty_rules');
         }
 
-        $item = $this->item($itemId);
+        // Under the cart's row lock, like AddToCart: the variant's other lines are counted as they are now.
+        $item = DB::transaction(function () use ($itemId, $quantity): CartItem {
+            $cart = $this->carts->current();
+            if ($cart !== null) {
+                Cart::query()->whereKey($cart->id)->lockForUpdate()->value('id');
+            }
+
+            return $this->change($this->item($itemId), $quantity);
+        }, 3);
+        CartItemUpdated::dispatch($item);
+
+        return $item;
+    }
+
+    protected function change(CartItem $item, int $quantity): CartItem
+    {
         // Other lines of the variant (with other meta) count too.
         $others = (int) $item->cart->items()->where('variant_id', $item->variant_id)->whereKeyNot($item->id)->sum('quantity');
         $availability = $this->catalog->check($item->variant->loadMissing('product'), $others + $quantity, commerce_customer());
@@ -40,7 +57,6 @@ class UpdateCartItem
         }
         $item->forceFill(['quantity' => $quantity])->save();
         $item->cart->touchActivity();
-        CartItemUpdated::dispatch($item);
 
         return $item;
     }

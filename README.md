@@ -50,7 +50,7 @@ Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
 | Customers and output | [Accounts](docs/accounts.md) · [Emails](docs/emails.md) · [Marketing emails](docs/marketing.md) · [Documents](docs/documents.md) |
 | Storefront | [Architecture](docs/storefront-architecture.md) · [Templates](docs/templates.md) · [Theming](docs/theming.md) · [SEO](docs/seo.md) · [Listing pagination](docs/listing-pagination.md) · [Error pages](docs/error-pages.md) · [Dialogs](docs/dialogs.md) · [Blade components](docs/blade-components.md) · [Helpers](docs/helpers.md) · [Interface audit](docs/interface-audit.md) |
 | Insights and integrations | [Analytics](docs/analytics.md) · [AI agents](docs/ai-agents.md) · [Webhooks](docs/webhooks.md) |
-| Extending | [Extending](docs/extending.md) · [Building an extension package](docs/extension-package.md) |
+| Extending | [Extending](docs/extending.md) · [Building an extension package](docs/extension-package.md) · [Testing concurrency](docs/testing-concurrency.md) |
 
 ## Design documents
 

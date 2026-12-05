@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Support\NumberFormat;
 use Sunrice\Commerce\Support\Sequences;
 
@@ -34,4 +35,22 @@ it('gives out numbers that never repeat', function () {
         ->and($numbers->last())->toBe(50)
         ->and($sequences->next('invoice'))->toBe(1)
         ->and($sequences->current('order:2026'))->toBe(50);
+});
+
+it('starts a new counter at 1 and gives back the number of a rolled-back order', function () {
+    $sequences = app(Sequences::class);
+    expect($sequences->next('order:2026-12-05'))->toBe(1);
+    try {
+        DB::transaction(function () use ($sequences): void {
+            expect($sequences->next('order:2026-12-05'))->toBe(2);
+
+            throw new RuntimeException('the order was refused');
+        });
+    } catch (RuntimeException) {
+    }
+
+    // Gap-free: the next order gets 2 again; a new day starts over.
+    expect($sequences->next('order:2026-12-05'))->toBe(2)
+        ->and($sequences->next('order:2026-12-06'))->toBe(1)
+        ->and($sequences->current('order:2026-12-05'))->toBe(2);
 });

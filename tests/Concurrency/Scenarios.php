@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sunrice\Commerce\Tests\Concurrency;
+
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\DB;
+use Laravel\Socialite\SocialiteServiceProvider;
+use Spatie\Honeypot\HoneypotServiceProvider;
+use Sunrice\Account\AccountServiceProvider;
+use Sunrice\Admin\AdminServiceProvider;
+use Sunrice\Cms\CmsServiceProvider;
+use Sunrice\Commerce\Cart\Actions\AddToCart;
+use Sunrice\Commerce\Cart\CartManager;
+use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Checkout\Actions\PlaceOrder;
+use Sunrice\Commerce\Checkout\CheckoutData;
+use Sunrice\Commerce\Commerce;
+use Sunrice\Commerce\CommerceServiceProvider;
+use Sunrice\Commerce\Customers\CurrentCustomer;
+use Sunrice\Commerce\Loyalty\Wallet;
+use Sunrice\Commerce\Orders\Actions\MarkOrderPaid;
+use Sunrice\Commerce\Orders\Actions\RecordRefund;
+use Sunrice\Commerce\Orders\Actor;
+use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Orders\OrderStateMachine;
+use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
+use Sunrice\Commerce\Payments\Models\Payment;
+use Sunrice\Commerce\Payments\PaymentResult;
+use Workbench\App\Commerce\TestTransfer;
+use Workbench\App\Models\User;
+use Workbench\App\Providers\AdminPanelProvider;
+
+/**
+ * What one worker of a concurrency test does (worker.php): each method
+ * gets the test's arguments and returns something JSON can carry. An
+ * exception is the worker's answer too (its class is compared).
+ */
+final class Scenarios
+{
+    /** The providers TestCase::getPackageProviders() loads. */
+    public const PROVIDERS = [
+        AdminServiceProvider::class,
+        CmsServiceProvider::class,
+        HoneypotServiceProvider::class,
+        SocialiteServiceProvider::class,
+        AccountServiceProvider::class,
+        CommerceServiceProvider::class,
+        AdminPanelProvider::class,
+    ];
+
+    /** What checkoutStore() registers in the test's own process. */
+    public static function boot(Application $app): void
+    {
+        $app->make(Commerce::class)->registerPaymentMethod(TestTransfer::class);
+    }
+
+    private static function signIn(int $userId): User
+    {
+        $user = User::query()->findOrFail($userId);
+        auth(CurrentCustomer::guard())->setUser($user);
+
+        return $user;
+    }
+
+    /** @param  array{cart: int, user: int, input: array<string, mixed>}  $a  @return int the order id */
+    public static function placeCart(array $a): int
+    {
+        self::signIn((int) $a['user']);
+        $cart = Cart::query()->findOrFail((int) $a['cart']);
+
+        return app(PlaceOrder::class)->handle($cart, CheckoutData::fromCart($cart)->merge($a['input']), null)->order->id;
+    }
+
+    /** @param  array{user: int, variant: int, quantity?: int}  $a  @return int the line's quantity after this add */
+    public static function addToCart(array $a): int
+    {
+        self::signIn((int) $a['user']);
+        app(CartManager::class)->refresh();
+
+        return app(AddToCart::class)->handle((int) $a['variant'], (int) ($a['quantity'] ?? 1))->quantity;
+    }
+
+    /** @param  array{payment: int, reference?: string}  $a */
+    public static function gatewayPaid(array $a): bool
+    {
+        $payment = Payment::query()->findOrFail((int) $a['payment']);
+
+        return app(RecordPaymentResult::class)->handle($payment, PaymentResult::paid($payment->amount, $a['reference'] ?? 'GW-1'), Actor::gateway('test_transfer'));
+    }
+
+    /** @param  array{payment: int}  $a */
+    public static function expirePayment(array $a): bool
+    {
+        return app(RecordPaymentResult::class)->handle(Payment::query()->findOrFail((int) $a['payment']), PaymentResult::expired(), Actor::system());
+    }
+
+    /** @param  array{order: int}  $a */
+    public static function cancel(array $a): string
+    {
+        return app(OrderStateMachine::class)->transition(Order::query()->findOrFail((int) $a['order']), 'cancelled', Actor::system(), 'race')->status;
+    }
+
+    /** @param  array{order: int}  $a */
+    public static function markPaid(array $a): int
+    {
+        return app(MarkOrderPaid::class)->handle(Order::query()->findOrFail((int) $a['order']), Actor::system())->id;
+    }
+
+    /** @param  array{order: int, amount: int, restock?: bool}  $a */
+    public static function refund(array $a): int
+    {
+        return app(RecordRefund::class)->handle(Order::query()->findOrFail((int) $a['order']), (int) $a['amount'], [], 'race', (bool) ($a['restock'] ?? false), Actor::system())->id;
+    }
+
+    /**
+     * Spends points inside a transaction that read the wallet first (as
+     * placing an order does): the read pins a MySQL snapshot, then every
+     * worker waits for the others before debiting.
+     *
+     * @param  array{customer: int, points: int, at: float}  $a  @return int points taken
+     */
+    public static function debitAfterRead(array $a): int
+    {
+        return DB::transaction(function () use ($a): int {
+            DB::table('commerce_customers')->where('id', (int) $a['customer'])->value('loyalty_points');
+            while (microtime(true) < (float) $a['at']) {
+                usleep(100);
+            }
+
+            return app(Wallet::class)->debit((int) $a['customer'], (int) $a['points'], 'redeem');
+        });
+    }
+}
