@@ -29,6 +29,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `catalog.category_taxonomy` | `product_categories` | Feeds category pages and filters |
 | `catalog.tag_taxonomy` | `product_tags` | |
 | `catalog.brand_taxonomy` | `brands` | Brand pages and the brands index |
+| `catalog.search_synonyms` | `[]` | Groups of words the shop search treats as the same: `[['kursi', 'chair'], ['sofa', 'couch']]`. Typing any word of a group finds products holding any other. Since 0.6.8. |
 | `catalog.attribute_taxonomies` | `[]` | Extra taxonomies offered as variant option values and filters |
 | `catalog.inquiry_form` | `product_inquiry` | The Sunrice form behind "Ask about this product" |
 | `catalog.size_guide_presentation` | `accordion` | Default for size guides that use the storefront setting. Set to `popup` to open them in a dialog. |
@@ -56,7 +57,8 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.gallery_counter` | `true` | Show the "2 / 5" photo counter on the product gallery. |
 | `storefront.add_toast` | `true` | The toast after Add to cart, wishlist and compare. `false`: announced to screen readers only; errors still show. |
 | `storefront.toast_position` | `'top'` | Where the add-to-cart and wishlist toasts show: `'top'` (under the header) or `'bottom'` (16px above the tallest of the bottom navigation or buy bar, `--commerce-sticky-space`, and a theme's own bottom bar, whose height goes in `--commerce-toast-bottom-offset`; since 0.6.3 the larger one, not the sum). Other toasts are always at the bottom, at the same offset (since 0.6.5; before, error toasts sat at the plain bottom, over a theme's own bar). Since 0.6.1. |
-| `storefront.live_search` | `true` | The live match count under the shop search. |
+| `storefront.live_search` | `true` | The live match count under the shop search, with the first matching products and a "Did you mean" link. |
+| `storefront.live_search_products` | `4` | How many matching products (photo, name, price) the live search lists under the search box, up to 8; `0`: only the count. Since 0.6.8. |
 | `storefront.quantity_stepper` | `true` | The − and + buttons around quantity inputs. |
 | `storefront.cart_vouchers` | `true` | The voucher field in the cart page's order summary; `false` leaves it to checkout. |
 | `storefront.reviews_dialog` | `true` | On product pages with more reviews than they show, "See all reviews (N)" opens the All reviews dialog (10 a page, Previous and Next, loaded from `GET reviews/{product}/list`); `false`: the link goes to the reviews page `reviews/{product}` (pattern `reviews-dialog`). Since 0.6.6. |

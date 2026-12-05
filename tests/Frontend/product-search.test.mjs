@@ -6,24 +6,32 @@ import { runInNewContext } from 'node:vm';
 const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-test('waits one second and shows only the current product count and a link when there are matches', async () => {
+test('waits 350ms and shows only the current count, the first products, a suggestion and a link', async () => {
     const inputEvents = new Map();
     const formEvents = new Map();
     const input = { value: '', addEventListener: (type, handler) => inputEvents.set(type, handler) };
     const panel = { hidden: true };
     const count = {};
     const link = { hidden: true };
+    const products = { hidden: true, innerHTML: '' };
+    const suggestion = { hidden: true };
+    const status = { textContent: '' };
     const fields = new Map([
         ['[name="q"]', input],
         ['[data-commerce-search-result]', panel],
         ['[data-commerce-search-count]', count],
         ['[data-commerce-search-link]', link],
+        ['[data-commerce-search-products]', products],
+        ['[data-commerce-search-suggestion]', suggestion],
+        ['[data-commerce-search-status]', status],
     ]);
+    const searches = [];
     const form = {
         action: 'https://store.test/en/products',
         dataset: { commerceProductSearch: '/en/commerce/api/product-search/count' },
         querySelector: (selector) => fields.get(selector),
         addEventListener: (type, handler) => formEvents.set(type, handler),
+        dispatchEvent: (event) => searches.push(event),
     };
     const requests = [];
     const timers = new Map();
@@ -38,6 +46,7 @@ test('waits one second and shows only the current product count and a link when 
         window: { addEventListener() {} },
         URL,
         AbortController,
+        CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
         setTimeout(callback, delay) { timers.set(++timerId, { callback, delay }); return timerId; },
         clearTimeout(id) { timers.delete(id); },
         fetch(url, { signal }) {
@@ -49,7 +58,7 @@ test('waits one second and shows only the current product count and a link when 
     const runTimer = () => {
         assert.equal(timers.size, 1);
         const [{ callback, delay }] = timers.values();
-        assert.equal(delay, 1000);
+        assert.equal(delay, 350);
         timers.clear();
         callback();
     };
@@ -63,9 +72,14 @@ test('waits one second and shows only the current product count and a link when 
     type('mug & cup');
     assert.equal(requests[0].signal.aborted, true);
     runTimer();
-    requests[1].respond({ count: 2, message: '2 products found' });
+    requests[1].respond({ count: 2, message: '2 products found', html: '<ul class="commerce-search__products"></ul>', suggestion: null });
     await settle();
     assert.equal(count.textContent, '2 products found');
+    assert.equal(products.hidden, false);
+    assert.equal(products.innerHTML, '<ul class="commerce-search__products"></ul>');
+    assert.equal(suggestion.hidden, true);
+    assert.equal(status.textContent, '2 products found');
+    assert.deepEqual([searches[0].type, searches[0].detail.query, searches[0].detail.count], ['commerce:search', 'mug & cup', 2]);
     assert.equal(panel.hidden, false);
     assert.equal(link.hidden, false);
     assert.equal(new URL(link.href).searchParams.get('q'), 'mug & cup');
@@ -77,12 +91,19 @@ test('waits one second and shows only the current product count and a link when 
 
     type('missing');
     runTimer();
-    requests[2].respond({ count: 0, message: 'No products found' });
+    requests[2].respond({ count: 0, message: 'No products found', html: '', suggestion: 'mug', suggestion_message: 'Did you mean “mug”?' });
     await settle();
     assert.equal(count.textContent, 'No products found');
     assert.equal(link.hidden, true);
+    assert.equal(products.hidden, true);
+    assert.equal(products.innerHTML, '');
+    assert.equal(suggestion.hidden, false);
+    assert.equal(suggestion.textContent, 'Did you mean “mug”?');
+    assert.equal(new URL(suggestion.href).searchParams.get('q'), 'mug');
+    assert.equal(status.textContent, 'No products found. Did you mean “mug”?');
     formEvents.get('keydown')({ key: 'Escape' });
     assert.equal(panel.hidden, true);
+    assert.equal(status.textContent, '');
     type('  ');
     assert.equal(timers.size, 0);
 });

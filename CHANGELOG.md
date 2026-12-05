@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.6.8 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (for
+`commerce.css` and `commerce.js`) and `view:clear`; no migration. A theme that overrides
+`partials.product-search-feedback` or `partials.products` should port the changes below.
+
+### Changed
+
+- Shop search (`ProductQuery::search()`, the listing's `?q=` and the live search) matches word by
+  word, in any order: "teak sofa" finds the sofa in teak (before, only that exact phrase matched,
+  so most two-word searches found nothing). Each word may be in the title or text, a SKU, a
+  category, brand, tag or attribute term name (a parent category finds its children's products:
+  "living room"), or an option label ("3-seater"). English plurals match their singular
+  ("sofas" → "sofa"). Small words ("the", "for", "untuk") are skipped. New
+  `Catalog\ProductSearch`.
+- In the default order, products whose title holds what was typed come first.
+- The live search answers after 350ms instead of 1s.
+
+### Added
+
+- `commerce.catalog.search_synonyms`: groups of words searched as one (`[['kursi', 'chair']]`), for a
+  store whose shoppers search in another language than its product names.
+- The live search lists the first matching products (photo, name, price) above the count:
+  `partials.product-search-results`, `commerce.storefront.live_search_products` (default 4, up to 8; 0
+  for none). The endpoint returns `html`, `suggestion` and `suggestion_message` too, and the form
+  fires `commerce:search`. Screen readers hear only the count, through `[data-commerce-search-status]`.
+- "Did you mean “sofa”?" when a search finds nothing (`ProductSearch::suggest()`: each word that
+  matches nothing replaced by the closest product-title, term or synonym word, offered only when
+  that finds products), in the live search and on the listing.
+- `partials.empty` takes an optional `$suggestion` link (`.commerce-empty__suggestion`).
+
+### Fixed
+
+- A listing search with no results said "Try removing a filter" and offered "Clear filters" with
+  no filter set. It now says "No products match “…”", suggests checking the spelling or a more
+  general word, and offers Clear search (Clear filters when filters are set too).
+
 ## 0.6.7 (2026-12-05)
 
 ### Fixed

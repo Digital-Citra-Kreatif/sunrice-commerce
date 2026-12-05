@@ -36,6 +36,9 @@ return [
         // `redirect`: 301 old addresses (brand[]=14, attr[colors][]=18) and untidy ones to the
         // clean form. `noindex_from`: how many filter values make a listing noindex,follow (0:
         // never). `indexable`: keys whose single-value pages stay indexable, canonical to themselves.
+        // Words the shop search treats as the same, in groups: [['kursi', 'chair'], ['sofa', 'couch']].
+        // A shopper typing any word of a group finds products holding any other (Catalog\ProductSearch).
+        'search_synonyms' => [],
         'filter_urls' => [
             'slugs' => true,
             'separator' => ',',
@@ -147,6 +150,9 @@ return [
         'toast_position' => 'top',
         // The live "12 products" count under the shop's search box while typing.
         'live_search' => true,
+        // How many matching products the live search lists under the search box (photo, name,
+        // price), up to 8; 0: only the count.
+        'live_search_products' => 4,
         // The − and + buttons around quantity inputs.
         'quantity_stepper' => true,
         // The storefront slot product pages list store vouchers in (<x-commerce::vouchers>);

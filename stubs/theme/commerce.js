@@ -204,11 +204,16 @@
         document.dispatchEvent(new CustomEvent('commerce:cart-updated', { detail: cart }));
     }
 
+    // Live search under a shop search box: the count, the first products (server-rendered
+    // partials.product-search-results), "Did you mean" when nothing matches, and a link to all results.
     document.querySelectorAll('[data-commerce-product-search]').forEach(function (form) {
         var input = form.querySelector('[name="q"]');
         var result = form.querySelector('[data-commerce-search-result]');
         var count = form.querySelector('[data-commerce-search-count]');
         var link = form.querySelector('[data-commerce-search-link]');
+        var products = form.querySelector('[data-commerce-search-products]');
+        var suggestion = form.querySelector('[data-commerce-search-suggestion]');
+        var status = form.querySelector('[data-commerce-search-status]');
         if (!input || !result || !count || !link || patternOff('live-search', form)) return;
 
         var timer;
@@ -220,6 +225,13 @@
             pending?.abort();
             revision++;
             result.hidden = true;
+            if (status) status.textContent = '';
+        }
+
+        function resultsUrl(query) {
+            var destination = new URL(form.action);
+            destination.searchParams.set('q', query);
+            return destination.href;
         }
 
         function schedule(event) {
@@ -239,15 +251,27 @@
                     })
                     .then(function (data) {
                         if (current !== revision || input.value.trim() !== query) return;
-                        var destination = new URL(form.action);
-                        destination.searchParams.set('q', query);
                         count.textContent = data.message;
-                        link.href = destination.href;
+                        link.href = resultsUrl(query);
                         link.hidden = data.count === 0;
+                        if (products) {
+                            // Markup from the store's own partial (the server escapes it), never built here.
+                            products.innerHTML = data.html || '';
+                            products.hidden = !data.html;
+                        }
+                        if (suggestion) {
+                            suggestion.hidden = !data.suggestion;
+                            if (data.suggestion) {
+                                suggestion.textContent = data.suggestion_message || data.suggestion;
+                                suggestion.href = resultsUrl(data.suggestion);
+                            }
+                        }
+                        if (status) status.textContent = [data.message, data.suggestion ? suggestion?.textContent : ''].filter(Boolean).join('. ');
                         result.hidden = false;
+                        form.dispatchEvent(new CustomEvent('commerce:search', { bubbles: true, detail: { query: query, count: data.count, suggestion: data.suggestion || null } }));
                     })
                     .catch(function () {});
-            }, 1000);
+            }, 350);
         }
 
         input.addEventListener('input', schedule);
