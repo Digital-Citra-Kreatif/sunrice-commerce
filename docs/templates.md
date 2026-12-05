@@ -253,7 +253,7 @@ after overriding those areas.
 | View | Data and responsibility |
 | --- | --- |
 | `account.layout` | The frame of the store's pages in My Account: it extends the account package's layout (which draws the menu, the messages and the announcement) and adds the store's styles and messages. Custom account pages can extend `account.layout` and fill `@section('commerce-account')`. |
-| `account.orders`, `account.quotes`, `account.order-table` | Order and quote pages and their shared table. The table receives the paginated `$orders`. |
+| `account.orders`, `account.quotes`, `account.order-list` | Order and quote pages and their shared list of order cards. The list receives the paginated `$orders` (items loaded) and `$thumbnails` (order item id => photo URL, from `Orders\OrderThumbnails`). `account.order-table`, the table these pages used before 0.6.11, still ships for templates that include it. |
 | `account.order-filters` | `$orderFilters`, `$orderCategories` (category ID to label from the customer's orders), `$orderFilterErrors`, `$filtersActive`. Order search, status, product category and date controls. |
 | `account.address-form`, `account.address-card` | `$editing` for the address form. The card takes `$address`, `$addresses`, and `$showAddressForm`. |
 | `account.order`, `account.order-returns` | Account order detail and its return history and form. Returns receive `$order`, `$returns` and `$returnable`. |

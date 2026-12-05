@@ -254,7 +254,9 @@ class CommerceServiceProvider extends PackageServiceProvider
         $account->routes(function (string $suffix): void {
             require __DIR__.'/../routes/account.php';
         }, signedIn: false);
-        $account->landingUsing(fn (): ?string => commerce_feature('accounts') && commerce_feature('orders') ? commerce_url('commerce.account.orders') : null);
+        // /account opens commerce.storefront.account_home (Orders by default); the empty dashboard leaves the menu meanwhile.
+        $account->landingUsing(fn (): ?string => Storefront\AccountHome::url());
+        $this->app->booted(fn () => Storefront\AccountHome::register());
         $page = fn (string $key, \Closure $label, string $route, string|\Closure|null $feature, int $position) => $account->page($key, $label, $route,
             fn (): bool => commerce_feature('accounts') && match (true) {
                 $feature instanceof \Closure => $feature(),

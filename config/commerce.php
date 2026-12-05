@@ -111,6 +111,11 @@ return [
         'mini_cart_drawer_side' => 'right',
         // Listing filters, sort and pages update in place; false: each is a normal page load.
         'live_filters' => true,
+        // Where My Account (/account) opens: the key of a page on its menu ('orders', 'wishlist',
+        // 'addresses', 'profile', 'points' or an extension's), falling back to Orders; 'overview' or
+        // null: the account package's dashboard. While it opens elsewhere, the dashboard ("My account")
+        // stays off the menu unless something adds cards to it.
+        'account_home' => 'orders',
         // The full-screen photo viewer on the product gallery; false: a photo links to its full size.
         'gallery_lightbox' => true,
         // <x-commerce::mega-menu>: the category menu for a theme's header (docs/blade-components.md).

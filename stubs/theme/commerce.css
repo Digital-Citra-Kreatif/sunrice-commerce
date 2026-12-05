@@ -942,6 +942,35 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
     .commerce-order-filters__search, .commerce-order-filters__actions { grid-column: span 2; }
 }
 .commerce-account__back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-block-end: 6px; }
+/* My Account → Orders as cards (account.order-list): the whole card opens the order. */
+.commerce-order-cards { display: grid; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+.commerce-order-card { position: relative; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--commerce-line); background: var(--commerce-bg, #fff); }
+.commerce-order-card:has(.commerce-order-card__link:focus-visible) { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
+.commerce-order-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.commerce-order-card__title { display: grid; gap: 2px; margin: 0; min-width: 0; }
+.commerce-order-card__link { color: inherit; text-decoration: none; font-weight: 700; overflow-wrap: anywhere; }
+.commerce-order-card__link:focus-visible { outline: none; }
+.commerce-order-card__link::after { content: ""; position: absolute; inset: 0; }
+.commerce-order-card__date { color: var(--commerce-muted); font-size: 13px; }
+.commerce-order-card__items { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.commerce-order-card__thumb { display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; background: var(--commerce-surface); font-size: 13px; font-weight: 700; color: var(--commerce-muted); }
+.commerce-order-card__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.commerce-order-card__name { margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commerce-order-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.commerce-order-card__summary { color: var(--commerce-muted); }
+.commerce-order-card__total { color: var(--commerce-fg); }
+.commerce-order-card__view { font-weight: 700; white-space: nowrap; }
+@media (hover: hover) { .commerce-order-card:hover { border-color: var(--commerce-fg); } }
+/* An order in My Account: the header, then boxes for the items and delivery. */
+.commerce-account-order__head { margin-bottom: 16px; }
+.commerce-account__page .commerce-account-order__head h1 { margin: 0; }
+.commerce-account-order__date { margin: 4px 0 0; font-size: 14px; }
+.commerce-account-order__box { margin-top: 24px; }
+.commerce-account-order__address { font-style: normal; font-size: 14px; line-height: 1.6; }
+.commerce-order__items--photos td.commerce-order__thumb { width: 64px; padding-right: 12px; }
+.commerce-order__items--photos .commerce-order__thumb img { display: block; width: 64px; height: 64px; object-fit: cover; background: var(--commerce-surface); }
+.commerce-order__items--photos td:nth-child(2) { color: inherit; white-space: normal; font-weight: 600; }
+.commerce-order__items--photos td:nth-child(3) { color: var(--commerce-muted); white-space: nowrap; }
 .commerce-account-announcement { padding: clamp(16px, 3vw, 24px); margin-block: 16px 24px; border-inline-start: 3px solid var(--commerce-fg); background: var(--commerce-surface); }
 .commerce-account-announcement--page { margin-block-start: 0; }
 .commerce-account__page .commerce-account-announcement h2 { margin: 0 0 8px; font-size: 16px; text-transform: none; letter-spacing: normal; }
