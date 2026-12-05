@@ -101,7 +101,7 @@ mobile bar, with no template copies. Put the stylesheet in `public/themes/kopi.c
     font-family: "Fraunces", Georgia, serif; text-transform: none; letter-spacing: 0;
 }
 .commerce-button, .commerce-add__button { border-radius: 999px; text-transform: none; letter-spacing: 0; }
-.commerce-button--primary:hover, .commerce-add__button:hover { background: var(--commerce-accent); border-color: var(--commerce-accent); }
+@media (hover: hover) { .commerce-button--primary:hover, .commerce-add__button:hover { background: var(--commerce-accent); border-color: var(--commerce-accent); } }
 .commerce-card { background: var(--commerce-surface); border-radius: var(--commerce-radius); padding: 8px 8px 12px; }
 .commerce-card__media { border-radius: calc(var(--commerce-radius) - 4px); overflow: hidden; }
 .commerce-badge--sale { background: var(--commerce-sale); color: var(--commerce-accent-fg); padding: 2px 8px; border-radius: 999px; }
@@ -152,6 +152,23 @@ The value of every colour token should keep text readable on the background it i
 and My Account pages follow the store's colours. Some states still use fixed colours: button hover
 shades the white grounds of payment logos, and the success and notice message backgrounds. Restyle them with their classes
 (`.commerce-button--primary:hover`, `.commerce-message--success`).
+
+### Hover styles only where there is hover
+
+A phone keeps `:hover` on the last tapped element ("sticky hover"): a darker or lighter hover colour
+then stays after the tap and reads as a state, e.g. the dark Add to cart button turned grey and looked
+disabled. Since 0.6.5 every rule in `commerce.css` whose selector applies only on `:hover` sits in
+`@media (hover: hover) { … }`, in its old place in the file (same specificity and order). A rule that
+shares its declarations with a real state is split: `a[aria-current]` stays outside, `a:hover` goes
+inside; selectors such as `:is(:hover, :focus-within)` stay as they are. Do the same in a theme: hover
+overrides of Commerce's hover colours belong in `@media (hover: hover)` too, or the theme's own rule
+comes back on phones after a tap. A frontend test fails on a bare `:hover`-only rule in `commerce.css`.
+
+```css
+@media (hover: hover) {
+    .commerce-button--primary:hover, .commerce-add__button:hover { background: var(--commerce-accent); }
+}
+```
 
 ### Type, shape and layout
 
@@ -344,7 +361,7 @@ them on the same elements.
 | `commerce-product` | `__gallery`, `__summary`, `__title`, `__excerpt`, `__actions`, `__details` | **JS**: the buy bar only runs inside `.commerce-product` |
 | `commerce-gallery` | `__stage`, `__main`, `__slide`, `__arrow`, `__arrow--prev`, `__arrow--next`, `__counter`, `__counter--lightbox`, `__thumbs`, `__lightbox`, `__lightbox-track`, `__lightbox-slide`, `__close` | **JS**: `__main`, `__stage`, `__thumbs` and `__lightbox`. `__lightbox--dragging` was removed in 0.6.3 (the track scrolls natively) |
 | `commerce-picker` | `__option`, `__value`, `__swatch`, `__chosen`, `__soldout`, `__unavailable` | The variant picker |
-| `commerce-add` | `__controls`, `__qty`, `__button` | The add-to-cart form |
+| `commerce-add` | `__controls`, `__qty`, `__button`, `__limit` | The add-to-cart form. `__limit` is the line under the quantity: "Only N available", and since 0.6.5 "You have 2 in your bag · 4 more available" / "You already have all 6 in your bag" |
 | `commerce-stepper` | `__button` | **JS**: the − and + buttons are built by `commerce.js` |
 | `commerce-buy-bar` | `__summary`, `__image`, `__text`, `__title`, `__variant`, `__price`, `__controls`, `__extra`, `--summary`, `.is-visible` | **JS**: built by `commerce.js`; the summary comes from `partials.buy-bar` and shows from 768px |
 | `commerce-tiers` | — | Bulk prices |
@@ -488,7 +505,8 @@ The picker's script (in `partials.variant-picker`) works inside the nearest `dat
 | `data-commerce-unavailable` | a live region | "This combination is not available." | Keep |
 | `data-commerce-price`, `data-commerce-amount`, `data-commerce-compare` | the price, its amount, the compare-at price | Updated for the variant | Keep for live prices |
 | `data-commerce-sku`, `data-commerce-stock` | SKU and stock line | Updated for the variant: the stock line gets the variant row's `stock_message` ("Only 2 left", as **Show stock** allows) and `commerce-stock--low` while `low_stock` | Optional |
-| `input[name=quantity]` | the quantity in the buy form | Its `max` follows the variant row's `max` (the per-order maximum, or the stock left when it is tracked without backorders); the stepper clamps the value | Keep |
+| `input[name=quantity]` | the quantity in the buy form | Its `max` follows the variant row's `max` (the per-order maximum, or the stock left when it is tracked without backorders) less what the cart already holds of that variant (since 0.6.5); the stepper clamps the value | Keep |
+| `data-commerce-quantity-limit` | the line under the buy controls (`product.buy-controls`, `.commerce-add__limit`) | "Only N available" (`data-message`) while the quantity is at its max (0.6.4). Since 0.6.5 it also carries the cart: `data-in-cart` (JSON, variant id => quantity, every line of a variant summed), `data-variant`, `data-min` and `data-order-max` (the default variant before the cart), `data-message-in-cart` ("You have :in_cart in your bag · :count more available"), `data-message-all-in-cart` ("You already have all :count in your bag") and `data-cart-state` (the cart endpoint, asked again when the page comes back from the back-forward cache). `commerce.js` writes `data-in-cart-count` and `data-remaining` there, lowers the quantity's `max` (and its `min` to one step once some are in the cart, as the add endpoint allows), turns Add to cart off (`disabled`, marked `data-commerce-cart-full`) when nothing more fits, and refreshes all of it from every `commerce:cart` event that lists the whole cart, so after an add the limit follows without a reload | Optional; without it the page offers the stock and the server's "Only N of … left." is the fallback |
 | `data-commerce-stock-alert`, `data-commerce-stock-alert-variant` | the back-in-stock form and its variant field | Shown for sold-out variants | Keep with stock alerts |
 | `data-commerce-flash`, `data-commerce-tiers`, `data-commerce-cta` | flash strip, bulk prices, call to action | Markers for tests and theme scripts | Optional |
 
@@ -916,7 +934,13 @@ document.addEventListener('commerce:toast', (event) => {
   instead of under the header. A theme with its own bottom bar sets that bar's height; the toast
   sits 16px above the tallest of the two (and the safe area), not their sum (since 0.6.3; before, the
   offset was added on top of the space Commerce reserves for a buy bar even while it was hidden).
-  `--commerce-toast-radius` rounds the bottom toast:
+  `--commerce-toast-radius` rounds the bottom toast.
+  Since 0.6.5 every bottom-anchored toast takes the same offset, errors included (the refusal
+  "Only 6 of … left." used to sit at the plain bottom, over the bottom navigation), with either
+  `toast_position`; the offset lives in the `.commerce-toast` rule itself. Toasts showing at once
+  stack instead of covering each other: the newest sits at its edge and `commerce.js` moves each older
+  one at the same edge away by the newer ones' height and 8px (`--commerce-toast-stack`, added to
+  `bottom`, or to `top` for the toasts under the header):
 
 ```css
 :root { --commerce-toast-bottom-offset: 64px; --commerce-toast-radius: 14px; } /* the theme's own tab bar */
@@ -937,6 +961,18 @@ document.addEventListener('commerce:toast', (event) => {
 - **Focus:** − and + never move focus into the number input (on a phone that opens the keyboard);
   tapping the field still lets the shopper type. When the input's `min` or `max` changes (the variant
   picker sets `max` to what one add can take), the stepper clamps the value and updates − and +.
+- **What is already in the cart (0.6.5):** on the product page, what one add can take is the variant's
+  `max` less what the cart holds of it, as `AddToCart` checks the cart's total (every line of the
+  variant) against the per-order maximum and the stock. The page renders the cart's quantities in
+  `data-in-cart` on `[data-commerce-quantity-limit]` (`ProductView::inCart()`, `addMax()`, `addMin()`).
+  That is cache-safe: the full-page cache never keeps a page for a visitor with a cart cookie, a
+  wishlist, a comparison or an account (`Storefront\PageCache::personal()`), so a kept page is one
+  rendered without a cart, and its `data-in-cart` is `{}`. After that the page follows the cart from
+  the client: every `commerce:cart` event whose `detail.lines` lists the whole cart (`lines.length ===
+  line_count`) — the add response's cart (also on a refused add), the drawer, the cart page — updates
+  `data-in-cart`, the `max` and the message; a page restored from the back-forward cache asks
+  `data-cart-state` (`GET` the cart API, `no-store`) again. A replacement buy form keeps the hook, or
+  reads `cart.lines[].variant_id` and `quantity` from `commerce:cart` itself.
 
 ### Cart page lines in place
 
