@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.32 (2026-12-05)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (new `commerce.css`); no migration.
+
+- Popups (0.6.30): on phones the checkout terms and address popups now really fill the screen. Their
+  base width and height came later in `commerce.css` than the phone rule and won, so without a theme
+  rule of its own the terms popup stayed a 366px box. The phone rule now follows the base rules.
+
 ## 0.6.31 (2026-12-05)
 
 Race conditions found by running parallel checkouts against MySQL (a copy of a real store, 10–50 shoppers
