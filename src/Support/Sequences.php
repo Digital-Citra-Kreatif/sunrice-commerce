@@ -4,34 +4,31 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Support;
 
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Gap-free counters for order, quote and invoice numbers. Each next() is
- * one locked row update, so concurrent checkouts never get the same number.
+ * one atomic upsert of the counter row (created at 1, else incremented),
+ * which then stays locked until the caller's transaction ends: concurrent
+ * checkouts never get the same number, also not the first one of a new
+ * day or month, and a rolled-back order gives its number back.
  */
 class Sequences
 {
     public function next(string $key): int
     {
         return DB::transaction(function () use ($key): int {
-            $row = DB::table('commerce_sequences')->where('key', $key)->lockForUpdate()->first();
-            if ($row === null) {
-                try {
-                    DB::table('commerce_sequences')->insert(['key' => $key, 'value' => 1, 'updated_at' => now()]);
+            $query = DB::table('commerce_sequences');
+            // No read-then-insert: two requests that both found no row both started at 1, and catching the loser's
+            // error inside an outer transaction (a MySQL deadlock rolls all of it back) carried on outside any
+            // transaction. A deadlock now reaches the outermost transaction, which retries.
+            $query->upsert(
+                [['key' => $key, 'value' => 1, 'updated_at' => now()]],
+                ['key'],
+                ['value' => DB::raw($query->getGrammar()->wrap('commerce_sequences.value').' + 1'), 'updated_at' => now()],
+            );
 
-                    return 1;
-                } catch (QueryException) {
-                    // Another request created it first: lock it and carry on.
-                    $row = DB::table('commerce_sequences')->where('key', $key)->lockForUpdate()->first();
-                }
-            }
-
-            $value = (int) $row->value + 1;
-            DB::table('commerce_sequences')->where('key', $key)->update(['value' => $value, 'updated_at' => now()]);
-
-            return $value;
+            return (int) DB::table('commerce_sequences')->where('key', $key)->value('value');
         }, 3);
     }
 

@@ -28,11 +28,17 @@ class Documents
 
     public function __construct(protected DocumentRenderer $renderer, protected Numbering $numbering, protected StoreSettings $settings) {}
 
-    /** The invoice number, assigned once. */
+    /**
+     * The invoice number, assigned once. The order's row is the lock: a
+     * locking read of a missing document would take an InnoDB gap lock that
+     * two orders placed at once share, and both inserts then deadlock while
+     * one waits for the invoice counter.
+     */
     public function invoiceNumber(Order $order): string
     {
         return DB::transaction(function () use ($order): string {
-            $existing = Document::query()->where('order_id', $order->id)->where('type', 'invoice')->lockForUpdate()->value('number');
+            Order::withTrashed()->whereKey($order->id)->lockForUpdate()->value('id');
+            $existing = Document::query()->where('order_id', $order->id)->where('type', 'invoice')->value('number');
             if ($existing !== null) {
                 return (string) $existing;
             }
@@ -40,7 +46,7 @@ class Documents
             Document::query()->create(['order_id' => $order->id, 'type' => 'invoice', 'number' => $number, 'issued_at' => now(), 'order_version' => 0]);
 
             return $number;
-        });
+        }, 3);
     }
 
     /** The PDF of one order's document (cached until the order changes). */

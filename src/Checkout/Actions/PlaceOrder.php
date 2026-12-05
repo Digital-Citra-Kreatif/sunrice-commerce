@@ -102,6 +102,10 @@ class PlaceOrder
             // 1. One order per cart.
             /** @var Cart $locked */
             $locked = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            // One checkout per account at a time, locked before any plain read: the per-customer limits (vouchers,
+            // first-order offers, flash sales) count this account's earlier orders, and on MySQL a snapshot taken
+            // before this lock would miss an order the account placed meanwhile from another cart.
+            Customer::query()->where('user_id', $account->getAuthIdentifier())->lockForUpdate()->value('id');
             if ($locked->customer_id !== null
                 && ! Customer::query()->whereKey($locked->customer_id)->where('user_id', $account->getAuthIdentifier())->exists()) {
                 throw new CheckoutRefused(__('commerce::checkout.errors.cart_account'));

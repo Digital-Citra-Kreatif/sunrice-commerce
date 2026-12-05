@@ -78,7 +78,11 @@ class CreateShipment
                 'created_by' => $actor->userId,
             ]);
             $this->refreshStatus($locked);
-            $this->timeline->record($locked, 'shipment', Timeline::text('commerce::orders.timeline.shipment', ['courier' => $shipment->courier_name ?? '—'])->then($tracking ? " ({$tracking})" : ''),
+            // A shipment on a pickup order is the hand-over at the counter (MarkPickedUp).
+            $text = $locked->isPickup()
+                ? Timeline::text('commerce::orders.timeline.picked_up', ['location' => $shipment->courier_name ?? '—'])
+                : Timeline::text('commerce::orders.timeline.shipment', ['courier' => $shipment->courier_name ?? '—'])->then($tracking ? " ({$tracking})" : '');
+            $this->timeline->record($locked, 'shipment', $text,
                 ['shipment_id' => $shipment->id], $actor, 'customer');
 
             return $shipment;

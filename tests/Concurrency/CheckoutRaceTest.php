@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Catalog\Models\Variant;
+use Sunrice\Commerce\Customers\Models\Customer;
+use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Promotions\Vouchers\Voucher;
+use Workbench\App\Models\User;
+
+/*
+ * Checkouts placed at the same instant from separate PHP processes on
+ * MySQL/MariaDB (see ConcurrencyTestCase). Each assertion is an invariant
+ * that held sequentially and has to hold under contention too.
+ */
+
+/** A signed-up, verified account with its customer record. */
+function raceAccount(int $i): User
+{
+    $user = buyer("race{$i}@example.com", "Race {$i}");
+    Customer::forUser($user);
+
+    return $user;
+}
+
+/** An active cart of this account holding these lines, with the checkout input. @return array{cart: int, user: int, input: array<string, mixed>} */
+function raceCart(User $user, Variant $variant, int $quantity = 1, array $vouchers = []): array
+{
+    $cart = Cart::query()->create(['token' => Str::random(64), 'status' => 'active', 'currency' => 'IDR', 'last_activity_at' => now(),
+        'customer_id' => Customer::forUser($user)->id, 'vouchers' => $vouchers ?: null]);
+    $cart->items()->create(['variant_id' => $variant->id, 'quantity' => $quantity]);
+
+    return ['cart' => $cart->id, 'user' => $user->id, 'input' => checkoutInput(['email' => $user->email, 'name' => $user->name])];
+}
+
+beforeEach(function () {
+    $this->mug = checkoutStore();
+});
+
+it('sells the last units once when many carts check out together', function (int $stock, int $buyers) {
+    $this->mug->update(['stock_quantity' => 100]);
+    $carts = array_map(fn (int $i) => raceCart(raceAccount($i), $this->mug), range(1, $buyers));
+    DB::table('commerce_variants')->where('id', $this->mug->id)->update(['stock_quantity' => $stock]);
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    expect($this->unexpected($results, ['CheckoutRefused']))->toBe([])
+        ->and(collect($results)->where('ok', true))->toHaveCount($stock)
+        ->and(Order::query()->count())->toBe($stock)
+        ->and((int) DB::table('commerce_order_items')->sum('quantity'))->toBe($stock)
+        ->and($this->mug->fresh()->stock_quantity)->toBe(0)
+        ->and((int) DB::table('commerce_stock_movements')->where('reason', 'order')->sum('delta'))->toBe(-$stock);
+})->with([
+    'the last unit, 10 buyers' => [1, 10],
+    '3 units, 12 buyers' => [3, 12],
+]);
+
+it('numbers the first orders of a new day and their invoices once each', function () {
+    // A day (and month) whose counters don't exist yet: every checkout starts the counter at the same time.
+    $this->mug->update(['stock_quantity' => 100]);
+    $carts = array_map(fn (int $i) => raceCart(raceAccount($i), $this->mug), range(1, 10));
+    DB::table('commerce_sequences')->delete();
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    $numbers = Order::query()->pluck('number');
+    $invoices = DB::table('commerce_documents')->where('type', 'invoice')->pluck('number');
+    expect($this->unexpected($results, []))->toBe([])
+        ->and($numbers)->toHaveCount(10)
+        ->and($numbers->unique())->toHaveCount(10)
+        ->and($numbers->map(fn ($n) => (int) substr((string) $n, -4))->sort()->values()->all())->toBe(range(1, 10))
+        ->and($invoices)->toHaveCount(10)
+        ->and($invoices->unique())->toHaveCount(10);
+});
+
+it('keeps a voucher\'s total limit', function () {
+    Voucher::query()->create(['name' => 'Two uses', 'code' => 'DUA', 'type' => 'fixed_cart', 'value' => 5000, 'usage_limit' => 2]);
+    $carts = array_map(fn (int $i) => raceCart(raceAccount($i), $this->mug, 1, ['DUA']), range(1, 8));
+    $this->mug->update(['stock_quantity' => 100]);
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    expect($this->unexpected($results, ['CheckoutRefused']))->toBe([])
+        ->and(DB::table('commerce_voucher_redemptions')->whereNull('released_at')->count())->toBe(2)
+        ->and((int) DB::table('commerce_vouchers')->where('code', 'DUA')->value('times_used'))->toBe(2)
+        ->and(DB::table('commerce_order_adjustments')->where('source_type', 'voucher')->distinct()->count('order_id'))->toBe(2);
+});
+
+it('keeps per-customer and first-order voucher limits across one account\'s carts', function (array $voucher) {
+    Voucher::query()->create(['name' => 'Once each', 'code' => 'SEKALI', 'type' => 'fixed_cart', 'value' => 5000, ...$voucher]);
+    $this->mug->update(['stock_quantity' => 100]);
+    $rina = raceAccount(1);
+    $carts = array_map(fn () => raceCart($rina, $this->mug, 1, ['SEKALI']), range(1, 4));
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    // The other carts are placed without it (the test skips the totals check) or refused: never with it.
+    expect($this->unexpected($results, ['CheckoutRefused']))->toBe([])
+        ->and(DB::table('commerce_voucher_redemptions')->whereNull('released_at')->count())->toBe(1)
+        ->and(DB::table('commerce_order_adjustments')->where('source_type', 'voucher')->distinct()->count('order_id'))->toBe(1);
+})->with([
+    'one use per customer' => [['usage_limit_per_customer' => 1]],
+    'first order only' => [['audience' => 'first_order']],
+]);

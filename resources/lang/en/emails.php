@@ -46,6 +46,12 @@ return [
         'intro' => 'Order :number is on its way.',
         'action' => 'View your order',
     ],
+    'order_ready_for_pickup' => [
+        'subject' => 'Order :number is ready for pickup',
+        'heading' => 'Ready for pickup',
+        'intro' => 'Order :number is ready. You can collect it at:',
+        'action' => 'View your order',
+    ],
     'order_completed' => [
         'subject' => 'Order :number is complete',
         'heading' => 'Order complete',

@@ -138,6 +138,15 @@ class CheckoutController
     {
         $cart = $this->carts()->current();
         if ($cart === null) {
+            // A second click on "Place order" (or a resent form) arrives after the first one turned the cart into an
+            // order: the browser shows this answer, so it goes to that order rather than to an empty cart.
+            $placed = $this->justPlaced();
+            if ($placed !== null) {
+                $this->carts()->forget();
+
+                return redirect($placed->url());
+            }
+
             return redirect(StorefrontRoutes::url('commerce.cart'));
         }
         if ($this->checkoutSessionOutstanding($request, $cart)) {
@@ -261,6 +270,21 @@ class CheckoutController
 
         return $request->expectsJson() ? $this->checkoutResponse($cart, $data, $feedback)
             : redirect(StorefrontRoutes::url('commerce.checkout').'#checkout-vouchers')->with($feedback);
+    }
+
+    /** The order this account placed from a cart in the last few minutes, when there's no active cart left. */
+    private function justPlaced(): ?Order
+    {
+        $user = commerce_customer();
+        $customer = $this->carts()->customer();
+        if ($user === null || $customer === null) {
+            return null;
+        }
+        $converted = Cart::query()->where('customer_id', $customer->id)->where('status', 'converted')->whereNotNull('order_id')
+            ->where('updated_at', '>=', now()->subMinutes(10))->latest('updated_at')->latest('id')->first();
+        $order = $converted !== null ? Order::query()->find($converted->order_id) : null;
+
+        return $order !== null && (string) $order->user_id === (string) $user->getAuthIdentifier() ? $order : null;
     }
 
     private function checkoutSessionOutstanding(Request $request, Cart $cart): bool

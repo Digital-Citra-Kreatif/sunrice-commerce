@@ -28,7 +28,7 @@
         "pestphp/pest-plugin-laravel": "^4.1"
     },
     "conflict": {
-        "sunrice/cms": "<0.8.4"
+        "sunrice/cms": "<0.8.5"
     },
     "autoload": {
         "psr-4": {

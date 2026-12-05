@@ -23,8 +23,8 @@
         <div><dt>{{ __('commerce::checkout.order.status') }}</dt><dd><span class="commerce-status commerce-status--{{ $S::shopperStatus($order) }}">{{ $S::shopperLabel($order) }}</span></dd></div>
         @unless ($order->isQuote())
             <div><dt>{{ __('commerce::checkout.order.payment') }}</dt><dd>{{ $S::shopperPayment($order) }}</dd></div>
-            @if ($order->needsShipping())
-                <div><dt>{{ __('commerce::checkout.order.fulfillment') }}</dt><dd>{{ $S::label($order->fulfillment_status, 'fulfillment') }}</dd></div>
+            @if ($delivery = $S::shopperFulfillment($order))
+                <div class="commerce-order__delivery commerce-order__delivery--{{ $delivery['state'] }}"><dt>{{ $delivery['label'] }}</dt><dd>{{ $delivery['text'] }}</dd></div>
             @endif
         @endunless
     </dl>
@@ -42,7 +42,7 @@
             @elseif ($order->meta('pickup'))
                 <p>{{ __('commerce::checkout.order.pickup') }}: {{ $order->meta('pickup.name') }}<br>{{ $order->meta('pickup.address') }}</p>
             @endif
-            @foreach ($order->shipments as $shipment)
+            @foreach ($order->isPickup() ? [] : $order->shipments as $shipment)
                 <p>{{ __('commerce::checkout.order.shipment', ['courier' => $shipment->courier_name ?? $shipment->courier]) }}
                     @if ($shipment->tracking_number) · @if ($shipment->tracking_url)<a href="{{ $shipment->tracking_url }}" target="_blank" rel="noopener">{{ $shipment->tracking_number }}</a>@else{{ $shipment->tracking_number }}@endif @endif</p>
             @endforeach

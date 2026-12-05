@@ -82,6 +82,13 @@ return [
             'webhooks' => 'commerce/webhooks',
         ],
         'layout' => 'cms.layout',
+        // The store's error pages (docs/error-pages.md): 403, 404, 419 and 429 in the layout, 500 and 503
+        // self-contained. Not for the admin panel, JSON or API requests. `categories`: how many of the
+        // menu's main categories the 404 page links (0: none).
+        'error_pages' => [
+            'enabled' => (bool) env('COMMERCE_ERROR_PAGES', true),
+            'categories' => 6,
+        ],
         'skin' => null, // Optional public-relative CSS file, loaded after the theme stylesheet.
         // How product cards show a product whose variants cost different amounts:
         // 'range' (Rp 10.000 – Rp 25.000), 'from' (From Rp 10.000), or null to follow
@@ -217,6 +224,9 @@ return [
         'enabled' => (bool) env('COMMERCE_SEO', true),
         // Where the store's return policy applies (schema.org MerchantReturnPolicy, with the Returns module on).
         'country' => env('COMMERCE_SEO_COUNTRY', 'ID'),
+        // One address per category, brand and tag page: the taxonomy's shared page (/products/category/sofas);
+        // the CMS's copies in the collection (/products/product-categories/sofas) and index pages 301 there (Seo\TermAddresses).
+        'canonical_term_urls' => (bool) env('COMMERCE_CANONICAL_TERM_URLS', true),
     ],
 
     'address_autofill' => [

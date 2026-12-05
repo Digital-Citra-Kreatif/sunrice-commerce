@@ -43,6 +43,8 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | --- | --- | --- |
 | `storefront.paths.*` | `cart`, `checkout`, `order`, `confirm-payment`, `quote`, `wishlist`, `compare`, `brands`, `flash-sale`, `downloads`, `go`, `commerce/api`, `commerce/webhooks` | URL segments of the store's pages (translated paths per language come from Sunrice). The account address is the account package's (`sunrice-account.paths.prefix`, or Settings → Accounts) |
 | `storefront.layout` | `cms.layout` | The layout store pages extend. If missing, Commerce uses the published minimal layout or its bundled copy. |
+| `storefront.error_pages.enabled` | `true` (`COMMERCE_ERROR_PAGES`) | The store's error pages for 403, 404, 419, 429, 500 and 503 on store pages; `false` leaves them to Laravel. See [Error pages](error-pages.md). |
+| `storefront.error_pages.categories` | `6` | How many of the menu's main categories the 404 page links; `0` for none. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 | `storefront.card_price` | `null` | How product cards show a product whose variants cost different amounts: `range`, `from` ("From Rp99.000") or `null` for the store setting `catalog.price_range`. |
 | `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>`: `false` renders nothing, in Commerce's minimal store layout and wherever a theme places it. |
@@ -84,6 +86,7 @@ Each storefront UI pattern can also be turned off on part of a page with
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `seo.enabled` | `true` (`COMMERCE_SEO`) | The store's [SEO defaults](seo.md) on top of the CMS's: product and listing titles, descriptions, `product:*` share tags, the Product, ItemList and breadcrumb structured data, robots on private and filtered pages, product photos and the brands page in the sitemap. `false`: only the CMS's tags (and the old standalone Product script). Since 0.6.23. |
+| `seo.canonical_term_urls` | `true` (`COMMERCE_CANONICAL_TERM_URLS`) | One address per category, brand and tag page: the taxonomy's shared page (`/products/category/sofas`); the CMS's copies in the products collection (`/products/product-categories/sofas`) and its index pages 301 there and leave the sitemap ([SEO](seo.md#one-address-per-category-brand-and-tag)). `false`: the CMS's pages as they are. Since 0.6.28. |
 | `seo.country` | `'ID'` (`COMMERCE_SEO_COUNTRY`) | Where the store's return policy applies, for the Product's `hasMerchantReturnPolicy` (only with the Returns module on and `checkout.returns_days` above 0). |
 
 ### address_autofill

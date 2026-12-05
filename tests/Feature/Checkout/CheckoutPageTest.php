@@ -45,6 +45,14 @@ it('renders published terms in a checkout dialog with a normal page link as fall
     expect($document->querySelector('[data-commerce-open-terms]')?->getAttribute('href'))->toEndWith('/legal/terms')
         ->and($document->querySelector('#checkout-terms-dialog')?->textContent)->toContain('Published payment terms.')
         ->and($document->querySelector('input[name=terms][required]'))->not->toBeNull();
+
+    // The popup shell (docs/dialogs.md): title + close × in the header, prose body, one Close in the footer;
+    // both close buttons are dialog forms, so they work without a script.
+    $dialog = $document->querySelector('#checkout-terms-dialog');
+    expect($dialog->querySelector('header.commerce-dialog__header h2')?->textContent)->toBe('Store terms')
+        ->and($dialog->querySelector('header.commerce-dialog__header form[method=dialog] button.commerce-dialog__close[aria-label]'))->not->toBeNull()
+        ->and($dialog->querySelector('.commerce-checkout-address-dialog__body.commerce-prose'))->not->toBeNull()
+        ->and($dialog->querySelectorAll('footer.commerce-dialog__footer form[method=dialog] .commerce-button--primary')->length)->toBe(1);
 });
 
 it('shows the sections and the rates for the saved address', function () {

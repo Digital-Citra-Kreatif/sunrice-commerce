@@ -518,10 +518,14 @@
         var trigger;
         function close() {
             dialog.close();
-            trigger?.focus();
+        }
+        // However it closes (Cancel, Escape, a tap on the backdrop), focus goes back to the bin.
+        dialog.addEventListener('close', function () {
+            trigger?.focus({ preventScroll: true });
             form = null;
             trigger = null;
-        }
+        });
+        dismissOnBackdrop(dialog);
 
         cart.addEventListener('click', function (event) {
             var opener = event.target.closest('[data-commerce-cart-remove-trigger]');
