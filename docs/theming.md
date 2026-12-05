@@ -240,10 +240,11 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-gallery-counter-fg` | `var(--commerce-fg)` | Counter text | `#ffffff` |
 | `--commerce-gallery-counter-radius` | `999px` | Counter corners | `4px` |
 | `--commerce-gallery-counter-inset` | `12px` | Distance from the photo's bottom-right corner | `8px` |
-| `--commerce-lightbox-counter-bg` | `rgb(0 0 0 / .6)` | The "2 / 5" counter in the lightbox (`.commerce-gallery__counter--lightbox`, top left) | `rgb(255 255 255 / .9)` |
+| `--commerce-lightbox-backdrop` | `rgb(0 0 0 / .92)` | The lightbox backdrop; dark enough that the page doesn't show through | `#111` |
+| `--commerce-lightbox-counter-bg` | `rgb(255 255 255 / .16)` | The "2 / 5" counter in the lightbox (`.commerce-gallery__counter--lightbox`, a pill at the bottom centre; its insets, size and transform are set with the lightbox in the selector, so stage-counter rules don't reach it) | `rgb(0 0 0 / .6)` |
 | `--commerce-lightbox-counter-fg` | `#fff` | Its text | `#1b1b1b` |
 | `--commerce-lightbox-counter-font-size` | `13px` | Its size | `14px` |
-| `--commerce-lightbox-counter-inset` | `12px` | Distance from the lightbox's top-left corner | `16px` |
+| `--commerce-lightbox-counter-inset` | `16px` | Distance from the lightbox's bottom edge (at least the safe area) | `24px` |
 | `--commerce-stock-low` | `var(--commerce-ok)` | The stock line when it shows a low count (`.commerce-stock--low`, "Only 2 left") | `var(--commerce-warn)` |
 | `--commerce-review-star` | `#956300` | Star colour in every rating: product cards, the product heading, the reviews, the review form and pending reviews. Set it once at `:root` | `#b4532a` |
 | `--commerce-review-star-empty` | `var(--commerce-review-star)` | The empty stars (☆) of a rating (`.commerce-rating__empty`) | `#d8c6b4` |

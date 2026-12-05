@@ -30,6 +30,10 @@ changes (`commerce:overrides`).
   checkout, as a small success line with a check icon (`partials.voucher-status`,
   `.commerce-voucher-status`, `--commerce-voucher-success`), and stay a live region
   (`role="status"`). Before they were only announced to screen readers.
+- The lightbox's "2 / 5" counter is a small pill at the bottom centre and sets all of its own
+  position and size, so a theme rule that places the stage counter can no longer stretch it over the
+  photo. The backdrop is darker (`--commerce-lightbox-backdrop`, `rgb(0 0 0 / .92)`) so the page
+  behind doesn't show through.
 
 ## 0.6.1 (2026-12-05)
 

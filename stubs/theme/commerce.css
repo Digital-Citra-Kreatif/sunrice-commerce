@@ -1064,15 +1064,20 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-gallery__close { inset-block-start: 12px; inset-inline-end: 12px; }
 .commerce-gallery__lightbox { position: fixed; inset: 0; padding: 0; margin: auto; border: 0; width: min(100% - 24px, 1100px); height: min(100dvh - 24px, 900px); background: transparent; }
 .commerce-gallery__lightbox[open] { display: grid; place-items: center; }
-.commerce-gallery__lightbox::backdrop { background: rgb(0 0 0 / .84); }
+.commerce-gallery__lightbox::backdrop { background: var(--commerce-lightbox-backdrop, rgb(0 0 0 / .92)); }
 .commerce-gallery__lightbox img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 /* Swipe between photos: horizontal drags go to commerce.js (the photo follows the finger), vertical ones and pinch zoom to the browser. */
 .commerce-gallery__lightbox[open] { touch-action: pan-y pinch-zoom; }
 .commerce-gallery__lightbox [data-commerce-gallery-zoom] { transform: translateX(var(--commerce-lightbox-drag, 0px)); transition: transform .2s ease; }
 .commerce-gallery__lightbox--dragging [data-commerce-gallery-zoom] { transition: none; }
-/* The "2 / 5" counter in the lightbox: top left, opposite the close button. */
-.commerce-gallery__counter--lightbox { inset: var(--commerce-lightbox-counter-inset, 12px) auto auto var(--commerce-lightbox-counter-inset, 12px);
-    background: var(--commerce-lightbox-counter-bg, rgb(0 0 0 / .6)); color: var(--commerce-lightbox-counter-fg, #fff); font-size: var(--commerce-lightbox-counter-font-size, 13px); }
+/* The "2 / 5" counter in the lightbox: a pill at the bottom centre, clear of the close button and the photo's
+   top. Self-contained (all four insets, size and transform set here, with the lightbox in the selector), so a
+   theme rule that places the stage counter (`.x .commerce-gallery__counter { right/bottom }`) can't stretch it. */
+.commerce-gallery__lightbox .commerce-gallery__counter--lightbox { position: absolute;
+    inset: auto auto max(var(--commerce-lightbox-counter-inset, 16px), env(safe-area-inset-bottom, 0px)) 50%;
+    transform: translateX(-50%); width: auto; height: auto; max-width: calc(100% - 32px); margin: 0; padding: 4px 12px; border-radius: 999px;
+    white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.3;
+    background: var(--commerce-lightbox-counter-bg, rgb(255 255 255 / .16)); color: var(--commerce-lightbox-counter-fg, #fff); font-size: var(--commerce-lightbox-counter-font-size, 13px); }
 @media (prefers-reduced-motion: reduce) { .commerce-gallery__lightbox [data-commerce-gallery-zoom] { transition: none; transform: none; } }
 @media (max-width: 899px) {
     .commerce-product__gallery { margin: 0 calc(-1 * var(--commerce-gutter)); }

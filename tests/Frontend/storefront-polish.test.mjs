@@ -297,7 +297,9 @@ test('css: bottom toasts clear the sticky bars, and an action toast opens its li
 test('css: the lightbox leaves vertical gestures and pinch zoom to the browser, and has its own counter', () => {
     assert.match(css, /\.commerce-gallery__lightbox\[open\] \{ touch-action: pan-y pinch-zoom; \}/);
     assert.match(css, /transform: translateX\(var\(--commerce-lightbox-drag, 0px\)\)/);
-    assert.match(css, /\.commerce-gallery__counter--lightbox \{[^}]*var\(--commerce-lightbox-counter-bg/);
+    assert.match(css, /\.commerce-gallery__lightbox \.commerce-gallery__counter--lightbox \{[^}]*var\(--commerce-lightbox-counter-bg/);
+    // Self-contained: all four insets and the size are its own, so stage-counter theme rules can't stretch it.
+    assert.match(css, /\.commerce-gallery__lightbox \.commerce-gallery__counter--lightbox \{[^}]*inset: auto auto [^;]+ 50%;[^}]*width: auto; height: auto;/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.commerce-gallery__lightbox \[data-commerce-gallery-zoom\] \{ transition: none; transform: none; \} \}/);
 });
 

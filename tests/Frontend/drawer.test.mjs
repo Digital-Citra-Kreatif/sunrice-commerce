@@ -123,8 +123,9 @@ test('one backdrop token dims the menu, filter and cart drawers and every dialog
     for (const dialog of ['commerce-dialog', 'commerce-cart__remove-dialog', 'commerce-checkout-address-dialog']) {
         assert.match(css, new RegExp(`\\.${dialog}::backdrop \\{ background: var\\(--commerce-backdrop\\); \\}`));
     }
-    // Only the photo lightbox keeps its darker backdrop.
-    assert.deepEqual(css.match(/::backdrop \{ background: rgba?\([^)]*\)/g), ['::backdrop { background: rgb(0 0 0 / .84)']);
+    // Only the photo lightbox keeps its own darker backdrop (its own token).
+    assert.deepEqual(css.match(/::backdrop \{ background: rgba?\([^)]*\)/g), null);
+    assert.match(css, /\.commerce-gallery__lightbox::backdrop \{ background: var\(--commerce-lightbox-backdrop, rgb\(0 0 0 \/ \.92\)\); \}/);
 });
 
 test('drawers slide from either side and respect reduced motion', () => {
