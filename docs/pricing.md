@@ -206,7 +206,8 @@ they get.
 - **Role prices** (a pricing rule for a role from 1 unit, "Trade -7%") are the visitor's price on
   product pages and cards too, struck through from the regular price. Only that role sees them:
   signed-in visitors never get a kept page. Bulk steps lower than the role price still win once
-  reached. Listing filters and sorting by price use the public price.
+  reached. A role price is not a sale: no Sale badge (0.6.40), and vouchers for items not on sale still
+  apply to it. Listing filters and sorting by price use the public price.
 
 **Where shoppers see it** (switches in [theming.md](theming.md#bulk-prices)):
 
@@ -222,6 +223,9 @@ they get.
   and the next step the cart can still reach ("Tambah 2 lagi …"); nothing is promised past the
   stock left (a step counted per variant needs room on the line; per product, in all its variants).
   The cart JSON carries it as `lines[].tier`.
+  Moving along the ladder (the 4th chair reaches the 4+ price, or one fewer leaves it) doesn't
+  show the cart's "The price of … changed" warning: that warning is for prices the store changed
+  (0.6.40).
 - **Orders** keep the unit price, the regular unit price and its source (`price_source`: `tier` with
   the quantity it starts at, or `price_rule` with the rule's name). The order page and My Account
   show the regular price struck through ("4 × ~~Rp1.950.000~~ Rp1.852.500"); staff see "Bulk

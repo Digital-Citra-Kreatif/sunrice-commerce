@@ -108,7 +108,9 @@ class CartView implements JsonSerializable
             if ($item === null) {
                 continue;
             }
-            if ($item->unit_price_seen !== null && $item->unit_price_seen !== $line->unitPrice) {
+            // 0.6.40: a move along the line's quantity ladder (4 chairs reach the 4+ price, or one fewer leaves it)
+            // is the shopper's own doing and the line's bulk note says so: no "price changed" warning for it.
+            if ($item->unit_price_seen !== null && $item->unit_price_seen !== $line->unitPrice && ! $this->movedAlongLadder($line, $item->unit_price_seen)) {
                 $this->state->notice('price_changed', __('commerce::storefront.cart.price_changed', [
                     'product' => $this->title($entries->get($line->product()->entry_id), $line),
                     'from' => $money->format($item->unit_price_seen), 'to' => $money->format($line->unitPrice),
@@ -116,6 +118,23 @@ class CartView implements JsonSerializable
             }
             $this->lines[] = ['item' => $item, 'line' => $line, 'product' => $views[$line->product()->entry_id] ?? null, 'entry' => $entries->get($line->product()->entry_id)];
         }
+    }
+
+    /**
+     * Whether a line's price went from $seen to its unit price by its quantity alone: both are prices of
+     * its quantity ladder for this customer (one unit's price, a role price, or a bulk step).
+     */
+    protected function movedAlongLadder(CalcLine $line, int $seen): bool
+    {
+        if ($line->onRequest || ! app(Features::class)->active('pricing_rules') || ! in_array($line->priceSource['type'], ['base', 'tier', 'price_rule'], true)) {
+            return false;
+        }
+        $ladder = app(TierLadder::class);
+        $base = $line->basePrice();
+        $one = $ladder->singleUnitPrice($line->product(), $line->variant, $this->state->ctx, $base) ?? $base;
+        $prices = array_column($ladder->steps($line->product(), $line->variant, $this->state->ctx, $base, $one), 'price');
+
+        return in_array($seen, $prices, true) && in_array($line->unitPrice, $prices, true);
     }
 
     /** Remember the prices shown, so the next change can be noticed. */

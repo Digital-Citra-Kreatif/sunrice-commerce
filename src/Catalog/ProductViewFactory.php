@@ -237,7 +237,10 @@ class ProductViewFactory
 
         // Badges
         $badges = [];
-        if (! $hidden && ($compareAt !== null || $variants->contains(fn (Variant $v) => $v->compare_at_price !== null && $this->shown($product, (int) $v->compare_at_price) > ($current[$v->uid] ?? 0)))) {
+        // Sale: a variant below its compare-at price (a running flash sale adds the badge itself, FlashSaleView).
+        // 0.6.40: not a customer's role price from a pricing rule: that is their price, not a sale (and the
+        // cart doesn't count it as on sale either, so "not for items on sale" vouchers still apply).
+        if (! $hidden && $variants->contains(fn (Variant $v) => $v->compare_at_price !== null && $this->shown($product, (int) $v->compare_at_price) > ($current[$v->uid] ?? 0))) {
             $badges[] = 'sale';
         }
         $newDays = (int) $this->settings->get('catalog.new_badge_days', 14);
@@ -364,7 +367,8 @@ class ProductViewFactory
 
         return array_map(function (array $step) use ($product, $regular, $was): array {
             $amount = $this->shown($product, $step['price']);
-            $percent = $step['basis'] === null ? null : TierLadder::percent($regular, $amount);
+            // The first step too when it is already below the regular price (a role price, a flash sale): "1–5 pcs -8%".
+            $percent = TierLadder::percent($regular, $amount);
 
             return [
                 'min_qty' => $step['min_qty'], 'max_qty' => $step['max_qty'], 'amount' => $amount, 'price' => $this->money->format($amount),
