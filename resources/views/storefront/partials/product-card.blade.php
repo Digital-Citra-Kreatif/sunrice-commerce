@@ -57,7 +57,7 @@
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'), ['product' => $card])
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['product' => $card, 'priceDisplay' => config('commerce.storefront.card_price')])
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.bulk-hint'), ['product' => $card])
-        {{-- 0.6.37: a running sale's countdown, or when an announced one starts. --}}
+        {{-- 0.6.38: a running sale's countdown, or when an announced one starts. --}}
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.flash-card'), ['product' => $card])
         @if (app(\Sunrice\Commerce\Promotions\Vouchers\StoreVouchers::class)->onCards())
             <x-commerce::vouchers :product="$card" :compact="true" />

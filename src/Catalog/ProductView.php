@@ -163,7 +163,7 @@ final class ProductView implements JsonSerializable
     }
 
     /**
-     * How much is off the regular price, in whole percent rounded down (0.6.37: the sale badge reads
+     * How much is off the regular price, in whole percent rounded down (0.6.38: the sale badge reads
      * "-20%"): the shown price against the compare-at or pre-sale price, or $variant's (a picker row:
      * price, regular) when given. Null for a price range, no discount or under 1%.
      *

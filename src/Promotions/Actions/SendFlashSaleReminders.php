@@ -14,7 +14,7 @@ use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Throwable;
 
 /**
- * commerce:tick's "flash sale reminders" step (0.6.37): emails everyone who
+ * commerce:tick's "flash sale reminders" step (0.6.38): emails everyone who
  * asked to be reminded of a sale that is now running, once, in the
  * language they asked in, up to 200 a tick. A reminder is claimed before
  * its email is sent, so ticks running at once never send it twice, and

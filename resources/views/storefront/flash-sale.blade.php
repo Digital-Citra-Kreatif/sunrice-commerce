@@ -1,6 +1,6 @@
 {{--
     One flash sale with its products and countdown. $sale: FlashSale, $products: the product entries,
-    $ended (0.6.37): it ended (in the last 30 days); the products show their prices now.
+    $ended (0.6.38): it ended (in the last 30 days); the products show their prices now.
     Before it starts (a teaser): "Starts in …" and "Remind me". The countdowns reload the page at zero,
     so the sale prices appear on the second it starts and go when it ends.
 --}}

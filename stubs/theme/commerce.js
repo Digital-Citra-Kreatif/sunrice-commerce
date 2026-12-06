@@ -16,7 +16,7 @@
     // 0.6.23: the live search's minimum query length (commerce.storefront.live_search_min_chars), from the script tag;
     // a form's own data-commerce-search-min wins.
     var searchMinInConfig = parseInt(document.currentScript?.getAttribute?.('data-commerce-search-min') || '', 10);
-    // 0.6.37: flash sale countdowns: the server clock's address and the words (data-commerce-flash on the script tag).
+    // 0.6.38: flash sale countdowns: the server clock's address and the words (data-commerce-flash on the script tag).
     var flashConfig = {};
     try {
         flashConfig = JSON.parse(document.currentScript?.getAttribute?.('data-commerce-flash') || '{}') || {};
@@ -1101,7 +1101,7 @@
 
         var chooseSavedAddress = enhanceShippingAddress();
 
-        // 0.6.37: a flash sale on a line ended (its countdown reached zero): recalculate the summary in place, so the
+        // 0.6.38: a flash sale on a line ended (its countdown reached zero): recalculate the summary in place, so the
         // shopper sees the regular price and the "sale ended" notice before placing the order.
         document.addEventListener('commerce:flash-sale-changed', function () {
             if (!submitting) refresh();
@@ -3968,7 +3968,7 @@
         });
     });
 
-    // 0.6.37: flash sale countdowns ([data-commerce-countdown], partials.countdown). The page carries the moment, not
+    // 0.6.38: flash sale countdowns ([data-commerce-countdown], partials.countdown). The page carries the moment, not
     // the time left, so a page kept in the full-page cache counts right. The time left is counted against the
     // server's clock: /flash-sale/_clock, asked after the page has loaded (and again after 10 minutes, per tab),
     // corrects a device clock that is a second or more off. Every tick reads the time again (no drift) on the
@@ -4105,7 +4105,7 @@
         }
     })();
 
-    // 0.6.37: "Remind me" (partials.flash-remind) is sent in place; anything else (a mistake in the address, the
+    // 0.6.38: "Remind me" (partials.flash-remind) is sent in place; anything else (a mistake in the address, the
     // hourly limit) posts the form as before and the page says why.
     document.addEventListener('submit', function (event) {
         var form = event.target?.closest?.('[data-commerce-flash-remind]');
@@ -4136,7 +4136,7 @@
             });
     });
 
-    // 0.6.37: the sale badge says how much is off the chosen variant ("-20%", partials.badges' data-commerce-percent),
+    // 0.6.38: the sale badge says how much is off the chosen variant ("-20%", partials.badges' data-commerce-percent),
     // after the picker (core's or a theme's) has set the variant.
     document.addEventListener('change', function (event) {
         var picker = event.target?.closest?.('[data-commerce-picker]');

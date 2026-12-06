@@ -1,5 +1,5 @@
 {{--
-    The flash sale line on a product card (0.6.37): $product (ProductView). Running: "Ends in 02:14:09"
+    The flash sale line on a product card (0.6.38): $product (ProductView). Running: "Ends in 02:14:09"
     (or the end date without a countdown), turning into "Sale ended" at zero without reloading the
     listing. Upcoming: "Starts in …" turning into "On now". Nothing once the sale price has sold out.
     The % off is the sale badge (partials.badges).

@@ -8,7 +8,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Features\Features;
 
 /**
- * The flash sale a cart line was last shown at, once it has ended (0.6.37):
+ * The flash sale a cart line was last shown at, once it has ended (0.6.38):
  * the cart and checkout say "the sale ended" rather than only "the price
  * changed". A sale counts when it ended in the last 30 days, covered the
  * variant (its own item, else its product's) and its price for the line's

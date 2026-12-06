@@ -331,7 +331,7 @@ How it works:
   are stored in the store's timezone (`app.timezone`, Settings → General), so "00:00" in Jakarta is
   00:00 WIB (17:00 UTC the day before) whichever zone the server runs in. The storefront shows times
   in the store's timezone with its abbreviation ("Ends 13 Dec, 23:59 WIB",
-  `FlashSaleDates::label()`). Before 0.6.37 a store on any timezone but UTC started and ended its sales
+  `FlashSaleDates::label()`). Before 0.6.38 a store on any timezone but UTC started and ended its sales
   hours off, and the tick fired "started" again every minute for hours.
 - **When a sale ends during checkout.** The cart and checkout lines show the sale's name and its
   countdown. At zero the cart reloads and the checkout recalculates its summary in place; the line

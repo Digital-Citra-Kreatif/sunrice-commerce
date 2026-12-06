@@ -10,11 +10,9 @@ its own "Ends in" should drop its words (or pass `'label' => false`). A theme th
 
 ### Fixed
 
-- **Flash sales start and end on time in any store timezone.** Sale dates came from the admin form as
-  UTC (`…Z`) or with an offset (MCP) and were stored with that wall-clock time as if it were local, so a
-  store on Asia/Jakarta started and ended its sales 7 hours late (and one on UTC, saved with `+07:00`,
-  7 hours early). Dates are now converted to the store's timezone first (`SaveFlashSale`, and
-  `commerce_datetime_range` for vouchers and pricing rules too).
+- **Flash sales start and end on time in any store timezone.** `SaveFlashSale` converts its dates to the
+  store's timezone itself (0.6.37 did it for the admin form's dates), so a sale saved by a script or an
+  extension with a UTC or `+07:00` time no longer starts hours off.
 - **The tick fired "flash sale started" once, not every minute for hours.** It compared the last tick's
   UTC timestamp with local times: on Asia/Jakarta every tick for 7 hours re-fired `FlashSaleStarted`,
   re-indexed the products and cleared the page cache.

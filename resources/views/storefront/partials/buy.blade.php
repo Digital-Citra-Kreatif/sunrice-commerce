@@ -11,7 +11,7 @@
 <div @class(['commerce-buy', 'commerce-buy--sold-out' => $product->cta['type'] === 'cart' && $product->variantSoldOut($default)]) data-commerce-product="{{ $product->id() }}">
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'), ['variantPrice' => $variantPrice])
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['variantPrice' => $variantPrice, 'updateVariantPrice' => $product->isVariable()])
-    {{-- 0.6.37: the running or upcoming flash sale (countdown, sold · left, limit, Remind me). --}}
+    {{-- 0.6.38: the running or upcoming flash sale (countdown, sold · left, limit, Remind me). --}}
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.flash-block'))
 
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.points-earn'))

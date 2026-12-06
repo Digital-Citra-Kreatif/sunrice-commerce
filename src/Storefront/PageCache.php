@@ -43,7 +43,7 @@ final class PageCache
                 return ! self::cacheable($request, $page);
             })
             ->lifetimeUsing(fn (Request $request, ?Page $page): ?int => self::showsProducts($request, $page) ? self::productPagesTtl() : null)
-            // 0.6.37: no kept page outlives the next flash sale start or end, so prices, badges and the home
+            // 0.6.38: no kept page outlives the next flash sale start or end, so prices, badges and the home
             // page's sale section flip on the second (any page can show a sale: <x-commerce::flash-sale>).
             ->lifetimeUsing(fn (): ?int => FlashSaleSchedule::secondsToNextChange());
     }

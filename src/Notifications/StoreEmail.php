@@ -86,7 +86,7 @@ class StoreEmail extends Notification implements ShouldQueue
             'number' => $this->order?->displayNumber() ?? '',
             'name' => $this->order->customer_name ?? $this->customer?->realName() ?? '',
             'product' => $this->context['product'] ?? '',
-            // A flash sale reminder (0.6.37): the sale and when it ends.
+            // A flash sale reminder (0.6.38): the sale and when it ends.
             'sale' => $this->context['sale'] ?? '',
             'ends' => $this->context['ends'] ?? '',
             // An order paid with a deposit: the balance and when it is due.

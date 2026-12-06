@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-// 0.6.37: flash sale countdowns count to the moment the page carries, against the server's clock, quietly, and
+// 0.6.38: flash sale countdowns count to the moment the page carries, against the server's clock, quietly, and
 // switch the page state at zero (reload once, refresh the checkout, or only change the words).
 const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
 const partial = readFileSync(new URL('../../resources/views/storefront/partials/countdown.blade.php', import.meta.url), 'utf8');

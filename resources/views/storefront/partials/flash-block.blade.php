@@ -1,5 +1,5 @@
 {{--
-    The flash sale on a product page (0.6.37), under the price: $product (ProductView) with
+    The flash sale on a product page (0.6.38), under the price: $product (ProductView) with
     $product->flashSale (Promotions\FlashSales\FlashSaleView).
     Running: the sale's badge or name, "Ends in 02:14:09" (reloads the page at zero, so the regular
     price shows), "12 sold · 3 left" with a bar for items with a cap (Show how much is sold), and the

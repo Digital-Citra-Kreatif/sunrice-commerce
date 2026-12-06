@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** "Remind me" for flash sales announced before they start (0.6.37). */
+/** "Remind me" for flash sales announced before they start (0.6.38). */
 return new class extends Migration
 {
     public function up(): void

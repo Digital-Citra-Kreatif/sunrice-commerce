@@ -7,7 +7,7 @@
     every store page. The script tag's data-commerce-disable lists the UI
     patterns switched off in config (Storefront\Patterns), so commerce.js
     skips them; the toast template is what commerce.js clones for toasts.
-    data-commerce-flash (0.6.37): the countdowns' clock address and words.
+    data-commerce-flash (0.6.38): the countdowns' clock address and words.
     Missing theme files are logged (Storefront\ThemeAssets::reportMissing())
     and, with APP_DEBUG on, shown on the page, so an unstyled store is never
     silent.

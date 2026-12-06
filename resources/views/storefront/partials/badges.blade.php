@@ -1,7 +1,7 @@
 {{--
     Sale, new, stock and featured badges. $product: ProductView. Optional $variantPrice: the picker
     row of the variant shown (product pages).
-    0.6.37: the sale badge says how much is off ("-20%", ProductView::percentOff()) when the price is
+    0.6.38: the sale badge says how much is off ("-20%", ProductView::percentOff()) when the price is
     one amount; "Sale" otherwise. data-commerce-percent lets commerce.js update it when another variant
     is chosen (data-sale holds the word for a variant without a whole percent off).
 --}}

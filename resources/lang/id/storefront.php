@@ -76,7 +76,7 @@ return [
         'excl_tax' => 'belum termasuk pajak',
         'from' => 'Mulai dari :price',
         'sale' => 'Promo',
-        'percent_off' => '-:percent%', // 0.6.37: the sale badge
+        'percent_off' => '-:percent%', // 0.6.38: the sale badge
         'new' => 'Baru',
         'featured' => 'Unggulan',
         'tiers' => 'Beli banyak lebih hemat',
@@ -162,7 +162,7 @@ return [
         'limit_reached' => 'Batas flash sale tercapai — berlaku harga normal.',
         'upcoming' => 'Segera hadir',
         'none' => 'Belum ada flash sale saat ini.',
-        // 0.6.37
+        // 0.6.38
         'ends_at' => 'Berakhir :date',
         'starts_at' => 'Dimulai :date',
         'ended' => 'Flash sale berakhir',

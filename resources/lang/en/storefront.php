@@ -79,7 +79,7 @@ return [
         'excl_tax' => 'excl. tax',
         'from' => 'From :price',
         'sale' => 'Sale',
-        'percent_off' => '-:percent%', // 0.6.37: the sale badge
+        'percent_off' => '-:percent%', // 0.6.38: the sale badge
         'new' => 'New',
         'featured' => 'Featured',
         'tiers' => 'Buy more, pay less',
@@ -165,7 +165,7 @@ return [
         'limit_reached' => 'Flash sale limit reached — regular price applies.',
         'upcoming' => 'Coming soon',
         'none' => 'No flash sales right now.',
-        // 0.6.37
+        // 0.6.38
         'ends_at' => 'Ends :date',
         'starts_at' => 'Starts :date',
         'ended' => 'Sale ended',

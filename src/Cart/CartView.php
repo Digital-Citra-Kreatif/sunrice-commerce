@@ -114,7 +114,7 @@ class CartView implements JsonSerializable
             if ($item->unit_price_seen !== null && $item->unit_price_seen !== $line->unitPrice && ! $this->movedAlongLadder($line, $item->unit_price_seen)) {
                 $replace = ['product' => $this->title($entries->get($line->product()->entry_id), $line),
                     'from' => $money->format($item->unit_price_seen), 'to' => $money->format($line->unitPrice)];
-                // 0.6.37: a flash sale ended since the shopper last saw the line: say so, not only that the price changed.
+                // 0.6.38: a flash sale ended since the shopper last saw the line: say so, not only that the price changed.
                 $ended = $line->unitPrice > $item->unit_price_seen && $line->priceSource['type'] !== 'flash_sale'
                     ? EndedSales::for($line->variant, $line->basePrice(), (int) $item->unit_price_seen) : null;
                 $this->state->notice($ended !== null ? 'flash_sale_ended' : 'price_changed', $ended !== null

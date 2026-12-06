@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * "Remind me" (0.6.37): one address waiting for a flash sale announced
+ * "Remind me" (0.6.38): one address waiting for a flash sale announced
  * before it starts, emailed once when it starts (SendFlashSaleReminders).
  *
  * @property int $id

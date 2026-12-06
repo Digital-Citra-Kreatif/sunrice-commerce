@@ -1,7 +1,7 @@
 {{--
     <x-commerce::flash-sale>: $sale, $products (entries).
     Running: the name, "Ends in 02:14:09" (turns into "Sale ended" at zero; the page itself expires from
-    the full-page cache at that moment) and the sale's products. Upcoming (0.6.37, `upcoming` on the
+    the full-page cache at that moment) and the sale's products. Upcoming (0.6.38, `upcoming` on the
     component): "Starts in …" and "Remind me".
 --}}
 @php($saleUpcoming = $sale->starts_at->isFuture())
