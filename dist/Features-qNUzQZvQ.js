@@ -1,7 +1,7 @@
-import { i as p, R as g, j as n, x as B, b as t, c as q, S as r, t as i, F as H } from "./main-A0oUyx4Z.js";
-function R({ sections: f, mode: a, groups: b, updateUrl: y }) {
+import { i as p, R as g, j as n, y as B, b as t, c as q, S as r, t as i, F as H } from "./main-uamZTDx6.js";
+function R({ sections: f, mode: a, groups: y, updateUrl: b }) {
   const { Card: v, CardContent: x, CardHeader: k, CardTitle: w, Switch: C, Button: d, Dialog: S, DialogContent: N, DialogDescription: j, DialogFooter: D, DialogHeader: F, DialogTitle: _ } = q, { errors: o } = p.usePage().props, [l, s] = g.useState(null), [T, m] = g.useState(null), h = (c, e) => {
-    m(c.key), p.router.put(y.replace("__key__", c.key), { on: e }, { preserveScroll: !0, onFinish: () => m(null) });
+    m(c.key), p.router.put(b.replace("__key__", c.key), { on: e }, { preserveScroll: !0, onFinish: () => m(null) });
   };
   return /* @__PURE__ */ n(
     B,
@@ -18,7 +18,7 @@ function R({ sections: f, mode: a, groups: b, updateUrl: y }) {
       ] }),
       children: [
         o.feature && /* @__PURE__ */ t("div", { role: "alert", className: "cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-3 cm:py-2 cm:text-sm cm:text-destructive", children: o.feature }),
-        b.map((c) => /* @__PURE__ */ n(v, { children: [
+        y.map((c) => /* @__PURE__ */ n(v, { children: [
           /* @__PURE__ */ t(k, { children: /* @__PURE__ */ t(w, { children: c.label }) }),
           /* @__PURE__ */ t(x, { className: "cm:grid cm:gap-0 cm:divide-y cm:divide-border", children: c.features.map((e) => /* @__PURE__ */ n("div", { className: "cm:flex cm:items-start cm:justify-between cm:gap-4 cm:py-3 cm:first:pt-0 cm:last:pb-0", children: [
             /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [

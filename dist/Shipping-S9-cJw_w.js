@@ -1,4 +1,4 @@
-import { i as o, j as c, x as A, b as e, c as E, t, a, E as _, S as v } from "./main-A0oUyx4Z.js";
+import { i as o, j as c, y as A, b as e, c as E, t, a, E as _, S as v } from "./main-uamZTDx6.js";
 function $({ sections: x, zones: m, types: N, couriers: y, couriersUrl: b, moveUrl: k }) {
   const { Card: h, CardContent: u, CardHeader: p, CardTitle: g, Button: s, Select: w, SelectContent: C, SelectItem: S, SelectTrigger: j, SelectValue: M } = E, { Link: n } = o, d = (i, l, r) => o.router.post(a(k), { kind: i, id: l, direction: r }, { preserveScroll: !0 });
   return /* @__PURE__ */ c(

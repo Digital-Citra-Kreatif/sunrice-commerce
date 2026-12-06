@@ -1,5 +1,5 @@
-import { b as e, w as X, j as u, c as A, M as re, R as N, O as J, Q as Y, m as G, a as z, t, h as E, s as se, V as oe, W as Q, Y as R, S as ce, q as de, d as me, i as ue, e as he } from "./main-A0oUyx4Z.js";
-function B() {
+import { b as e, x as X, j as u, c as A, M as re, R as N, Q as J, V as Y, m as G, a as z, t, h as E, v as se, W as oe, Y as Q, Z as R, S as ce, r as de, d as me, i as ue, e as he } from "./main-uamZTDx6.js";
+function M() {
   return (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`).replace(/-/g, "").slice(0, 32);
 }
 function Z(n) {
@@ -21,7 +21,7 @@ function ge(n, l, a, s = 100) {
   const o = new Map(l.map((i) => [Z(i.options), i]));
   return pe(n).slice(0, s).map((i) => {
     const r = o.get(Z(i));
-    return r ? { ...r, options: i } : { ...a, id: B(), sku: null, options: i, active: !0, price: a.price ?? 0 };
+    return r ? { ...r, options: i } : { ...a, id: M(), sku: null, options: i, active: !0, price: a.price ?? 0 };
   });
 }
 function te(n, l, a = {}) {
@@ -38,10 +38,10 @@ function v({ label: n, hint: l, children: a, htmlFor: s, className: o }) {
     l && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: l })
   ] });
 }
-function M({ children: n, cols: l = 3 }) {
+function O({ children: n, cols: l = 3 }) {
   return /* @__PURE__ */ e("div", { className: X("cm:grid cm:items-start cm:gap-4", { 2: "cm:sm:grid-cols-2", 3: "cm:sm:grid-cols-2 cm:lg:grid-cols-3", 4: "cm:sm:grid-cols-2 cm:lg:grid-cols-4" }[l]), children: n });
 }
-function P({ id: n, value: l, onChange: a, min: s = 0, placeholder: o }) {
+function j({ id: n, value: l, onChange: a, min: s = 0, placeholder: o }) {
   const { Input: i } = A;
   return /* @__PURE__ */ e(
     i,
@@ -104,7 +104,7 @@ const fe = "cm:h-10 cm:w-full cm:rounded-md cm:border cm:border-border cm:bg-bac
 function I({ id: n, value: l, onChange: a, options: s }) {
   return /* @__PURE__ */ e("select", { id: n, className: fe, value: l, onChange: (o) => a(o.target.value), children: s.map(([o, i]) => /* @__PURE__ */ e("option", { value: o, children: i }, o)) });
 }
-function O({ title: n, description: l, children: a, actions: s }) {
+function P({ title: n, description: l, children: a, actions: s }) {
   return /* @__PURE__ */ u("section", { className: "cm:grid cm:gap-4", children: [
     /* @__PURE__ */ u("div", { className: "cm:flex cm:items-start cm:justify-between cm:gap-3", children: [
       /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-0.5", children: [
@@ -131,7 +131,7 @@ function be({ value: n, update: l, path: a }) {
   }, [g]);
   const $ = (p) => l({ bundle: { ...i, ...p } }), h = i.items.reduce((p, m) => p + (r[m.variant_id ?? 0]?.price ?? 0) * m.quantity, 0), k = i.items.length > 0 && i.items.every((p) => r[p.variant_id ?? 0]?.available), S = i.pricing === "percent_off" ? Math.floor((h * i.value + 5e3) / 1e4) : i.pricing === "amount_off" ? i.value : 0, F = Math.max(0, h - S);
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6", children: [
-    /* @__PURE__ */ u(O, { title: t("Products in the bundle"), description: t("Bundles take their stock from these products."), children: [
+    /* @__PURE__ */ u(P, { title: t("Products in the bundle"), description: t("Bundles take their stock from these products."), children: [
       i.items.map((p, m) => {
         const f = p.variant_id ? r[p.variant_id] : null;
         return /* @__PURE__ */ u("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-3", children: [
@@ -151,7 +151,7 @@ function be({ value: n, update: l, path: a }) {
           ] }),
           /* @__PURE__ */ u("div", { className: "cm:grid cm:w-24 cm:gap-1", children: [
             /* @__PURE__ */ e("label", { htmlFor: `${a}-bundle-qty-${m}`, className: "cm:text-xs cm:text-muted-foreground", children: t("Quantity") }),
-            /* @__PURE__ */ e(P, { id: `${a}-bundle-qty-${m}`, min: 1, value: p.quantity, onChange: (w) => $({ items: i.items.map((d, y) => y === m ? { ...d, quantity: w ?? 1 } : d) }) })
+            /* @__PURE__ */ e(j, { id: `${a}-bundle-qty-${m}`, min: 1, value: p.quantity, onChange: (w) => $({ items: i.items.map((d, y) => y === m ? { ...d, quantity: w ?? 1 } : d) }) })
           ] }),
           /* @__PURE__ */ e(s, { type: "button", variant: "ghost", size: "sm", onClick: () => $({ items: i.items.filter((w, d) => d !== m) }), children: t("Remove") })
         ] }, m);
@@ -180,7 +180,7 @@ function be({ value: n, update: l, path: a }) {
         ) }, p.id)) })
       ] })
     ] }),
-    /* @__PURE__ */ u(O, { title: t("Bundle price"), description: k ? t("The products cost :amount together.", { amount: E(h) }) : t("Add available products to see the combined price."), children: [
+    /* @__PURE__ */ u(P, { title: t("Bundle price"), description: k ? t("The products cost :amount together.", { amount: E(h) }) : t("Add available products to see the combined price."), children: [
       /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-3 cm:sm:grid-cols-2", children: [
         /* @__PURE__ */ e(v, { label: t("Price"), htmlFor: `${a}-bundle-pricing`, children: /* @__PURE__ */ e(
           I,
@@ -191,7 +191,7 @@ function be({ value: n, update: l, path: a }) {
             options: [["fixed", t("Its own price (General tab)")], ["percent_off", t("Total minus a percentage")], ["amount_off", t("Total minus an amount")]]
           }
         ) }),
-        i.pricing === "percent_off" && /* @__PURE__ */ e(v, { label: t("Percent off"), htmlFor: `${a}-bundle-value`, children: /* @__PURE__ */ e(P, { id: `${a}-bundle-value`, value: i.value / 100, onChange: (p) => $({ value: Math.round((p ?? 0) * 100) }) }) }),
+        i.pricing === "percent_off" && /* @__PURE__ */ e(v, { label: t("Percent off"), htmlFor: `${a}-bundle-value`, children: /* @__PURE__ */ e(j, { id: `${a}-bundle-value`, value: i.value / 100, onChange: (p) => $({ value: Math.round((p ?? 0) * 100) }) }) }),
         i.pricing === "amount_off" && /* @__PURE__ */ e(v, { label: t("Amount off"), htmlFor: `${a}-bundle-value`, children: /* @__PURE__ */ e(L, { id: `${a}-bundle-value`, value: i.value, nullable: !1, onChange: (p) => $({ value: p ?? 0 }) }) })
       ] }),
       k && i.pricing !== "fixed" && /* @__PURE__ */ u("p", { className: "cm:text-sm", "data-bundle-result": !0, children: [
@@ -221,7 +221,7 @@ function ye({ value: n, update: l, path: a }) {
           h.append("file", $);
           const k = await fetch(z("commerce/api/downloads"), { method: "POST", body: h, headers: { "X-XSRF-TOKEN": ve(), Accept: "application/json" }, credentials: "same-origin" }), S = await k.json();
           if (!k.ok) throw new Error(S.message ?? t("Upload failed"));
-          x.push({ id: B(), type: "file", file_id: S.data.id, url: null, name: $.name.replace(/\.[^.]+$/, ""), file: S.data });
+          x.push({ id: M(), type: "file", file_id: S.data.id, url: null, name: $.name.replace(/\.[^.]+$/, ""), file: S.data });
         }
         l({ downloads: [...n.downloads, ...x] });
       } catch (x) {
@@ -233,13 +233,13 @@ function ye({ value: n, update: l, path: a }) {
   };
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6", children: [
     /* @__PURE__ */ u(
-      O,
+      P,
       {
         title: t("Files and links"),
         description: t("Files are stored privately and only served to customers who bought them."),
         actions: /* @__PURE__ */ u("div", { className: "cm:flex cm:gap-2", children: [
           /* @__PURE__ */ e(s, { type: "button", variant: "outline", size: "sm", disabled: o, onClick: () => r.current?.click(), children: o ? t("Uploading…") : t("Upload file") }),
-          /* @__PURE__ */ e(s, { type: "button", variant: "outline", size: "sm", onClick: () => l({ downloads: [...n.downloads, { id: B(), type: "url", file_id: null, url: null, name: "" }] }), children: t("Add link") }),
+          /* @__PURE__ */ e(s, { type: "button", variant: "outline", size: "sm", onClick: () => l({ downloads: [...n.downloads, { id: M(), type: "url", file_id: null, url: null, name: "" }] }), children: t("Add link") }),
           /* @__PURE__ */ e("input", { ref: r, type: "file", multiple: !0, hidden: !0, onChange: (b) => C(b.target.files) })
         ] }),
         children: [
@@ -252,7 +252,7 @@ function ye({ value: n, update: l, path: a }) {
         ]
       }
     ),
-    /* @__PURE__ */ u(O, { title: t("Delivery"), children: [
+    /* @__PURE__ */ u(P, { title: t("Delivery"), children: [
       /* @__PURE__ */ e("div", { className: "cm:grid cm:gap-3 cm:sm:grid-cols-3", children: [["attachment", t("Attach files to the email")], ["link", t("Download links in the email")], ["account", t("Library in My Account")]].map(([b, x]) => /* @__PURE__ */ e(
         U,
         {
@@ -264,8 +264,8 @@ function ye({ value: n, update: l, path: a }) {
         b
       )) }),
       /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-3 cm:sm:grid-cols-2", children: [
-        /* @__PURE__ */ e(v, { label: t("Downloads per file"), htmlFor: `${a}-limit`, hint: t("Empty: unlimited."), children: /* @__PURE__ */ e(P, { id: `${a}-limit`, min: 1, value: c.download_limit, onChange: (b) => g({ download_limit: b }) }) }),
-        /* @__PURE__ */ e(v, { label: t("Links expire after (days)"), htmlFor: `${a}-expiry`, hint: t("Empty: never."), children: /* @__PURE__ */ e(P, { id: `${a}-expiry`, min: 1, value: c.expiry_days, onChange: (b) => g({ expiry_days: b }) }) })
+        /* @__PURE__ */ e(v, { label: t("Downloads per file"), htmlFor: `${a}-limit`, hint: t("Empty: unlimited."), children: /* @__PURE__ */ e(j, { id: `${a}-limit`, min: 1, value: c.download_limit, onChange: (b) => g({ download_limit: b }) }) }),
+        /* @__PURE__ */ e(v, { label: t("Links expire after (days)"), htmlFor: `${a}-expiry`, hint: t("Empty: never."), children: /* @__PURE__ */ e(j, { id: `${a}-expiry`, min: 1, value: c.expiry_days, onChange: (b) => g({ expiry_days: b }) }) })
       ] })
     ] })
   ] });
@@ -295,18 +295,18 @@ function ke({ value: n, update: l, updateVariant: a, config: s, purchaseDefault:
   (s.features.variants || n.type === "variable") && g.push(["variable", t("Variable product (sizes, colors…)")]), (s.features.bundles || n.type === "bundle") && g.push(["bundle", t("Bundle of other products")]);
   const _ = n.variants[0], b = n.external_links.some((m) => m.url) ? o?.with_links : o?.without_links, x = ee.find(([m]) => m === b?.type)?.[1], $ = { product: t("Product settings"), store: t("Store settings"), category: t("Category settings"), brand: t("Brand settings") }, h = $[b?.source ?? "store"] ?? $.store, k = b?.source_name ? t(":settings (:name)", { settings: h, name: b.source_name }) : h, S = x ? t("Default · :value", { value: x }) : t("Default · Inherit settings"), F = n.purchase_mode === "default" ? x ? t("Inherited from :source.", { source: k }) : t("Uses the closest saved setting in brand, category, or store.") : t("This product overrides the inherited setting."), p = n.purchase_mode === "external" || n.purchase_mode === "default" && o?.with_links.type === "external";
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6", children: [
-    /* @__PURE__ */ u(M, { cols: 2, children: [
+    /* @__PURE__ */ u(O, { cols: 2, children: [
       /* @__PURE__ */ e(v, { label: t("Product type"), htmlFor: `${r}-type`, children: /* @__PURE__ */ e(I, { id: `${r}-type`, value: n.type, options: g, onChange: (m) => l({ type: m }) }) }),
       /* @__PURE__ */ e(v, { label: t("Storefront button"), htmlFor: `${r}-mode`, hint: F, children: /* @__PURE__ */ e(I, { id: `${r}-mode`, value: n.purchase_mode, options: [["default", S], ...ee], onChange: (m) => l({ purchase_mode: m }) }) })
     ] }),
-    n.type !== "variable" && _ && /* @__PURE__ */ e(O, { title: t("Pricing and SKU"), children: /* @__PURE__ */ u(M, { cols: 4, children: [
+    n.type !== "variable" && _ && /* @__PURE__ */ e(P, { title: t("Pricing and SKU"), children: /* @__PURE__ */ u(O, { cols: 4, children: [
       /* @__PURE__ */ e(v, { label: t("Price"), htmlFor: `${r}-price`, hint: t("Empty: price on request. Customers ask for a quote and you price it."), children: /* @__PURE__ */ e(L, { id: `${r}-price`, value: _.price, placeholder: t("On request"), onChange: (m) => a(0, { price: m }) }) }),
       /* @__PURE__ */ e(v, { label: t("Compare-at price"), htmlFor: `${r}-compare`, hint: t("Shown struck through when higher."), children: /* @__PURE__ */ e(L, { id: `${r}-compare`, value: _.compare_at_price, onChange: (m) => a(0, { compare_at_price: m }) }) }),
       /* @__PURE__ */ e(v, { label: t("Cost"), htmlFor: `${r}-cost`, hint: t("For profit reports; never shown."), children: /* @__PURE__ */ e(L, { id: `${r}-cost`, value: _.cost, onChange: (m) => a(0, { cost: m }) }) }),
       /* @__PURE__ */ e(v, { label: t("SKU"), htmlFor: `${r}-sku`, children: /* @__PURE__ */ e(ne, { id: `${r}-sku`, value: _.sku, entryId: i, onChange: (m) => a(0, { sku: m }) }) })
     ] }) }),
     (p || n.external_links.length > 0) && /* @__PURE__ */ e(
-      O,
+      P,
       {
         title: t("Links to other shops"),
         description: t("Buttons such as 'Buy on Tokopedia'."),
@@ -330,7 +330,7 @@ function ke({ value: n, update: l, updateVariant: a, config: s, purchaseDefault:
         })
       }
     ),
-    /* @__PURE__ */ e(O, { title: t("Fulfillment"), children: /* @__PURE__ */ u(M, { cols: 2, children: [
+    /* @__PURE__ */ e(P, { title: t("Fulfillment"), children: /* @__PURE__ */ u(O, { cols: 2, children: [
       (s.features.digital || n.downloadable) && /* @__PURE__ */ e(U, { id: `${r}-downloadable`, label: t("Downloadable"), checked: n.downloadable, onChange: (m) => l({ downloadable: m }), hint: t("Deliver files or links after payment.") }),
       (s.features.loyalty || n.gift_card) && /* @__PURE__ */ e(
         U,
@@ -354,7 +354,7 @@ function ke({ value: n, update: l, updateVariant: a, config: s, purchaseDefault:
         }
       )
     ] }) }),
-    /* @__PURE__ */ e(O, { title: t("Catalog and tax"), children: /* @__PURE__ */ u(M, { cols: 2, children: [
+    /* @__PURE__ */ e(P, { title: t("Catalog and tax"), children: /* @__PURE__ */ u(O, { cols: 2, children: [
       s.features.taxes && /* @__PURE__ */ e(v, { label: t("Tax class"), htmlFor: `${r}-tax`, children: /* @__PURE__ */ e(
         I,
         {
@@ -390,10 +390,10 @@ function le({ variantKey: n, tab: l, sku: a }) {
   ] });
 }
 function _e({ id: n, stock: l, sku: a, reasons: s, onClose: o, onAdjusted: i }) {
-  const { Button: r, Dialog: c, DialogContent: g, DialogDescription: _, DialogFooter: C, DialogHeader: b, DialogTitle: x, Input: $ } = A, [h, k] = N.useState("add"), [S, F] = N.useState(""), [p, m] = N.useState(s[0]), [f, w] = N.useState(null), [d, y] = N.useState(""), [q, j] = N.useState(!1), T = N.useId();
+  const { Button: r, Dialog: c, DialogContent: g, DialogDescription: _, DialogFooter: C, DialogHeader: b, DialogTitle: x, Input: $ } = A, [h, k] = N.useState("add"), [S, F] = N.useState(""), [p, m] = N.useState(s[0]), [f, w] = N.useState(null), [d, y] = N.useState(""), [q, B] = N.useState(!1), T = N.useId();
   async function ie(D) {
     if (D.preventDefault(), D.stopPropagation(), !(q || d || S === "")) {
-      j(!0), y("");
+      B(!0), y("");
       try {
         const ae = await G(z(`commerce/inventory/${n}/adjust`), {
           method: "POST",
@@ -405,7 +405,7 @@ function _e({ id: n, stock: l, sku: a, reasons: s, onClose: o, onAdjusted: i }) 
       } catch {
         y(t("The adjustment could not be confirmed. Check the current stock in Inventory before retrying."));
       } finally {
-        j(!1);
+        B(!1);
       }
     }
   }
@@ -469,7 +469,7 @@ function $e(n) {
   const { value: l, updateVariant: a, live: s, path: o } = n, i = l.variants[0];
   if (!i) return null;
   const r = s?.variants[i.id];
-  return /* @__PURE__ */ u(O, { title: t("Stock"), children: [
+  return /* @__PURE__ */ u(P, { title: t("Stock"), children: [
     /* @__PURE__ */ e(
       U,
       {
@@ -480,8 +480,8 @@ function $e(n) {
         hint: t("Reduce stock when an order is placed and restore it when the order is cancelled.")
       }
     ),
-    i.track_stock ? /* @__PURE__ */ u(M, { cols: 3, children: [
-      r?.track_stock && r.stock_quantity !== null ? /* @__PURE__ */ e(le, { variantKey: i.id, tab: n, sku: i.sku }) : /* @__PURE__ */ e(v, { label: t("Starting stock"), htmlFor: `${o}-initial`, hint: t("Set once, when the product is published."), children: /* @__PURE__ */ e(P, { id: `${o}-initial`, value: i.initial_stock, onChange: (c) => a(0, { initial_stock: c }) }) }),
+    i.track_stock ? /* @__PURE__ */ u(O, { cols: 3, children: [
+      r?.track_stock && r.stock_quantity !== null ? /* @__PURE__ */ e(le, { variantKey: i.id, tab: n, sku: i.sku }) : /* @__PURE__ */ e(v, { label: t("Starting stock"), htmlFor: `${o}-initial`, hint: t("Set once, when the product is published."), children: /* @__PURE__ */ e(j, { id: `${o}-initial`, value: i.initial_stock, onChange: (c) => a(0, { initial_stock: c }) }) }),
       /* @__PURE__ */ e(v, { label: t("When sold out"), htmlFor: `${o}-backorders`, children: /* @__PURE__ */ e(
         I,
         {
@@ -491,7 +491,7 @@ function $e(n) {
           options: [["no", t("Stop selling")], ["allow", t("Keep selling (backorder)")], ["notify", t("Keep selling, tell customers")]]
         }
       ) }),
-      /* @__PURE__ */ e(v, { label: t("Low stock at"), htmlFor: `${o}-low`, hint: t("Empty: the store's setting."), children: /* @__PURE__ */ e(P, { id: `${o}-low`, value: i.low_stock_threshold, onChange: (c) => a(0, { low_stock_threshold: c }) }) })
+      /* @__PURE__ */ e(v, { label: t("Low stock at"), htmlFor: `${o}-low`, hint: t("Empty: the store's setting."), children: /* @__PURE__ */ e(j, { id: `${o}-low`, value: i.low_stock_threshold, onChange: (c) => a(0, { low_stock_threshold: c }) }) })
     ] }) : /* @__PURE__ */ e(v, { label: t("Stock status"), htmlFor: `${o}-status`, children: /* @__PURE__ */ e(
       I,
       {
@@ -506,7 +506,7 @@ function $e(n) {
 function xe({ value: n, update: l, path: a, config: s }) {
   const { Button: o } = A, i = Object.fromEntries((s.attribute_taxonomies ?? []).flatMap((c) => c.terms.map((g) => [g.id, g.title]))), r = (c, g) => l({ tiers: n.tiers.map((_, C) => C === c ? { ..._, ...g } : _) });
   return /* @__PURE__ */ u(
-    O,
+    P,
     {
       title: t("Bulk prices"),
       description: t("Lower unit prices for larger quantities. The best matching tier applies."),
@@ -523,7 +523,7 @@ function xe({ value: n, update: l, path: a, config: s }) {
       children: [
         n.tiers.length === 0 && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-muted-foreground", children: t("No bulk prices.") }),
         n.tiers.map((c, g) => /* @__PURE__ */ u("div", { className: "cm:grid cm:items-end cm:gap-3 cm:sm:grid-cols-[8rem_12rem_1fr_1fr_auto]", children: [
-          /* @__PURE__ */ e(v, { label: t("From (units)"), htmlFor: `${a}-tier-${g}-min`, children: /* @__PURE__ */ e(P, { id: `${a}-tier-${g}-min`, min: 2, value: c.min_qty, onChange: (_) => r(g, { min_qty: _ ?? 2 }) }) }),
+          /* @__PURE__ */ e(v, { label: t("From (units)"), htmlFor: `${a}-tier-${g}-min`, children: /* @__PURE__ */ e(j, { id: `${a}-tier-${g}-min`, min: 2, value: c.min_qty, onChange: (_) => r(g, { min_qty: _ ?? 2 }) }) }),
           /* @__PURE__ */ e(v, { label: t("Price"), htmlFor: `${a}-tier-${g}-type`, children: /* @__PURE__ */ e(
             I,
             {
@@ -533,7 +533,7 @@ function xe({ value: n, update: l, path: a, config: s }) {
               options: [["percent_off", t("Percent off")], ["amount_off", t("Amount off per unit")], ["fixed_price", t("Fixed unit price")]]
             }
           ) }),
-          /* @__PURE__ */ e(v, { label: c.type === "percent_off" ? t("Percent") : t("Amount"), htmlFor: `${a}-tier-${g}-value`, children: c.type === "percent_off" ? /* @__PURE__ */ e(P, { id: `${a}-tier-${g}-value`, value: c.value / 100, onChange: (_) => r(g, { value: Math.round((_ ?? 0) * 100) }) }) : /* @__PURE__ */ e(L, { id: `${a}-tier-${g}-value`, value: c.value, nullable: !1, onChange: (_) => r(g, { value: _ ?? 0 }) }) }),
+          /* @__PURE__ */ e(v, { label: c.type === "percent_off" ? t("Percent") : t("Amount"), htmlFor: `${a}-tier-${g}-value`, children: c.type === "percent_off" ? /* @__PURE__ */ e(j, { id: `${a}-tier-${g}-value`, value: c.value / 100, onChange: (_) => r(g, { value: Math.round((_ ?? 0) * 100) }) }) : /* @__PURE__ */ e(L, { id: `${a}-tier-${g}-value`, value: c.value, nullable: !1, onChange: (_) => r(g, { value: _ ?? 0 }) }) }),
           /* @__PURE__ */ e(v, { label: t("For"), htmlFor: `${a}-tier-${g}-variant`, children: /* @__PURE__ */ e(
             I,
             {
@@ -553,7 +553,7 @@ function we({ value: n, update: l, updateVariant: a, path: s }) {
   const o = n.variants[0];
   if (!o) return null;
   const i = (r) => n.type === "variable" ? l({ variants: n.variants.map((c) => ({ ...c, ...r })) }) : a(0, r);
-  return /* @__PURE__ */ e(O, { title: t("Package"), description: n.type === "variable" ? t("Applies to every variant; a variant can have its own weight under More.") : t("Used for shipping rates."), children: /* @__PURE__ */ u(M, { cols: 4, children: [
+  return /* @__PURE__ */ e(P, { title: t("Package"), description: n.type === "variable" ? t("Applies to every variant; a variant can have its own weight under More.") : t("Used for shipping rates."), children: /* @__PURE__ */ u(O, { cols: 4, children: [
     /* @__PURE__ */ e(v, { label: t("Weight (:unit)", { unit: Q() }), htmlFor: `${s}-weight`, children: /* @__PURE__ */ e(W, { id: `${s}-weight`, unit: Q(), value: o.weight, onChange: (r) => i({ weight: r }) }) }),
     /* @__PURE__ */ e(v, { label: t("Length (:unit)", { unit: R() }), htmlFor: `${s}-length`, children: /* @__PURE__ */ e(W, { id: `${s}-length`, unit: R(), value: o.length, onChange: (r) => i({ length: r }) }) }),
     /* @__PURE__ */ e(v, { label: t("Width (:unit)", { unit: R() }), htmlFor: `${s}-width`, children: /* @__PURE__ */ e(W, { id: `${s}-width`, unit: R(), value: o.width, onChange: (r) => i({ width: r }) }) }),
@@ -588,7 +588,7 @@ const V = {
 function Ce({ option: n, onChange: l, onRemove: a, config: s, path: o }) {
   const { Button: i, Input: r, Badge: c } = A, [g, _] = N.useState(""), C = () => {
     const h = g.split(",").map((k) => k.trim()).filter(Boolean).filter((k) => !n.values.some((S) => (S.label ?? "").toLowerCase() === k.toLowerCase()));
-    h.length && l({ ...n, values: [...n.values, ...h.map((k) => ({ id: B(), label: k }))] }), _("");
+    h.length && l({ ...n, values: [...n.values, ...h.map((k) => ({ id: M(), label: k }))] }), _("");
   }, b = s.attribute_taxonomies.find((h) => h.handle === n.taxonomy)?.title.slice(0, 60), x = (h) => {
     const k = s.attribute_taxonomies.find((F) => F.handle === h)?.title.slice(0, 60), S = n.name.trim() === "" || n.name === b;
     l({ ...n, name: S ? k ?? "" : n.name, taxonomy: h || null, values: [] });
@@ -625,7 +625,7 @@ function Ce({ option: n, onChange: l, onRemove: a, config: s, path: o }) {
         values: { terms: $ },
         pathPrefix: `${o}-terms`,
         onChange: (h) => {
-          const k = h.terms ?? [], S = n.values.filter((p) => p.term_id && k.includes(p.term_id)), F = k.filter((p) => !S.some((m) => m.term_id === p)).map((p) => ({ id: B(), term_id: p }));
+          const k = h.terms ?? [], S = n.values.filter((p) => p.term_id && k.includes(p.term_id)), F = k.filter((p) => !S.some((m) => m.term_id === p)).map((p) => ({ id: M(), term_id: p }));
           l({ ...n, values: [...S, ...F] });
         }
       }
@@ -655,19 +655,19 @@ function Ce({ option: n, onChange: l, onRemove: a, config: s, path: o }) {
 function Ne({ variant: n, index: l, updateVariant: a, tab: s }) {
   const { MediaPickerInput: o } = A, i = `${s.path}-v${l}`, r = s.live?.variants[n.id];
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-4 cm:bg-muted/40 cm:p-4", children: [
-    /* @__PURE__ */ u(M, { cols: 4, children: [
+    /* @__PURE__ */ u(O, { cols: 4, children: [
       /* @__PURE__ */ e(v, { label: t("Cost"), htmlFor: `${i}-cost`, children: /* @__PURE__ */ e(L, { id: `${i}-cost`, value: n.cost, onChange: (c) => a(l, { cost: c }) }) }),
       /* @__PURE__ */ e(v, { label: t("Barcode"), htmlFor: `${i}-barcode`, children: /* @__PURE__ */ e(K, { id: `${i}-barcode`, value: n.barcode, onChange: (c) => a(l, { barcode: c }) }) }),
       /* @__PURE__ */ e(v, { label: t("Weight (:unit)", { unit: Q() }), htmlFor: `${i}-weight`, children: /* @__PURE__ */ e(W, { id: `${i}-weight`, unit: Q(), value: n.weight, onChange: (c) => a(l, { weight: c }), placeholder: t("Product's") }) }),
       /* @__PURE__ */ e(v, { label: t("Min / max / step"), htmlFor: `${i}-min`, children: /* @__PURE__ */ u("div", { className: "cm:grid cm:grid-cols-3 cm:gap-1", children: [
-        /* @__PURE__ */ e(P, { id: `${i}-min`, min: 1, value: n.min_qty, onChange: (c) => a(l, { min_qty: c ?? 1 }) }),
-        /* @__PURE__ */ e(P, { min: 1, value: n.max_qty, onChange: (c) => a(l, { max_qty: c }), placeholder: "–" }),
-        /* @__PURE__ */ e(P, { min: 1, value: n.qty_step, onChange: (c) => a(l, { qty_step: c ?? 1 }) })
+        /* @__PURE__ */ e(j, { id: `${i}-min`, min: 1, value: n.min_qty, onChange: (c) => a(l, { min_qty: c ?? 1 }) }),
+        /* @__PURE__ */ e(j, { min: 1, value: n.max_qty, onChange: (c) => a(l, { max_qty: c }), placeholder: "–" }),
+        /* @__PURE__ */ e(j, { min: 1, value: n.qty_step, onChange: (c) => a(l, { qty_step: c ?? 1 }) })
       ] }) })
     ] }),
-    s.config.features.inventory && /* @__PURE__ */ u(M, { cols: 4, children: [
+    s.config.features.inventory && /* @__PURE__ */ u(O, { cols: 4, children: [
       /* @__PURE__ */ e(U, { id: `${i}-track`, label: t("Track stock"), checked: n.track_stock, onChange: (c) => a(l, { track_stock: c }) }),
-      n.track_stock && (r?.track_stock && r.stock_quantity !== null ? /* @__PURE__ */ e(le, { variantKey: n.id, tab: s, sku: n.sku }) : /* @__PURE__ */ e(v, { label: t("Starting stock"), htmlFor: `${i}-initial`, children: /* @__PURE__ */ e(P, { id: `${i}-initial`, value: n.initial_stock, onChange: (c) => a(l, { initial_stock: c }) }) })),
+      n.track_stock && (r?.track_stock && r.stock_quantity !== null ? /* @__PURE__ */ e(le, { variantKey: n.id, tab: s, sku: n.sku }) : /* @__PURE__ */ e(v, { label: t("Starting stock"), htmlFor: `${i}-initial`, children: /* @__PURE__ */ e(j, { id: `${i}-initial`, value: n.initial_stock, onChange: (c) => a(l, { initial_stock: c }) }) })),
       n.track_stock ? /* @__PURE__ */ e(v, { label: t("When sold out"), htmlFor: `${i}-backorders`, children: /* @__PURE__ */ e(
         I,
         {
@@ -690,14 +690,14 @@ function Ne({ variant: n, index: l, updateVariant: a, tab: s }) {
   ] });
 }
 function Se(n) {
-  const { value: l, update: a, updateVariant: s, config: o, entryId: i, live: r } = n, { Button: c, Table: g, TableBody: _, TableCell: C, TableHead: b, TableHeader: x, TableRow: $, Switch: h } = A, [k, S] = N.useState(null), F = Object.fromEntries(n.config.attribute_taxonomies.flatMap((f) => f.terms.map((w) => [w.id, w.title]))), p = l.variants[0] ?? { ...V, id: B() }, m = (f = l.options) => a({ options: f, variants: ge(f, l.variants, { ...p, initial_stock: null, image: null }, o.max_variants) });
+  const { value: l, update: a, updateVariant: s, config: o, entryId: i, live: r } = n, { Button: c, Table: g, TableBody: _, TableCell: C, TableHead: b, TableHeader: x, TableRow: $, Switch: h } = A, [k, S] = N.useState(null), F = Object.fromEntries(n.config.attribute_taxonomies.flatMap((f) => f.terms.map((w) => [w.id, w.title]))), p = l.variants[0] ?? { ...V, id: M() }, m = (f = l.options) => a({ options: f, variants: ge(f, l.variants, { ...p, initial_stock: null, image: null }, o.max_variants) });
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6", children: [
     /* @__PURE__ */ e(
-      O,
+      P,
       {
         title: t("Options"),
         description: t("Up to :max options, such as size and color. Variants are made for every combination.", { max: o.max_options }),
-        actions: l.options.length < o.max_options && /* @__PURE__ */ e(c, { type: "button", variant: "outline", size: "sm", onClick: () => a({ options: [...l.options, { id: B(), name: "", taxonomy: null, values: [] }] }), children: t("Add option") }),
+        actions: l.options.length < o.max_options && /* @__PURE__ */ e(c, { type: "button", variant: "outline", size: "sm", onClick: () => a({ options: [...l.options, { id: M(), name: "", taxonomy: null, values: [] }] }), children: t("Add option") }),
         children: l.options.map((f, w) => /* @__PURE__ */ e(
           Ce,
           {
@@ -712,7 +712,7 @@ function Se(n) {
       }
     ),
     /* @__PURE__ */ u(
-      O,
+      P,
       {
         title: t("Variants (:count)", { count: l.variants.length }),
         description: t("Each has its own SKU, price and stock. Switch one off to stop selling it without losing it."),
@@ -754,7 +754,7 @@ function Se(n) {
   ] });
 }
 function Fe(n) {
-  const l = n ?? {}, a = (l.variants?.length ? l.variants : [{ ...V, id: B() }]).map((s) => ({ ...V, ...s, id: s.id ?? B() }));
+  const l = n ?? {}, a = (l.variants?.length ? l.variants : [{ ...V, id: M() }]).map((s) => ({ ...V, ...s, id: s.id ?? M() }));
   return {
     type: l.type ?? "simple",
     purchase_mode: l.purchase_mode ?? "default",
@@ -786,14 +786,14 @@ function Te({ field: n, value: l, onChange: a, errors: s, id: o = "data-product"
   const $ = (d) => {
     const y = { ...r, ...d };
     y.downloadable && (y.requires_shipping = !1), d.type && d.type !== "variable" && (y.options = [], y.variants = [{ ...y.variants[0], options: {} }]), d.type === "bundle" && !y.bundle && (y.bundle = { pricing: "fixed", value: 0, items: [] }), a(y);
-  }, h = (d, y) => $({ variants: r.variants.map((q, j) => j === d ? { ...q, ...y } : q) }), k = [{ key: "general", label: t("General"), render: (d) => /* @__PURE__ */ e(ke, { ...d }) }];
+  }, h = (d, y) => $({ variants: r.variants.map((q, B) => B === d ? { ...q, ...y } : q) }), k = [{ key: "general", label: t("General"), render: (d) => /* @__PURE__ */ e(ke, { ...d }) }];
   r.type === "variable" && k.push({ key: "variants", label: t("Variants"), render: (d) => /* @__PURE__ */ e(Se, { ...d }) }), r.type === "bundle" && k.push({ key: "bundle", label: t("Bundle"), render: (d) => /* @__PURE__ */ e(be, { ...d }) }), r.type !== "variable" && (i.features?.inventory ?? !0) && k.push({ key: "inventory", label: t("Inventory"), render: (d) => /* @__PURE__ */ e($e, { ...d }) }), r.requires_shipping && k.push({ key: "shipping", label: t("Shipping"), render: (d) => /* @__PURE__ */ e(we, { ...d }) }), (i.features?.pricing_rules !== !1 || r.tiers.length > 0) && k.push({ key: "pricing", label: t("Bulk pricing"), render: (d) => /* @__PURE__ */ e(xe, { ...d }) }), r.downloadable && k.push({ key: "digital", label: t("Digital"), render: (d) => /* @__PURE__ */ e(ye, { ...d }) });
   for (const [d, y] of Object.entries(he.productTabs()))
     k.push({ key: `ext-${d}`, label: y.label ?? d, render: (q) => /* @__PURE__ */ e(y, { ...q }) });
   const [S, F] = N.useState("general"), p = k.find((d) => d.key === S) ?? k[0], m = s?.[""], f = (d, y, q) => {
-    x((j) => {
-      const T = j?.variants[d];
-      return !j || !T || T.id !== y ? j : { ...j, variants: { ...j.variants, [d]: { ...T, stock_quantity: q } } };
+    x((B) => {
+      const T = B?.variants[d];
+      return !B || !T || T.id !== y ? B : { ...B, variants: { ...B.variants, [d]: { ...T, stock_quantity: q } } };
     });
   }, w = { value: r, update: $, updateVariant: h, config: i, live: b, purchaseDefault: _ ?? i.purchase_default, updateLiveStock: f, entryId: g, path: o };
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-5", children: [
