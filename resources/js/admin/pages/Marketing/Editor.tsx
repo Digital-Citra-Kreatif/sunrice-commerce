@@ -426,7 +426,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                                         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insertSmartTag(tag)}
                                             className="cm:flex cm:w-full cm:items-baseline cm:justify-between cm:gap-2 cm:rounded cm:px-2 cm:py-1 cm:text-left cm:hover:bg-muted">
                                             <code className="cm:text-xs">{`{${tag}}`}</code>
-                                            <span className="cm:text-xs cm:text-muted-foreground">{description}</span>
+                                            <span className="cm:text-xs cm:text-muted-foreground">{t(description)}</span>
                                         </button>
                                     </li>
                                 ))}

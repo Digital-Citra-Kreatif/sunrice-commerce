@@ -10,6 +10,7 @@ interface Row { id: number; product_title: string; edit_url: string | null; sku:
 interface Movement { id: number; delta: number; quantity_after: number | null; reason: string; note: string | null; user: string | null; at: string; reference: { type: string; id: number } | null }
 
 const statusTone: Record<string, string> = { in_stock: 'ok', out_of_stock: 'error', backorder: 'warning' };
+const stockStatus = (status: string): string => ({ in_stock: t('In stock'), out_of_stock: t('Out of stock'), backorder: t('On backorder') } as Record<string, string>)[status] ?? status.replace(/_/g, ' ');
 
 function AdjustDialog({ row, reasons, onClose }: { row: Row; reasons: string[]; onClose: () => void }) {
     const { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Button, Input, Label } = ui;
@@ -96,7 +97,7 @@ export default function InventoryIndex(props: DataTableProps & { can: { adjust: 
                             </Button>
                         </span>
                     );
-                    if (column.key === 'status') return <StatusBadge tone={row.low ? 'warning' : statusTone[row.status]}>{row.low ? t('Low') : row.status.replace(/_/g, ' ')}</StatusBadge>;
+                    if (column.key === 'status') return <StatusBadge tone={row.low ? 'warning' : statusTone[row.status]}>{row.low ? t('Low') : stockStatus(row.status)}</StatusBadge>;
                     if (column.key === 'stock_quantity') return row.track_stock ? row.stock_quantity : <span className="cm:text-muted-foreground">—</span>;
                     return undefined;
                 }}

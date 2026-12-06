@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.62 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Fixed
+
+- **Indonesian admin: the words kept in PHP lists.** A staff user on Bahasa Indonesia still saw some
+  English: the dashboard's "Items sold", the Products report's "Add to carts", the Stock report's cost
+  value, the store email names (Settings → Emails), the smart-tag descriptions in the email editor, the
+  Automations intro, the Stock list's "out of stock", the features' "Needs: …" list, the thousands
+  separator choices, repeater buttons such as "Tambah product", and the Shop permissions on the Roles
+  screen. They all have Indonesian lines now, and the Indonesian-lines test also reads those lists
+  (dashboard figures, report columns, smart tags, email names, permissions).
+
 ## 0.6.61 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. No migration.

@@ -7,10 +7,14 @@ use Sunrice\Admin\Support\PanelLocale;
 use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Analytics\Period;
 use Sunrice\Commerce\Analytics\Reports\Reports;
+use Sunrice\Commerce\Analytics\Stats;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Features\FeatureRegistry;
 use Sunrice\Commerce\Features\Features;
+use Sunrice\Commerce\Marketing\SmartTags;
+use Sunrice\Commerce\Notifications\Emails;
+use Sunrice\Commerce\Permissions\CommercePermissions;
 
 /*
  * The Shop admin speaks the user's panel language (Sunrice Admin's
@@ -75,6 +79,9 @@ function adminCodeWords(): array
         "/NavigationItem::make\\([^)]*\\)->label\\(\\s*{$q}/",
         "/self::item\\(\\s*'[^']*',\\s*{$q}/",
         "/->submitLabel\\(\\s*{$q}/",
+        // Report columns and summary figures: self::column('views', 'Views', 'count'), 'views' => ['Views', 'count'].
+        "/self::column\\(\\s*'[^']*',\\s*{$q}/",
+        "/=>\\s*\\[\\s*{$q},\\s*'(?:money|count|percent|number)'\\s*\\]/",
         '/public (?:static )?function (?:label|description|title|group)\\(\\): \\??string\\s*\\{\\s*return '.$q.';/',
         "/'(?:".implode('|', AdminWords::WORD_KEYS).")' => {$q}\\s*[,\\]\\)]/",
     ];
@@ -99,6 +106,20 @@ function adminCodeWords(): array
     // Labels kept in PHP lists and said with t(label) in the bundle.
     foreach (Period::PRESETS as $label) {
         $words[$label] ??= 'src/Analytics/Period.php';
+    }
+    foreach (Stats::KPIS as [$label]) {
+        $words[$label] ??= 'src/Analytics/Stats.php';
+    }
+    foreach (SmartTags::all() as $description) {
+        $words[$description] ??= 'src/Marketing/SmartTags.php';
+    }
+    // Sunrice Admin says permission labels and groups with __() on the Roles screen.
+    foreach (CommercePermissions::all() as [$label, $group]) {
+        $words[$label] ??= 'src/Permissions/CommercePermissions.php';
+        $words[$group] ??= 'src/Permissions/CommercePermissions.php';
+    }
+    foreach (app(Emails::class)->all() as $email) {
+        $words[$email->label] ??= 'src/Notifications/Emails.php';
     }
     $ts = ["/(?<![\\w.])t\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/", '/(?<![\\w.])t\\(\\s*"((?:[^"\\\\]|\\\\.)*)"/',
         "/(?<![\\w.])t\\(\\s*[^'();]*?\\?\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*:\\s*'((?:[^'\\\\]|\\\\.)*)'/"];
