@@ -117,7 +117,7 @@ it('recovers a password through the store portal while global registration is cl
 
     $this->get('/en/cart')->assertOk()->assertDontSee($portal.'/join');
     $this->get('/en/cart/restore/'.str_repeat('A', 40))->assertRedirect($portal.'/sign-in')
-        ->assertSessionHas('account.portal_intended.store', url('/en/cart'));
+        ->assertSessionHas('account.portal_intended.store', url('/en/cart/restore/'.str_repeat('A', 40)));
     $this->get('/en/members/orders')->assertRedirect($portal.'/sign-in');
     $this->get('/en/checkout')->assertRedirect($portal.'/sign-in');
     $this->get($portal.'/sign-in')->assertDontSee($portal.'/join')->assertSee($portal.'/forgot-password');

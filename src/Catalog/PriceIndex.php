@@ -77,6 +77,17 @@ class PriceIndex
         }
     }
 
+    /** The variant's price for everyone now (its own, through the adjusters: an active flash sale…). */
+    public function currentPrice(Product $product, Variant $variant): int
+    {
+        $price = $this->basePrice($product, $variant);
+        foreach ($this->adjusters as $adjuster) {
+            $price = $adjuster($product, $variant, $price);
+        }
+
+        return $price;
+    }
+
     /** The variant's own price; a bundle's price follows its pricing mode. */
     protected function basePrice(Product $product, Variant $variant): int
     {

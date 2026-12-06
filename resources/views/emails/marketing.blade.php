@@ -5,18 +5,18 @@
 --}}
 <x-mail::layout>
 <x-slot:header>
+@if ($preheader !== '')
+{{-- First text of the email, so inboxes show it after the subject (not the store name). --}}
+<tr><td style="padding:0;"><div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:transparent;">{{ $preheader }}&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;</div></td></tr>
+@endif
 <x-mail::header :url="$store['url']">
 @if ($store['logo'] ?? null)
-<img src="{{ $store['logo'] }}" alt="{{ $store['name'] }}" style="max-height: 60px; max-width: 240px; border: 0;">
+<img src="{{ $store['logo'] }}" alt="{{ $store['name'] }}" height="44" style="display: inline-block; height: 44px; width: auto; max-width: 100%; border: 0;">
 @else
 {{ $store['name'] }}
 @endif
 </x-mail::header>
 </x-slot:header>
-
-@if ($preheader !== '')
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">{{ $preheader }}</div>
-@endif
 
 {!! $body !!}
 

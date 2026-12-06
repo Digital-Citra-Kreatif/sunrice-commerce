@@ -55,6 +55,7 @@ class Audience
             'role' => ['label' => 'Has the role', 'group' => 'Customer', 'input' => 'select', 'options' => array_map(fn (string $r) => ['value' => $r, 'label' => $r],
                 Role::query()->whereIn('name', app(AccountSettings::class)->roles())->pluck('name')->all())],
             'language' => ['label' => 'Language', 'group' => 'Customer', 'input' => 'select', 'options' => array_map(fn (string $l) => ['value' => $l, 'label' => Locales::name($l)], Locales::all())],
+            'email_contains' => ['label' => 'Email address contains', 'group' => 'Customer', 'input' => 'text'],
             'province' => ['label' => 'Province (address)', 'group' => 'Customer', 'input' => 'text'],
             'city' => ['label' => 'City (address)', 'group' => 'Customer', 'input' => 'text'],
 
@@ -168,6 +169,7 @@ class Audience
             'language' => (string) $value === Locales::default()
                 ? $q->where(fn (Builder $w) => $w->where('locale', $value)->orWhereNull('locale'))
                 : $q->where('locale', (string) $value),
+            'email_contains' => $q->whereRaw("LOWER(commerce_customers.email) LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower((string) $value)).'%']),
             'province', 'city' => $q->whereIn('commerce_customers.id', DB::table('commerce_addresses')
                 ->whereLike($rule, '%'.str_replace(['%', '_'], ['\%', '\_'], (string) $value).'%')->select('customer_id')),
             'has_active_cart' => $q->whereIn('commerce_customers.id', DB::table('commerce_carts as c')->where('c.status', 'active')->whereNotNull('c.customer_id')

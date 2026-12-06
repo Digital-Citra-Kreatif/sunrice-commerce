@@ -8,12 +8,14 @@ import { audienceComplete, defaultValue, groupRules, insertTag, unknownTags, typ
 import TargetsField from '../../fields/TargetsField';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
+type QuietHours = { enabled: boolean; start: string; end: string; timezone: string };
+type FrequencyCap = { emails: number | string; days: number | string };
 
 interface TriggerDef {
     key: string;
     label: string;
     description: string;
-    delay: { unit: 'hours' | 'days'; label: string; default: number };
+    delay: { unit: 'hours' | 'days' | 'percent'; label: string; default: number };
     content: Content;
 }
 
@@ -29,6 +31,7 @@ interface Props {
     campaign: {
         id: number | null; type: 'campaign' | 'automation'; name: string; status: string; trigger: string | null; delay: number | null;
         voucher_code: string; audience: AudienceValue; content: Content; scheduled_at: string | null; sent_count: number;
+        quiet_hours?: QuietHours; frequency_cap?: FrequencyCap;
     };
     locales: Array<{ code: string; name: string }>;
     mainLocale: string;
@@ -39,6 +42,7 @@ interface Props {
     reachable: number;
     bodyFields: Array<Record<string, unknown>>;
     currency: string;
+    timezones?: string[];
 }
 
 type TextPart = 'subject' | 'preheader' | 'button_label' | 'button_url';
@@ -46,7 +50,7 @@ type TextPart = 'subject' | 'preheader' | 'button_label' | 'button_url';
 const statusTone: Record<string, string> = { active: 'ok', paused: 'warning', scheduled: 'info', draft: 'neutral' };
 
 /** Commerce/Marketing/Editor: a campaign or automation, its audience, its email in each language, a preview. */
-export default function Editor({ campaign, locales, mainLocale, rules, tags, triggers, templates, reachable, bodyFields, currency }: Props) {
+export default function Editor({ campaign, locales, mainLocale, rules, tags, triggers, templates, reachable, bodyFields, currency, timezones = [] }: Props) {
     const { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Input, Label, Switch, Tabs, TabsList, TabsTrigger, TabsContent,
         Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } = ui;
     const { router } = inertia;
@@ -67,6 +71,8 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
         voucher_code: campaign.voucher_code,
         audience: campaign.audience,
         content: campaign.content,
+        quiet_hours: campaign.quiet_hours ?? { enabled: true, start: '21:00', end: '08:00', timezone: timezones[0] ?? 'UTC' },
+        frequency_cap: campaign.frequency_cap ?? { emails: 3, days: 7 },
     });
     const { data, setData, errors, processing, isDirty } = form;
     const [locale, setLocale] = React.useState(mainLocale);
@@ -123,7 +129,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
         }
     };
 
-    const draftPayload = () => ({ content: data.content, audience: data.audience, voucher_code: data.voucher_code, locale });
+    const draftPayload = () => ({ content: data.content, audience: data.audience, voucher_code: data.voucher_code, locale, trigger: automation ? data.trigger : undefined });
     const loadPreview = () => {
         setPreviewing(true);
         fetchJson<{ subject: string; html: string; to: string }>(adminUrl('commerce/marketing/preview'), {
@@ -241,7 +247,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                                     </div>
                                     <div className="cm:grid cm:gap-1.5">
                                         <Label htmlFor="delay">{trigger?.delay.label ?? 'Delay'}</Label>
-                                        <Input id="delay" type="number" min={0} value={data.delay} className="cm:max-w-32"
+                                        <Input id="delay" type="number" min={0} max={trigger?.delay.unit === 'percent' ? 90 : undefined} value={data.delay} className="cm:max-w-32"
                                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('delay', e.target.value)} />
                                         <InputError message={err('delay')} />
                                     </div>
@@ -255,6 +261,54 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                             </div>
                         </CardContent>
                     </Card>
+
+                    {automation && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Sending</CardTitle>
+                                <CardDescription>Good manners for emails that go out by themselves. Each email also stops by itself once it no longer fits (the cart was ordered, they ordered again, the sale ended).</CardDescription>
+                            </CardHeader>
+                            <CardContent className="cm:grid cm:gap-4">
+                                <div className="cm:grid cm:gap-2">
+                                    <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm">
+                                        <Switch checked={data.quiet_hours.enabled} aria-label="Quiet hours"
+                                            onCheckedChange={(on: boolean) => setData('quiet_hours', { ...data.quiet_hours, enabled: on })} />
+                                        Don't send at night
+                                    </label>
+                                    {data.quiet_hours.enabled && (
+                                        <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm">
+                                            <span>No emails from</span>
+                                            <Input type="time" aria-label="Quiet from" className="cm:w-28" value={data.quiet_hours.start}
+                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('quiet_hours', { ...data.quiet_hours, start: e.target.value })} />
+                                            <span>to</span>
+                                            <Input type="time" aria-label="Quiet until" className="cm:w-28" value={data.quiet_hours.end}
+                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('quiet_hours', { ...data.quiet_hours, end: e.target.value })} />
+                                            <Select value={data.quiet_hours.timezone} onValueChange={(v: string) => setData('quiet_hours', { ...data.quiet_hours, timezone: v })}>
+                                                <SelectTrigger className="cm:w-48" aria-label="Timezone"><SelectValue /></SelectTrigger>
+                                                <SelectContent>{Array.from(new Set([data.quiet_hours.timezone, ...timezones])).map((z) => <SelectItem key={z} value={z}>{z.replace('_', ' ')}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
+                                    <p className="cm:text-xs cm:text-muted-foreground">Emails due at night wait until the morning.</p>
+                                    <InputError message={err('quiet_hours.start') ?? err('quiet_hours.end') ?? err('quiet_hours.timezone')} />
+                                </div>
+                                <div className="cm:grid cm:gap-2">
+                                    <Label>Frequency cap</Label>
+                                    <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm">
+                                        <span>Skip customers who got</span>
+                                        <Input type="number" min={0} aria-label="Emails" className="cm:w-20" value={data.frequency_cap.emails}
+                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('frequency_cap', { ...data.frequency_cap, emails: e.target.value })} />
+                                        <span>marketing emails in the last</span>
+                                        <Input type="number" min={0} aria-label="Days" className="cm:w-20" value={data.frequency_cap.days}
+                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('frequency_cap', { ...data.frequency_cap, days: e.target.value })} />
+                                        <span>days</span>
+                                    </div>
+                                    <p className="cm:text-xs cm:text-muted-foreground">Counts every campaign and automation. 0 turns it off.</p>
+                                    <InputError message={err('frequency_cap.emails') ?? err('frequency_cap.days')} />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
 
                     <Card>
                         <CardHeader>

@@ -35,6 +35,8 @@ beforeEach(function () {
     app(ScaffoldStore::class)->handle();
     app(ToggleFeature::class)->handle('marketing', true);
     Mail::fake();
+    // Midday on the automations' clock: outside the default quiet hours (21:00–08:00).
+    $this->travelTo(now()->setTime(12, 0));
 });
 
 function marketingCustomer(string $email, array $attributes = []): Customer
@@ -250,14 +252,14 @@ it('emails abandoned carts once, to the accounts they belong to', function () {
     Mail::assertSent(MarketingMail::class, function (MarketingMail $mail) {
         $mail->build();
 
-        return $mail->hasTo('ana@example.com') && str_contains($mail->render(), '2 × Mug');
+        return $mail->hasTo('ana@example.com') && str_contains($mail->render(), 'Mug') && str_contains($mail->render(), 'Jumlah 2');
     });
     expect($automation->fresh()->sent_count)->toBe(1);
 
     // {cart_url} never hands the cart to whoever holds the link: a visitor signs in, and finds their cart.
     $send = CampaignSend::query()->where('email', 'ana@example.com')->firstOrFail();
     get("/cart/restore/{$send->token}")->assertRedirect('/account/login')->assertCookieMissing('commerce_cart');
-    expect(session('account.intended'))->toEndWith('/cart')->and($customerCart->fresh()->customer_id)->toBe($ana->id);
+    expect(session('account.intended'))->toEndWith('/cart/restore/'.$send->token)->and($customerCart->fresh()->customer_id)->toBe($ana->id);
 });
 
 it('emails customers who stopped ordering, once per last order, within the automation\'s audience', function () {

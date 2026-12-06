@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Marketing;
 
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -13,6 +14,7 @@ use Sunrice\Commerce\Marketing\Models\Campaign;
 use Sunrice\Commerce\Marketing\Models\CampaignLink;
 use Sunrice\Commerce\Notifications\StoreEmail;
 use Sunrice\Commerce\Notifications\Templates;
+use Sunrice\Commerce\Orders\Models\Order;
 
 /**
  * Renders a marketing email for one recipient: the smart tags replaced,
@@ -32,19 +34,38 @@ class MessageBuilder
      */
     public function build(Campaign $campaign, ?Customer $customer, string $email, string $locale, string $token, array $context = [], bool $track = true): array
     {
+        if (! $track) {
+            ProductBlock::flush(); // previews and tests: always today's names and links
+        }
         $content = $campaign->contentFor($locale);
         $unsubscribe = $token === '' ? url('/') : route('commerce.marketing.unsubscribe', ['token' => $token]);
         $cart = isset($context['cart_id']) ? Cart::query()->find((int) $context['cart_id']) : null;
+        $order = isset($context['order_id']) ? Order::query()->find((int) $context['order_id']) : null;
         $values = $this->tags->values($customer, $email, $locale, [
             'cart' => $cart,
+            'order' => $order,
+            'wishlist_items' => $context['wishlist_items'] ?? null,
             'cart_url' => $cart !== null && $token !== '' && Route::has('commerce.cart.restore')
                 ? commerce_url('commerce.cart.restore', ['token' => $token], $locale)
                 : (Route::has('commerce.cart') ? commerce_url('commerce.cart', [], $locale) : url('/')),
             'voucher_code' => (string) (($campaign->trigger_config ?? [])['voucher_code'] ?? ''),
             'unsubscribe_url' => $unsubscribe,
         ]);
-
-        $body = (string) HtmlSanitizer::sanitize($this->absolute($this->tags->render($content['body'], $values, html: true)));
+        // Product lists are our own markup (a table with inline styles): put in after the text is cleaned.
+        $blocks = [];
+        $bodyValues = $values;
+        foreach (SmartTags::HTML as $tag) {
+            if (($values[$tag] ?? '') !== '') {
+                $marker = 'commerceblock'.Str::lower(Str::random(16));
+                $blocks[$marker] = $values[$tag];
+                $bodyValues[$tag] = $marker;
+            }
+        }
+        $body = (string) HtmlSanitizer::sanitize($this->absolute($this->tags->render($content['body'], $bodyValues, html: true)));
+        foreach ($blocks as $marker => $block) {
+            $body = (string) preg_replace('#<p>\s*'.$marker.'\s*</p>#', $block, $body);
+            $body = str_replace($marker, $block, $body);
+        }
         $buttonUrl = $content['button_url'] !== '' ? trim($this->tags->render($content['button_url'], $values)) : '';
         if ($buttonUrl !== '' && preg_match('#^/(?!/)#', $buttonUrl) === 1) {
             $buttonUrl = url($buttonUrl);
@@ -104,9 +125,11 @@ class MessageBuilder
     /** @param  array{label: string, url: string}|null  $button */
     protected function text(string $body, ?array $button, string $unsubscribe): string
     {
-        $text = preg_replace('/<a\s[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/is', '$2 ($1)', $body) ?? $body;
-        $text = preg_replace(['/<\/(p|h[1-6]|li|div)>/i', '/<br\s*\/?>/i', '/<li[^>]*>/i'], ["\n\n", "\n", '- '], $text) ?? $text;
-        $text = trim((string) preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags($text))));
+        // Photo links say nothing in text: drop them; other links keep their address.
+        $text = preg_replace('/<a\s[^>]*>\s*<img[^>]*>\s*<\/a>/is', '', $body) ?? $body;
+        $text = preg_replace('/<a\s[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/is', '$2 ($1)', $text) ?? $text;
+        $text = preg_replace(['/<\/(p|h[1-6]|li|div|table)>/i', '/<\/tr>/i', '/<br\s*\/?>/i', '/<li[^>]*>/i', '/<tr[^>]*>/i'], ["\n\n", "\n", "\n", '- ', '- '], $text) ?? $text;
+        $text = trim((string) preg_replace(["/[ \t]+\n/", "/\n{3,}/"], ["\n", "\n\n"], html_entity_decode(strip_tags($text))));
         if ($button !== null) {
             $text .= "\n\n{$button['label']}: {$button['url']}";
         }

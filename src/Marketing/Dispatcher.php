@@ -66,10 +66,16 @@ class Dispatcher
         $ids = DB::table('commerce_campaign_sends')->whereIn('token', array_column($rows, 'token'))->orderBy('id')->pluck('id')->all();
         $size = max(1, (int) config('commerce.marketing.batch_size', 50));
         $perMinute = (int) config('commerce.marketing.per_minute', 0);
+        // An automation's quiet hours: the emails wait for the morning.
+        $quietUntil = SendingRules::waitUntil($campaign);
         foreach (array_chunk($ids, $size) as $batch) {
             $job = SendMarketingEmails::dispatch($campaign->id, $batch)->onQueue(config('commerce.marketing.queue'));
-            if ($perMinute > 0) {
-                $job->delay(now()->addSeconds((int) floor($this->batches * $size / $perMinute * 60)));
+            $at = $perMinute > 0 ? now()->addSeconds((int) floor($this->batches * $size / $perMinute * 60)) : null;
+            if ($quietUntil !== null) {
+                $at = ($at ?? now())->max($quietUntil)->addSeconds($perMinute > 0 ? 0 : $this->batches * 2);
+            }
+            if ($at !== null) {
+                $job->delay($at);
             }
             $this->batches++;
         }
