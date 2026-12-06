@@ -57,7 +57,7 @@ it('saves a flash sale at the store time the owner typed and shares the store ti
 
     expect($sale->starts_at->format('Y-m-d H:i T'))->toBe('2027-01-10 10:00 WIB');
     $this->get('/admin/commerce/flash-sales')->assertInertia(fn ($page) => $page->where('commerce.timezone', 'Asia/Jakarta')
-        ->where('rows.data.0.starts_at', '10 Jan 2027 10:00 WIB'));
+        ->where('rows.data.0.starts_at', '10 Jan 2027, 10:00 WIB'));
 });
 
 it('names the products and the other sale when flash sales overlap', function () {

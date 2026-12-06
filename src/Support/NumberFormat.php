@@ -17,7 +17,7 @@ final class NumberFormat
 {
     public static function render(string $format, int $sequence, DateTimeInterface $at): string
     {
-        $at = Carbon::instance($at);
+        $at = Carbon::instance($at)->setTimezone(StoreTime::zone()); // the store's date (0.6.57)
         $out = strtr($format, [
             '{Y}' => $at->format('Y'),
             '{y}' => $at->format('y'),
@@ -32,7 +32,7 @@ final class NumberFormat
     /** The counter key for a document type and reset rule: order, order:2026, order:2026-10, order:2026-10-17. */
     public static function key(string $type, string $reset, DateTimeInterface $at): string
     {
-        $at = Carbon::instance($at);
+        $at = Carbon::instance($at)->setTimezone(StoreTime::zone()); // the store's date (0.6.57)
 
         return match ($reset) {
             'yearly' => $type.':'.$at->format('Y'),

@@ -10,6 +10,7 @@ use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Customers' points wallets: the balance on the customer
@@ -44,7 +45,7 @@ class Wallet
             DB::table('commerce_customers')->where('id', $id)->increment('loyalty_points', $points);
             LoyaltyTransaction::query()->create([
                 'customer_id' => $id, 'order_id' => $order?->id, 'kind' => $kind, 'points' => $points, 'remaining' => $points,
-                'expires_at' => $expiresAt ?? ($days > 0 ? now()->addDays($days)->endOfDay() : null), 'note' => $note, 'user_id' => $userId,
+                'expires_at' => $expiresAt ?? ($days > 0 ? StoreTime::endOfDay(StoreTime::local(now()->addDays($days))) : null), 'note' => $note, 'user_id' => $userId,
                 'reference' => $reference,
             ]);
 

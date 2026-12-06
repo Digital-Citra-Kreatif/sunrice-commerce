@@ -1627,6 +1627,7 @@
     "Store address": "Alamat toko",
     "Store analytics": "Analitik toko",
     "Store email": "Email toko",
+    "Store time: :zone, as the shop shows it.": "Waktu toko: :zone, sesuai tampilan di toko.",
     "Store name": "Nama toko",
     "Store pages are missing their theme (:files): they render unstyled, and the cart, gallery and filters don't work.": "Halaman toko kehilangan temanya (:files): tampil tanpa gaya, dan keranjang, galeri, serta filter tidak berfungsi.",
     "Store pages link commerce.css and commerce.js from public/:path.": "Halaman toko memuat commerce.css dan commerce.js dari public/:path.",

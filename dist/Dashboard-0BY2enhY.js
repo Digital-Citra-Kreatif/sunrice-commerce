@@ -1,9 +1,9 @@
-import { i as R, d as E, e as H, j as r, b as e, P as M, F as P, t as c, c as U, a as t, S as K, K as V, f as W, E as C, C as Y, g as $, h as I, p as D } from "./main-CdOvQdCk.js";
-const X = { pending: "warning", on_hold: "warning", processing: "info", completed: "ok", cancelled: "error", refunded: "neutral", failed: "error" }, T = (d) => /* @__PURE__ */ new Date(`${d}T00:00:00`), q = (d) => T(d).toLocaleDateString(D(), { day: "numeric", month: "short" }), G = new Intl.DateTimeFormat(D(), { day: "numeric", month: "short", year: "numeric" }), z = (d, l) => G.formatRange(T(d), T(l));
-function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: A, kpis: p, sales: v, topProducts: x, todo: y, widgets: w, recentOrders: s }) {
-  const { Card: o, CardContent: n, CardHeader: i, CardTitle: h, CardDescription: _, Button: S } = U, { Link: u } = R;
+import { i as L, d as E, e as H, j as r, b as e, P as M, F as P, t as c, c as U, a as t, S as R, K as V, g as W, E as C, C as Y, h as $, k as I, f as X, p as z } from "./main-r_7-q7lW.js";
+const q = { pending: "warning", on_hold: "warning", processing: "info", completed: "ok", cancelled: "error", refunded: "neutral", failed: "error" }, T = (d) => /* @__PURE__ */ new Date(`${d}T00:00:00`), G = (d) => T(d).toLocaleDateString(z(), { day: "numeric", month: "short" }), J = new Intl.DateTimeFormat(z(), { day: "numeric", month: "short", year: "numeric" }), K = (d, s) => J.formatRange(T(d), T(s));
+function Z({ mode: d, setup: s, health: N, period: m, analytics: g, canReports: A, kpis: p, sales: v, topProducts: x, todo: y, widgets: w, recentOrders: l }) {
+  const { Card: o, CardContent: n, CardHeader: i, CardTitle: h, CardDescription: D, Button: S } = U, { Link: u } = L;
   E();
-  const j = l.filter((a) => !a.done), L = N.filter((a) => a.status !== "ok"), b = m.key === "today", F = m.compareFrom && m.compareTo ? z(m.compareFrom, m.compareTo) : null, B = Object.entries(H.dashboardWidgets()).filter(([a]) => w !== void 0 && a in w);
+  const j = s.filter((a) => !a.done), _ = N.filter((a) => a.status !== "ok"), b = m.key === "today", F = m.compareFrom && m.compareTo ? K(m.compareFrom, m.compareTo) : null, B = Object.entries(H.dashboardWidgets()).filter(([a]) => w !== void 0 && a in w);
   return /* @__PURE__ */ r("div", { className: "commerce-dashboard cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(M, { title: c("Store"), description: /* @__PURE__ */ r(P, { children: [
       "Selling mode: ",
@@ -12,9 +12,9 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
     j.length > 0 && /* @__PURE__ */ r(o, { children: [
       /* @__PURE__ */ r(i, { children: [
         /* @__PURE__ */ e(h, { children: c("Set up your store") }),
-        /* @__PURE__ */ e(_, { children: c(":done of :total done", { done: l.length - j.length, total: l.length }) })
+        /* @__PURE__ */ e(D, { children: c(":done of :total done", { done: s.length - j.length, total: s.length }) })
       ] }),
-      /* @__PURE__ */ e(n, { className: "cm:grid cm:gap-2", children: l.map((a) => /* @__PURE__ */ r(u, { href: t(a.href), className: "cm:flex cm:items-start cm:gap-3 cm:rounded-md cm:p-2 cm:hover:bg-muted", children: [
+      /* @__PURE__ */ e(n, { className: "cm:grid cm:gap-2", children: s.map((a) => /* @__PURE__ */ r(u, { href: t(a.href), className: "cm:flex cm:items-start cm:gap-3 cm:rounded-md cm:p-2 cm:hover:bg-muted", children: [
         /* @__PURE__ */ e("span", { "aria-hidden": !0, className: a.done ? "cm:text-emerald-600" : "cm:text-muted-foreground", children: a.done ? "✓" : "○" }),
         /* @__PURE__ */ r("span", { className: "cm:grid", children: [
           /* @__PURE__ */ e("span", { className: a.done ? "cm:text-muted-foreground cm:line-through" : "cm:font-medium", children: a.label }),
@@ -22,11 +22,11 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
         ] })
       ] }, a.key)) })
     ] }),
-    L.length > 0 && /* @__PURE__ */ r(o, { children: [
+    _.length > 0 && /* @__PURE__ */ r(o, { children: [
       /* @__PURE__ */ e(i, { children: /* @__PURE__ */ e(h, { children: c("Needs attention") }) }),
-      /* @__PURE__ */ e(n, { className: "cm:grid cm:gap-3", children: L.map((a) => /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-1", children: [
+      /* @__PURE__ */ e(n, { className: "cm:grid cm:gap-3", children: _.map((a) => /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ r("div", { className: "cm:flex cm:items-center cm:gap-2", children: [
-          /* @__PURE__ */ e(K, { tone: a.status, children: a.status === "error" ? c("Problem") : c("Warning") }),
+          /* @__PURE__ */ e(R, { tone: a.status, children: a.status === "error" ? c("Problem") : c("Warning") }),
           /* @__PURE__ */ e("span", { className: "cm:font-medium", children: a.label })
         ] }),
         /* @__PURE__ */ e("p", { className: "cm:text-sm", children: a.message }),
@@ -37,7 +37,7 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
       /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:items-end cm:justify-between cm:gap-x-6 cm:gap-y-3", children: [
         /* @__PURE__ */ r("div", { children: [
           /* @__PURE__ */ e("h2", { id: "dashboard-overview", className: "cm:text-xl cm:font-semibold cm:tracking-tight", children: c("Sales overview") }),
-          g && /* @__PURE__ */ e("p", { className: "cm:mt-1 cm:text-sm cm:text-muted-foreground", children: z(m.from, m.to) })
+          g && /* @__PURE__ */ e("p", { className: "cm:mt-1 cm:text-sm cm:text-muted-foreground", children: K(m.from, m.to) })
         ] }),
         g && /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-3", children: [
           /* @__PURE__ */ e("div", { role: "group", "aria-label": c("Reporting period"), className: "commerce-dashboard-period", children: m.options.map((a) => /* @__PURE__ */ e(
@@ -47,7 +47,7 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
               size: "sm",
               variant: a.value === m.key ? "default" : "ghost",
               "aria-pressed": a.value === m.key,
-              onClick: () => R.router.get(t("commerce"), { period: a.value }, { preserveScroll: !0, preserveState: !0 }),
+              onClick: () => L.router.get(t("commerce"), { period: a.value }, { preserveScroll: !0, preserveState: !0 }),
               children: a.label
             },
             a.value
@@ -60,7 +60,7 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
         /* @__PURE__ */ r(o, { className: "cm:min-w-0", children: [
           /* @__PURE__ */ r(i, { children: [
             /* @__PURE__ */ e(h, { children: c("Sales trend") }),
-            F && /* @__PURE__ */ e(_, { children: c("Compared with :period", { period: F }) })
+            F && /* @__PURE__ */ e(D, { children: c("Compared with :period", { period: F }) })
           ] }),
           /* @__PURE__ */ e(n, { children: v === void 0 ? /* @__PURE__ */ e("div", { className: "cm:h-[280px] cm:animate-pulse cm:rounded-md cm:bg-muted" }) : v.some((a) => a.total !== 0 || (a.previous ?? 0) !== 0) ? /* @__PURE__ */ e(
             Y,
@@ -71,7 +71,7 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
               xKey: "date",
               height: 280,
               interpolation: "linear",
-              formatX: q,
+              formatX: G,
               format: $,
               formatAxis: (a) => I(a),
               series: [
@@ -98,13 +98,13 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ r("div", { className: "commerce-dashboard-grid commerce-dashboard-activity", "data-has-orders": s === void 0 || s.length > 0, children: [
-      (s === void 0 || s.length > 0) && /* @__PURE__ */ r(o, { className: "cm:min-w-0", children: [
+    /* @__PURE__ */ r("div", { className: "commerce-dashboard-grid commerce-dashboard-activity", "data-has-orders": l === void 0 || l.length > 0, children: [
+      (l === void 0 || l.length > 0) && /* @__PURE__ */ r(o, { className: "cm:min-w-0", children: [
         /* @__PURE__ */ r(i, { className: "cm:flex cm:flex-row cm:flex-wrap cm:items-center cm:justify-between cm:gap-2", children: [
           /* @__PURE__ */ e(h, { children: c("Recent orders") }),
-          s && /* @__PURE__ */ e(S, { asChild: !0, size: "sm", variant: "outline", children: /* @__PURE__ */ e(u, { href: t("commerce/orders"), children: c("View orders") }) })
+          l && /* @__PURE__ */ e(S, { asChild: !0, size: "sm", variant: "outline", children: /* @__PURE__ */ e(u, { href: t("commerce/orders"), children: c("View orders") }) })
         ] }),
-        /* @__PURE__ */ e(n, { children: s === void 0 ? /* @__PURE__ */ e(k, { rows: 5 }) : /* @__PURE__ */ r("table", { className: "commerce-dashboard-table commerce-dashboard-orders", children: [
+        /* @__PURE__ */ e(n, { children: l === void 0 ? /* @__PURE__ */ e(k, { rows: 5 }) : /* @__PURE__ */ r("table", { className: "commerce-dashboard-table commerce-dashboard-orders", children: [
           /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ r("tr", { children: [
             /* @__PURE__ */ e("th", { scope: "col", children: c("Order") }),
             /* @__PURE__ */ e("th", { scope: "col", className: "commerce-dashboard-order-customer", children: c("Customer") }),
@@ -112,14 +112,14 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
             /* @__PURE__ */ e("th", { scope: "col", children: c("Status") }),
             /* @__PURE__ */ e("th", { scope: "col", className: "commerce-dashboard-number", children: c("Total") })
           ] }) }),
-          /* @__PURE__ */ e("tbody", { children: s.map((a) => /* @__PURE__ */ r("tr", { children: [
+          /* @__PURE__ */ e("tbody", { children: l.map((a) => /* @__PURE__ */ r("tr", { children: [
             /* @__PURE__ */ r("th", { scope: "row", children: [
               /* @__PURE__ */ e(u, { href: t(a.href), children: a.number }),
               /* @__PURE__ */ e("span", { className: "commerce-dashboard-mobile-customer cm:text-xs cm:text-muted-foreground", children: a.customer })
             ] }),
             /* @__PURE__ */ e("td", { className: "commerce-dashboard-order-customer cm:text-muted-foreground", children: a.customer ?? "—" }),
-            /* @__PURE__ */ e("td", { className: "commerce-dashboard-order-date cm:whitespace-nowrap cm:text-muted-foreground", children: a.placed_at ? new Date(a.placed_at).toLocaleDateString(D(), { day: "numeric", month: "short" }) : "—" }),
-            /* @__PURE__ */ e("td", { children: /* @__PURE__ */ e(K, { tone: X[a.status_key], children: a.status }) }),
+            /* @__PURE__ */ e("td", { className: "commerce-dashboard-order-date cm:whitespace-nowrap cm:text-muted-foreground", children: X(a.placed_at, void 0, { day: "numeric", month: "short" }) }),
+            /* @__PURE__ */ e("td", { children: /* @__PURE__ */ e(R, { tone: q[a.status_key], children: a.status }) }),
             /* @__PURE__ */ e("td", { className: "commerce-dashboard-number cm:font-medium", children: a.total })
           ] }, a.id)) })
         ] }) })
@@ -136,11 +136,11 @@ function Q({ mode: d, setup: l, health: N, period: m, analytics: g, canReports: 
   ] });
 }
 function k({ rows: d }) {
-  return /* @__PURE__ */ e("div", { className: "cm:grid cm:gap-1", "aria-hidden": "true", children: Array.from({ length: d }, (l, N) => /* @__PURE__ */ r("div", { className: "cm:flex cm:h-10 cm:items-center cm:justify-between", children: [
+  return /* @__PURE__ */ e("div", { className: "cm:grid cm:gap-1", "aria-hidden": "true", children: Array.from({ length: d }, (s, N) => /* @__PURE__ */ r("div", { className: "cm:flex cm:h-10 cm:items-center cm:justify-between", children: [
     /* @__PURE__ */ e("span", { className: "cm:h-4 cm:w-40 cm:animate-pulse cm:rounded cm:bg-muted" }),
     /* @__PURE__ */ e("span", { className: "cm:h-4 cm:w-12 cm:animate-pulse cm:rounded cm:bg-muted" })
   ] }, N)) });
 }
 export {
-  Q as default
+  Z as default
 };

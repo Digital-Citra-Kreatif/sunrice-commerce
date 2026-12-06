@@ -12,6 +12,7 @@ use Sunrice\Commerce\Notifications\Notifier;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Gift cards as loyalty points: a code (issued when a gift card product is
@@ -56,7 +57,7 @@ class GiftCards
 
         return GiftCard::query()->create([
             'code' => $this->code(), 'value' => $value, 'status' => GiftCard::ACTIVE,
-            'expires_at' => $expiresAt ?? ($days > 0 ? now()->addDays($days)->endOfDay() : null),
+            'expires_at' => $expiresAt ?? ($days > 0 ? StoreTime::endOfDay(StoreTime::local(now()->addDays($days))) : null),
             'order_id' => $order?->id, 'order_item_id' => $item?->id, 'note' => $note, 'user_id' => $userId,
         ]);
     }
@@ -160,7 +161,7 @@ class GiftCards
             $days = (int) $this->settings->get('loyalty.gift_card_points_expiry_days', 0);
             $card->forceFill(['status' => GiftCard::REDEEMED, 'redeemed_by' => $customer->id, 'redeemed_at' => now()])->save();
             $this->wallet->credit($customer, $card->value, 'gift_card', note: $card->formatted(),
-                expiresAt: $days > 0 ? now()->addDays($days)->endOfDay() : null, noExpiry: $days === 0);
+                expiresAt: $days > 0 ? StoreTime::endOfDay(StoreTime::local(now()->addDays($days))) : null, noExpiry: $days === 0);
 
             return $card;
         });

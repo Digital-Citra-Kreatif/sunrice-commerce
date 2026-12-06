@@ -15,6 +15,7 @@ use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 use Sunrice\Commerce\Payments\PaymentResult;
 use Sunrice\Commerce\Payments\ProofFiles;
+use Sunrice\Commerce\Support\StoreTime;
 use Sunrice\Commerce\Support\ValidationMessages;
 use Throwable;
 
@@ -45,7 +46,8 @@ class SubmitPaymentConfirmation
             'sender_name' => ['required', 'string', 'max:120'],
             'sender_bank' => ['nullable', 'string', 'max:80'],
             'amount' => ['required', 'integer', 'min:1'],
-            'transferred_at' => ['required', 'date', 'before_or_equal:today'],
+            // The store's today (commerce.timezone): at 01:00 WIB today's transfer is already "today", not tomorrow in UTC.
+            'transferred_at' => ['required', 'date', 'before_or_equal:'.StoreTime::today()],
             'account' => $accounts === [] ? ['nullable'] : ['required', 'integer', 'min:0', 'max:'.(count($accounts) - 1)],
             'proof' => [$mode === 'required' ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.(int) config('commerce.payments.proof_max_kb', 5120)],
             'note' => ['nullable', 'string', 'max:500'],

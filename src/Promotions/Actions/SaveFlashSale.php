@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Promotions\Actions;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -20,6 +19,7 @@ use Sunrice\Commerce\Promotions\FlashSales\FlashSaleDates;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleItem;
 use Sunrice\Commerce\Promotions\FlashSales\OverlapCheck;
 use Sunrice\Commerce\Support\ActivityRecorder;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Creates or updates a flash sale and its items (sold counts kept).
@@ -162,11 +162,11 @@ class SaveFlashSale
             throw SchemaForm::prefixed(ValidationException::withMessages(['items' => __('Choose at most 200 products and variants.')]));
         }
         $items = array_values($items);
-        // 0.6.43: in the store's timezone. Stored times are local (app.timezone), and Eloquent writes a date's
-        // wall-clock time without converting it: a UTC "…Z" from the admin form was kept as if it were local,
-        // so a store on Asia/Jakarta started its sales 7 hours late.
-        $starts = Carbon::parse($values['dates']['start'])->setTimezone((string) config('app.timezone'));
-        $ends = Carbon::parse($values['dates']['end'])->setTimezone((string) config('app.timezone'));
+        // 0.6.43: in the storage zone (app.timezone): Eloquent writes a date's wall-clock time without
+        // converting it, so a UTC "…Z" kept as if local started a Jakarta store's sales 7 hours late.
+        // 0.6.57: a time without an offset (a script, a tool) is the store's (commerce.timezone).
+        $starts = StoreTime::parse($values['dates']['start']);
+        $ends = StoreTime::parse($values['dates']['end']);
         if ((bool) $values['active'] && ($overlap = OverlapCheck::find($items, $starts, $ends, $sale->id)) !== null) {
             // 0.6.50: names the products and the other sale's dates (was "Some of these products are in …").
             $other = $overlap['sale'];

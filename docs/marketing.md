@@ -173,7 +173,7 @@ Each automation has a **Sending** card:
 
 - **Don't send at night** (on by default, 21:00–08:00): emails due in those hours wait for the
   morning. The hours are read on the timezone you pick (default `commerce.marketing.timezone`, else
-  the site's), so a store whose server runs on UTC can still keep Jakarta's nights quiet. Queued
+  the store's, `commerce.timezone`), so a store whose server runs on UTC can still keep Jakarta's nights quiet. Queued
   batches are delayed to the end of the quiet hours; a batch that reaches a worker during them puts
   itself back, and `RunAutomations` sends rows left queued (a sync queue, a lost job) once the hours
   end. Campaigns sent by hand go when staff send them.
@@ -230,7 +230,7 @@ Run a queue worker (`php artisan queue:work`); the store health check warns when
 | `marketing.track` | `true` | Count opens |
 | `marketing.path` | `mail` | Path of the tracking and unsubscribe links |
 | `marketing.keep_days` | `365` | Recipient rows older than this are pruned (`commerce:prune`); campaigns keep their totals |
-| `marketing.timezone` | `null` (`COMMERCE_MARKETING_TIMEZONE`) | Default clock of new automations' quiet hours; null is the site's timezone |
+| `marketing.timezone` | `null` (`COMMERCE_MARKETING_TIMEZONE`) | Default clock of new automations' quiet hours; null is the store's (`commerce.timezone`) |
 | `marketing.quiet_hours` | `['enabled' => true, 'start' => '21:00', 'end' => '08:00']` | Quiet hours new automations start with |
 | `marketing.frequency_cap` | `['emails' => 3, 'days' => 7]` | Frequency cap new automations start with |
 | `marketing.attribution_days` | `7` | Days after a click in which an order counts as the email's; 0 turns it off |

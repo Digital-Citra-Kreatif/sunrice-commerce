@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -16,6 +15,7 @@ use Sunrice\Commerce\Loyalty\GiftCards;
 use Sunrice\Commerce\Loyalty\Models\GiftCard;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Shop → Promotions → Gift cards: the codes customers redeem for loyalty
@@ -54,7 +54,7 @@ class GiftCardsController extends Controller
                 'value' => $money->format($c->value),
                 'source' => $c->order !== null ? __('Order :number', ['number' => $c->order->displayNumber()]) : ($c->note ?: __('Made by staff')),
                 'redeemed_by' => $c->redeemer !== null ? trim(($c->redeemer->name ?? '').' '.($c->redeemer->email ? "({$c->redeemer->email})" : '')) : null,
-                'created_at' => $c->created_at?->isoFormat('D MMM YYYY'),
+                'created_at' => StoreTime::date($c->created_at, 'j M Y') ?: null,
                 'status' => __($status = match (true) {
                     $c->status === GiftCard::REDEEMED => 'Redeemed', $c->status === GiftCard::DISABLED => 'Disabled',
                     ! $c->redeemable() => 'Expired', default => 'Active',
@@ -85,7 +85,7 @@ class GiftCardsController extends Controller
         $this->guard();
         $values = SchemaForm::make($this->createFields())->validate((array) $request->input('values', []));
         $quantity = max(1, min(100, (int) $values['quantity']));
-        $expires = filled($values['expires_at'] ?? null) ? Carbon::parse((string) $values['expires_at'])->endOfDay() : null;
+        $expires = filled($values['expires_at'] ?? null) ? StoreTime::endOfDay((string) $values['expires_at']) : null;
         $made = [];
         for ($i = 0; $i < $quantity; $i++) {
             $made[] = $cards->make((int) $values['value'], note: $values['note'] ?? null, userId: (int) $request->user()->getAuthIdentifier(), expiresAt: $expires);
@@ -110,12 +110,12 @@ class GiftCardsController extends Controller
                 $giftCard->order !== null ? __('Bought with order :number', ['number' => $giftCard->order->displayNumber()]) : null,
                 $giftCard->recipient_email !== null ? __($giftCard->sent_at !== null ? 'For :recipient, emailed :date' : 'For :recipient, not emailed yet', [
                     'recipient' => $giftCard->recipient_name ? "{$giftCard->recipient_name} ({$giftCard->recipient_email})" : $giftCard->recipient_email,
-                    'date' => $giftCard->sent_at?->isoFormat('D MMM YYYY HH:mm'),
+                    'date' => StoreTime::format($giftCard->sent_at, 'j M Y, H:i'),
                 ]) : null,
                 $giftCard->redeemed_at !== null ? ($giftCard->redeemer
-                    ? __('Redeemed :date by :customer', ['date' => $giftCard->redeemed_at->isoFormat('D MMM YYYY'), 'customer' => $giftCard->redeemer->email ?? $giftCard->redeemer->name])
-                    : __('Redeemed :date', ['date' => $giftCard->redeemed_at->isoFormat('D MMM YYYY')])) : null,
-                $giftCard->expires_at !== null ? __('Redeem by :date', ['date' => $giftCard->expires_at->isoFormat('D MMM YYYY')]) : null,
+                    ? __('Redeemed :date by :customer', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y'), 'customer' => $giftCard->redeemer->email ?? $giftCard->redeemer->name])
+                    : __('Redeemed :date', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y')])) : null,
+                $giftCard->expires_at !== null ? __('Redeem by :date', ['date' => StoreTime::date($giftCard->expires_at, 'j M Y')]) : null,
             ])),
             'form' => SchemaForm::make($this->editFields($switchable, $giftCard->recipient_email !== null && $giftCard->redeemable()), ['note' => $giftCard->note, 'disabled' => $giftCard->status === GiftCard::DISABLED])
                 ->action(route('sunrice.admin.commerce.gift-cards.update', $giftCard, false), 'put'),
@@ -153,7 +153,7 @@ class GiftCardsController extends Controller
             ['handle' => 'value', 'type' => 'commerce_money', 'label' => 'Value', 'required' => true, 'width' => 50, 'config' => ['min' => 1, 'allow_null' => false],
                 'instructions' => 'Points added when redeemed (1 point is 1 of your currency).'],
             ['handle' => 'quantity', 'type' => 'number', 'label' => 'How many codes', 'required' => true, 'width' => 50, 'config' => ['min' => 1, 'max' => 100], 'validation' => ['integer', 'min:1', 'max:100']],
-            ['handle' => 'expires_at', 'type' => 'date', 'label' => 'Redeem by', 'width' => 50, 'instructions' => 'Empty: Settings → Loyalty decides.', 'validation' => ['nullable', 'date', 'after_or_equal:today']],
+            ['handle' => 'expires_at', 'type' => 'date', 'label' => 'Redeem by', 'width' => 50, 'instructions' => 'Empty: Settings → Loyalty decides.', 'validation' => ['nullable', 'date', 'after_or_equal:'.StoreTime::today()]],
             ['handle' => 'note', 'type' => 'text', 'label' => 'Note', 'translatable' => false, 'width' => 50, 'config' => ['max' => 500], 'instructions' => 'For you: who it is for, why.'],
         ];
     }

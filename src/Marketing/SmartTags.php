@@ -12,6 +12,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Smart tags in a marketing email's subject, text and button: {first_name},
@@ -77,7 +78,7 @@ class SmartTags
             'orders_count' => (string) ($customer->orders_count ?? 0),
             'total_spent' => $money->format((int) ($customer->total_spent ?? 0)),
             'last_order_number' => $last?->displayNumber() ?? '',
-            'last_order_date' => $last?->placed_at?->locale($locale)->isoFormat('D MMMM YYYY') ?? '',
+            'last_order_date' => StoreTime::date($last?->placed_at, 'j F Y', $locale),
             'days_since_last_order' => $customer?->last_order_at !== null ? (string) (int) $customer->last_order_at->diffInDays(now()) : '',
             'cart_url' => (string) ($extra['cart_url'] ?? ''),
             'cart_items' => $cart instanceof Cart ? $this->cartItems($cart, $locale) : '',

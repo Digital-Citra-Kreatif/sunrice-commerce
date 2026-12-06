@@ -2,6 +2,7 @@ import { React, adminUrl, inertia, ui, useBreadcrumbs, t, panelLocale } from '..
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
+import { formatDate } from '../../lib/dates';
 
 interface Props {
     customer: {
@@ -18,7 +19,7 @@ interface Props {
     can: { edit: boolean; delete: boolean };
 }
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(panelLocale(), { dateStyle: 'medium' }) : '—');
+const date = (iso: string | null) => formatDate(iso);
 
 export default function CustomerShow({ customer, account, roleOptions, roleLabels, orders, can }: Props) {
     const { Card, CardContent, CardHeader, CardTitle, Button, Input, Label, Textarea, Switch, Checkbox } = ui;

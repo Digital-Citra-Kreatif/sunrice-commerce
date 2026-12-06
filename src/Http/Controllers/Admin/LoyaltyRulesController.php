@@ -17,6 +17,7 @@ use Sunrice\Commerce\Loyalty\EarnRules;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyRule;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\ActivityRecorder;
+use Sunrice\Commerce\Support\StoreTime;
 
 /** Shop → Customers → Loyalty rules: what products earn, for whom and when (on top of Settings → Loyalty's default rate). */
 class LoyaltyRulesController extends Controller
@@ -51,7 +52,7 @@ class LoyaltyRulesController extends Controller
                 'applies' => ((array) $rule->targets === [] ? __('All products') : __(':count chosen', ['count' => count((array) $rule->targets)]))
                     .((array) $rule->exclude !== [] ? ' '.__('(except :count)', ['count' => count((array) $rule->exclude)]) : '')
                     .' · '.($rule->audience === 'roles' ? implode(', ', (array) $rule->roles) : __('every customer')),
-                'dates' => trim(($rule->starts_at?->isoFormat('D MMM YYYY HH:mm') ?? '').' – '.($rule->ends_at?->isoFormat('D MMM YYYY HH:mm') ?? ''), ' –') ?: __('Always'),
+                'dates' => trim(StoreTime::format($rule->starts_at, 'j M Y, H:i').' – '.StoreTime::format($rule->ends_at, 'j M Y, H:i'), ' –') ?: __('Always'),
                 'priority' => $rule->priority,
                 'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {

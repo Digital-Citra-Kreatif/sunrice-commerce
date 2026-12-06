@@ -12,7 +12,7 @@ const load = async (path) => {
 };
 const { tableQuery, cellText } = await load('table.ts');
 const { optionsOf, errorsUnder, numberValue, isShown, selectValue, fromSelect, toSelect, summaryValues, words } = await load('fields.ts');
-const { toLocal, fromLocal } = await load('dates.ts');
+const { toLocal, fromLocal, formatDateTime, formatDate, setStoreTimeZone } = await load('dates.ts');
 
 const meta = { search: 'mug', sort: 'code', direction: 'asc', filters: { kind: 'code', empty: '' }, perPage: 25 };
 
@@ -157,4 +157,17 @@ test('keeps an option\'s hint (a code shown muted only where names collide) and 
     assert.equal(words('zero_rated'), 'Zero rated');
     assert.equal(words('shop-manager'), 'Shop manager');
     assert.equal(words('VIP Club'), 'VIP Club');
+});
+
+test('shows admin times in the store\'s zone with its name, not the device\'s (0.6.57)', () => {
+    // 15:00 UTC is 22:00 WIB, whatever zone this machine runs in.
+    setStoreTimeZone('Asia/Jakarta', 'WIB');
+    const text = formatDateTime('2026-12-13T15:00:00Z');
+    assert.match(text, /22[:.]00/);
+    assert.ok(text.endsWith(' WIB'), text);
+    // 17:30 UTC on the 10th is already the 11th in Jakarta.
+    assert.match(formatDate('2026-03-10T17:30:00Z', undefined, { day: 'numeric', month: 'short', year: 'numeric' }), /11/);
+    assert.equal(formatDateTime(null), '—');
+    assert.equal(toLocal('2026-12-13T15:00:00Z', 'Asia/Jakarta'), '2026-12-13T22:00');
+    setStoreTimeZone();
 });

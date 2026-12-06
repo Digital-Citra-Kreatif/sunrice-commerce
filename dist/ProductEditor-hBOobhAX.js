@@ -1,4 +1,4 @@
-import { b as e, r as V, j as u, c as A, M as re, R as S, J as X, L as Y, l as W, a as z, t, g as E, o as se, N as oe, O as Q, Q as R, S as ce, n as de, d as me, i as ue, e as he } from "./main-CdOvQdCk.js";
+import { b as e, w as X, j as u, c as A, M as re, R as S, O as J, Q as Y, m as G, a as z, t, h as E, s as se, V as oe, W as Q, Y as R, S as ce, q as de, d as me, i as ue, e as he } from "./main-r_7-q7lW.js";
 function P() {
   return (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`).replace(/-/g, "").slice(0, 32);
 }
@@ -32,14 +32,14 @@ function te(n, l, a = {}) {
 }
 function v({ label: n, hint: l, children: a, htmlFor: s, className: o }) {
   const { Label: i } = A;
-  return /* @__PURE__ */ u("div", { className: V("cm:grid cm:content-start cm:gap-1.5", o), children: [
+  return /* @__PURE__ */ u("div", { className: X("cm:grid cm:content-start cm:gap-1.5", o), children: [
     /* @__PURE__ */ e(i, { htmlFor: s, children: n }),
     a,
     l && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: l })
   ] });
 }
 function U({ children: n, cols: l = 3 }) {
-  return /* @__PURE__ */ e("div", { className: V("cm:grid cm:items-start cm:gap-4", { 2: "cm:sm:grid-cols-2", 3: "cm:sm:grid-cols-2 cm:lg:grid-cols-3", 4: "cm:sm:grid-cols-2 cm:lg:grid-cols-4" }[l]), children: n });
+  return /* @__PURE__ */ e("div", { className: X("cm:grid cm:items-start cm:gap-4", { 2: "cm:sm:grid-cols-2", 3: "cm:sm:grid-cols-2 cm:lg:grid-cols-3", 4: "cm:sm:grid-cols-2 cm:lg:grid-cols-4" }[l]), children: n });
 }
 function j({ id: n, value: l, onChange: a, min: s = 0, placeholder: o }) {
   const { Input: i } = A;
@@ -56,10 +56,10 @@ function j({ id: n, value: l, onChange: a, min: s = 0, placeholder: o }) {
     }
   );
 }
-function G({ id: n, value: l, onChange: a, unit: s, placeholder: o }) {
-  const { Input: i } = A, [r, c] = S.useState(() => X(l, s));
+function W({ id: n, value: l, onChange: a, unit: s, placeholder: o }) {
+  const { Input: i } = A, [r, c] = S.useState(() => J(l, s));
   return S.useEffect(() => {
-    Y(r, s) !== l && c(X(l, s));
+    Y(r, s) !== l && c(J(l, s));
   }, [l, s]), /* @__PURE__ */ e(
     i,
     {
@@ -122,10 +122,10 @@ function be({ value: n, update: l, path: a }) {
     const d = $.filter((g) => !(g in r));
     if (d.length === 0) return;
     const w = Object.fromEntries(d.map((g) => [g, null]));
-    W(z(`commerce/api/variants?bundle_components=1&${d.map((g) => `ids[]=${g}`).join("&")}`)).then((g) => c((C) => ({ ...C, ...w, ...Object.fromEntries(g.data.map((m) => [m.id, m])) }))).catch(() => c((g) => ({ ...g, ...w })));
+    G(z(`commerce/api/variants?bundle_components=1&${d.map((g) => `ids[]=${g}`).join("&")}`)).then((g) => c((C) => ({ ...C, ...w, ...Object.fromEntries(g.data.map((m) => [m.id, m])) }))).catch(() => c((g) => ({ ...g, ...w })));
   }, [$.join(",")]), S.useEffect(() => {
     if (p.trim().length < 2) return f([]);
-    const d = setTimeout(() => W(z(`commerce/api/variants?q=${encodeURIComponent(p)}`)).then((w) => f(w.data)).catch(() => {
+    const d = setTimeout(() => G(z(`commerce/api/variants?q=${encodeURIComponent(p)}`)).then((w) => f(w.data)).catch(() => {
     }), 250);
     return () => clearTimeout(d);
   }, [p]);
@@ -279,7 +279,7 @@ function ne({ id: n, value: l, onChange: a, entryId: s }) {
     }, onBlur: () => {
       if (!l) return i(null);
       const c = new URLSearchParams({ sku: l, entry: String(s ?? 0) });
-      W(z(`commerce/api/sku-check?${c}`)).then((p) => i(p.available ? null : p.product ?? t("another product"))).catch(() => i(null));
+      G(z(`commerce/api/sku-check?${c}`)).then((p) => i(p.available ? null : p.product ?? t("another product"))).catch(() => i(null));
     } }),
     o && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-destructive", children: t("Already used by :product.", { product: o }) })
   ] });
@@ -396,7 +396,7 @@ function _e({ id: n, stock: l, sku: a, reasons: s, onClose: o, onAdjusted: i }) 
     if (D.preventDefault(), D.stopPropagation(), !(q || m || F === "")) {
       M(!0), _("");
       try {
-        const ae = await W(z(`commerce/inventory/${n}/adjust`), {
+        const ae = await G(z(`commerce/inventory/${n}/adjust`), {
           method: "POST",
           signal: AbortSignal.timeout(15e3),
           headers: { "Content-Type": "application/json" },
@@ -555,13 +555,13 @@ function we({ value: n, update: l, updateVariant: a, path: s }) {
   if (!o) return null;
   const i = (r) => n.type === "variable" ? l({ variants: n.variants.map((c) => ({ ...c, ...r })) }) : a(0, r);
   return /* @__PURE__ */ e(O, { title: t("Package"), description: n.type === "variable" ? t("Applies to every variant; a variant can have its own weight under More.") : t("Used for shipping rates."), children: /* @__PURE__ */ u(U, { cols: 4, children: [
-    /* @__PURE__ */ e(v, { label: t("Weight (:unit)", { unit: Q() }), htmlFor: `${s}-weight`, children: /* @__PURE__ */ e(G, { id: `${s}-weight`, unit: Q(), value: o.weight, onChange: (r) => i({ weight: r }) }) }),
-    /* @__PURE__ */ e(v, { label: t("Length (:unit)", { unit: R() }), htmlFor: `${s}-length`, children: /* @__PURE__ */ e(G, { id: `${s}-length`, unit: R(), value: o.length, onChange: (r) => i({ length: r }) }) }),
-    /* @__PURE__ */ e(v, { label: t("Width (:unit)", { unit: R() }), htmlFor: `${s}-width`, children: /* @__PURE__ */ e(G, { id: `${s}-width`, unit: R(), value: o.width, onChange: (r) => i({ width: r }) }) }),
-    /* @__PURE__ */ e(v, { label: t("Height (:unit)", { unit: R() }), htmlFor: `${s}-height`, children: /* @__PURE__ */ e(G, { id: `${s}-height`, unit: R(), value: o.height, onChange: (r) => i({ height: r }) }) })
+    /* @__PURE__ */ e(v, { label: t("Weight (:unit)", { unit: Q() }), htmlFor: `${s}-weight`, children: /* @__PURE__ */ e(W, { id: `${s}-weight`, unit: Q(), value: o.weight, onChange: (r) => i({ weight: r }) }) }),
+    /* @__PURE__ */ e(v, { label: t("Length (:unit)", { unit: R() }), htmlFor: `${s}-length`, children: /* @__PURE__ */ e(W, { id: `${s}-length`, unit: R(), value: o.length, onChange: (r) => i({ length: r }) }) }),
+    /* @__PURE__ */ e(v, { label: t("Width (:unit)", { unit: R() }), htmlFor: `${s}-width`, children: /* @__PURE__ */ e(W, { id: `${s}-width`, unit: R(), value: o.width, onChange: (r) => i({ width: r }) }) }),
+    /* @__PURE__ */ e(v, { label: t("Height (:unit)", { unit: R() }), htmlFor: `${s}-height`, children: /* @__PURE__ */ e(W, { id: `${s}-height`, unit: R(), value: o.height, onChange: (r) => i({ height: r }) }) })
   ] }) });
 }
-const J = {
+const V = {
   options: {},
   sku: null,
   barcode: null,
@@ -659,7 +659,7 @@ function Ne({ variant: n, index: l, updateVariant: a, tab: s }) {
     /* @__PURE__ */ u(U, { cols: 4, children: [
       /* @__PURE__ */ e(v, { label: t("Cost"), htmlFor: `${i}-cost`, children: /* @__PURE__ */ e(L, { id: `${i}-cost`, value: n.cost, onChange: (c) => a(l, { cost: c }) }) }),
       /* @__PURE__ */ e(v, { label: t("Barcode"), htmlFor: `${i}-barcode`, children: /* @__PURE__ */ e(K, { id: `${i}-barcode`, value: n.barcode, onChange: (c) => a(l, { barcode: c }) }) }),
-      /* @__PURE__ */ e(v, { label: t("Weight (:unit)", { unit: Q() }), htmlFor: `${i}-weight`, children: /* @__PURE__ */ e(G, { id: `${i}-weight`, unit: Q(), value: n.weight, onChange: (c) => a(l, { weight: c }), placeholder: t("Product's") }) }),
+      /* @__PURE__ */ e(v, { label: t("Weight (:unit)", { unit: Q() }), htmlFor: `${i}-weight`, children: /* @__PURE__ */ e(W, { id: `${i}-weight`, unit: Q(), value: n.weight, onChange: (c) => a(l, { weight: c }), placeholder: t("Product's") }) }),
       /* @__PURE__ */ e(v, { label: t("Min / max / step"), htmlFor: `${i}-min`, children: /* @__PURE__ */ u("div", { className: "cm:grid cm:grid-cols-3 cm:gap-1", children: [
         /* @__PURE__ */ e(j, { id: `${i}-min`, min: 1, value: n.min_qty, onChange: (c) => a(l, { min_qty: c ?? 1 }) }),
         /* @__PURE__ */ e(j, { min: 1, value: n.max_qty, onChange: (c) => a(l, { max_qty: c }), placeholder: "–" }),
@@ -691,7 +691,7 @@ function Ne({ variant: n, index: l, updateVariant: a, tab: s }) {
   ] });
 }
 function Se(n) {
-  const { value: l, update: a, updateVariant: s, config: o, entryId: i, live: r } = n, { Button: c, Table: p, TableBody: k, TableCell: N, TableHead: f, TableHeader: $, TableRow: x, Switch: h } = A, [y, F] = S.useState(null), b = Object.fromEntries(n.config.attribute_taxonomies.flatMap((g) => g.terms.map((C) => [C.id, C.title]))), d = l.variants[0] ?? { ...J, id: P() }, w = (g = l.options) => a({ options: g, variants: ge(g, l.variants, { ...d, initial_stock: null, image: null }, o.max_variants) });
+  const { value: l, update: a, updateVariant: s, config: o, entryId: i, live: r } = n, { Button: c, Table: p, TableBody: k, TableCell: N, TableHead: f, TableHeader: $, TableRow: x, Switch: h } = A, [y, F] = S.useState(null), b = Object.fromEntries(n.config.attribute_taxonomies.flatMap((g) => g.terms.map((C) => [C.id, C.title]))), d = l.variants[0] ?? { ...V, id: P() }, w = (g = l.options) => a({ options: g, variants: ge(g, l.variants, { ...d, initial_stock: null, image: null }, o.max_variants) });
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6", children: [
     /* @__PURE__ */ e(
       O,
@@ -759,7 +759,7 @@ function Se(n) {
   ] });
 }
 function Fe(n) {
-  const l = n ?? {}, a = (l.variants?.length ? l.variants : [{ ...J, id: P() }]).map((s) => ({ ...J, ...s, id: s.id ?? P() }));
+  const l = n ?? {}, a = (l.variants?.length ? l.variants : [{ ...V, id: P() }]).map((s) => ({ ...V, ...s, id: s.id ?? P() }));
   return {
     type: l.type ?? "simple",
     purchase_mode: l.purchase_mode ?? "default",
@@ -783,7 +783,7 @@ function Te({ field: n, value: l, onChange: a, errors: s, id: o = "data-product"
   S.useEffect(() => {
     if (!p) return;
     const m = new AbortController();
-    return W(z(`commerce/api/products/${p}`), { signal: m.signal }).then((_) => {
+    return G(z(`commerce/api/products/${p}`), { signal: m.signal }).then((_) => {
       m.signal.aborted || ($(_.data), N(_.purchase_default));
     }).catch(() => {
     }), () => m.abort();
@@ -813,7 +813,7 @@ function Te({ field: n, value: l, onChange: a, errors: s, id: o = "data-product"
         "aria-controls": `${o}-panel`,
         "aria-selected": m.key === d.key,
         onClick: () => b(m.key),
-        className: V("cm:-mb-px cm:border-b-2 cm:px-3 cm:py-2 cm:text-sm", m.key === d.key ? "cm:border-primary cm:font-medium" : "cm:border-transparent cm:text-muted-foreground cm:hover:text-foreground"),
+        className: X("cm:-mb-px cm:border-b-2 cm:px-3 cm:py-2 cm:text-sm", m.key === d.key ? "cm:border-primary cm:font-medium" : "cm:border-transparent cm:text-muted-foreground cm:hover:text-foreground"),
         children: m.label
       },
       m.key

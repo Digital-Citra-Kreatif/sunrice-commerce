@@ -11,6 +11,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Reviews\Models\Review;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * What the store knows about a product for search engines and share cards:
@@ -242,7 +243,7 @@ final class ProductSchema
             ->map(fn (Review $review): array => array_filter([
                 '@type' => 'Review',
                 'author' => ['@type' => 'Person', 'name' => Str::limit(trim($review->name) !== '' ? trim($review->name) : 'Customer', 60, '')],
-                'datePublished' => $review->created_at?->toDateString(),
+                'datePublished' => StoreTime::local($review->created_at)?->toDateString(),
                 'name' => filled($review->title) ? Str::limit((string) $review->title, 110) : null,
                 'reviewBody' => Str::limit(trim(strip_tags($review->body)), 500),
                 'reviewRating' => ['@type' => 'Rating', 'ratingValue' => (string) $review->rating, 'bestRating' => '5', 'worstRating' => '1'],

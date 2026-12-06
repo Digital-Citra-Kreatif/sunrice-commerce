@@ -25,11 +25,11 @@
                 @if (($expiringSoon ?? collect())->isNotEmpty())
                     <ul class="commerce-points__expiring">
                         @foreach ($expiringSoon as $lot)
-                            <li class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => $n($lot['points']), 'date' => $lot['date']?->isoFormat('D MMMM YYYY')]) }}</li>
+                            <li class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => $n($lot['points']), 'date' => commerce_date($lot['date'])]) }}</li>
                         @endforeach
                     </ul>
                 @elseif ($expiring)
-                    <p class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => $n($expiring->remaining), 'date' => $expiring->expires_at?->isoFormat('D MMMM YYYY')]) }}</p>
+                    <p class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => $n($expiring->remaining), 'date' => commerce_date($expiring->expires_at)]) }}</p>
                 @else
                     <p class="commerce-muted">{{ __('commerce::account.points.expiring_none', ['days' => $expiringDays ?? 30]) }}</p>
                 @endif
@@ -46,7 +46,7 @@
                         @if (($max ?? 0) > 0) {{ __('commerce::account.points.max', ['max' => $n($max)]) }} @endif</li>
                 @endif
                 @foreach ($rules ?? [] as $rule)
-                    <li>{{ __('commerce::account.points.earn_rule', ['name' => $rule->name, 'rate' => $rule->describe()]) }}@if ($rule->starts_at?->isFuture()) ({{ __('commerce::account.points.rule_from', ['date' => $rule->starts_at->isoFormat('D MMM')]) }}@if ($rule->ends_at), {{ __('commerce::account.points.rule_until', ['date' => $rule->ends_at->isoFormat('D MMM')]) }}@endif)@elseif ($rule->ends_at) ({{ __('commerce::account.points.rule_until', ['date' => $rule->ends_at->isoFormat('D MMM')]) }})@endif</li>
+                    <li>{{ __('commerce::account.points.earn_rule', ['name' => $rule->name, 'rate' => $rule->describe()]) }}@if ($rule->starts_at?->isFuture()) ({{ __('commerce::account.points.rule_from', ['date' => commerce_date($rule->starts_at, 'j M')]) }}@if ($rule->ends_at), {{ __('commerce::account.points.rule_until', ['date' => commerce_date($rule->ends_at, 'j M')]) }}@endif)@elseif ($rule->ends_at) ({{ __('commerce::account.points.rule_until', ['date' => commerce_date($rule->ends_at, 'j M')]) }})@endif</li>
                 @endforeach
                 @if (($bonuses['signup'] ?? 0) > 0)<li>{{ __('commerce::account.points.bonus_signup', ['points' => $n($bonuses['signup'])]) }}</li>@endif
                 @if (($bonuses['first_order'] ?? 0) > 0)<li>{{ __('commerce::account.points.bonus_first_order', ['points' => $n($bonuses['first_order'])]) }}</li>@endif
@@ -85,9 +85,9 @@
             <tbody>
                 @foreach ($history as $row)
                     <tr>
-                        <td data-label="{{ __('commerce::account.points.date') }}">{{ $row->created_at?->isoFormat('D MMM YYYY') }}</td>
+                        <td data-label="{{ __('commerce::account.points.date') }}">{{ commerce_date($row->created_at, 'j M Y') }}</td>
                         <td data-label="{{ __('commerce::account.points.what') }}">{{ $row->kind === 'bonus' ? \Sunrice\Commerce\Loyalty\Bonuses::label($row) : __('commerce::account.points.kinds.'.$row->kind) }}@if ($row->order) · <a href="{{ commerce_url('commerce.account.orders.show', ['order' => $row->order->id]) }}">{{ $row->order->displayNumber() }}</a>@endif
-                            @if ($row->points > 0 && $row->remaining > 0 && $row->expires_at)<small class="commerce-points__expires">{{ __('commerce::account.points.expires', ['date' => $row->expires_at->isoFormat('D MMM YYYY')]) }}</small>@endif</td>
+                            @if ($row->points > 0 && $row->remaining > 0 && $row->expires_at)<small class="commerce-points__expires">{{ __('commerce::account.points.expires', ['date' => commerce_date($row->expires_at, 'j M Y')]) }}</small>@endif</td>
                         <td class="commerce-num" data-label="{{ __('commerce::account.points.points') }}">{{ $row->points > 0 ? '+' : '' }}{{ $n($row->points) }}</td>
                     </tr>
                 @endforeach

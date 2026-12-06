@@ -4,6 +4,7 @@ import { PencilIcon } from '../../components/Icons';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
+import { formatDateTime } from '../../lib/dates';
 
 interface Row { id: number; product_title: string; edit_url: string | null; sku: string | null; track_stock: boolean; stock_quantity: number | null; backorders: string; status: string; low: boolean }
 interface Movement { id: number; delta: number; quantity_after: number | null; reason: string; note: string | null; user: string | null; at: string; reference: { type: string; id: number } | null }
@@ -59,7 +60,7 @@ function AdjustDialog({ row, reasons, onClose }: { row: Row; reasons: string[]; 
                     {history === null ? <p className="cm:text-muted-foreground">{t('Loading…')}</p> : history.length === 0 ? <p className="cm:text-muted-foreground">{t('No changes yet.')}</p> : history.map((m) => (
                         <div key={m.id} className="cm:flex cm:justify-between cm:gap-3">
                             <span>{m.delta > 0 ? `+${m.delta}` : m.delta} → {m.quantity_after} · {m.reason}{m.reference ? ` (${m.reference.type} #${m.reference.id})` : ''}{m.note ? ` · ${m.note}` : ''}</span>
-                            <span className="cm:whitespace-nowrap cm:text-muted-foreground">{m.user ? `${m.user}, ` : ''}{new Date(m.at).toLocaleString(panelLocale())}</span>
+                            <span className="cm:whitespace-nowrap cm:text-muted-foreground">{m.user ? `${m.user}, ` : ''}{formatDateTime(m.at)}</span>
                         </div>
                     ))}
                 </div>

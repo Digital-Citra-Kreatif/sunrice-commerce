@@ -12,9 +12,9 @@
             <h1>{{ $heading }}</h1>
             <table class="meta">
                 <tr><td class="num"><strong style="font-size: 12px">{{ $number }}</strong></td></tr>
-                <tr><td class="num"><span class="label">{{ __('commerce::documents.date') }}</span><br>{{ ($order->placed_at ?? now())->translatedFormat('j F Y') }}</td></tr>
+                <tr><td class="num"><span class="label">{{ __('commerce::documents.date') }}</span><br>{{ commerce_time($order->placed_at ?? now(), 'j F Y, H:i') }}</td></tr>
                 @if ($type !== 'quotation' && $order->number)<tr><td class="num"><span class="label">{{ __('commerce::documents.order') }}</span><br>{{ $order->number }}</td></tr>@endif
-                @if ($type === 'quotation' && $order->quote_valid_until)<tr><td class="num muted">{{ __('commerce::documents.valid_until', ['date' => $order->quote_valid_until->translatedFormat('j F Y')]) }}</td></tr>@endif
+                @if ($type === 'quotation' && $order->quote_valid_until)<tr><td class="num muted">{{ __('commerce::documents.valid_until', ['date' => commerce_date($order->quote_valid_until)]) }}</td></tr>@endif
             </table>
         </td>
     </tr>

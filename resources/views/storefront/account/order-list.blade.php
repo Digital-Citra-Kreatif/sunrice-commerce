@@ -20,7 +20,7 @@
                         <span class="commerce-order-card__number">{{ $order->displayNumber() }}</span>
                     </a>
                     @if ($order->placed_at)
-                        <time class="commerce-order-card__date" datetime="{{ $order->placed_at->toIso8601String() }}">{{ $order->placed_at->translatedFormat('j M Y') }}</time>
+                        <time class="commerce-order-card__date" datetime="{{ $order->placed_at->toIso8601String() }}">{{ commerce_date($order->placed_at, 'j M Y') }}</time>
                     @endif
                 </p>
                 <span class="commerce-status commerce-status--{{ $S::shopperStatus($order) }}">{{ $S::shopperLabel($order) }}</span>

@@ -1,23 +1,23 @@
-import { i as g, a as i, R as N, d as _, u as k, t, j as s, b as a, P as S, c as j, m as v, p as D } from "./main-CdOvQdCk.js";
-import { D as P } from "./DataTable-BpyV5IMA.js";
-const n = "commerce-loyalty-adjust", l = new Intl.NumberFormat("id-ID"), d = new Intl.DateTimeFormat(D(), { dateStyle: "medium", timeStyle: "short" });
-function I({ title: m, description: o, balance: u, form: h, history: p }) {
-  const { Button: f } = j, { Link: b } = g, r = i("commerce/loyalty"), [y, x] = N.useState(!1);
-  return _(), k([{ label: t("Shop"), href: i("commerce") }, { label: t("Loyalty points"), href: r }, { label: m }]), /* @__PURE__ */ s("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
-    /* @__PURE__ */ a(S, { title: m, description: o, back: { href: r, label: t("Back to loyalty points") } }),
+import { i as g, a as i, R as N, d as _, u as k, t, j as s, b as a, P as S, c as j, o as v, n as D } from "./main-r_7-q7lW.js";
+import { D as P } from "./DataTable-BuajAGfe.js";
+const n = "commerce-loyalty-adjust", l = new Intl.NumberFormat("id-ID"), d = { format: (r) => D(r.toISOString()) };
+function B({ title: r, description: o, balance: u, form: f, history: h }) {
+  const { Button: p } = j, { Link: b } = g, m = i("commerce/loyalty"), [x, y] = N.useState(!1);
+  return _(), k([{ label: t("Shop"), href: i("commerce") }, { label: t("Loyalty points"), href: m }, { label: r }]), /* @__PURE__ */ s("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
+    /* @__PURE__ */ a(S, { title: r, description: o, back: { href: m, label: t("Back to loyalty points") } }),
     /* @__PURE__ */ s("section", { className: "cm:grid cm:gap-3", "aria-labelledby": "adjust-points-title", children: [
       /* @__PURE__ */ s("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-3", children: [
         /* @__PURE__ */ a("h2", { className: "cm:text-lg cm:font-semibold", id: "adjust-points-title", children: t("Adjust points") }),
-        /* @__PURE__ */ a(f, { type: "submit", form: n, disabled: y, children: t("Save adjustment") })
+        /* @__PURE__ */ a(p, { type: "submit", form: n, disabled: x, children: t("Save adjustment") })
       ] }),
-      /* @__PURE__ */ a(v, { form: h, id: n, onProcessing: x }, u)
+      /* @__PURE__ */ a(v, { form: f, id: n, onProcessing: y }, u)
     ] }),
     /* @__PURE__ */ s("section", { className: "cm:grid cm:gap-3", "aria-labelledby": "points-history-title", children: [
       /* @__PURE__ */ a("h2", { className: "cm:text-lg cm:font-semibold", id: "points-history-title", children: t("Points history") }),
       /* @__PURE__ */ a(
         P,
         {
-          ...p,
+          ...h,
           searchPlaceholder: t("Search reasons…"),
           renderCell: (e, c) => {
             if (c.key === "created_at")
@@ -47,5 +47,5 @@ function I({ title: m, description: o, balance: u, form: h, history: p }) {
   ] });
 }
 export {
-  I as default
+  B as default
 };

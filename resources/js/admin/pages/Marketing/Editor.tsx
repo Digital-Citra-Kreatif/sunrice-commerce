@@ -6,6 +6,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unknownTags, type AudienceValue, type RuleDef } from '../../lib/marketing';
 import TargetsField from '../../fields/TargetsField';
+import { formatDateTime, fromLocal } from '../../lib/dates';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
 type QuietHours = { enabled: boolean; start: string; end: string; timezone: string };
@@ -56,7 +57,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     const { router } = inertia;
     const automation = campaign.type === 'automation';
     const listPath = automation ? 'commerce/marketing/automations' : 'commerce/marketing/campaigns';
-    useCommerceShared();
+    const { timezone_label: storeZone } = useCommerceShared();
     useBreadcrumbs([
         { label: t('Shop'), href: adminUrl('commerce') },
         { label: t('Marketing'), href: adminUrl('commerce/marketing') },
@@ -198,7 +199,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
 
             {campaign.status === 'scheduled' && campaign.scheduled_at && (
                 <div role="status" className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:border-sky-500/30 cm:bg-sky-500/5 cm:px-4 cm:py-3 cm:text-sm">
-                    <span>{t('Scheduled for :date. Changes you save go out with it.', { date: new Date(campaign.scheduled_at).toLocaleString(panelLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
+                    <span>{t('Scheduled for :date. Changes you save go out with it.', { date: formatDateTime(campaign.scheduled_at) })}</span>
                     <Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/unschedule`), {}, { preserveScroll: true })}>{t('Back to draft')}</Button>
                 </div>
             )}
@@ -468,14 +469,14 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                         </DialogDescription>
                     </DialogHeader>
                     <div className="cm:grid cm:gap-1.5">
-                        <Label htmlFor="send_at">{t('Send at (optional)')}</Label>
+                        <Label htmlFor="send_at">{t('Send at (optional)')}{storeZone ? ` · ${storeZone}` : ''}</Label>
                         <Input id="send_at" type="datetime-local" value={sendAt} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSendAt(e.target.value)} />
                         <p className="cm:text-xs cm:text-muted-foreground">{t('Empty: now. Emails go out in the background, in batches.')}</p>
                         <InputError message={err('at')} />
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setSendOpen(false)}>{t('Not yet')}</Button>
-                        <Button onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/send`), sendAt ? { at: new Date(sendAt).toISOString() } : {}, {
+                        <Button onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/send`), sendAt ? { at: fromLocal(sendAt) } : {}, {
                             preserveScroll: true, onSuccess: () => setSendOpen(false),
                         })}>{sendAt ? t('Schedule') : t('Send now')}</Button>
                     </DialogFooter>

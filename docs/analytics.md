@@ -192,10 +192,12 @@ kept.
 
 ## Timezone
 
-Days are the site's local dates: `app.timezone`, which Sunrice sets from its settings. Stored times
-are local too, so "today" on the dashboard is today in the store's timezone, and a report from
-`2026-10-01` to `2026-10-31` covers those local days. After changing the timezone, run
-`php artisan commerce:stats --rebuild`.
+Days are the store's local dates: `commerce.timezone` (`COMMERCE_TIMEZONE`, else `app.timezone`;
+0.6.57). Stored times stay in `app.timezone`, so a store on Asia/Jakarta with UTC storage still
+splits days at midnight WIB: an order at 23:30 WIB counts on that day, one at 00:30 WIB on the next,
+"today" on the dashboard is today in Jakarta, and a report from `2026-10-01` to `2026-10-31` covers
+those WIB days. The nightly `commerce:stats` run is at 00:20 store time. After changing the zone, run
+`php artisan commerce:stats --rebuild`. See [Time zones](time-zones.md).
 
 ## Reports
 

@@ -19,6 +19,7 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Returns\Actions\UpdateReturn;
 use Sunrice\Commerce\Returns\Models\ReturnItem;
 use Sunrice\Commerce\Returns\Models\ReturnRequest;
+use Sunrice\Commerce\Support\StoreTime;
 
 /** Shop → Orders → Returns: customers' return requests, approved, rejected, received and closed here. */
 class ReturnsController extends Controller
@@ -59,7 +60,7 @@ class ReturnsController extends Controller
                 'status_tone' => match ($r->status) {
                     'requested' => 'warning', 'approved', 'received' => 'info', 'closed' => 'ok', default => 'neutral'
                 },
-                'created_at' => $r->created_at?->isoFormat('D MMM YYYY'),
+                'created_at' => StoreTime::date($r->created_at, 'j M Y') ?: null,
             ] : []), [
                 ['key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => self::label($s)], ReturnRequest::STATUSES)],
                 ['key' => 'reason', 'label' => 'Reason', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => __("commerce::account.returns.reasons.{$s}", [], 'en')], ReturnRequest::REASONS)],

@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 use Sunrice\Commerce\Marketing\Models\Campaign;
 use Sunrice\Commerce\Marketing\Models\CampaignSend;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * An automation's sending manners: no emails during its quiet hours (they
@@ -56,7 +57,7 @@ final class SendingRules
             $until = $until->addDay();
         }
 
-        return $until->setTimezone((string) config('app.timezone', 'UTC'));
+        return $until->setTimezone(StoreTime::storageZone());
     }
 
     /** Whether the address already got the automation's cap of marketing emails in its period. */
@@ -159,10 +160,10 @@ final class SendingRules
         ];
     }
 
-    /** A known timezone, else commerce.marketing.timezone, else the site's. */
+    /** A known timezone, else commerce.marketing.timezone, else the store's (commerce.timezone, then app.timezone). */
     public static function timezone(string $timezone): string
     {
-        foreach ([$timezone, (string) config('commerce.marketing.timezone'), (string) config('app.timezone', 'UTC')] as $zone) {
+        foreach ([$timezone, (string) config('commerce.marketing.timezone'), StoreTime::zone()] as $zone) {
             if ($zone !== '' && in_array($zone, timezone_identifiers_list(), true)) {
                 return $zone;
             }

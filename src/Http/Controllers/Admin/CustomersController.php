@@ -35,6 +35,7 @@ use Sunrice\Commerce\Support\Address;
 use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\Staff;
+use Sunrice\Commerce\Support\StoreTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Shop → Customers: everyone who registered or ordered. */
@@ -67,7 +68,7 @@ class CustomersController extends Controller
                 'phone' => $c->phone,
                 'orders_count' => $c->orders_count,
                 'total_spent' => $money->format($c->total_spent),
-                'last_order_at' => $c->last_order_at?->isoFormat('D MMM YYYY'),
+                'last_order_at' => StoreTime::date($c->last_order_at, 'j M Y') ?: null,
                 'account' => __($c->deletion_requested_at ? 'Deletion requested' : ($c->user_id ? 'Registered' : 'No account yet')),
                 'account_tone' => $c->deletion_requested_at ? 'warning' : ($c->user_id ? 'ok' : 'neutral'),
             ] : []), [
@@ -103,16 +104,16 @@ class CustomersController extends Controller
                             'name' => $c->name, 'email' => $c->email, 'phone' => $c->phone,
                             'account' => $c->user_id ? 'registered' : 'guest',
                             'orders' => $c->orders_count, 'spent' => $c->total_spent,
-                            'last_order' => $c->last_order_at?->toDateTimeString(),
+                            'last_order' => StoreTime::local($c->last_order_at)?->toDateTimeString(),
                             'accepts_marketing' => $c->accepts_marketing ? 'yes' : 'no',
-                            'signed_up' => $c->created_at?->toDateTimeString(),
+                            'signed_up' => StoreTime::local($c->created_at)?->toDateTimeString(),
                             'city' => $address?->city, 'province' => $address?->province,
                         ]));
                     }
                 }
             });
             $writer->close();
-        }, 'customers-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
+        }, 'customers-'.StoreTime::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
     }
 
     /** The list's query: search, filters and sort. */
@@ -144,10 +145,10 @@ class CustomersController extends Controller
                 return $q;
             })
             ->filter('joined', fn (Builder $q, mixed $v) => match ($v) {
-                '7d' => $q->where('created_at', '>=', now()->subDays(7)->startOfDay()),
-                '30d' => $q->where('created_at', '>=', now()->subDays(30)->startOfDay()),
-                'month' => $q->where('created_at', '>=', now()->startOfMonth()),
-                'year' => $q->where('created_at', '>=', now()->startOfYear()),
+                '7d' => $q->where('created_at', '>=', StoreTime::startOfDay(StoreTime::now()->subDays(7))),
+                '30d' => $q->where('created_at', '>=', StoreTime::startOfDay(StoreTime::now()->subDays(30))),
+                'month' => $q->where('created_at', '>=', StoreTime::startOfDay(StoreTime::now()->startOfMonth())),
+                'year' => $q->where('created_at', '>=', StoreTime::startOfDay(StoreTime::now()->startOfYear())),
                 default => $q,
             })
             ->sortable(['name', 'email', 'orders_count', 'total_spent', 'last_order_at', 'created_at'])

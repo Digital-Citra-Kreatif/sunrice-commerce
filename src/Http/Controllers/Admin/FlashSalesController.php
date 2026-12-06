@@ -16,6 +16,7 @@ use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleBoundaries;
 use Sunrice\Commerce\Storefront\PageCache;
 use Sunrice\Commerce\Support\ActivityRecorder;
+use Sunrice\Commerce\Support\StoreTime;
 
 /** Shop → Flash sales. */
 class FlashSalesController extends Controller
@@ -47,8 +48,8 @@ class FlashSalesController extends Controller
                 'href' => "commerce/flash-sales/{$sale->id}/edit",
                 'name' => $sale->name,
                 // 0.6.43: with the store's timezone ("12 Dec 2026 00:00 WIB"): the form shows the browser's.
-                'starts_at' => $sale->starts_at->isoFormat('D MMM YYYY HH:mm z'),
-                'ends_at' => $sale->ends_at->isoFormat('D MMM YYYY HH:mm z'),
+                'starts_at' => StoreTime::format($sale->starts_at, 'j M Y, H:i'),
+                'ends_at' => StoreTime::format($sale->ends_at, 'j M Y, H:i'),
                 'items_count' => $sale->getAttribute('items_count'),
                 'sold' => (int) $sale->getAttribute('items_sum_sold_quantity'),
                 'status' => __($status = match (true) {

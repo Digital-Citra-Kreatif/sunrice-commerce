@@ -12,6 +12,7 @@ use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Support\ActivityRecorder;
+use Sunrice\Commerce\Support\StoreTime;
 use Sunrice\Commerce\Webhooks\Actions\SaveWebhook;
 use Sunrice\Commerce\Webhooks\Models\Webhook;
 use Sunrice\Commerce\Webhooks\Models\WebhookDelivery;
@@ -95,13 +96,13 @@ class WebhooksController extends Controller
         $save = app(SaveWebhook::class);
         $description = __('Each delivery is a signed JSON POST.').' ';
         if ($webhook->exists) {
-            $recent = $webhook->deliveries()->latest('id')->limit(10)->get()->map(fn (WebhookDelivery $d) => ($d->created_at?->isoFormat('D MMM HH:mm') ?? '')
+            $recent = $webhook->deliveries()->latest('id')->limit(10)->get()->map(fn (WebhookDelivery $d) => StoreTime::format($d->created_at, 'j M H:i')
                 .": {$d->event} — ".match ($d->status) {
                     'delivered' => __('delivered (:status)', ['status' => $d->response_status]), 'failed' => __('failed: :error', ['error' => $d->error ?? '']),
                     default => __('pending, :count tries', ['count' => $d->attempts]).($d->error ? ': '.$d->error : ''),
                 })->implode(' · ');
             $description .= __('Signing secret: :secret', ['secret' => $webhook->secret])
-                .($webhook->disabled_at ? ' · '.__('Switched off after failed deliveries on :date; switch it back on once the endpoint works.', ['date' => $webhook->disabled_at->isoFormat('D MMM YYYY')]) : '')
+                .($webhook->disabled_at ? ' · '.__('Switched off after failed deliveries on :date; switch it back on once the endpoint works.', ['date' => StoreTime::date($webhook->disabled_at, 'j M Y')]) : '')
                 .($recent !== '' ? ' · '.__('Recent deliveries: :list', ['list' => $recent]) : ' · '.__('No deliveries yet.'));
         } else {
             $description .= __('Its signing secret shows here once it is saved.');

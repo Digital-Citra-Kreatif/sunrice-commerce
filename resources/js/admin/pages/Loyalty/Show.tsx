@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
 import { adminUrl, inertia, React, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
+import { formatDateTime } from '../../lib/dates';
 
 interface Row {
     created_at: string | null;
@@ -18,7 +19,7 @@ interface Row {
 
 const FORM_ID = 'commerce-loyalty-adjust';
 const formatPoints = new Intl.NumberFormat('id-ID');
-const dateTime = new Intl.DateTimeFormat(panelLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const dateTime = { format: (date: Date) => formatDateTime(date.toISOString()) };
 
 export default function LoyaltyShow({ title, description, balance, form, history }: {
     title: string;

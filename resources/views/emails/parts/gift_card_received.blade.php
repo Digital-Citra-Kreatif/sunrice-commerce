@@ -11,7 +11,7 @@
 </x-mail::panel>
 @endif
 
-**{{ __('commerce::emails.gift_card_received.code') }}: {{ $card->formatted() }}**@if ($card->expires_at) ({{ __('commerce::emails.gift_card_issued.redeem_by', ['date' => $card->expires_at->translatedFormat('j F Y')]) }})@endif
+**{{ __('commerce::emails.gift_card_received.code') }}: {{ $card->formatted() }}**@if ($card->expires_at) ({{ __('commerce::emails.gift_card_issued.redeem_by', ['date' => commerce_date($card->expires_at)]) }})@endif
 
 {{ __('commerce::emails.gift_card_issued.how') }}
 @endif

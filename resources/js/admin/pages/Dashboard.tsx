@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader';
 import { StatusBadge } from '../components/StatusBadge';
 import { api } from '../lib/api';
 import { useCommerceShared } from '../lib/store';
+import { formatDate } from '../lib/dates';
 
 interface Props {
     mode: { key: string; label: string };
@@ -190,7 +191,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                             </th>
                                             <td className="commerce-dashboard-order-customer cm:text-muted-foreground">{order.customer ?? '—'}</td>
                                             <td className="commerce-dashboard-order-date cm:whitespace-nowrap cm:text-muted-foreground">
-                                                {order.placed_at ? new Date(order.placed_at).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short' }) : '—'}
+                                                {formatDate(order.placed_at, undefined, { day: 'numeric', month: 'short' })}
                                             </td>
                                             <td><StatusBadge tone={statusTone[order.status_key]}>{order.status}</StatusBadge></td>
                                             <td className="commerce-dashboard-number cm:font-medium">{order.total}</td>

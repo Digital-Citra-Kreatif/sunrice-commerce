@@ -1,7 +1,7 @@
 {{-- $order, $returns and $returnable: the return history and eligibility. --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
 @foreach ($returns as $return)
-    <p class="commerce-return">{{ __('commerce::account.returns.line', ['number' => $return->number(), 'status' => __('commerce::account.returns.statuses.'.$return->status), 'date' => $return->created_at?->translatedFormat('j F Y')]) }}
+    <p class="commerce-return">{{ __('commerce::account.returns.line', ['number' => $return->number(), 'status' => __('commerce::account.returns.statuses.'.$return->status), 'date' => commerce_date($return->created_at)]) }}
         @if ($return->note)<br><small>{{ $return->note }}</small>@endif</p>
 @endforeach
 @if ($returnable !== null)

@@ -18,6 +18,7 @@ use Sunrice\Commerce\Promotions\FlashSales\EndedSales;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Storefront\Layout;
+use Sunrice\Commerce\Support\StoreTime;
 use Sunrice\Commerce\Support\ValidationMessages;
 
 /**
@@ -50,7 +51,7 @@ class FlashSaleController
         if ($ended) {
             request()->attributes->set('commerce.noindex', true);
         }
-        StoreSeo::describe(__('commerce::seo.flash_sale', ['name' => $model->name, 'store' => commerce_store_name(), 'date' => $model->ends_at->translatedFormat('j F Y')]));
+        StoreSeo::describe(__('commerce::seo.flash_sale', ['name' => $model->name, 'store' => commerce_store_name(), 'date' => StoreTime::date($model->ends_at)]));
 
         return view(Layout::view('flash-sale'), ['sale' => $model, 'products' => static::products($model), 'seoTitle' => $model->name, 'ended' => $ended]);
     }

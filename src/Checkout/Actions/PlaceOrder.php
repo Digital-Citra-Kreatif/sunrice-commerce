@@ -60,6 +60,7 @@ use Sunrice\Commerce\Shipping\ShippingOrigins;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\Phone;
 use Sunrice\Commerce\Support\Staff;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Turns a cart into an order or quote (ARCHITECTURE.md §11.3), in one
@@ -314,7 +315,7 @@ class PlaceOrder
                 $money = app(MoneyFormatter::class);
                 $this->timeline->record($order, 'payment', Timeline::text('commerce::orders.timeline.deposit_asked', [
                     'amount' => $money->format($order->deposit_total), 'balance' => $money->format($order->total - $order->deposit_total),
-                    'date' => $dueAt?->translatedFormat('j F Y') ?? '—',
+                    'date' => StoreTime::date($dueAt) ?: '—',
                 ]), ['deposit' => $order->deposit_total], Actor::customer());
             }
             Payment::query()->create([

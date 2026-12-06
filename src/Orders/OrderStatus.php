@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Orders;
 
 use Illuminate\Support\Carbon;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * The three states of an order (status, payment, fulfilment) and the
@@ -146,7 +147,7 @@ final class OrderStatus
             return null;
         }
         $key = $c['by'] === 'automatic' && $c['unpaid'] ? 'automatic_unpaid' : $c['by'];
-        $text = (string) __("commerce::orders.cancellation.{$key}", ['date' => $c['at']?->translatedFormat('j F Y') ?? '']);
+        $text = (string) __("commerce::orders.cancellation.{$key}", ['date' => StoreTime::date($c['at'])]);
         if ($c['at'] === null) {
             $text = (string) __("commerce::orders.cancellation.{$key}_undated");
         }

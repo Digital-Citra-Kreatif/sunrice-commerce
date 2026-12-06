@@ -18,10 +18,30 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /*
  * Global helpers for templates. Each is wrapped in function_exists().
  */
+
+if (! function_exists('commerce_time')) {
+    /**
+     * A moment as the store reads it (commerce.timezone), with the zone's name:
+     * commerce_time($order->placed_at) → "6 Dec 2026, 19:41 WIB".
+     */
+    function commerce_time(DateTimeInterface|string|null $at, string $format = 'j M Y, H:i', bool $zone = true, ?string $locale = null): string
+    {
+        return StoreTime::format($at, $format, $zone, $locale);
+    }
+}
+
+if (! function_exists('commerce_date')) {
+    /** A moment's date in the store's zone: commerce_date($order->placed_at) → "6 December 2026". */
+    function commerce_date(DateTimeInterface|string|null $at, string $format = 'j F Y', ?string $locale = null): string
+    {
+        return StoreTime::date($at, $format, $locale);
+    }
+}
 
 if (! function_exists('commerce_money')) {
     /** An amount in minor units, formatted in the store currency: 150000 → "Rp150.000". */

@@ -7,6 +7,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 ## Contents
 
 - [Overview](#overview)
+- [`commerce_time` and `commerce_date`](#commerce_time-and-commerce_date)
 - [`commerce_money`](#commerce_money)
 - [`commerce_money_compact`](#commerce_money_compact)
 - [`commerce_feature`](#commerce_feature)
@@ -24,6 +25,8 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 
 | Helper | Returns |
 | --- | --- |
+| `commerce_time(DateTimeInterface\|string\|null $at, string $format = 'j M Y, H:i', bool $zone = true, ?string $locale = null)` | `string`: a moment in the store's time zone with its name ("13 Dec 2026, 22:00 WIB"; 0.6.57) |
+| `commerce_date(DateTimeInterface\|string\|null $at, string $format = 'j F Y', ?string $locale = null)` | `string`: a moment's date in the store's time zone ("13 December 2026") |
 | `commerce_money(int $amount, bool $withSymbol = true)` | `string`: the amount in the store currency |
 | `commerce_money_compact(int $amount, bool $withSymbol = true, bool $roundUp = false)` | `string`: a short amount for badges (Rp100RB, Rp100K) |
 | `commerce_feature(string $feature)` | `bool`: whether a store module is on |
@@ -36,6 +39,25 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 | `commerce_field_error_id(string $name)` | `string`: the id of a field's validation message |
 | `commerce_field_error_attributes(string $name, ?string $describedBy = null, ?string $id = null)` | `HtmlString`: `aria-invalid` and `aria-describedby` for an input with an error |
 | `commerce_address_dialog_attributes(?Address $address = null)` | `HtmlString`: the attributes that make My Account's Add address (no address) or Edit link open the address popup (0.6.13; empty with `storefront.account_address_dialog` off). See [Account address popup](theming.md#account-address-popup). |
+
+## commerce_time and commerce_date
+
+```php
+commerce_time(DateTimeInterface|string|null $at, string $format = 'j M Y, H:i', bool $zone = true, ?string $locale = null): string
+commerce_date(DateTimeInterface|string|null $at, string $format = 'j F Y', ?string $locale = null): string
+```
+
+Show a stored moment as the store reads it: in `commerce.timezone` (else `app.timezone`), translated,
+with the zone's name (WIB, WITA, WIT…) unless `$zone` is false. Model dates come back in the storage
+zone, so never `->format()` them for people. A string without an offset is read as stored. Empty
+for null.
+
+```blade
+{{ commerce_time($order->placed_at, 'j F Y, H:i') }}   {{-- 7 December 2026, 00:30 WIB --}}
+{{ commerce_date($order->placed_at, 'j M Y') }}        {{-- 7 Dec 2026 --}}
+```
+
+See [Time zones](time-zones.md).
 
 ## commerce_money
 

@@ -27,3 +27,37 @@ export function toLocal(iso: string | null, timeZone?: string): string {
 export function fromLocal(local: string): string | null {
     return local ? (local.length === 16 ? `${local}:00` : local) : null;
 }
+
+/** The store's zone and its name for staff ("Asia/Jakarta", "WIB"), set from the `commerce` shared prop. */
+let store: { timeZone?: string; label?: string; locale?: string } = {};
+
+export function setStoreTimeZone(timeZone?: string, label?: string, locale?: string): void {
+    store = { timeZone: timeZone || undefined, label: label || undefined, locale: locale || undefined };
+}
+
+function formatIn(iso: string | null | undefined, options: Intl.DateTimeFormatOptions, withZone: boolean, timeZone = store.timeZone, label = store.label): string {
+    if (!iso) return '—';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '—';
+    let text: string;
+    try {
+        text = new Intl.DateTimeFormat(store.locale, { ...options, timeZone }).format(date);
+    } catch {
+        text = new Intl.DateTimeFormat(store.locale, options).format(date);
+    }
+
+    return withZone && label ? `${text} ${label}` : text;
+}
+
+/**
+ * A moment as the store reads it (its zone, not the device's), with the
+ * zone's name: "13 Dec 2026, 22:00 WIB" (0.6.57).
+ */
+export function formatDateTime(iso: string | null | undefined, timeZone?: string, label?: string): string {
+    return formatIn(iso, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }, true, timeZone ?? store.timeZone, label ?? store.label);
+}
+
+/** A moment's date in the store's zone: "13 Dec 2026". */
+export function formatDate(iso: string | null | undefined, timeZone?: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
+    return formatIn(iso, options, false, timeZone ?? store.timeZone);
+}

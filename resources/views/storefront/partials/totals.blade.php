@@ -38,7 +38,7 @@
     <div class="commerce-totals__total"><dt>{{ __($shippingPending ? 'commerce::storefront.cart.estimated_total' : 'commerce::storefront.cart.total') }}</dt><dd>{{ $money->format($state->totals['total']) }}</dd></div>
     @if (($deposit = $state->depositDue()) !== null)
         <div class="commerce-totals__deposit"><dt>{{ $state->deposit['label'] ?? __('commerce::payments.deposit_now') }}</dt><dd>{{ $money->format($deposit) }}</dd></div>
-        <div class="commerce-totals__balance"><dt>{{ ($state->deposit['balance_due_at'] ?? null) ? __('commerce::payments.balance_due_by', ['date' => \Illuminate\Support\Carbon::parse($state->deposit['balance_due_at'])->translatedFormat('j F Y')]) : __('commerce::payments.balance_later') }}</dt><dd>{{ $money->format($state->totals['total'] - $deposit) }}</dd></div>
+        <div class="commerce-totals__balance"><dt>{{ ($state->deposit['balance_due_at'] ?? null) ? __('commerce::payments.balance_due_by', ['date' => commerce_date($state->deposit['balance_due_at'])]) : __('commerce::payments.balance_later') }}</dt><dd>{{ $money->format($state->totals['total'] - $deposit) }}</dd></div>
     @endif
 </dl>
 @if ($state instanceof \Sunrice\Commerce\Pricing\CalculationState && ($state->data['loyalty']['earn'] ?? 0) > 0 && app(\Sunrice\Commerce\Loyalty\ProductPoints::class)->shown())
