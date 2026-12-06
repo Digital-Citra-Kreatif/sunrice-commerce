@@ -504,6 +504,8 @@ return [
             'enabled' => (bool) env('COMMERCE_SEARCH_LOG', true),
             'keep_days' => (int) env('COMMERCE_SEARCH_LOG_KEEP_DAYS', 365),
             'max_term_length' => 80,
+            // Searches counted per visitor address an hour (the beacon has no token); 0 = no limit.
+            'per_visitor_hourly' => (int) env('COMMERCE_SEARCH_LOG_PER_HOUR', 60),
         ],
     ],
 

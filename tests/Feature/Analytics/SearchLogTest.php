@@ -234,3 +234,17 @@ it('gives commerce.js the beacon address only while the search log is on', funct
     // The partial prints it on the script tag.
     expect(file_get_contents(dirname(__DIR__, 3).'/resources/views/storefront/partials/assets.blade.php'))->toContain('data-commerce-search-log="{{ $commerceSearchLog }}"');
 });
+
+it('records at most search_log.per_visitor_hourly searches an hour from one address, so a script can\'t fill the report', function () {
+    config(['commerce.analytics.search_log.per_visitor_hourly' => 3]);
+    foreach (['sofa one', 'sofa two', 'sofa three', 'sofa four', 'sofa five'] as $term) {
+        beacon(['q' => $term, 'kind' => 'live']);
+    }
+    $this->get('/products?q=lampu', SHOPPER)->assertOk();
+    expect(array_keys(searchRows()))->toBe(['sofa one', 'sofa three', 'sofa two']);
+
+    // Another address, or the next hour, counts again.
+    $this->travel(61)->minutes();
+    beacon(['q' => 'sofa six', 'kind' => 'live']);
+    expect(searchRows())->toHaveKey('sofa six');
+});
