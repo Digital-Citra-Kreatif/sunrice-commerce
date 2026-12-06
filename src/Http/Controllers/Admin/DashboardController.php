@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\Dashboard\DashboardCards;
 use Sunrice\Commerce\Admin\Setup\SetupChecklist;
 use Sunrice\Commerce\Analytics\Period;
@@ -33,7 +34,7 @@ class DashboardController extends Controller
         $analytics = $features->active('analytics');
         $user = $request->user();
 
-        return Inertia::render('Commerce/Dashboard', [
+        return $this->page('Commerce/Dashboard', [
             'mode' => ['key' => $mode, 'label' => ToggleFeature::MODE_LABELS[$mode] ?? $mode],
             'setup' => $checklist->evaluate(),
             'health' => array_map(fn (string $key, array $outcome) => [
@@ -51,11 +52,11 @@ class DashboardController extends Controller
             'analytics' => $analytics,
             'canReports' => $analytics && $user->can('commerce.reports.view'),
             // Figures and lists are computed after the page shows.
-            'kpis' => Inertia::defer(fn () => [...($analytics ? $stats->kpis($period) : []), ...$cards->kpis($user, $period)], 'figures'),
+            'kpis' => Inertia::defer(fn () => AdminWords::props([...($analytics ? $stats->kpis($period) : []), ...$cards->kpis($user, $period)]), 'figures'),
             'sales' => Inertia::defer(fn () => $analytics ? $this->sales($stats, $period) : [], 'figures'),
             'topProducts' => Inertia::defer(fn () => $analytics ? $stats->topProducts($period->from, $period->to) : [], 'figures'),
-            'todo' => Inertia::defer(fn () => $cards->todo($user), 'lists'),
-            'widgets' => Inertia::defer(fn () => $cards->widgets($user, $period), 'lists'),
+            'todo' => Inertia::defer(fn () => AdminWords::props($cards->todo($user)), 'lists'),
+            'widgets' => Inertia::defer(fn () => AdminWords::props($cards->widgets($user, $period)), 'lists'),
             'recentOrders' => Inertia::defer(fn () => $features->active('orders') && $user->can('commerce.orders.view') ? $this->recentOrders() : [], 'lists'),
         ]);
     }

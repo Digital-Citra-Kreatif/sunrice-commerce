@@ -81,7 +81,7 @@ class SaveFlashSale
     {
         $now = now()->setTimezone((string) config('app.timezone'));
         if (! $sale->active || $sale->starts_at->isFuture() || $sale->ends_at->lessThanOrEqualTo($now)) {
-            throw ValidationException::withMessages(['sale' => 'Only a running flash sale can be ended now.']);
+            throw ValidationException::withMessages(['sale' => __('Only a running flash sale can be ended now.')]);
         }
         $sale->forceFill(['ends_at' => $now])->save();
         FlashSaleBoundaries::refresh([$sale->id]);
@@ -123,7 +123,7 @@ class SaveFlashSale
                 // 0.6.50: said "The slug field format is invalid." (a regex rule) before.
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (is_string($value) && preg_match('/^[a-z0-9-]*$/', $value) !== 1) {
-                        $fail('Use only lowercase letters, numbers and dashes in the URL slug, e.g. year-end-sale.');
+                        $fail(__('Use only lowercase letters, numbers and dashes in the URL slug, e.g. year-end-sale.'));
                     }
                 }],
         ]);
@@ -134,22 +134,22 @@ class SaveFlashSale
         $items = [];
         foreach ((array) $values['items'] as $i => $item) {
             if (empty($item['target'])) {
-                throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.target" => 'Choose at least one product or variant.']));
+                throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.target" => __('Choose at least one product or variant.')]));
             }
             $type = (string) $item['discount_type'];
             $value = $type === 'percent_off' ? (int) round((float) ($item['percent'] ?? 0) * 100) : (int) ($item['amount'] ?? 0);
             if ($type === 'percent_off' && ($value <= 0 || $value > 10000)) {
-                throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.percent" => 'Enter a percentage between 0 and 100.']));
+                throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.percent" => __('Enter a percentage between 0 and 100.')]));
             }
             foreach ($item['target'] as $target) {
                 $variant = $target['type'] === 'variant' ? $variants->get($target['id']) : null;
                 $productId = $variant->product_id ?? ($target['type'] === 'product' ? $products->get($target['id'])?->id : null);
                 if ($productId === null) {
-                    throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.target" => 'Choose an existing product or variant.']));
+                    throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.target" => __('Choose an existing product or variant.')]));
                 }
                 $key = $productId.':'.$variant?->id;
                 if (isset($items[$key])) {
-                    throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.target" => 'This product or variant already has a rule in this sale.']));
+                    throw SchemaForm::prefixed(ValidationException::withMessages(["items.{$i}.target" => __('This product or variant already has a rule in this sale.')]));
                 }
                 $items[$key] = [
                     'product_id' => $productId, 'variant_id' => $variant?->id,
@@ -159,7 +159,7 @@ class SaveFlashSale
             }
         }
         if (count($items) > 200) {
-            throw SchemaForm::prefixed(ValidationException::withMessages(['items' => 'Choose at most 200 products and variants.']));
+            throw SchemaForm::prefixed(ValidationException::withMessages(['items' => __('Choose at most 200 products and variants.')]));
         }
         $items = array_values($items);
         // 0.6.43: in the store's timezone. Stored times are local (app.timezone), and Eloquent writes a date's
@@ -170,10 +170,11 @@ class SaveFlashSale
         if ((bool) $values['active'] && ($overlap = OverlapCheck::find($items, $starts, $ends, $sale->id)) !== null) {
             // 0.6.50: names the products and the other sale's dates (was "Some of these products are in …").
             $other = $overlap['sale'];
-            $products = $overlap['products'] === [] ? 'Some of these products' : implode(', ', $overlap['products']);
+            $products = $overlap['products'] === [] ? __('Some of these products') : implode(', ', $overlap['products']);
             $when = FlashSaleDates::label($other->starts_at).' – '.FlashSaleDates::label($other->ends_at);
-            throw SchemaForm::prefixed(ValidationException::withMessages(['items' => "{$products} ".(count($overlap['products']) > 1 ? 'are' : 'is')
-                ." already in \"{$other->name}\" ({$when}). A product can be in one flash sale at a time: change the dates, or remove it from one of the sales."]));
+            throw SchemaForm::prefixed(ValidationException::withMessages(['items' => __(count($overlap['products']) > 1
+                ? ':products are already in ":sale" (:when). A product can be in one flash sale at a time: change the dates, or remove it from one of the sales.'
+                : ':products is already in ":sale" (:when). A product can be in one flash sale at a time: change the dates, or remove it from one of the sales.', ['products' => $products, 'sale' => $other->name, 'when' => $when])]));
         }
 
         $before = $sale->exists ? [$sale->id] : [];

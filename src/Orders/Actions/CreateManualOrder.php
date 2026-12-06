@@ -70,7 +70,7 @@ class CreateManualOrder
 
         // Recording a payment is the same act as "Mark as paid" on an order: it takes the same permission.
         if ($data['payment_status'] === 'paid' && ! (is_object($staff) && method_exists($staff, 'can') && $staff->can('commerce.payments.verify'))) {
-            throw ValidationException::withMessages(['payment_status' => 'You may not record payments: create the order as unpaid.']);
+            throw ValidationException::withMessages(['payment_status' => __('You may not record payments: create the order as unpaid.')]);
         }
 
         $customer = isset($data['customer_id']) ? Customer::query()->findOrFail($data['customer_id'])
@@ -88,11 +88,11 @@ class CreateManualOrder
         ]);
         $state = $this->pricing->calculate($data['lines'], $user, $shippingAddress, $overrides, $staff, email: $customer->email, pricesAllowed: $pricesAllowed, billing: $billingAddress);
         if ($state->isEmpty()) {
-            throw ValidationException::withMessages(['lines' => 'Add at least one product.']);
+            throw ValidationException::withMessages(['lines' => __('Add at least one product.')]);
         }
         if ($state->totals['subtotal'] > 0 && $state->totals['total'] === 0 && isset($overrides['discount'])
             && ! $pricesAllowed && ! (is_object($staff) && method_exists($staff, 'can') && $staff->can('commerce.orders.override-prices'))) {
-            throw ValidationException::withMessages(['discount' => 'You may not discount an order to zero without permission.']);
+            throw ValidationException::withMessages(['discount' => __('You may not discount an order to zero without permission.')]);
         }
         $method = ! empty($data['payment_method']) ? app(PaymentManager::class)->get($data['payment_method']) : null;
         $paid = $data['payment_status'] === 'paid';

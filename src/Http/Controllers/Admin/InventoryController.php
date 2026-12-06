@@ -10,7 +10,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Support\Access;
@@ -68,7 +67,7 @@ class InventoryController extends Controller
         $waiting = $alerts ? StockAlert::query()->whereNull('notified_at')->whereIn('variant_id', $rows->getCollection()->modelKeys())
             ->groupBy('variant_id')->selectRaw('variant_id, count(*) as total')->pluck('total', 'variant_id') : collect();
 
-        return Inertia::render('Commerce/Inventory/Index', [
+        return $this->page('Commerce/Inventory/Index', [
             ...$this->tableProps('commerce-inventory', $table, [
                 new Column('product_title', 'Product', sortable: true),
                 new Column('sku', 'SKU', sortable: true),
@@ -113,7 +112,7 @@ class InventoryController extends Controller
             return response()->json(['stock_quantity' => $variant->stock_quantity]);
         }
 
-        return back()->with('success', 'Stock is now '.$variant->stock_quantity.'.');
+        return back()->with('success', __('Stock is now :count.', ['count' => $variant->stock_quantity]));
     }
 
     public function history(Variant $variant): JsonResponse

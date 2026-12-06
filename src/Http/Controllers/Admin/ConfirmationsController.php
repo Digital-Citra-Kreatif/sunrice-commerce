@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\PaymentConfirmationDetails;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -48,7 +47,7 @@ class ConfirmationsController extends Controller
         $table->builder()->orderBy('id');
         $rows = $table->paginate($request);
 
-        return Inertia::render('Commerce/Confirmations/Index', [
+        return $this->page('Commerce/Confirmations/Index', [
             'status' => $status,
             ...$this->tableProps('commerce-payment-confirmations', $table, [
                 new Column('order', 'Order'),
@@ -90,7 +89,7 @@ class ConfirmationsController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Payment for {$confirmation->order->displayNumber()} approved.");
+        return back()->with('success', __('Payment for :number approved.', ['number' => $confirmation->order->displayNumber()]));
     }
 
     public function reject(Request $request, PaymentConfirmation $confirmation, ReviewPaymentConfirmation $review): RedirectResponse

@@ -123,18 +123,18 @@ class Audience
         foreach (array_values((array) ($audience['rules'] ?? [])) as $i => $rule) {
             $key = (string) ($rule['rule'] ?? '');
             if (! isset($known[$key])) {
-                throw ValidationException::withMessages(["audience.rules.{$i}.rule" => 'Choose a rule.']);
+                throw ValidationException::withMessages(["audience.rules.{$i}.rule" => __('Choose a rule.')]);
             }
             $value = $rule['value'] ?? null;
             $value = match ($known[$key]['input']) {
                 'none' => null,
                 'days', 'number', 'money' => is_numeric($value) && (float) $value >= 0 ? (int) $value
-                    : throw ValidationException::withMessages(["audience.rules.{$i}.value" => 'Enter a number.']),
+                    : throw ValidationException::withMessages(["audience.rules.{$i}.value" => __('Enter a number.')]),
                 'products', 'categories' => array_values(array_filter(array_map(fn ($v) => is_array($v) && is_numeric($v['id'] ?? null)
                     ? ['id' => (int) $v['id'], 'label' => (string) ($v['label'] ?? $v['id'])] : null, (array) $value)))
-                    ?: throw ValidationException::withMessages(["audience.rules.{$i}.value" => 'Choose at least one.']),
+                    ?: throw ValidationException::withMessages(["audience.rules.{$i}.value" => __('Choose at least one.')]),
                 default => is_scalar($value) && trim((string) $value) !== '' ? trim((string) $value)
-                    : throw ValidationException::withMessages(["audience.rules.{$i}.value" => 'Choose or enter a value.']),
+                    : throw ValidationException::withMessages(["audience.rules.{$i}.value" => __('Choose or enter a value.')]),
             };
             $rules[] = ['rule' => $key, 'value' => $value];
         }

@@ -1,4 +1,4 @@
-import { React, adminUrl, inertia, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { React, adminUrl, inertia, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
 import { Chart } from '../../components/Chart';
 import { EmptyState } from '../../components/EmptyState';
 import { KpiCard } from '../../components/KpiCard';
@@ -25,13 +25,13 @@ interface Props {
     dataMayBeDelayed: boolean;
 }
 
-const count = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 0 });
+const count = (v: number) => v.toLocaleString(panelLocale(), { maximumFractionDigits: 0 });
 
 function format(value: unknown, kind: Kind): string {
     if (value === null || value === undefined || value === '') return '—';
-    if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : String(value);
+    if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : String(value);
     if (kind === 'money') return formatMoney(value);
-    if (kind === 'percent') return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
+    if (kind === 'percent') return `${value.toLocaleString(panelLocale(), { maximumFractionDigits: 1 })}%`;
     return count(value);
 }
 
@@ -42,7 +42,7 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
         Table, TableBody, TableCell, TableHead, TableHeader, TableRow } = ui;
     const { Link, router } = inertia;
     useCommerceShared();
-    useBreadcrumbs([{ label: 'Shop', href: adminUrl('commerce') }, { label: 'Reports', href: adminUrl('commerce/reports') }, { label: report.label }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Reports'), href: adminUrl('commerce/reports') }, { label: report.label }]);
     const [from, setFrom] = React.useState(period.from);
     const [to, setTo] = React.useState(period.to);
     const visit = (query: Record<string, string>) =>
@@ -52,16 +52,16 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title="Reports" description={report.description || undefined}
-                menu={exportUrl ? [{ label: 'Export CSV', href: exportUrl, download: true }] : undefined} />
+            <PageHeader title={t('Reports')} description={report.description || undefined}
+                menu={exportUrl ? [{ label: t('Export CSV'), href: exportUrl, download: true }] : undefined} />
 
             {dataMayBeDelayed && (
                 <p role="status" className="cm:rounded-md cm:border cm:bg-muted cm:px-4 cm:py-3 cm:text-sm">
-                    Report totals may be out of date. The store has not received a recent queue worker heartbeat.
+                    {t('Report totals may be out of date. The store has not received a recent queue worker heartbeat.')}
                 </p>
             )}
 
-            <nav aria-label="Reports" className="cm:flex cm:flex-wrap cm:gap-1">
+            <nav aria-label={t('Reports')} className="cm:flex cm:flex-wrap cm:gap-1">
                 {reports.map((r) => (
                     <Link key={r.key} href={adminUrl(`commerce/reports/${r.key}`)} aria-current={r.key === report.key ? 'page' : undefined}
                         className={cn('cm:rounded-md cm:px-3 cm:py-1.5 cm:text-sm', r.key === report.key ? 'cm:bg-primary cm:text-primary-foreground' : 'cm:hover:bg-muted')}>
@@ -74,46 +74,46 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                 <Card>
                     <CardContent className="cm:flex cm:flex-wrap cm:items-end cm:gap-3 cm:pt-6">
                         <div className="cm:grid cm:gap-1">
-                            <Label htmlFor="report-preset">Period</Label>
+                            <Label htmlFor="report-preset">{t('Period')}</Label>
                             <Select value={period.preset ?? 'custom'} onValueChange={(value: string) => value !== 'custom' && router.get(adminUrl(`commerce/reports/${report.key}`), { period: value, compare: period.compare }, { preserveScroll: true })}>
                                 <SelectTrigger id="report-preset" className="cm:w-44"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {Object.entries(period.presets).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
-                                    <SelectItem value="custom">Custom</SelectItem>
+                                    <SelectItem value="custom">{t('Custom')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <form className="cm:flex cm:flex-wrap cm:items-end cm:gap-3" onSubmit={(e: React.FormEvent) => { e.preventDefault(); visit({ from, to }); }}>
                             <div className="cm:grid cm:gap-1">
-                                <Label htmlFor="report-from">From</Label>
+                                <Label htmlFor="report-from">{t('From')}</Label>
                                 <Input id="report-from" type="date" value={from} max={to} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFrom(e.target.value)} />
                             </div>
                             <div className="cm:grid cm:gap-1">
-                                <Label htmlFor="report-to">To</Label>
+                                <Label htmlFor="report-to">{t('To')}</Label>
                                 <Input id="report-to" type="date" value={to} min={from} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTo(e.target.value)} />
                             </div>
-                            <Button type="submit" variant="outline">Apply</Button>
+                            <Button type="submit" variant="outline">{t('Apply')}</Button>
                         </form>
                         <div className="cm:grid cm:gap-1">
-                            <Label htmlFor="report-compare">Compare with</Label>
+                            <Label htmlFor="report-compare">{t('Compare with')}</Label>
                             <Select value={period.compare} onValueChange={(value: string) => visit({ compare: value })}>
                                 <SelectTrigger id="report-compare" className="cm:w-44"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="previous">Previous period</SelectItem>
-                                    <SelectItem value="year">Same period last year</SelectItem>
-                                    <SelectItem value="none">Nothing</SelectItem>
+                                    <SelectItem value="previous">{t('Previous period')}</SelectItem>
+                                    <SelectItem value="year">{t('Same period last year')}</SelectItem>
+                                    <SelectItem value="none">{t('Nothing')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         {report.key === 'sales' && (
                             <div className="cm:grid cm:gap-1">
-                                <Label htmlFor="report-interval">Group by</Label>
+                                <Label htmlFor="report-interval">{t('Group by')}</Label>
                                 <Select value={period.interval} onValueChange={(value: string) => visit({ interval: value })}>
                                     <SelectTrigger id="report-interval" className="cm:w-32"><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="day">Day</SelectItem>
-                                        <SelectItem value="week">Week</SelectItem>
-                                        <SelectItem value="month">Month</SelectItem>
+                                        <SelectItem value="day">{t('Day')}</SelectItem>
+                                        <SelectItem value="week">{t('Week')}</SelectItem>
+                                        <SelectItem value="month">{t('Month')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -144,7 +144,7 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
             <Card>
                 <CardContent className="cm:pt-6">
                     {result.rows.length === 0 ? (
-                        <EmptyState title="Nothing to show" description={report.usesDates ? 'There is no data for this period.' : 'Nothing needs attention.'} />
+                        <EmptyState title={t('Nothing to show')} description={report.usesDates ? t('There is no data for this period.') : t('Nothing needs attention.')} />
                     ) : (
                         <div className="cm:overflow-x-auto">
                             <Table>

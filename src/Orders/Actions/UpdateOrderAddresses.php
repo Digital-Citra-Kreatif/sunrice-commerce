@@ -26,7 +26,7 @@ class UpdateOrderAddresses
     public function handle(Order $order, ?array $shipping, ?array $billing, Actor $actor): Order
     {
         if (in_array($order->fulfillment_status, [OrderStatus::PARTIALLY_SHIPPED, OrderStatus::SHIPPED], true)) {
-            throw ValidationException::withMessages(['shipping_address' => 'Addresses can\'t be changed once something has shipped.']);
+            throw ValidationException::withMessages(['shipping_address' => __('Addresses can\'t be changed once something has shipped.')]);
         }
         $rules = [];
         foreach (['shipping_address' => $shipping, 'billing_address' => $billing] as $key => $address) {

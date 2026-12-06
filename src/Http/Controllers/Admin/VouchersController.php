@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -38,7 +37,7 @@ class VouchersController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Vouchers',
             'description' => 'Discount codes and automatic discounts.',
             'createUrl' => 'commerce/vouchers/create',
@@ -54,22 +53,22 @@ class VouchersController extends Controller
             ], $rows->through(fn (Model $v) => $v instanceof Voucher ? [
                 'id' => $v->id,
                 'href' => "commerce/vouchers/{$v->id}/edit",
-                'code' => $v->code === null ? 'Automatic' : ($v->unique_codes ? $v->code.' (single-use codes)' : $v->code),
+                'code' => $v->code === null ? __('Automatic') : ($v->unique_codes ? $v->code.' '.__('(single-use codes)') : $v->code),
                 'name' => $v->name,
-                'discount' => Voucher::normalTiers($v->tiers) !== [] ? 'Tiers: '.implode(', ', array_map(fn (array $t) => 'from '.$money->format($t['min_subtotal']).' '
-                    .($v->type === 'percent' ? ($t['value'] / 100).'%' : $money->format($t['value'])), Voucher::normalTiers($v->tiers))) : match ($v->type) {
-                        'percent' => ($v->value / 100).'%'.($v->max_discount ? ' (max '.$money->format($v->max_discount).')' : ''),
-                        'fixed_cart' => $money->format($v->value), 'fixed_item' => $money->format($v->value).' per item',
-                        'free_shipping' => 'Free shipping'.($v->value > 0 ? ' (max '.$money->format($v->value).')' : ''),
-                        default => 'Buy '.($v->bxgy['buy_qty'] ?? 1).' get '.($v->bxgy['get_qty'] ?? 1),
+                'discount' => Voucher::normalTiers($v->tiers) !== [] ? __('Tiers: :tiers', ['tiers' => implode(', ', array_map(fn (array $t) => __('from :amount', ['amount' => $money->format($t['min_subtotal'])]).' '
+                    .($v->type === 'percent' ? ($t['value'] / 100).'%' : $money->format($t['value'])), Voucher::normalTiers($v->tiers)))]) : match ($v->type) {
+                        'percent' => ($v->value / 100).'%'.($v->max_discount ? ' '.__('(max :amount)', ['amount' => $money->format($v->max_discount)]) : ''),
+                        'fixed_cart' => $money->format($v->value), 'fixed_item' => __(':amount per item', ['amount' => $money->format($v->value)]),
+                        'free_shipping' => __('Free shipping').($v->value > 0 ? ' '.__('(max :amount)', ['amount' => $money->format($v->value)]) : ''),
+                        default => __('Buy :buy get :get', ['buy' => $v->bxgy['buy_qty'] ?? 1, 'get' => $v->bxgy['get_qty'] ?? 1]),
                     },
                 'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
                 'ends_at' => $v->ends_at?->isoFormat('D MMM YYYY'),
-                'status' => $status = match (true) {
+                'status' => __($status = match (true) {
                     ! $v->active => 'Off', $v->starts_at?->isFuture() ?? false => 'Scheduled', $v->ends_at?->isPast() ?? false => 'Expired',
                     $v->usage_limit !== null && $v->times_used >= $v->usage_limit => 'Used up', default => 'Active',
-                },
+                }),
                 'status_tone' => ['Active' => 'ok', 'Scheduled' => 'info', 'Used up' => 'warning'][$status] ?? 'neutral',
             ] : []), [[
                 'key' => 'kind', 'label' => 'Kind', 'type' => 'select', 'options' => [['value' => 'code', 'label' => 'Codes'], ['value' => 'automatic', 'label' => 'Automatic discounts']],
@@ -122,7 +121,7 @@ class VouchersController extends Controller
         $this->guard();
         $made = $generate->handle($voucher, (int) $request->input('count', 0), $request->filled('prefix') ? (string) $request->input('prefix') : null);
 
-        return back()->with('success', count($made).' single-use codes added.');
+        return back()->with('success', __(':count single-use codes added.', ['count' => count($made)]));
     }
 
     /** The batch's codes as CSV (code, link, status, order, used at). */
@@ -153,9 +152,9 @@ class VouchersController extends Controller
     {
         $values = app(SaveVoucher::class)->values($voucher);
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $voucher->exists ? $voucher->label() : 'New voucher',
-            'description' => $voucher->exists ? "Used {$voucher->times_used} times." : null,
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $voucher->exists ? $voucher->label() : __('New voucher'),
+            'description' => $voucher->exists ? __('Used :count times.', ['count' => $voucher->times_used]) : null,
             'form' => SchemaForm::make($this->fields(), $values)->descriptions([
                 'Voucher' => '',
                 'Discount' => 'What the customer gets.',
@@ -169,7 +168,7 @@ class VouchersController extends Controller
             ),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Vouchers', 'href' => 'commerce/vouchers']],
             'deleteUrl' => $voucher->exists ? "commerce/vouchers/{$voucher->id}" : null,
-            'deleteConfirm' => $voucher->exists ? 'Delete "'.$voucher->label().'"? Shoppers can no longer use it. To stop it for now, switch off Active instead.' : null,
+            'deleteConfirm' => $voucher->exists ? __('Delete ":name"? Shoppers can no longer use it. To stop it for now, switch off Active instead.', ['name' => $voucher->label()]) : null,
             // Single-use codes: the batch's counts, Generate and Download (rendered under the form).
             'codes' => $voucher->exists && ! $voucher->automatic ? [
                 'enabled' => (bool) $voucher->unique_codes,

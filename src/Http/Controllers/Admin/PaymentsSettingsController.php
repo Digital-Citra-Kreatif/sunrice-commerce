@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Payments\Contracts\PaymentMethod;
@@ -36,7 +35,7 @@ class PaymentsSettingsController extends Controller
             ];
         }
 
-        return Inertia::render('Commerce/Settings/Payments', [
+        return $this->page('Commerce/Settings/Payments', [
             'sections' => SettingsController::menu($request->user()),
             'methods' => $methods,
             'instanceTypes' => collect($registry->classes())->filter(fn ($class) => method_exists($class, 'instances'))
@@ -49,7 +48,7 @@ class PaymentsSettingsController extends Controller
         $this->guard();
         $instance = $this->method($payments, $method);
 
-        return Inertia::render('Commerce/Settings/Section', [
+        return $this->page('Commerce/Settings/Section', [
             'section' => ['key' => 'payments', 'label' => PaymentManager::titleOf($instance)],
             'parent' => ['label' => 'Payments', 'href' => 'commerce/settings/payments'],
             'sections' => SettingsController::menu($request->user()),

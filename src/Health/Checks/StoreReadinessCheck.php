@@ -36,11 +36,11 @@ class StoreReadinessCheck implements HealthCheck
         if ($mode === 'shop' && $features->active('payments')) {
             $active = array_filter(app(PaymentManager::class)->all(), fn ($m) => ! $m instanceof PaymentMethodBase || $m->active());
             if ($active === []) {
-                return HealthResult::error('The online store has no active payment method: customers can\'t place orders.', 'Switch one on in Settings → Store → Payments.');
+                return HealthResult::error(__('The online store has no active payment method: customers can\'t place orders.'), __('Switch one on in Settings → Store → Payments.'));
             }
         }
         if ($mode === 'whatsapp' && ! app(WhatsApp::class)->available()) {
-            return HealthResult::error('WhatsApp order mode has no WhatsApp number.', 'Add one in Settings → Store → General → WhatsApp, or the site\'s in Settings → Site → WhatsApp.');
+            return HealthResult::error(__('WhatsApp order mode has no WhatsApp number.'), __('Add one in Settings → Store → General → WhatsApp, or the site\'s in Settings → Site → WhatsApp.'));
         }
         if (in_array($mode, ['shop', 'whatsapp'], true) && $features->active('shipping')) {
             $physical = DB::table('commerce_variants')->join('commerce_products', 'commerce_products.id', '=', 'commerce_variants.product_id')
@@ -50,10 +50,10 @@ class StoreReadinessCheck implements HealthCheck
                 ->exists();
             $methods = DB::table('commerce_shipping_methods')->where('active', true)->exists();
             if ($physical && ! $methods) {
-                return HealthResult::error('There are products to ship but no shipping zone with an active method: checkout can\'t offer shipping.', 'Add a zone in Settings → Store → Shipping.');
+                return HealthResult::error(__('There are products to ship but no shipping zone with an active method: checkout can\'t offer shipping.'), __('Add a zone in Settings → Store → Shipping.'));
             }
         }
 
-        return HealthResult::ok('Customers can order.');
+        return HealthResult::ok(__('Customers can order.'));
     }
 }

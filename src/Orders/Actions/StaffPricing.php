@@ -62,7 +62,7 @@ class StaffPricing
         if (! $canOverride) {
             // A discount by hand needs the permission.
             if (! $keptDiscount && ((int) ($overrides['discount']['amount'] ?? 0)) > 0) {
-                throw ValidationException::withMessages(['discount' => 'You may not apply manual discounts without permission.']);
+                throw ValidationException::withMessages(['discount' => __('You may not apply manual discounts without permission.')]);
             }
             // Shipping by hand (an order from a chat has no chosen rate) may not be less than the cheapest rate the store quotes there.
             if (! $keptShipping && isset($overrides['shipping']) && $state->shipping['needed']) {
@@ -80,7 +80,7 @@ class StaffPricing
             $plain = app(Calculator::class)->calculate(array_map(fn ($row) => [$row[0], $row[1], array_diff_key($row[2], array_flip(['unit_price', 'price_source', 'override']))], $calc), $ctx);
             foreach ($overridden as $key => $line) {
                 if (($plain->lines[$key]->unitPrice ?? null) !== $line->unitPrice) {
-                    throw ValidationException::withMessages(['lines' => 'You may not change prices.']);
+                    throw ValidationException::withMessages(['lines' => __('You may not change prices.')]);
                 }
             }
         }

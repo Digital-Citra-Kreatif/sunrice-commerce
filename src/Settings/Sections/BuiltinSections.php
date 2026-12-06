@@ -212,7 +212,7 @@ final class BuiltinSections
             ->mapWithKeys(fn (Term $term) => [$term->id => $term->title()])->all() ?? [];
 
         return [
-            'handle' => "{$scope}_defaults", 'section' => 'Category and brand defaults', 'type' => 'repeater', 'label' => "{$label} rules",
+            'handle' => "{$scope}_defaults", 'section' => 'Category and brand defaults', 'type' => 'repeater', 'label' => __(':label rules', ['label' => __($label)]),
             'instructions' => 'Leave fields empty to inherit. For each field, the first matching rule with a value wins. Brand rules take priority.',
             'config' => ['max' => 200, 'fields' => [
                 ['handle' => 'term', 'type' => 'select', 'label' => $label, 'width' => 50, 'required' => true, 'config' => ['options' => self::options($terms)]],
@@ -358,7 +358,7 @@ final class BuiltinSections
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (is_string($value) && ! NumberFormat::valid($value)) {
-                $fail('Include a counter ({seq} or {seq:4}).');
+                $fail(__('Include a counter ({seq} or {seq:4}).'));
             }
         };
     }

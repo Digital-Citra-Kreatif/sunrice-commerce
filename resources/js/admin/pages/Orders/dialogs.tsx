@@ -1,4 +1,4 @@
-import { React, adminUrl, inertia, ui } from '../../lib/sunrice';
+import { React, adminUrl, inertia, ui, t } from '../../lib/sunrice';
 import { MoneyInput } from '../../components/MoneyInput';
 import type { OrderData } from './types';
 
@@ -16,18 +16,18 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
     return (
         <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
             <DialogContent>
-                <DialogHeader><DialogTitle>Add a shipment</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t('Add a shipment')}</DialogTitle></DialogHeader>
                 <form className="cm:grid cm:gap-3" onSubmit={(e) => { e.preventDefault(); form.post(adminUrl(`commerce/orders/${order.id}/shipments`), { preserveScroll: true, onSuccess: onClose }); }}>
-                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-courier">Courier</Label>
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-courier">{t('Courier')}</Label>
                         <select id="s-courier" className={selectClass} value={form.data.courier} onChange={(e) => form.setData('courier', e.target.value)}>
                             {couriers.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
-                            <option value="">Other…</option>
+                            <option value="">{t('Other…')}</option>
                         </select>
                     </div>
-                    {form.data.courier === '' && <div className="cm:grid cm:gap-1"><Label htmlFor="s-name">Courier name</Label><Input id="s-name" value={form.data.courier_name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('courier_name', e.target.value)} /></div>}
-                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-service">Service</Label><Input id="s-service" placeholder="REG, YES…" value={form.data.service} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('service', e.target.value)} /></div>
-                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-tracking">Tracking number</Label><Input id="s-tracking" value={form.data.tracking_number} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('tracking_number', e.target.value)} /></div>
-                    <fieldset className="cm:grid cm:gap-2"><legend className="cm:mb-1 cm:text-sm cm:font-medium">In this parcel</legend>
+                    {form.data.courier === '' && <div className="cm:grid cm:gap-1"><Label htmlFor="s-name">{t('Courier name')}</Label><Input id="s-name" value={form.data.courier_name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('courier_name', e.target.value)} /></div>}
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-service">{t('Service')}</Label><Input id="s-service" placeholder={t('REG, YES…')} value={form.data.service} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('service', e.target.value)} /></div>
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-tracking">{t('Tracking number')}</Label><Input id="s-tracking" value={form.data.tracking_number} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('tracking_number', e.target.value)} /></div>
+                    <fieldset className="cm:grid cm:gap-2"><legend className="cm:mb-1 cm:text-sm cm:font-medium">{t('In this parcel')}</legend>
                         {items.map((item, index) => (
                             <label key={item.id} className="cm:flex cm:items-center cm:justify-between cm:gap-3 cm:text-sm">
                                 <span>{item.name}{item.variant_title ? ` · ${item.variant_title}` : ''} <span className="cm:text-muted-foreground">({item.unfulfilled} left)</span></span>
@@ -37,7 +37,7 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
                         ))}
                         {errors.items && <p className="cm:text-sm cm:text-destructive">{errors.items}</p>}
                     </fieldset>
-                    <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={form.processing}>Save shipment</Button></DialogFooter>
+                    <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button><Button type="submit" disabled={form.processing}>{t('Save shipment')}</Button></DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
@@ -56,13 +56,13 @@ export function RefundDialog({ order, onClose }: { order: OrderData; onClose: ()
     return (
         <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
             <DialogContent>
-                <DialogHeader><DialogTitle>Refund</DialogTitle><DialogDescription>Record money you returned to the customer.</DialogDescription></DialogHeader>
+                <DialogHeader><DialogTitle>{t('Refund')}</DialogTitle><DialogDescription>{t('Record money you returned to the customer.')}</DialogDescription></DialogHeader>
                 <form className="cm:grid cm:gap-3" onSubmit={(e) => { e.preventDefault(); form.post(adminUrl(`commerce/orders/${order.id}/refunds`), { preserveScroll: true, onSuccess: onClose }); }}>
-                    <div className="cm:grid cm:gap-1"><Label htmlFor="r-amount">Amount</Label>
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="r-amount">{t('Amount')}</Label>
                         <MoneyInput id="r-amount" value={form.data.amount} onChange={(v: number | null) => form.setData('amount', v)} />
                         {errors.amount && <p className="cm:text-sm cm:text-destructive">{errors.amount}</p>}
                     </div>
-                    <fieldset className="cm:grid cm:gap-2"><legend className="cm:mb-1 cm:text-sm cm:font-medium">Items returned (optional)</legend>
+                    <fieldset className="cm:grid cm:gap-2"><legend className="cm:mb-1 cm:text-sm cm:font-medium">{t('Items returned (optional)')}</legend>
                         {order.items.map((item, index) => (
                             <label key={item.id} className="cm:flex cm:items-center cm:justify-between cm:gap-3 cm:text-sm">
                                 <span>{item.name}{item.variant_title ? ` · ${item.variant_title}` : ''}</span>
@@ -71,9 +71,9 @@ export function RefundDialog({ order, onClose }: { order: OrderData; onClose: ()
                             </label>
                         ))}
                     </fieldset>
-                    <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm"><Checkbox checked={form.data.restock} onCheckedChange={(v: boolean) => form.setData('restock', v === true)} /> Put the returned items back in stock</label>
-                    <div className="cm:grid cm:gap-1"><Label htmlFor="r-reason">Reason</Label><Input id="r-reason" value={form.data.reason} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('reason', e.target.value)} /></div>
-                    <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={form.processing}>Record refund</Button></DialogFooter>
+                    <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm"><Checkbox checked={form.data.restock} onCheckedChange={(v: boolean) => form.setData('restock', v === true)} /> {t('Put the returned items back in stock')}</label>
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="r-reason">{t('Reason')}</Label><Input id="r-reason" value={form.data.reason} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('reason', e.target.value)} /></div>
+                    <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button><Button type="submit" disabled={form.processing}>{t('Record refund')}</Button></DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>

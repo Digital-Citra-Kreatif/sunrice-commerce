@@ -9,9 +9,12 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controller as BaseController;
+use Inertia\Inertia;
+use Inertia\Response;
 use Sunrice\Cms\Fields\Field;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Support\Access;
+use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Catalog\ProductField;
@@ -33,6 +36,17 @@ abstract class Controller extends BaseController
         $collections = Collection::query()->get()->filter(fn (Collection $c) => collect($c->schema()->fields())->contains(fn (Field $f) => $f->type === $type));
         abort_unless($user instanceof Authorizable && $collections->contains(fn (Collection $c) => collect(['create', 'update'])
             ->contains(fn (string $action) => Access::entries($user, $action, $c))), 403);
+    }
+
+    /**
+     * An admin page with its words in the panel's language (AdminWords):
+     * labels, help, titles… written in English in code.
+     *
+     * @param  array<string, mixed>  $props
+     */
+    protected function page(string $component, array $props = []): Response
+    {
+        return Inertia::render($component, AdminWords::props($props));
     }
 
     /** 404 while the module is inactive (its pages don't exist then). */

@@ -1,4 +1,4 @@
-import { React, fetchJson, ui } from '../lib/sunrice';
+import { React, fetchJson, ui, t } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
 import { SELECT_NONE } from '../lib/fields';
 
@@ -6,10 +6,10 @@ type Region = { country: string; province_code: string | null; city_code: string
 type Option = { code: string; name: string };
 
 const LEVELS = [
-    { key: 'province_code', label: 'Province' },
-    { key: 'city_code', label: 'City / regency' },
-    { key: 'district_code', label: 'District' },
-    { key: 'village_code', label: 'Village' },
+    { key: 'province_code', label: t('Province') },
+    { key: 'city_code', label: t('City / regency') },
+    { key: 'district_code', label: t('District') },
+    { key: 'village_code', label: t('Village') },
 ] as const;
 const DEPTHS = { province: 1, city: 2, district: 3, village: 4 } as const;
 
@@ -56,7 +56,7 @@ export default function RegionField({ field, value, onChange, id }: FieldProps<P
         <div className="cm:grid cm:gap-x-5 cm:gap-y-4 cm:sm:grid-cols-2">
             {countries.length > 0 && (
                 <div className="cm:grid cm:gap-1.5">
-                    <Label htmlFor={`${id}-country`}>Country</Label>
+                    <Label htmlFor={`${id}-country`}>{t('Country')}</Label>
                     <Select value={region.country}
                         onValueChange={(country: string) => onChange({ country, province_code: null, city_code: null, district_code: null, village_code: null })}>
                         <SelectTrigger id={`${id}-country`} className="cm:w-full"><SelectValue /></SelectTrigger>
@@ -71,9 +71,9 @@ export default function RegionField({ field, value, onChange, id }: FieldProps<P
                     <Label htmlFor={`${id}-${level.key}`}>{level.label}</Label>
                     <Select value={region[level.key] ?? SELECT_NONE} disabled={i > 0 && !parents[i]}
                         onValueChange={(code: string) => set(i, code === SELECT_NONE ? '' : code)}>
-                        <SelectTrigger id={`${id}-${level.key}`} className="cm:w-full"><SelectValue placeholder="Choose…" /></SelectTrigger>
+                        <SelectTrigger id={`${id}-${level.key}`} className="cm:w-full"><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value={SELECT_NONE}>Choose…</SelectItem>
+                            <SelectItem value={SELECT_NONE}>{t('Choose…')}</SelectItem>
                             {(options[level.key] ?? []).map((o) => <SelectItem key={o.code} value={o.code}>{o.name}</SelectItem>)}
                         </SelectContent>
                     </Select>

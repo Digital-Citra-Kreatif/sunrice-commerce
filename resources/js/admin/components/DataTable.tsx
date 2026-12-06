@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { inertia } from '../lib/sunrice';
+import { inertia, t } from '../lib/sunrice';
 import { cellText, PER_PAGE, tableQuery, type TableMeta } from '../lib/table';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, SearchIcon, XIcon } from './Icons';
 
@@ -91,7 +91,7 @@ export function DataTable(props: DataTableProps) {
         <Select key={filter.key} value={meta.filters?.[filter.key] || ALL} onValueChange={(value: string) => setFilter(filter.key, value)}>
             <SelectTrigger className={className} aria-label={filter.label}><SelectValue /></SelectTrigger>
             <SelectContent>
-                <SelectItem value={ALL}>{filter.label}: all</SelectItem>
+                <SelectItem value={ALL}>{t(':filter: all', { filter: filter.label })}</SelectItem>
                 {filter.options.filter((o) => o.value !== '').map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
         </Select>
@@ -103,14 +103,14 @@ export function DataTable(props: DataTableProps) {
             <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
                 <form className="cm:relative cm:w-full cm:max-w-xs" role="search" onSubmit={(e: React.FormEvent) => { e.preventDefault(); visit({ search }); }}>
                     <SearchIcon className="cm:pointer-events-none cm:absolute cm:top-1/2 cm:left-2.5 cm:size-4 cm:-translate-y-1/2 cm:text-muted-foreground" />
-                    <Input type="search" className="cm:pl-9" value={search} aria-label="Search" placeholder={props.searchPlaceholder ?? 'Search…'}
+                    <Input type="search" className="cm:pl-9" value={search} aria-label={t('Search')} placeholder={props.searchPlaceholder ?? t('Search…')}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)} />
                 </form>
                 {inline.map((filter) => filterSelect(filter, 'cm:w-40'))}
                 {more.length > 0 && (
                     <Popover>
                         <PopoverTrigger asChild>
-                            <Button variant="outline"><FilterIcon /> More filters{activeMore > 0 ? ` (${activeMore})` : ''}</Button>
+                            <Button variant="outline"><FilterIcon /> {t('More filters')}{activeMore > 0 ? ` (${activeMore})` : ''}</Button>
                         </PopoverTrigger>
                         <PopoverContent align="start" className="cm:grid cm:w-80 cm:gap-2">
                             {more.map((filter) => (
@@ -123,15 +123,15 @@ export function DataTable(props: DataTableProps) {
                     </Popover>
                 )}
                 {anyActive && (
-                    <Button variant="ghost" onClick={() => { setSearch(''); visit({ search: '', filters: {} }); }}><XIcon /> Clear</Button>
+                    <Button variant="ghost" onClick={() => { setSearch(''); visit({ search: '', filters: {} }); }}><XIcon /> {t('Clear')}</Button>
                 )}
                 {choosable && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="cm:ml-auto"><ColumnsIcon /> Columns</Button>
+                            <Button variant="outline" className="cm:ml-auto"><ColumnsIcon /> {t('Columns')}</Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+                            <DropdownMenuLabel>{t('Show columns')}</DropdownMenuLabel>
                             {props.columns.map((c) => (
                                 <DropdownMenuCheckboxItem key={c.key} checked={(shown ?? []).includes(c.key)} onSelect={(e: Event) => e.preventDefault()}
                                     onCheckedChange={(on: boolean) => toggleColumn(c.key, on)}>
@@ -143,8 +143,8 @@ export function DataTable(props: DataTableProps) {
                 )}
             </div>
             {bulk && selected.length > 0 && (
-                <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm" role="region" aria-label="Bulk actions">
-                    <span className="cm:text-muted-foreground">{selected.length} selected</span>
+                <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm" role="region" aria-label={t('Bulk actions')}>
+                    <span className="cm:text-muted-foreground">{t(':count selected', { count: selected.length })}</span>
                     {props.bulkActions!.map((action) => (
                         <Button key={action.key} type="button" size="sm" variant={action.variant === 'destructive' ? 'destructive' : 'outline'} onClick={() => runBulk(action)}>{action.label}</Button>
                     ))}
@@ -157,7 +157,7 @@ export function DataTable(props: DataTableProps) {
                             <TableRow className="cm:hover:bg-transparent">
                                 {bulk && (
                                     <TableHead className="cm:w-8">
-                                        <Checkbox aria-label="Select all rows" checked={ids.length > 0 && selected.length === ids.length}
+                                        <Checkbox aria-label={t('Select all rows')} checked={ids.length > 0 && selected.length === ids.length}
                                             onCheckedChange={(on: boolean) => setSelected(on ? ids : [])} />
                                     </TableHead>
                                 )}
@@ -180,7 +180,7 @@ export function DataTable(props: DataTableProps) {
                             {rows.data.length === 0 && (
                                 <TableRow className="cm:hover:bg-transparent">
                                     <TableCell colSpan={span} className="cm:h-24 cm:text-center cm:text-muted-foreground">
-                                        {anyActive ? 'Nothing matches.' : 'Nothing here yet.'}
+                                        {anyActive ? t('Nothing matches.') : t('Nothing here yet.')}
                                         {!anyActive && props.emptyAction && <div className="cm:mt-3">{props.emptyAction}</div>}
                                     </TableCell>
                                 </TableRow>
@@ -199,7 +199,7 @@ export function DataTable(props: DataTableProps) {
                                         } : undefined}>
                                         {bulk && (
                                             <TableCell>
-                                                {id !== undefined && <Checkbox aria-label="Select row" checked={selected.includes(id)}
+                                                {id !== undefined && <Checkbox aria-label={t('Select row')} checked={selected.includes(id)}
                                                     onCheckedChange={(on: boolean) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)))} />}
                                             </TableCell>
                                         )}
@@ -227,22 +227,22 @@ export function DataTable(props: DataTableProps) {
                 </div>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-4 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground">
                     <div className="cm:flex cm:items-center cm:gap-4">
-                        <span>{rows.total === 0 ? 'No rows' : `${rows.from}–${rows.to} of ${rows.total}`}</span>
+                        <span>{rows.total === 0 ? t('No rows') : t(':from–:to of :total', { from: rows.from, to: rows.to, total: rows.total })}</span>
                         {rows.total > PER_PAGE[0]! && (
                             <Select value={String(meta.perPage)} onValueChange={(value: string) => visit({ perPage: Number(value) })}>
-                                <SelectTrigger className="cm:h-8 cm:w-auto" aria-label="Rows per page"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="cm:h-8 cm:w-auto" aria-label={t('Rows per page')}><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    {PER_PAGE.map((n) => <SelectItem key={n} value={String(n)}>{n} per page</SelectItem>)}
+                                    {PER_PAGE.map((n) => <SelectItem key={n} value={String(n)}>{t(':count per page', { count: n })}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         )}
                     </div>
                     {rows.last_page > 1 && (
                         <div className="cm:flex cm:items-center cm:gap-2">
-                            <span>Page {rows.current_page} of {rows.last_page}</span>
-                            <Button type="button" variant="outline" size="icon" className="cm:size-8" aria-label="Previous page" disabled={rows.current_page <= 1}
+                            <span>{t('Page :page of :pages', { page: rows.current_page, pages: rows.last_page })}</span>
+                            <Button type="button" variant="outline" size="icon" className="cm:size-8" aria-label={t('Previous page')} disabled={rows.current_page <= 1}
                                 onClick={() => visit({ page: rows.current_page - 1 })}><ChevronLeftIcon /></Button>
-                            <Button type="button" variant="outline" size="icon" className="cm:size-8" aria-label="Next page" disabled={rows.current_page >= rows.last_page}
+                            <Button type="button" variant="outline" size="icon" className="cm:size-8" aria-label={t('Next page')} disabled={rows.current_page >= rows.last_page}
                                 onClick={() => visit({ page: rows.current_page + 1 })}><ChevronRightIcon /></Button>
                         </div>
                     )}

@@ -23,7 +23,7 @@ class ProductFeedCheck implements HealthCheck
     public function run(): HealthResult
     {
         return commerce_feature('product_feeds')
-            ? HealthResult::ok('Give Google Merchant Center or Meta this address: '.commerce_url('commerce.feeds.products'))
-            : HealthResult::ok('Off. Switch on Product feeds in Settings → Store → Features to list your products on Google Shopping or Meta.');
+            ? HealthResult::ok(__('Give Google Merchant Center or Meta this address: :url', ['url' => commerce_url('commerce.feeds.products')]))
+            : HealthResult::ok(__('Off. Switch on Product feeds in Settings → Store → Features to list your products on Google Shopping or Meta.'));
     }
 }

@@ -1,4 +1,4 @@
-import { React, adminUrl, inertia, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { React, adminUrl, inertia, panelLocale, t, ui, useBreadcrumbs } from '../../lib/sunrice';
 import { api } from '../../lib/api';
 import { PageHeader } from '../../components/PageHeader';
 import { PaymentConfirmationDialog } from '../../components/PaymentConfirmationDialog';
@@ -7,7 +7,7 @@ import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
 import type { OrderPageProps } from './types';
 
-const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString(panelLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const tone = (status: string) => ({
     completed: 'ok', paid: 'ok', shipped: 'ok', delivered: 'ok', accepted: 'ok',
     processing: 'info', quoted: 'info', partially_shipped: 'info', awaiting_confirmation: 'info', partially_refunded: 'info',
@@ -21,7 +21,7 @@ export default function OrderShow(props: OrderPageProps) {
         DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
     const { Link, router } = inertia;
     useCommerceShared();
-    useBreadcrumbs([{ label: 'Shop', href: adminUrl('commerce') }, { label: 'Orders', href: adminUrl('commerce/orders') }, { label: order.number }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Orders'), href: adminUrl('commerce/orders') }, { label: order.number }]);
     const base = `commerce/orders/${order.id}`;
     const [transition, setTransition] = React.useState<{ to: string; label: string } | null>(null);
     const [reason, setReason] = React.useState('');
@@ -38,13 +38,13 @@ export default function OrderShow(props: OrderPageProps) {
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
-                title={`${order.type === 'quote' ? 'Quote' : 'Order'} ${order.number}`}
-                description={<>Placed {dateTime(order.placed_at)} · {order.channel_label ?? order.channel}{order.trashed ? ' · in the trash' : ''}</>}
-                back={{ href: adminUrl('commerce/orders'), label: 'Back to orders' }}
+                title={order.type === 'quote' ? t('Quote :number', { number: order.number }) : t('Order :number', { number: order.number })}
+                description={<>{t('Placed :date', { date: dateTime(order.placed_at) })} · {order.channel_label ?? order.channel}{order.trashed ? ' · ' + t('in the trash') : ''}</>}
+                back={{ href: adminUrl('commerce/orders'), label: t('Back to orders') }}
                 actions={<>
                     {availableTransitions.length > 0 && (
                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button type="button" variant="outline">Change status</Button></DropdownMenuTrigger>
+                            <DropdownMenuTrigger asChild><Button type="button" variant="outline">{t('Change status')}</Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 {availableTransitions.map((item) => (
                                     <DropdownMenuItem key={item.to} variant={item.to === 'cancelled' ? 'destructive' : 'default'} onSelect={() => {
@@ -55,26 +55,26 @@ export default function OrderShow(props: OrderPageProps) {
                                             go(item.to);
                                         }
                                     }}>
-                                        {item.to === 'cancelled' ? 'Cancel order…' : item.to === 'on_hold' ? 'Put on hold…' : `Mark ${item.label.toLowerCase()}`}
+                                        {item.to === 'cancelled' ? t('Cancel order…') : item.to === 'on_hold' ? t('Put on hold…') : t('Mark :status', { status: item.label.toLowerCase() })}
                                     </DropdownMenuItem>
                                 ))}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>Mark paid</Button>}
-                    {can.pickup_ready && <Button variant="outline" onClick={() => router.post(adminUrl(`${base}/pickup-ready`), {}, { preserveScroll: true })}>Mark ready for pickup</Button>}
-                    {can.picked_up && <Button variant="outline" onClick={() => { if (window.confirm('Mark everything left as picked up by the customer?')) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true }); }}>Mark picked up</Button>}
-                    {can.shipments && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>Add shipment</Button>}
+                    {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>{t('Mark paid')}</Button>}
+                    {can.pickup_ready && <Button variant="outline" onClick={() => router.post(adminUrl(`${base}/pickup-ready`), {}, { preserveScroll: true })}>{t('Mark ready for pickup')}</Button>}
+                    {can.picked_up && <Button variant="outline" onClick={() => { if (window.confirm(t('Mark everything left as picked up by the customer?'))) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true }); }}>{t('Mark picked up')}</Button>}
+                    {can.shipments && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>{t('Add shipment')}</Button>}
                 </>}
-                primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? 'Edit quote' : 'Send a quote'}</Link></Button> : undefined}
+                primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? t('Edit quote') : t('Send a quote')}</Link></Button> : undefined}
                 menu={[
-                    { label: 'Customer view', href: order.storefront_url, external: true },
-                    ...(can.edit_items ? [{ label: 'Edit items', href: adminUrl(`${base}/edit`) }] : []),
-                    ...(can.refund ? [{ label: 'Refund…', onSelect: () => setRefunding(true) }] : []),
-                    ...(can.send_link ? [{ label: 'Send payment link', onSelect: () => router.post(adminUrl(`${base}/payment-link`), {}, { preserveScroll: true }) }] : []),
-                    ...(can.delete && !order.trashed ? [{ label: 'Move to trash', destructive: true, group: 'Delete', onSelect: () => { if (window.confirm('Move this order to the trash?')) router.delete(adminUrl(base)); } }] : []),
-                    ...(can.delete && order.trashed ? [{ label: 'Restore', group: 'Delete', onSelect: () => router.post(adminUrl(`${base}/restore`)) }] : []),
-                    ...(can.force_delete ? [{ label: 'Delete for good', destructive: true, group: 'Delete', onSelect: () => { if (window.confirm('Delete this order for good? This can\'t be undone.')) router.delete(adminUrl(`${base}/force`)); } }] : []),
+                    { label: t('Customer view'), href: order.storefront_url, external: true },
+                    ...(can.edit_items ? [{ label: t('Edit items'), href: adminUrl(`${base}/edit`) }] : []),
+                    ...(can.refund ? [{ label: t('Refund…'), onSelect: () => setRefunding(true) }] : []),
+                    ...(can.send_link ? [{ label: t('Send payment link'), onSelect: () => router.post(adminUrl(`${base}/payment-link`), {}, { preserveScroll: true }) }] : []),
+                    ...(can.delete && !order.trashed ? [{ label: t('Move to trash'), destructive: true, group: t('Delete'), onSelect: () => { if (window.confirm(t('Move this order to the trash?'))) router.delete(adminUrl(base)); } }] : []),
+                    ...(can.delete && order.trashed ? [{ label: t('Restore'), group: t('Delete'), onSelect: () => router.post(adminUrl(`${base}/restore`)) }] : []),
+                    ...(can.force_delete ? [{ label: t('Delete for good'), destructive: true, group: t('Delete'), onSelect: () => { if (window.confirm(t('Delete this order for good? This can\'t be undone.'))) router.delete(adminUrl(`${base}/force`)); } }] : []),
                 ]}>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
                     <StatusBadge tone={tone(order.status)}>{order.status_label}</StatusBadge>
@@ -86,7 +86,7 @@ export default function OrderShow(props: OrderPageProps) {
             <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]">
                 <div className="cm:grid cm:content-start cm:gap-6">
                     <Card>
-                        <CardHeader><CardTitle>Items</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('Items')}</CardTitle></CardHeader>
                         <CardContent className="cm:grid cm:gap-4">
                             <ul className="cm:divide-y cm:divide-border">
                                 {order.items.map((item) => (
@@ -98,9 +98,9 @@ export default function OrderShow(props: OrderPageProps) {
                                             </p>
                                             {item.details.map((detail) => <p key={detail} className="cm:text-sm">{detail}</p>)}
                                             <p className="cm:text-xs cm:text-muted-foreground">
-                                                {item.sku && <>SKU {item.sku} · </>}{item.price_source.label}
-                                                {item.requires_shipping && order.fulfillment_status !== 'not_required' && <> · shipped {item.fulfilled_quantity}/{item.quantity}</>}
-                                                {item.refunded_quantity > 0 && <> · refunded {item.refunded_quantity}</>}
+                                                {item.sku && <>{t('SKU :sku', { sku: item.sku })} · </>}{item.price_source.label}
+                                                {item.requires_shipping && order.fulfillment_status !== 'not_required' && <> · {t('shipped :done/:total', { done: item.fulfilled_quantity, total: item.quantity })}</>}
+                                                {item.refunded_quantity > 0 && <> · {t('refunded :count', { count: item.refunded_quantity })}</>}
                                             </p>
                                             {item.components.length > 0 && (
                                                 <ul className="cm:mt-1 cm:text-xs cm:text-muted-foreground">{item.components.map((c, i) => <li key={i}>{c.quantity} × {c.name}</li>)}</ul>
@@ -115,34 +115,34 @@ export default function OrderShow(props: OrderPageProps) {
                                 ))}
                             </ul>
                             <dl className="cm:grid cm:gap-1 cm:border-t cm:pt-3 cm:text-sm">
-                                <Row label="Subtotal" value={order.totals.subtotal} />
+                                <Row label={t('Subtotal')} value={order.totals.subtotal} />
                                 {order.adjustments.filter((a) => a.kind !== 'tax').map((a, i) => <Row key={i} label={`${a.label}${a.code ? ` (${a.code})` : ''}`} value={a.amount} muted />)}
-                                {order.totals.shipping !== null && <Row label={`Shipping${order.shipping_method?.label ? ` · ${order.shipping_method.label}` : ''}`} value={order.totals.shipping} />}
-                                {order.adjustments.filter((a) => a.kind === 'tax').map((a, i) => <Row key={`t${i}`} label={`${a.label}${a.included ? ' (included)' : ''}`} value={a.amount} muted />)}
-                                <Row label="Total" value={order.totals.total} strong />
-                                {order.type === 'order' && <Row label="Paid" value={order.totals.paid} muted />}
-                                {order.totals.refunded && <Row label="Refunded" value={`−${order.totals.refunded}`} muted />}
-                                {order.totals.deposit && <Row label="Deposit asked" value={order.totals.deposit} muted />}
-                                {order.totals.balance && <Row label={order.totals.balance_due_at ? `Balance, due ${dateTime(order.totals.balance_due_at)}` : 'Balance'} value={order.totals.balance} />}
+                                {order.totals.shipping !== null && <Row label={`${t('Shipping')}${order.shipping_method?.label ? ` · ${order.shipping_method.label}` : ''}`} value={order.totals.shipping} />}
+                                {order.adjustments.filter((a) => a.kind === 'tax').map((a, i) => <Row key={`t${i}`} label={`${a.label}${a.included ? ' ' + t('(included)') : ''}`} value={a.amount} muted />)}
+                                <Row label={t('Total')} value={order.totals.total} strong />
+                                {order.type === 'order' && <Row label={t('Paid')} value={order.totals.paid} muted />}
+                                {order.totals.refunded && <Row label={t('Refunded')} value={`−${order.totals.refunded}`} muted />}
+                                {order.totals.deposit && <Row label={t('Deposit asked')} value={order.totals.deposit} muted />}
+                                {order.totals.balance && <Row label={order.totals.balance_due_at ? t('Balance, due :date', { date: dateTime(order.totals.balance_due_at) }) : t('Balance')} value={order.totals.balance} />}
                             </dl>
                         </CardContent>
                     </Card>
 
                     {(order.payments.length > 0 || order.confirmations.length > 0) && (
                         <Card>
-                            <CardHeader><CardTitle>Payments</CardTitle></CardHeader>
+                            <CardHeader><CardTitle>{t('Payments')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-2 cm:text-sm">
                                 {order.payments.map((p) => (
                                     <div key={p.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
                                         <div><p className="cm:font-medium">{p.method} · {p.amount}</p>
-                                            <p className="cm:text-xs cm:text-muted-foreground">{p.reference && <>Ref {p.reference} · </>}{p.paid_at ? `Paid ${dateTime(p.paid_at)}` : p.expires_at ? `Due ${dateTime(p.expires_at)}` : ''}{p.refunded && ` · refunded ${p.refunded}`}</p></div>
+                                            <p className="cm:text-xs cm:text-muted-foreground">{p.reference && <>{t('Ref :reference', { reference: p.reference })} · </>}{p.paid_at ? t('Paid :date', { date: dateTime(p.paid_at) }) : p.expires_at ? t('Due :date', { date: dateTime(p.expires_at) }) : ''}{p.refunded && ' · ' + t('refunded :amount', { amount: p.refunded })}</p></div>
                                         <StatusBadge tone={tone(p.status)}>{p.status.replace(/_/g, ' ')}</StatusBadge>
                                     </div>
                                 ))}
                                 {order.confirmations.map((c) => (
                                     <div key={c.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:border-dashed cm:p-3">
-                                        <span>Confirmation from {c.sender_name}{c.sender_bank ? ` (${c.sender_bank})` : ''} · {c.amount}
-                                            {c.proof_url && <> · <a href={c.proof_url} target="_blank" rel="noreferrer" className="cm:underline">proof</a></>}</span>
+                                        <span>{t('Confirmation from :sender', { sender: c.sender_name + (c.sender_bank ? ` (${c.sender_bank})` : '') })} · {c.amount}
+                                            {c.proof_url && <> · <a href={c.proof_url} target="_blank" rel="noreferrer" className="cm:underline">{t('proof')}</a></>}</span>
                                         <span className="cm:flex cm:items-center cm:gap-2">
                                             <StatusBadge tone={c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'error' : 'warning'}>{c.status}</StatusBadge>
                                             {c.review && <PaymentConfirmationDialog confirmation={c.review} />}
@@ -155,7 +155,7 @@ export default function OrderShow(props: OrderPageProps) {
 
                     {order.shipments.length > 0 && (
                         <Card>
-                            <CardHeader><CardTitle>Shipments</CardTitle></CardHeader>
+                            <CardHeader><CardTitle>{t('Shipments')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-2 cm:text-sm">
                                 {order.shipments.map((s) => (
                                     <div key={s.id} className="cm:grid cm:gap-1 cm:rounded-md cm:border cm:p-3">
@@ -163,9 +163,9 @@ export default function OrderShow(props: OrderPageProps) {
                                             <span className="cm:font-medium">{s.courier}{s.service ? ` ${s.service}` : ''}{s.tracking_number && <> · {s.tracking_url ? <a href={s.tracking_url} target="_blank" rel="noreferrer" className="cm:underline">{s.tracking_number}</a> : s.tracking_number}</>}</span>
                                             <StatusBadge tone={tone(s.status)}>{s.status.replace(/_/g, ' ')}</StatusBadge>
                                         </div>
-                                        <p className="cm:text-xs cm:text-muted-foreground">{s.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')} · shipped {dateTime(s.shipped_at)}{s.delivered_at ? ` · delivered ${dateTime(s.delivered_at)}` : ''}</p>
+                                        <p className="cm:text-xs cm:text-muted-foreground">{s.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')} · {t('shipped :date', { date: dateTime(s.shipped_at) })}{s.delivered_at ? ' · ' + t('delivered :date', { date: dateTime(s.delivered_at) }) : ''}</p>
                                         {can.shipments && s.status !== 'delivered' && (
-                                            <div><Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`${base}/shipments/${s.id}/delivered`), {}, { preserveScroll: true })}>Mark delivered</Button></div>
+                                            <div><Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`${base}/shipments/${s.id}/delivered`), {}, { preserveScroll: true })}>{t('Mark delivered')}</Button></div>
                                         )}
                                     </div>
                                 ))}
@@ -175,16 +175,16 @@ export default function OrderShow(props: OrderPageProps) {
 
                     {order.downloads.length > 0 && (
                         <Card>
-                            <CardHeader><CardTitle>Downloads</CardTitle></CardHeader>
+                            <CardHeader><CardTitle>{t('Downloads')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-2 cm:text-sm">
                                 {order.downloads.map((d) => (
                                     <div key={d.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
-                                        <span><span className="cm:font-medium">{d.name}</span> · {d.count} downloaded{d.remaining !== null ? ` · ${d.remaining} left` : ''}{d.expires_at ? ` · until ${dateTime(d.expires_at)}` : ''}</span>
+                                        <span><span className="cm:font-medium">{d.name}</span> · {t(':count downloaded', { count: d.count })}{d.remaining !== null ? ' · ' + t(':count left', { count: d.remaining }) : ''}{d.expires_at ? ' · ' + t('until :date', { date: dateTime(d.expires_at) }) : ''}</span>
                                         <span className="cm:flex cm:items-center cm:gap-1">
                                             <StatusBadge tone={d.state === 'active' ? 'ok' : 'warning'}>{d.state.replace('_', ' ')}</StatusBadge>
                                             {can.edit && (['resend', 'extend', 'reset', 'revoke'] as const).map((action) => (
                                                 <Button key={action} size="sm" variant="ghost" onClick={() => router.post(adminUrl(`${base}/downloads/${d.id}`), { action }, { preserveScroll: true })}>
-                                                    {{ resend: 'Resend', extend: '+7 days', reset: 'Reset count', revoke: 'Revoke' }[action]}
+                                                    {{ resend: t('Resend'), extend: t('+7 days'), reset: t('Reset count'), revoke: t('Revoke') }[action]}
                                                 </Button>
                                             ))}
                                         </span>
@@ -196,22 +196,22 @@ export default function OrderShow(props: OrderPageProps) {
 
                     {order.refunds.length > 0 && (
                         <Card>
-                            <CardHeader><CardTitle>Refunds</CardTitle></CardHeader>
+                            <CardHeader><CardTitle>{t('Refunds')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-1 cm:text-sm">
                                 {order.refunds.map((r) => (
                                     <div key={r.id} className="cm:grid cm:gap-1">
                                         <p className="cm:flex cm:flex-wrap cm:items-center cm:gap-1">
-                                            <span>{r.amount} · {dateTime(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{r.restock ? ' · restocked' : ''}</span>
-                                            {r.status === 'pending' && <StatusBadge tone="warning">{r.stale ? 'Not confirmed' : 'Waiting for the provider'}</StatusBadge>}
-                                            {r.status === 'failed' && <StatusBadge tone="error">Not made</StatusBadge>}
+                                            <span>{r.amount} · {dateTime(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{r.restock ? ' · ' + t('restocked') : ''}</span>
+                                            {r.status === 'pending' && <StatusBadge tone="warning">{r.stale ? t('Not confirmed') : t('Waiting for the provider')}</StatusBadge>}
+                                            {r.status === 'failed' && <StatusBadge tone="error">{t('Not made')}</StatusBadge>}
                                         </p>
                                         {r.status === 'pending' && r.stale && (
                                             <div className="cm:grid cm:gap-1 cm:text-muted-foreground">
-                                                <p>The payment provider's answer was never recorded. Check the refund in the provider's dashboard, then record what happened.</p>
+                                                <p>{t('The payment provider\'s answer was never recorded. Check the refund in the provider\'s dashboard, then record what happened.')}</p>
                                                 {can.refund && (
                                                     <span className="cm:flex cm:gap-2">
-                                                        <Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`${base}/refunds/${r.id}/settle`), { refunded: true }, { preserveScroll: true })}>It went through</Button>
-                                                        <Button size="sm" variant="ghost" onClick={() => router.post(adminUrl(`${base}/refunds/${r.id}/settle`), { refunded: false }, { preserveScroll: true })}>It didn't</Button>
+                                                        <Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`${base}/refunds/${r.id}/settle`), { refunded: true }, { preserveScroll: true })}>{t('It went through')}</Button>
+                                                        <Button size="sm" variant="ghost" onClick={() => router.post(adminUrl(`${base}/refunds/${r.id}/settle`), { refunded: false }, { preserveScroll: true })}>{t('It didn\'t')}</Button>
                                                     </span>
                                                 )}
                                             </div>
@@ -230,15 +230,15 @@ export default function OrderShow(props: OrderPageProps) {
                     })}
 
                     <Card>
-                        <CardHeader><CardTitle>Timeline</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('Timeline')}</CardTitle></CardHeader>
                         <CardContent className="cm:grid cm:gap-4">
                             {can.edit && (
                                 <form className="cm:grid cm:gap-2" onSubmit={(e) => { e.preventDefault(); note.post(adminUrl(`${base}/notes`), { preserveScroll: true, onSuccess: () => note.reset() }); }}>
-                                    <Label htmlFor="o-note" className="cm:sr-only">Note</Label>
-                                    <Textarea id="o-note" placeholder="Add a note…" value={note.data.message} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => note.setData('message', e.target.value)} />
+                                    <Label htmlFor="o-note" className="cm:sr-only">{t('Note')}</Label>
+                                    <Textarea id="o-note" placeholder={t('Add a note…')} value={note.data.message} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => note.setData('message', e.target.value)} />
                                     <div className="cm:flex cm:items-center cm:justify-between cm:gap-2">
-                                        <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm"><Checkbox checked={note.data.customer} onCheckedChange={(v: boolean) => note.setData('customer', v === true)} /> Send to the customer</label>
-                                        <Button size="sm" type="submit" disabled={note.processing || note.data.message.trim() === ''}>Add note</Button>
+                                        <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm"><Checkbox checked={note.data.customer} onCheckedChange={(v: boolean) => note.setData('customer', v === true)} /> {t('Send to the customer')}</label>
+                                        <Button size="sm" type="submit" disabled={note.processing || note.data.message.trim() === ''}>{t('Add note')}</Button>
                                     </div>
                                 </form>
                             )}
@@ -246,7 +246,7 @@ export default function OrderShow(props: OrderPageProps) {
                                 {order.timeline.map((e) => (
                                     <li key={e.id} className="cm:grid cm:gap-0.5 cm:border-l-2 cm:pl-3" style={{ borderColor: e.visibility === 'customer' ? 'var(--color-primary, currentColor)' : undefined }}>
                                         <span className="cm:whitespace-pre-line">{e.message}</span>
-                                        <span className="cm:text-xs cm:text-muted-foreground">{dateTime(e.created_at)} · {e.actor ?? e.source}{e.visibility === 'customer' ? ' · to the customer' : ''}</span>
+                                        <span className="cm:text-xs cm:text-muted-foreground">{dateTime(e.created_at)} · {e.actor ?? e.source}{e.visibility === 'customer' ? ' · ' + t('to the customer') : ''}</span>
                                     </li>
                                 ))}
                             </ol>
@@ -256,30 +256,30 @@ export default function OrderShow(props: OrderPageProps) {
 
                 <div className="cm:grid cm:content-start cm:gap-6">
                     <Card>
-                        <CardHeader><CardTitle>Customer</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('Customer')}</CardTitle></CardHeader>
                         <CardContent className="cm:grid cm:gap-1 cm:text-sm">
                             <p className="cm:font-medium">{order.customer.href ? <Link href={adminUrl(order.customer.href)} className="cm:hover:underline">{order.customer.name ?? order.customer.email}</Link> : (order.customer.name ?? order.customer.email)}</p>
                             {order.customer.email && <a href={`mailto:${order.customer.email}`} className="cm:text-muted-foreground cm:hover:underline">{order.customer.email}</a>}
                             {order.customer.phone && <a href={`https://wa.me/${order.customer.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="cm:text-muted-foreground cm:hover:underline">{order.customer.phone}</a>}
-                            {order.customer.guest && <p className="cm:text-xs cm:text-muted-foreground">No account yet: the order joins theirs when they sign in with this email</p>}
+                            {order.customer.guest && <p className="cm:text-xs cm:text-muted-foreground">{t('No account yet: the order joins theirs when they sign in with this email')}</p>}
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader className="cm:flex cm:flex-row cm:items-center cm:justify-between">
-                            <CardTitle>Addresses</CardTitle>
-                            {can.edit_addresses && <Button size="sm" variant="ghost" asChild><Link href={adminUrl(`${base}/addresses`)}>Edit</Link></Button>}
+                            <CardTitle>{t('Addresses')}</CardTitle>
+                            {can.edit_addresses && <Button size="sm" variant="ghost" asChild><Link href={adminUrl(`${base}/addresses`)}>{t('Edit')}</Link></Button>}
                         </CardHeader>
                         <CardContent className="cm:grid cm:gap-3 cm:text-sm">
-                            {order.pickup && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Pickup</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">Ready for pickup since {new Date(order.pickup.ready_at).toLocaleString()}</p>}</div>}
-                            {order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Shipping</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p></div>}
-                            {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Billing</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
-                            {order.dropship && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">Dropshipper</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}
-                            {!order.shipping_address_text && !order.billing_address_text && !order.pickup && <p className="cm:text-muted-foreground">No address.</p>}
+                            {order.pickup && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Pickup')}</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">{t('Ready for pickup since :date', { date: dateTime(order.pickup.ready_at) })}</p>}</div>}
+                            {order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Shipping')}</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p></div>}
+                            {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Billing')}</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
+                            {order.dropship && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Dropshipper')}</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}
+                            {!order.shipping_address_text && !order.billing_address_text && !order.pickup && <p className="cm:text-muted-foreground">{t('No address.')}</p>}
                         </CardContent>
                     </Card>
                     {(order.customer_note || (order.fields && Object.keys(order.fields).length > 0)) && (
                         <Card>
-                            <CardHeader><CardTitle>From the customer</CardTitle></CardHeader>
+                            <CardHeader><CardTitle>{t('From the customer')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-2 cm:text-sm">
                                 {order.customer_note && <p className="cm:whitespace-pre-line">{order.customer_note}</p>}
                                 {order.fields && Object.entries(order.fields).map(([k, v]) => <p key={k}><span className="cm:text-muted-foreground">{k.replace(/_/g, ' ')}:</span> {String(v ?? '')}</p>)}
@@ -287,14 +287,14 @@ export default function OrderShow(props: OrderPageProps) {
                         </Card>
                     )}
                     <Card>
-                        <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('Details')}</CardTitle></CardHeader>
                         <CardContent className="cm:grid cm:gap-1 cm:text-sm">
-                            {order.payment_method_title && <p>Payment: {order.payment_method_title}</p>}
-                            {order.expires_at && order.payment_status === 'unpaid' && <p>Pay before {dateTime(order.expires_at)}</p>}
-                            {order.paid_at && <p>Paid {dateTime(order.paid_at)}</p>}
-                            {order.completed_at && <p>Completed {dateTime(order.completed_at)}</p>}
-                            {order.cancelled_at && <p>Cancelled {dateTime(order.cancelled_at)}{order.cancel_reason ? ` — ${order.cancel_reason}` : ''}</p>}
-                            {order.quote_valid_until && <p>Quote valid until {dateTime(order.quote_valid_until)}</p>}
+                            {order.payment_method_title && <p>{t('Payment: :method', { method: order.payment_method_title })}</p>}
+                            {order.expires_at && order.payment_status === 'unpaid' && <p>{t('Pay before :date', { date: dateTime(order.expires_at) })}</p>}
+                            {order.paid_at && <p>{t('Paid :date', { date: dateTime(order.paid_at) })}</p>}
+                            {order.completed_at && <p>{t('Completed :date', { date: dateTime(order.completed_at) })}</p>}
+                            {order.cancelled_at && <p>{t('Cancelled :date', { date: dateTime(order.cancelled_at) })}{order.cancel_reason ? ` — ${order.cancel_reason}` : ''}</p>}
+                            {order.quote_valid_until && <p>{t('Quote valid until :date', { date: dateTime(order.quote_valid_until) })}</p>}
                             {order.documents.length > 0 && (
                                 <div className="cm:mt-2 cm:flex cm:flex-wrap cm:gap-2">
                                     {order.documents.map((d) => <Button key={d.type} size="sm" variant="outline" asChild><a href={d.url} target="_blank" rel="noreferrer">{d.label}{d.number ? ` ${d.number}` : ''}</a></Button>)}
@@ -307,21 +307,21 @@ export default function OrderShow(props: OrderPageProps) {
 
             <Dialog open={transition !== null} onOpenChange={(open: boolean) => !open && setTransition(null)}>
                 <DialogContent>
-                    <DialogHeader><DialogTitle>{transition?.to === 'cancelled' ? 'Cancel this order?' : 'Put this order on hold?'}</DialogTitle>
-                        <DialogDescription>{transition?.to === 'cancelled' ? 'Stock, flash sale quantities and voucher uses are given back.' : 'It can go back to its status later.'}</DialogDescription></DialogHeader>
-                    <div className="cm:grid cm:gap-1"><Label htmlFor="o-reason">Reason (on the timeline)</Label><Input id="o-reason" value={reason} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)} /></div>
-                    <DialogFooter><Button variant="outline" onClick={() => setTransition(null)}>Back</Button><Button onClick={() => transition && go(transition.to, reason)}>Confirm</Button></DialogFooter>
+                    <DialogHeader><DialogTitle>{transition?.to === 'cancelled' ? t('Cancel this order?') : t('Put this order on hold?')}</DialogTitle>
+                        <DialogDescription>{transition?.to === 'cancelled' ? t('Stock, flash sale quantities and voucher uses are given back.') : t('It can go back to its status later.')}</DialogDescription></DialogHeader>
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="o-reason">{t('Reason (on the timeline)')}</Label><Input id="o-reason" value={reason} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)} /></div>
+                    <DialogFooter><Button variant="outline" onClick={() => setTransition(null)}>{t('Back')}</Button><Button onClick={() => transition && go(transition.to, reason)}>{t('Confirm')}</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={paying} onOpenChange={setPaying}>
                 <DialogContent>
-                    <DialogHeader><DialogTitle>Mark as paid</DialogTitle><DialogDescription>Record a payment you received outside the store ({order.totals.total}).</DialogDescription></DialogHeader>
+                    <DialogHeader><DialogTitle>{t('Mark as paid')}</DialogTitle><DialogDescription>{t('Record a payment you received outside the store (:amount).', { amount: order.totals.total })}</DialogDescription></DialogHeader>
                     <form className="cm:grid cm:gap-3" onSubmit={(e) => { e.preventDefault(); paid.post(adminUrl(`${base}/mark-paid`), { preserveScroll: true, onSuccess: () => setPaying(false) }); }}>
-                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-ref">Reference</Label><Input id="p-ref" value={paid.data.reference} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('reference', e.target.value)} /></div>
-                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-date">Paid on</Label><Input id="p-date" type="datetime-local" value={paid.data.paid_at} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('paid_at', e.target.value)} /></div>
-                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-acc">Into account</Label><Input id="p-acc" value={paid.data.account} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('account', e.target.value)} /></div>
-                        <DialogFooter><Button type="submit" disabled={paid.processing}>Record payment</Button></DialogFooter>
+                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-ref">{t('Reference')}</Label><Input id="p-ref" value={paid.data.reference} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('reference', e.target.value)} /></div>
+                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-date">{t('Paid on')}</Label><Input id="p-date" type="datetime-local" value={paid.data.paid_at} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('paid_at', e.target.value)} /></div>
+                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-acc">{t('Into account')}</Label><Input id="p-acc" value={paid.data.account} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('account', e.target.value)} /></div>
+                        <DialogFooter><Button type="submit" disabled={paid.processing}>{t('Record payment')}</Button></DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>

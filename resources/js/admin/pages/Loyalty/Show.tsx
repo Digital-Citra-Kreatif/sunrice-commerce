@@ -1,7 +1,7 @@
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
-import { adminUrl, inertia, React, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { adminUrl, inertia, React, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
 
 interface Row {
@@ -18,7 +18,7 @@ interface Row {
 
 const FORM_ID = 'commerce-loyalty-adjust';
 const formatPoints = new Intl.NumberFormat('id-ID');
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const dateTime = new Intl.DateTimeFormat(panelLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 export default function LoyaltyShow({ title, description, balance, form, history }: {
     title: string;
@@ -32,23 +32,23 @@ export default function LoyaltyShow({ title, description, balance, form, history
     const back = adminUrl('commerce/loyalty');
     const [saving, setSaving] = React.useState(false);
     useCommerceShared();
-    useBreadcrumbs([{ label: 'Shop', href: adminUrl('commerce') }, { label: 'Loyalty points', href: back }, { label: title }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Loyalty points'), href: back }, { label: title }]);
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title={title} description={description} back={{ href: back, label: 'Back to loyalty points' }} />
+            <PageHeader title={title} description={description} back={{ href: back, label: t('Back to loyalty points') }} />
             <section className="cm:grid cm:gap-3" aria-labelledby="adjust-points-title">
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-3">
-                    <h2 className="cm:text-lg cm:font-semibold" id="adjust-points-title">Adjust points</h2>
-                    <Button type="submit" form={FORM_ID} disabled={saving}>Save adjustment</Button>
+                    <h2 className="cm:text-lg cm:font-semibold" id="adjust-points-title">{t('Adjust points')}</h2>
+                    <Button type="submit" form={FORM_ID} disabled={saving}>{t('Save adjustment')}</Button>
                 </div>
                 <SchemaFormView key={balance} form={form} id={FORM_ID} onProcessing={setSaving} />
             </section>
             <section className="cm:grid cm:gap-3" aria-labelledby="points-history-title">
-                <h2 className="cm:text-lg cm:font-semibold" id="points-history-title">Points history</h2>
+                <h2 className="cm:text-lg cm:font-semibold" id="points-history-title">{t('Points history')}</h2>
                 <DataTable
                     {...history}
-                    searchPlaceholder="Search reasons…"
+                    searchPlaceholder={t('Search reasons…')}
                     renderCell={(row: Row, column) => {
                         if (column.key === 'created_at') {
                             return row.created_at ? <time dateTime={row.created_at}>{dateTime.format(new Date(row.created_at))}</time> : '—';
@@ -67,7 +67,7 @@ export default function LoyaltyShow({ title, description, balance, form, history
                                 <span>{row.actor}</span>
                                 {row.note && <span className="cm:text-muted-foreground">{row.note}</span>}
                                 {row.expires_at && <span className="cm:text-xs cm:text-muted-foreground">
-                                    Expires <time dateTime={row.expires_at}>{dateTime.format(new Date(row.expires_at))}</time>
+                                    {t('Expires')} <time dateTime={row.expires_at}>{dateTime.format(new Date(row.expires_at))}</time>
                                 </span>}
                             </div>
                         );

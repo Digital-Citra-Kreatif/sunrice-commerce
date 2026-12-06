@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -32,9 +31,9 @@ class LoyaltyRulesController extends Controller
         $rows = $table->defaultPerPage(25)->paginate($request);
         $default = app(EarnRules::class)->defaultRate();
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Loyalty rules',
-            'description' => 'Every product earns the default rate ('.rtrim(rtrim(number_format($default / 100, 2, ',', ''), '0'), ',').'%, Settings → Loyalty) unless a rate rule covers it; multiplier rules (double points) multiply what it earns. Of several rules of a kind, the highest priority wins.',
+            'description' => __('Every product earns the default rate (:rate%, Settings → Loyalty) unless a rate rule covers it; multiplier rules (double points) multiply what it earns. Of several rules of a kind, the highest priority wins.', ['rate' => rtrim(rtrim(number_format($default / 100, 2, ',', ''), '0'), ',')]),
             'createUrl' => 'commerce/loyalty/rules/create',
             'createLabel' => 'New rule',
             ...$this->tableProps('commerce-loyalty-rules', $table, [
@@ -49,12 +48,12 @@ class LoyaltyRulesController extends Controller
                 'href' => "commerce/loyalty/rules/{$rule->id}/edit",
                 'name' => $rule->name,
                 'earns' => $rule->describe(),
-                'applies' => ((array) $rule->targets === [] ? 'All products' : count((array) $rule->targets).' chosen')
-                    .((array) $rule->exclude !== [] ? ' (except '.count((array) $rule->exclude).')' : '')
-                    .' · '.($rule->audience === 'roles' ? implode(', ', (array) $rule->roles) : 'every customer'),
-                'dates' => trim(($rule->starts_at?->isoFormat('D MMM YYYY HH:mm') ?? '').' – '.($rule->ends_at?->isoFormat('D MMM YYYY HH:mm') ?? ''), ' –') ?: 'Always',
+                'applies' => ((array) $rule->targets === [] ? __('All products') : __(':count chosen', ['count' => count((array) $rule->targets)]))
+                    .((array) $rule->exclude !== [] ? ' '.__('(except :count)', ['count' => count((array) $rule->exclude)]) : '')
+                    .' · '.($rule->audience === 'roles' ? implode(', ', (array) $rule->roles) : __('every customer')),
+                'dates' => trim(($rule->starts_at?->isoFormat('D MMM YYYY HH:mm') ?? '').' – '.($rule->ends_at?->isoFormat('D MMM YYYY HH:mm') ?? ''), ' –') ?: __('Always'),
                 'priority' => $rule->priority,
-                'status' => $this->status($rule),
+                'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
                     'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'
                 },
@@ -127,8 +126,8 @@ class LoyaltyRulesController extends Controller
             $rule->exists ? 'put' : 'post',
         );
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $rule->exists ? $rule->name : 'New loyalty rule',
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $rule->exists ? $rule->name : __('New loyalty rule'),
             'form' => $form,
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Loyalty rules', 'href' => 'commerce/loyalty/rules']],
             'deleteUrl' => $rule->exists ? "commerce/loyalty/rules/{$rule->id}" : null,

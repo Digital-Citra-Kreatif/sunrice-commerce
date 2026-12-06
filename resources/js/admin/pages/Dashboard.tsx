@@ -1,4 +1,4 @@
-import { adminUrl, inertia, ui } from '../lib/sunrice';
+import { adminUrl, inertia, ui, t, panelLocale } from '../lib/sunrice';
 import { Chart } from '../components/Chart';
 import { EmptyState } from '../components/EmptyState';
 import { KpiCard, KpiCardSkeleton, type Kpi } from '../components/KpiCard';
@@ -29,8 +29,8 @@ interface Props {
 const statusTone: Record<string, string> = { pending: 'warning', on_hold: 'warning', processing: 'info', completed: 'ok', cancelled: 'error', refunded: 'neutral', failed: 'error' };
 
 const dateOnly = (value: string) => new Date(`${value}T00:00:00`);
-const shortDate = (value: string) => dateOnly(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const dates = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const shortDate = (value: string) => dateOnly(value).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short' });
+const dates = new Intl.DateTimeFormat(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const dateRange = (from: string, to: string) => dates.formatRange(dateOnly(from), dateOnly(to));
 
 export default function Dashboard({ mode, setup, health, period, analytics, canReports, kpis, sales, topProducts, todo, widgets: widgetProps, recentOrders }: Props) {
@@ -46,13 +46,13 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
 
     return (
         <div className="commerce-dashboard cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title="Store" description={<>Selling mode: {mode.label}</>} />
+            <PageHeader title={t('Store')} description={<>Selling mode: {mode.label}</>} />
 
             {remaining.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Set up your store</CardTitle>
-                        <CardDescription>{setup.length - remaining.length} of {setup.length} done</CardDescription>
+                        <CardTitle>{t('Set up your store')}</CardTitle>
+                        <CardDescription>{t(':done of :total done', { done: setup.length - remaining.length, total: setup.length })}</CardDescription>
                     </CardHeader>
                     <CardContent className="cm:grid cm:gap-2">
                         {setup.map((step) => (
@@ -71,13 +71,13 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
             {problems.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Needs attention</CardTitle>
+                        <CardTitle>{t('Needs attention')}</CardTitle>
                     </CardHeader>
                     <CardContent className="cm:grid cm:gap-3">
                         {problems.map((h) => (
                             <div key={h.key} className="cm:grid cm:gap-1">
                                 <div className="cm:flex cm:items-center cm:gap-2">
-                                    <StatusBadge tone={h.status}>{h.status === 'error' ? 'Problem' : 'Warning'}</StatusBadge>
+                                    <StatusBadge tone={h.status}>{h.status === 'error' ? t('Problem') : t('Warning')}</StatusBadge>
                                     <span className="cm:font-medium">{h.label}</span>
                                 </div>
                                 <p className="cm:text-sm">{h.message}</p>
@@ -92,12 +92,12 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                 <section className="cm:grid cm:gap-4" aria-labelledby="dashboard-overview">
                     <div className="cm:flex cm:flex-wrap cm:items-end cm:justify-between cm:gap-x-6 cm:gap-y-3">
                         <div>
-                            <h2 id="dashboard-overview" className="cm:text-xl cm:font-semibold cm:tracking-tight">Sales overview</h2>
+                            <h2 id="dashboard-overview" className="cm:text-xl cm:font-semibold cm:tracking-tight">{t('Sales overview')}</h2>
                             {analytics && <p className="cm:mt-1 cm:text-sm cm:text-muted-foreground">{dateRange(period.from, period.to)}</p>}
                         </div>
                         {analytics && (
                             <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-3">
-                                <div role="group" aria-label="Reporting period" className="commerce-dashboard-period">
+                                <div role="group" aria-label={t('Reporting period')} className="commerce-dashboard-period">
                                     {period.options.map((option) => (
                                         <Button type="button" key={option.value} size="sm" variant={option.value === period.key ? 'default' : 'ghost'}
                                             aria-pressed={option.value === period.key}
@@ -107,7 +107,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                     ))}
                                 </div>
                                 {canReports && <Button asChild variant="outline" size="sm">
-                                    <Link href={adminUrl(`commerce/reports/sales?period=${period.key}`)}>View reports</Link>
+                                    <Link href={adminUrl(`commerce/reports/sales?period=${period.key}`)}>{t('View reports')}</Link>
                                 </Button>}
                             </div>
                         )}
@@ -123,32 +123,32 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                         <div className="commerce-dashboard-grid">
                             <Card className="cm:min-w-0">
                                 <CardHeader>
-                                    <CardTitle>Sales trend</CardTitle>
-                                    {comparison && <CardDescription>Compared with {comparison}</CardDescription>}
+                                    <CardTitle>{t('Sales trend')}</CardTitle>
+                                    {comparison && <CardDescription>{t('Compared with :period', { period: comparison })}</CardDescription>}
                                 </CardHeader>
                                 <CardContent>
                                     {sales === undefined ? (
                                         <div className="cm:h-[280px] cm:animate-pulse cm:rounded-md cm:bg-muted" />
                                     ) : !sales.some((day) => day.total !== 0 || (day.previous ?? 0) !== 0) ? (
-                                        <div className="cm:grid cm:min-h-[280px] cm:content-center"><EmptyState title="No sales in these periods" /></div>
+                                        <div className="cm:grid cm:min-h-[280px] cm:content-center"><EmptyState title={t('No sales in these periods')} /></div>
                                     ) : (
-                                        <Chart label={today ? 'Sales today and yesterday' : 'Daily sales this period and the previous period'} kind={today ? 'bar' : 'line'}
+                                        <Chart label={today ? t('Sales today and yesterday') : t('Daily sales this period and the previous period')} kind={today ? 'bar' : 'line'}
                                             data={sales} xKey="date" height={280} interpolation="linear" formatX={shortDate} format={formatMoney} formatAxis={(value) => formatCompactMoney(value)}
                                             series={[
-                                                { key: 'total', label: today ? 'Today' : 'Current period', color: 'var(--commerce-dashboard-current)' },
-                                                { key: 'previous', label: today ? 'Yesterday' : 'Previous period', color: 'var(--commerce-dashboard-previous)', dashed: true },
+                                                { key: 'total', label: today ? t('Today') : t('Current period'), color: 'var(--commerce-dashboard-current)' },
+                                                { key: 'previous', label: today ? t('Yesterday') : t('Previous period'), color: 'var(--commerce-dashboard-previous)', dashed: true },
                                             ]} />
                                     )}
                                 </CardContent>
                             </Card>
                             <Card className="cm:min-w-0">
-                                <CardHeader><CardTitle>Top products</CardTitle></CardHeader>
+                                <CardHeader><CardTitle>{t('Top products')}</CardTitle></CardHeader>
                                 <CardContent>
                                     {topProducts === undefined ? <RowsSkeleton rows={5} /> : topProducts.length === 0 ? (
-                                        <EmptyState title="No products sold this period" />
+                                        <EmptyState title={t('No products sold this period')} />
                                     ) : (
                                         <table className="commerce-dashboard-table">
-                                            <thead><tr><th scope="col">Product</th><th scope="col" className="commerce-dashboard-number">Units</th><th scope="col" className="commerce-dashboard-number">Sales</th></tr></thead>
+                                            <thead><tr><th scope="col">{t('Product')}</th><th scope="col" className="commerce-dashboard-number">{t('Units')}</th><th scope="col" className="commerce-dashboard-number">{t('Sales')}</th></tr></thead>
                                             <tbody>{topProducts.map((product) => (
                                                 <tr key={product.product_id}>
                                                     <th scope="row">{product.href ? <Link href={adminUrl(product.href)}>{product.title}</Link> : product.title}</th>
@@ -169,17 +169,17 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                 {(recentOrders === undefined || recentOrders.length > 0) && (
                     <Card className="cm:min-w-0">
                         <CardHeader className="cm:flex cm:flex-row cm:flex-wrap cm:items-center cm:justify-between cm:gap-2">
-                            <CardTitle>Recent orders</CardTitle>
-                            {recentOrders && <Button asChild size="sm" variant="outline"><Link href={adminUrl('commerce/orders')}>View orders</Link></Button>}
+                            <CardTitle>{t('Recent orders')}</CardTitle>
+                            {recentOrders && <Button asChild size="sm" variant="outline"><Link href={adminUrl('commerce/orders')}>{t('View orders')}</Link></Button>}
                         </CardHeader>
                         <CardContent>
                             {recentOrders === undefined ? <RowsSkeleton rows={5} /> : (
                                 <table className="commerce-dashboard-table commerce-dashboard-orders">
                                     <thead>
                                         <tr>
-                                            <th scope="col">Order</th><th scope="col" className="commerce-dashboard-order-customer">Customer</th>
-                                            <th scope="col" className="commerce-dashboard-order-date">Placed</th>
-                                            <th scope="col">Status</th><th scope="col" className="commerce-dashboard-number">Total</th>
+                                            <th scope="col">{t('Order')}</th><th scope="col" className="commerce-dashboard-order-customer">{t('Customer')}</th>
+                                            <th scope="col" className="commerce-dashboard-order-date">{t('Placed')}</th>
+                                            <th scope="col">{t('Status')}</th><th scope="col" className="commerce-dashboard-number">{t('Total')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>{recentOrders.map((order) => (
@@ -190,7 +190,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                             </th>
                                             <td className="commerce-dashboard-order-customer cm:text-muted-foreground">{order.customer ?? '—'}</td>
                                             <td className="commerce-dashboard-order-date cm:whitespace-nowrap cm:text-muted-foreground">
-                                                {order.placed_at ? new Date(order.placed_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—'}
+                                                {order.placed_at ? new Date(order.placed_at).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short' }) : '—'}
                                             </td>
                                             <td><StatusBadge tone={statusTone[order.status_key]}>{order.status}</StatusBadge></td>
                                             <td className="commerce-dashboard-number cm:font-medium">{order.total}</td>
@@ -203,10 +203,10 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                 )}
 
                 <Card className="cm:min-w-0">
-                    <CardHeader><CardTitle>To do</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>{t('To do')}</CardTitle></CardHeader>
                     <CardContent>
                         {todo === undefined ? <RowsSkeleton rows={2} /> : todo.length === 0 ? (
-                            <EmptyState title="You’re caught up" />
+                            <EmptyState title={t('You’re caught up')} />
                         ) : (
                             <ul className="commerce-dashboard-tasks">
                                 {todo.map((task) => (

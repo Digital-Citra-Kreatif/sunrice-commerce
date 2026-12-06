@@ -30,7 +30,7 @@ class SaveCampaign
     public function handle(Campaign $campaign, array $input, ?int $userId = null): Campaign
     {
         if ($campaign->exists && ! $campaign->editable()) {
-            throw ValidationException::withMessages(['name' => 'A campaign that has been sent can\'t be changed. Duplicate it instead.']);
+            throw ValidationException::withMessages(['name' => __('A campaign that has been sent can\'t be changed. Duplicate it instead.')]);
         }
         $automation = $campaign->isAutomation();
         $main = Locales::default();
@@ -51,9 +51,9 @@ class SaveCampaign
             'content.*.button_label' => ['nullable', 'string', 'max:80'],
             'content.*.button_url' => ['nullable', 'string', 'max:500', 'regex:#^(https?://|/(?!/)|\{[a-z_]+\})#i'],
         ], [
-            "content.{$main}.subject.required" => 'Write a subject (in '.Locales::name($main).').',
-            "content.{$main}.body.required" => 'Write the email (in '.Locales::name($main).').',
-            'content.*.button_url.regex' => 'The button link must start with https://, / or a smart tag like {store_url}.',
+            "content.{$main}.subject.required" => __('Write a subject (in :language).', ['language' => Locales::name($main)]),
+            "content.{$main}.body.required" => __('Write the email (in :language).', ['language' => Locales::name($main)]),
+            'content.*.button_url.regex' => __('The button link must start with https://, / or a smart tag like {store_url}.'),
         ])->validate();
 
         $content = [];
@@ -70,7 +70,7 @@ class SaveCampaign
         $audience = Audience::clean($data['audience'] ?? null);
         $trigger = $automation ? app(Triggers::class)->get($data['trigger']) : null;
         if ($trigger !== null && $trigger->delay()['unit'] === 'percent' && (int) $data['delay'] > 90) {
-            throw ValidationException::withMessages(['delay' => 'Enter a percentage from 0 to 90.']);
+            throw ValidationException::withMessages(['delay' => __('Enter a percentage from 0 to 90.')]);
         }
         $rules = $automation ? SendingRules::clean($input) : null;
 

@@ -1,6 +1,6 @@
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
 import { PageHeader } from '../../components/PageHeader';
-import { adminUrl, inertia, React, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { adminUrl, inertia, React, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
 import { VoucherCodesPanel, type VoucherCodesProps } from '../../components/VoucherCodesPanel';
 
@@ -27,7 +27,7 @@ export default function SchemaForm({ title, description, form, breadcrumbs = [],
     return (
         <div className="cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6">
             <PageHeader title={title} description={description}
-                back={back?.href ? { href: adminUrl(back.href), label: `Back to ${back.label.toLowerCase()}` } : undefined}
+                back={back?.href ? { href: adminUrl(back.href), label: t('Back to :page', { page: back.label.toLowerCase() }) } : undefined}
                 actions={deleteUrl || actions.length > 0 ? (
                     <>
                         {actions.map((action) => (
@@ -36,7 +36,7 @@ export default function SchemaForm({ title, description, form, breadcrumbs = [],
                         ))}
                         {deleteUrl && (
                             <Button type="button" variant="outline" className="cm:text-destructive"
-                                onClick={() => window.confirm(deleteConfirm ?? 'Delete this?') && inertia.router.delete(adminUrl(deleteUrl))}>Delete</Button>
+                                onClick={() => window.confirm(deleteConfirm ?? t('Delete this?')) && inertia.router.delete(adminUrl(deleteUrl))}>{t('Delete')}</Button>
                         )}
                     </>
                 ) : undefined}

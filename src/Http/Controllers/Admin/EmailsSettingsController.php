@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\SchemaForm;
@@ -37,7 +36,7 @@ class EmailsSettingsController extends Controller
                 'preview_url' => route('sunrice.admin.commerce.settings.emails.preview', $key, false)];
         }
 
-        return Inertia::render('Commerce/Settings/Emails', ['sections' => SettingsController::menu($request->user()), 'emails' => $rows]);
+        return $this->page('Commerce/Settings/Emails', ['sections' => SettingsController::menu($request->user()), 'emails' => $rows]);
     }
 
     public function edit(Request $request, string $key, Emails $emails, EmailSettings $settings): Response
@@ -59,8 +58,8 @@ class EmailsSettingsController extends Controller
         }
         $values['attachments'] ??= $email->defaultAttachments;
 
-        return Inertia::render('Commerce/Settings/Section', [
-            'section' => ['key' => 'emails', 'label' => 'Email: '.$email->label],
+        return $this->page('Commerce/Settings/Section', [
+            'section' => ['key' => 'emails', 'label' => __('Email: :name', ['name' => __($email->label)])],
             'parent' => ['label' => 'Emails', 'href' => 'commerce/settings/emails'],
             'sections' => SettingsController::menu($request->user()),
             'form' => SchemaForm::make($this->fields($email), $values)->action(route('sunrice.admin.commerce.settings.emails.update', $key, false), 'put'),
@@ -87,7 +86,7 @@ class EmailsSettingsController extends Controller
             $values[$list] = array_values(array_unique(array_filter(array_map(fn ($a) => mb_strtolower(trim((string) $a)), $this->addressList($values[$list])))));
             foreach ($values[$list] as $address) {
                 if (! filter_var($address, FILTER_VALIDATE_EMAIL)) {
-                    throw ValidationException::withMessages(["values.{$list}" => "\"{$address}\" isn't an email address."]);
+                    throw ValidationException::withMessages(["values.{$list}" => __('":address" isn\'t an email address.', ['address' => $address])]);
                 }
             }
         }
@@ -134,7 +133,7 @@ class EmailsSettingsController extends Controller
         $to = (string) $request->user()->getAttribute('email');
         Notification::route('mail', $to)->notifyNow((new StoreEmail($key, $this->sampleOrder(), null, null, [], Locales::default()))->locale(Locales::default()));
 
-        return back()->with('success', "Test email sent to {$to}.");
+        return back()->with('success', __('Test email sent to :email.', ['email' => $to]));
     }
 
     public function render(string $key, string $locale): string

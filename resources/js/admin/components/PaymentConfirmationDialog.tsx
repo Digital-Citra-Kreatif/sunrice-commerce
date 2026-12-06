@@ -1,4 +1,4 @@
-import { React, adminUrl, inertia, ui } from '../lib/sunrice';
+import { React, adminUrl, inertia, ui, t } from '../lib/sunrice';
 
 export type PaymentConfirmation = {
     id: number;
@@ -47,30 +47,30 @@ export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: P
 
     return (
         <Dialog open={open} onOpenChange={toggle}>
-            <DialogTrigger asChild><Button type="button" size="sm" variant={pending ? 'default' : 'outline'}>{pending ? 'Review' : 'View'}</Button></DialogTrigger>
+            <DialogTrigger asChild><Button type="button" size="sm" variant={pending ? 'default' : 'outline'}>{pending ? t('Review') : t('View')}</Button></DialogTrigger>
             <DialogContent className="cm:max-h-[90dvh] cm:overflow-y-auto cm:sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle>{rejecting ? 'Reject payment confirmation' : 'Payment confirmation'}</DialogTitle>
+                    <DialogTitle>{rejecting ? t('Reject payment confirmation') : t('Payment confirmation')}</DialogTitle>
                     <DialogDescription>{c.order.number} · {c.order.customer}</DialogDescription>
                 </DialogHeader>
                 <dl className="cm:grid cm:grid-cols-[auto_1fr] cm:gap-x-4 cm:gap-y-1 cm:text-sm">
-                    <dt>Amount sent</dt><dd className="cm:font-semibold">{c.amount}</dd>
-                    <dt>Expected</dt><dd>{c.expected ?? '—'}</dd>
-                    <dt>Sender</dt><dd>{c.sender_name}{c.sender_bank ? ` · ${c.sender_bank}` : ''}</dd>
-                    <dt>Transfer date</dt><dd>{c.transferred_at ?? '—'}</dd>
-                    {c.method && <><dt>Method</dt><dd>{c.method}</dd></>}
-                    {c.destination && <><dt>Destination</dt><dd>{[c.destination.bank, c.destination.number, c.destination.holder].filter(Boolean).join(' · ') || '—'}</dd></>}
+                    <dt>{t('Amount sent')}</dt><dd className="cm:font-semibold">{c.amount}</dd>
+                    <dt>{t('Expected')}</dt><dd>{c.expected ?? '—'}</dd>
+                    <dt>{t('Sender')}</dt><dd>{c.sender_name}{c.sender_bank ? ` · ${c.sender_bank}` : ''}</dd>
+                    <dt>{t('Transfer date')}</dt><dd>{c.transferred_at ?? '—'}</dd>
+                    {c.method && <><dt>{t('Method')}</dt><dd>{c.method}</dd></>}
+                    {c.destination && <><dt>{t('Destination')}</dt><dd>{[c.destination.bank, c.destination.number, c.destination.holder].filter(Boolean).join(' · ') || '—'}</dd></>}
                 </dl>
                 {c.note && <p className="cm:whitespace-pre-line cm:text-sm cm:text-muted-foreground">{c.note}</p>}
-                {c.review_note && <p className="cm:text-sm">Rejection reason · {c.review_note}</p>}
+                {c.review_note && <p className="cm:text-sm">{t('Rejection reason')} · {c.review_note}</p>}
                 {c.proof_url ? (
                     <a href={c.proof_url} target="_blank" rel="noopener noreferrer" className="cm:text-sm cm:underline">
-                        {c.proof_is_pdf ? 'Open PDF proof' : <img src={c.proof_url} alt={`Transfer proof for ${c.order.number}`} className="cm:max-h-56 cm:w-full cm:rounded-md cm:border cm:object-contain" />}
+                        {c.proof_is_pdf ? t('Open PDF proof') : <img src={c.proof_url} alt={t('Transfer proof for :number', { number: c.order.number })} className="cm:max-h-56 cm:w-full cm:rounded-md cm:border cm:object-contain" />}
                     </a>
-                ) : <p className="cm:text-sm cm:text-muted-foreground">No proof attached.</p>}
+                ) : <p className="cm:text-sm cm:text-muted-foreground">{t('No proof attached.')}</p>}
                 {pending && rejecting && (
                     <label className="cm:grid cm:gap-2 cm:text-sm">
-                        <span>Reason sent to the customer</span>
+                        <span>{t('Reason sent to the customer')}</span>
                         <Textarea value={form.data.reason} maxLength={255} onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => form.setData('reason', event.target.value)} />
                         {form.errors.reason && <span role="alert" className="cm:text-destructive">{form.errors.reason}</span>}
                     </label>
@@ -78,18 +78,18 @@ export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: P
                 {pending && !rejecting && c.short && (
                     <Label className="cm:items-start">
                         <input type="checkbox" checked={form.data.anyway} onChange={(event) => form.setData('anyway', event.currentTarget.checked)} />
-                        <span>I confirm approval even though the transfer is below the expected amount.</span>
+                        <span>{t('I confirm approval even though the transfer is below the expected amount.')}</span>
                     </Label>
                 )}
                 {serverError && <p role="alert" className="cm:text-sm cm:text-destructive">{serverError}</p>}
                 <DialogFooter>
                     {pending && rejecting ? <>
-                        <Button type="button" variant="outline" onClick={() => setRejecting(false)} disabled={form.processing}>Back</Button>
-                        <Button type="button" variant="destructive" onClick={() => decide('reject')} disabled={form.processing || form.data.reason.trim() === ''}>Reject confirmation</Button>
+                        <Button type="button" variant="outline" onClick={() => setRejecting(false)} disabled={form.processing}>{t('Back')}</Button>
+                        <Button type="button" variant="destructive" onClick={() => decide('reject')} disabled={form.processing || form.data.reason.trim() === ''}>{t('Reject confirmation')}</Button>
                     </> : pending ? <>
-                        <Button type="button" variant="outline" onClick={() => setRejecting(true)} disabled={form.processing}>Reject</Button>
-                        <Button type="button" onClick={() => decide('approve')} disabled={form.processing || (c.short && !form.data.anyway)}>Approve</Button>
-                    </> : <Button type="button" variant="outline" onClick={() => setOpen(false)}>Close</Button>}
+                        <Button type="button" variant="outline" onClick={() => setRejecting(true)} disabled={form.processing}>{t('Reject')}</Button>
+                        <Button type="button" onClick={() => decide('approve')} disabled={form.processing || (c.short && !form.data.anyway)}>{t('Approve')}</Button>
+                    </> : <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('Close')}</Button>}
                 </DialogFooter>
             </DialogContent>
         </Dialog>

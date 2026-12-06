@@ -1,4 +1,4 @@
-import { adminUrl, inertia, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -14,18 +14,18 @@ export default function ResourceIndex(props: DataTableProps & { title: string; d
     const { Button } = ui;
     const { Link } = inertia;
     useCommerceShared();
-    useBreadcrumbs([{ label: 'Shop', href: adminUrl('commerce') }, { label: props.title }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: props.title }]);
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader title={props.title} description={props.description}
-                primary={props.createUrl ? <Button asChild><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? 'New'}</Link></Button> : undefined}
-                menu={props.exportUrl ? [{ label: 'Export CSV', href: props.exportUrl + window.location.search, download: true }] : undefined} />
+                primary={props.createUrl ? <Button asChild><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? t('New')}</Link></Button> : undefined}
+                menu={props.exportUrl ? [{ label: t('Export CSV'), href: props.exportUrl + window.location.search, download: true }] : undefined} />
             <DataTable
                 {...props}
                 bulkUrl={props.bulkUrl ? adminUrl(props.bulkUrl) : undefined}
                 rowHref={(row: { href?: string }) => (row.href ? adminUrl(row.href) : null)}
-                emptyAction={props.createUrl ? <Button asChild variant="outline" size="sm"><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? 'New'}</Link></Button> : undefined}
+                emptyAction={props.createUrl ? <Button asChild variant="outline" size="sm"><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? t('New')}</Link></Button> : undefined}
                 renderCell={(row: Record<string, unknown>, column: { key: string; type?: string }) =>
                     column.type === 'badge' && row[column.key] != null
                         ? <StatusBadge tone={(row[`${column.key}_tone`] as string) ?? 'neutral'}>{String(row[column.key])}</StatusBadge>

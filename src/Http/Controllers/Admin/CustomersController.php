@@ -10,7 +10,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
 use Sunrice\Account\Admin\Accounts;
@@ -47,7 +46,7 @@ class CustomersController extends Controller
         $table = $this->table($request);
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Customers',
             'description' => 'Everyone who registered or ordered.',
             'createUrl' => null,
@@ -69,7 +68,7 @@ class CustomersController extends Controller
                 'orders_count' => $c->orders_count,
                 'total_spent' => $money->format($c->total_spent),
                 'last_order_at' => $c->last_order_at?->isoFormat('D MMM YYYY'),
-                'account' => $c->deletion_requested_at ? 'Deletion requested' : ($c->user_id ? 'Registered' : 'No account yet'),
+                'account' => __($c->deletion_requested_at ? 'Deletion requested' : ($c->user_id ? 'Registered' : 'No account yet')),
                 'account_tone' => $c->deletion_requested_at ? 'warning' : ($c->user_id ? 'ok' : 'neutral'),
             ] : []), [
                 ['key' => 'account', 'label' => 'Account', 'type' => 'select', 'options' => [['value' => 'registered', 'label' => 'Registered'], ['value' => 'guest', 'label' => 'No account yet']]],
@@ -177,10 +176,10 @@ class CustomersController extends Controller
         $factor = fn () => 10 ** (int) app(StoreSettings::class)->get('general.currency.decimals', 0);
 
         return [
-            ['none', fn (MoneyFormatter $m) => 'Nothing yet', 0, 1],
-            ['under_1m', fn (MoneyFormatter $m) => 'Under '.$m->format(1_000_000 * $factor()), 1, 1_000_000],
+            ['none', fn (MoneyFormatter $m) => __('Nothing yet'), 0, 1],
+            ['under_1m', fn (MoneyFormatter $m) => __('Under :amount', ['amount' => $m->format(1_000_000 * $factor())]), 1, 1_000_000],
             ['1m', fn (MoneyFormatter $m) => $m->format(1_000_000 * $factor()).' – '.$m->format(5_000_000 * $factor()), 1_000_000, 5_000_000],
-            ['5m', fn (MoneyFormatter $m) => $m->format(5_000_000 * $factor()).' or more', 5_000_000, null],
+            ['5m', fn (MoneyFormatter $m) => __(':amount or more', ['amount' => $m->format(5_000_000 * $factor())]), 5_000_000, null],
         ];
     }
 
@@ -190,7 +189,7 @@ class CustomersController extends Controller
         $user = $customer->user();
         $customerRoles = app(AccountSettings::class)->roles();
 
-        return Inertia::render('Commerce/Customers/Show', [
+        return $this->page('Commerce/Customers/Show', [
             'customer' => [
                 'id' => $customer->id, 'name' => $customer->name, 'email' => $customer->email, 'phone' => $customer->phone, 'note' => $customer->note,
                 'accepts_marketing' => $customer->accepts_marketing, 'locale' => $customer->locale,
@@ -245,7 +244,7 @@ class CustomersController extends Controller
             $sortedNext = $next;
             sort($sortedNext);
             if ($sortedCurrent !== $sortedNext) {
-                abort_if(Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
+                abort_if(Accounts::isStaff($user), 403, __('Staff accounts are managed in Users.'));
                 $user->syncRoles($next);
             }
         }
@@ -272,7 +271,7 @@ class CustomersController extends Controller
         $this->authorize('commerce.customers.edit');
         $user = $customer->user();
         abort_if($user === null, 404);
-        abort_if(Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
+        abort_if(Accounts::isStaff($user), 403, __('Staff accounts are managed in Users.'));
         app(SendPasswordResetLink::class)->handle((string) $user->getAttribute('email'), $customer->locale ?? Locales::default());
 
         return back()->with('success', 'Password reset link sent.');
@@ -283,7 +282,7 @@ class CustomersController extends Controller
         $this->authorize('commerce.customers.edit');
         $user = $customer->user();
         abort_if($user === null, 404);
-        abort_if(Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
+        abort_if(Accounts::isStaff($user), 403, __('Staff accounts are managed in Users.'));
         app(VerifyEmail::class)->handle($user, $customer->locale ?? Locales::default());
         app(ActivityRecorder::class)->record('verified email', "Customer: {$customer->email}", [], 'customer');
 
@@ -294,7 +293,7 @@ class CustomersController extends Controller
     {
         $this->authorize('commerce.customers.delete');
         $user = $customer->user();
-        abort_if($user !== null && Accounts::isStaff($user), 403, 'Staff accounts are managed in Users.');
+        abort_if($user !== null && Accounts::isStaff($user), 403, __('Staff accounts are managed in Users.'));
         // An account's personal data goes with the account (the Accounts plugin), which has the store clear its own
         // records (the Anonymized listener); a customer without an account has only the store's.
         $user !== null ? app(AnonymizeAccount::class)->handle($user) : $anonymize->handle($customer);

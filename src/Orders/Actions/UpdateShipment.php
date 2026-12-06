@@ -29,7 +29,7 @@ class UpdateShipment
             $locked = Shipment::query()->whereKey($shipment->id)->lockForUpdate()->firstOrFail();
 
             if (in_array($locked->status, ['delivered', 'cancelled'], true)) {
-                throw ValidationException::withMessages(['status' => 'A delivered or cancelled shipment can\'t be changed.']);
+                throw ValidationException::withMessages(['status' => __('A delivered or cancelled shipment can\'t be changed.')]);
             }
 
             $courier = array_key_exists('courier', $details) ? $details['courier'] : $locked->courier;
@@ -78,7 +78,7 @@ class UpdateShipment
             $locked = Shipment::query()->whereKey($shipment->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === 'cancelled') {
-                throw ValidationException::withMessages(['status' => 'A cancelled shipment can\'t be marked delivered.']);
+                throw ValidationException::withMessages(['status' => __('A cancelled shipment can\'t be marked delivered.')]);
             }
             if ($locked->status === 'delivered') {
                 $shipment->setRawAttributes($locked->getAttributes(), true);

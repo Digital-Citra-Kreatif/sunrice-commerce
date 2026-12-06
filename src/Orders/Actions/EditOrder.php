@@ -63,7 +63,7 @@ class EditOrder
             $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if (! $this->editable($locked)) {
-                throw ValidationException::withMessages(['lines' => 'Only unpaid orders that haven\'t shipped can be edited.']);
+                throw ValidationException::withMessages(['lines' => __('Only unpaid orders that haven\'t shipped can be edited.')]);
             }
             $existing = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
             foreach ($lines as &$line) {
@@ -112,7 +112,7 @@ class EditOrder
                 keptDiscount: ! $discountChanged,
             );
             if ($state->isEmpty()) {
-                throw ValidationException::withMessages(['lines' => 'An order needs at least one product.']);
+                throw ValidationException::withMessages(['lines' => __('An order needs at least one product.')]);
             }
 
             // Stock: reserve what was added, give back what was removed.

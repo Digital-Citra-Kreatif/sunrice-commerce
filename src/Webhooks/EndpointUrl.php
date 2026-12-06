@@ -69,12 +69,12 @@ final class EndpointUrl
         $fail = fn (string $message): array => ['problem' => $message, 'host' => null, 'port' => null, 'ips' => []];
         $parts = parse_url($url);
         if (! is_array($parts) || ! isset($parts['scheme'], $parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
-            return $fail('Enter a full URL, like https://example.com/webhooks.');
+            return $fail(__('Enter a full URL, like https://example.com/webhooks.'));
         }
         $private = (bool) config('commerce.webhooks.allow_private', false);
         $scheme = strtolower($parts['scheme']);
         if ($scheme !== 'https' && ! ($private && $scheme === 'http')) {
-            return $fail('Use an https:// URL.');
+            return $fail(__('Use an https:// URL.'));
         }
         $host = trim(strtolower($parts['host']), '[]');
         $port = isset($parts['port']) ? (int) $parts['port'] : null;
@@ -83,19 +83,19 @@ final class EndpointUrl
         }
         // 443, or an unprivileged port (8443…): not another well-known service's (SMTP, SSH…).
         if ($port !== null && $port !== 443 && $port < 1024) {
-            return $fail('Use port 443, or a port from 1024 up.');
+            return $fail(__('Use port 443, or a port from 1024 up.'));
         }
         if ($host === '' || str_ends_with($host, '.') || $host === 'localhost' || str_ends_with($host, '.localhost')
             || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
-            return $fail('Use a public address, not a local one.');
+            return $fail(__('Use a public address, not a local one.'));
         }
         $ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : ($resolve ? self::resolve($host) : []);
         if ($resolve && $ips === []) {
-            return $fail('The host name doesn\'t resolve.');
+            return $fail(__('The host name doesn\'t resolve.'));
         }
         foreach ($ips as $ip) {
             if (! self::isPublicIp($ip)) {
-                return $fail('Use a public address, not a private or reserved one.');
+                return $fail(__('Use a public address, not a private or reserved one.'));
             }
         }
 

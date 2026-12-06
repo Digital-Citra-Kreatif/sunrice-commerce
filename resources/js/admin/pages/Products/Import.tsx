@@ -1,4 +1,4 @@
-import { adminUrl, inertia, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { PageHeader } from '../../components/PageHeader';
 import { InputError } from '../../components/InputError';
 
@@ -13,7 +13,7 @@ const show = (value: Change['from']) => (value === null || value === '' ? '—' 
 export default function ProductsImport(props: { columns: string[]; changeable: string[]; maxRows: number; canAdjustStock: boolean; canExport: boolean; canCreate?: boolean; preview: PreviewRow[] | null; token: string | null; result?: ImportResult | null }) {
     const { Button, Input, Label } = ui;
     const { useForm, router, Link } = inertia;
-    useBreadcrumbs([{ label: 'Shop', href: adminUrl('commerce') }, { label: 'Products', href: adminUrl('commerce/products') }, { label: 'Import' }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Products'), href: adminUrl('commerce/products') }, { label: t('Import') }]);
     const upload = useForm({ file: null as File | null, create: false, publish: false });
     const rows = props.preview ?? [];
     const creating = rows.filter((r) => r.error === null && r.create);
@@ -23,56 +23,56 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl">
-            <PageHeader title="Import products" description="Change prices, stock and more from a CSV: rows are matched by SKU, and blank cells keep the value." />
+            <PageHeader title={t('Import products')} description={t('Change prices, stock and more from a CSV: rows are matched by SKU, and blank cells keep the value.')} />
             {props.result && (
                 <section className="cm:grid cm:gap-2 cm:rounded-lg cm:border cm:p-4" aria-labelledby="import-result-title">
-                    <h2 id="import-result-title" className="cm:font-semibold">Import results</h2>
-                    <p className="cm:text-sm">{props.result.summary} Some changes were skipped.</p>
+                    <h2 id="import-result-title" className="cm:font-semibold">{t('Import results')}</h2>
+                    <p className="cm:text-sm">{props.result.summary} {t('Some changes were skipped.')}</p>
                     <ul className="cm:list-disc cm:space-y-1 cm:pl-5 cm:text-sm">
                         {props.result.skipped.map((row, index) => (
-                            <li key={index}>Line {row.line} · <strong>{row.sku}</strong> · {row.reason}</li>
+                            <li key={index}>{t('Line :line', { line: row.line })} · <strong>{row.sku}</strong> · {row.reason}</li>
                         ))}
                     </ul>
                 </section>
             )}
             <form className="cm:grid cm:max-w-xl cm:gap-3" onSubmit={(e) => { e.preventDefault(); upload.post(adminUrl('commerce/products/import'), { forceFormData: true }); }}>
-                <Label htmlFor="import-file">CSV file</Label>
+                <Label htmlFor="import-file">{t('CSV file')}</Label>
                 <Input id="import-file" type="file" accept=".csv,text/csv" aria-describedby="import-help"
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => upload.setData('file', e.target.files?.[0] ?? null)} />
                 <p id="import-help" className="cm:text-sm cm:text-muted-foreground">
-                    {props.canExport && <>Start from <a className="cm:underline" href={adminUrl('commerce/products/export')}>the export</a>. </>}Columns: {props.columns.join(', ')};
-                    the import changes {props.changeable.filter((c) => c !== 'stock' || props.canAdjustStock).join(', ')}. Amounts in the store's currency
-                    with a dot for decimals; 0 clears a compare-at price or cost. Up to {props.maxRows} rows.
+                    {props.canExport && <>{t('Start from')} <a className="cm:underline" href={adminUrl('commerce/products/export')}>{t('the export')}</a>. </>}
+                    {t('Columns: :columns; the import changes :changeable. Amounts in the store\'s currency with a dot for decimals; 0 clears a compare-at price or cost. Up to :max rows.', {
+                        columns: props.columns.join(', '), changeable: props.changeable.filter((c) => c !== 'stock' || props.canAdjustStock).join(', '), max: props.maxRows,
+                    })}
                 </p>
                 {props.canCreate && (
                     <div className="cm:grid cm:gap-2 cm:text-sm">
                         <label className="cm:flex cm:items-start cm:gap-2">
                             <input type="checkbox" className="cm:mt-1" checked={upload.data.create} onChange={(e) => upload.setData('create', e.target.checked)} />
-                            <span>Create products for SKUs no product has. Rows with the same <code>product</code> become one product, their <code>variant</code> (S, M…)
-                                its variants; <code>option</code> names them (Size by default) and <code>category</code> files the product under a category. Each new row needs a price.</span>
+                            <span>{t('Create products for SKUs no product has. Rows with the same product become one product, their variant (S, M…) its variants; option names them (Size by default) and category files the product under a category. Each new row needs a price.')}</span>
                         </label>
                         {upload.data.create && (
                             <label className="cm:flex cm:items-center cm:gap-2 cm:pl-6">
                                 <input type="checkbox" checked={upload.data.publish} onChange={(e) => upload.setData('publish', e.target.checked)} />
-                                <span>Publish new products (otherwise they're drafts, to add photos first)</span>
+                                <span>{t('Publish new products (otherwise they\'re drafts, to add photos first)')}</span>
                             </label>
                         )}
                     </div>
                 )}
                 <InputError message={upload.errors.file} />
-                <div><Button type="submit" disabled={upload.processing || upload.data.file === null}>Preview changes</Button></div>
+                <div><Button type="submit" disabled={upload.processing || upload.data.file === null}>{t('Preview changes')}</Button></div>
             </form>
 
             {props.preview !== null && (
                 <section className="cm:grid cm:gap-3" aria-labelledby="preview-title">
                     <h2 id="preview-title" className="cm:text-lg cm:font-semibold">
-                        {changing.length - creating.length} {changing.length - creating.length === 1 ? 'variant changes' : 'variants change'}
-                        {products > 0 ? `, ${products} new ${products === 1 ? 'product' : 'products'} (${creating.length} ${creating.length === 1 ? 'variant' : 'variants'})` : ''}
-                        {failing.length > 0 ? `, ${failing.length} rows can't be used` : ''}
+                        {(changing.length - creating.length === 1 ? t(':count variant changes', { count: changing.length - creating.length }) : t(':count variants change', { count: changing.length - creating.length }))}
+                        {products > 0 ? ', ' + t(':products new products (:variants variants)', { products, variants: creating.length }) : ''}
+                        {failing.length > 0 ? ', ' + t(':count rows can\'t be used', { count: failing.length }) : ''}
                     </h2>
                     <div className="cm:overflow-x-auto cm:rounded-lg cm:border">
                         <table className="cm:w-full cm:text-sm">
-                            <thead><tr className="cm:border-b cm:text-left"><th className="cm:p-2">Line</th><th className="cm:p-2">SKU</th><th className="cm:p-2">Product</th><th className="cm:p-2">Changes</th></tr></thead>
+                            <thead><tr className="cm:border-b cm:text-left"><th className="cm:p-2">{t('Line')}</th><th className="cm:p-2">{t('SKU')}</th><th className="cm:p-2">{t('Product')}</th><th className="cm:p-2">{t('Changes')}</th></tr></thead>
                             <tbody>
                                 {rows.filter((r) => r.error !== null || Object.keys(r.changes).length > 0 || r.create).map((r) => (
                                     <tr key={r.line} className="cm:border-b cm:align-top">
@@ -81,7 +81,7 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
                                         <td className="cm:p-2">{r.product || '—'}</td>
                                         <td className="cm:p-2">
                                             {r.error !== null ? <span className="cm:text-destructive">{r.error}</span> : r.create ? (
-                                                <span><strong>New</strong> · price {show(r.create.price)}{r.create.stock !== null ? ` · stock ${r.create.stock}` : ''}</span>
+                                                <span><strong>{t('New')}</strong> · {t('price :amount', { amount: show(r.create.price) })}{r.create.stock !== null ? ' · ' + t('stock :count', { count: r.create.stock }) : ''}</span>
                                             ) : (
                                                 <ul>{Object.entries(r.changes).map(([field, c]) => <li key={field}>{field}: {show(c.from)} → <strong>{show(c.to)}</strong></li>)}</ul>
                                             )}
@@ -95,7 +95,7 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
                         <Button type="button" disabled={changing.length === 0} onClick={() => router.post(adminUrl('commerce/products/import/apply'), { token: props.token })}>
                             Apply {changing.length} {changing.length === 1 ? 'change' : 'changes'}
                         </Button>
-                        <Button asChild variant="outline"><Link href={adminUrl('commerce/products')}>Cancel</Link></Button>
+                        <Button asChild variant="outline"><Link href={adminUrl('commerce/products')}>{t('Cancel')}</Link></Button>
                     </div>
                 </section>
             )}

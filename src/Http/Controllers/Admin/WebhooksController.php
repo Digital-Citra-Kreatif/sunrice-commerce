@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -30,7 +29,7 @@ class WebhooksController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Webhooks',
             'description' => 'Send orders, shipments and stock changes to other systems as they happen. See the developer docs for the format and signature.',
             'createUrl' => 'commerce/settings/webhooks/create',
@@ -43,7 +42,7 @@ class WebhooksController extends Controller
             ], $rows->through(fn (Model $w) => $w instanceof Webhook ? [
                 'id' => $w->id, 'href' => "commerce/settings/webhooks/{$w->id}/edit", 'name' => $w->name, 'url' => $w->url,
                 'events' => implode(', ', $w->events),
-                'status' => $this->status($w),
+                'status' => __($this->status($w)),
                 'status_tone' => match ($this->status($w)) {
                     'Active' => 'ok', 'Switched off after failures' => 'danger', default => 'neutral'
                 },
@@ -94,24 +93,26 @@ class WebhooksController extends Controller
     protected function form(Webhook $webhook): Response
     {
         $save = app(SaveWebhook::class);
-        $description = 'Each delivery is a signed JSON POST. ';
+        $description = __('Each delivery is a signed JSON POST.').' ';
         if ($webhook->exists) {
             $recent = $webhook->deliveries()->latest('id')->limit(10)->get()->map(fn (WebhookDelivery $d) => ($d->created_at?->isoFormat('D MMM HH:mm') ?? '')
                 .": {$d->event} — ".match ($d->status) {
-                    'delivered' => "delivered ({$d->response_status})", 'failed' => 'failed: '.($d->error ?? ''), default => "pending, {$d->attempts} tries".($d->error ? ': '.$d->error : ''),
+                    'delivered' => __('delivered (:status)', ['status' => $d->response_status]), 'failed' => __('failed: :error', ['error' => $d->error ?? '']),
+                    default => __('pending, :count tries', ['count' => $d->attempts]).($d->error ? ': '.$d->error : ''),
                 })->implode(' · ');
-            $description .= "Signing secret: {$webhook->secret}".($webhook->disabled_at ? ' · Switched off after failed deliveries on '.$webhook->disabled_at->isoFormat('D MMM YYYY').'; switch it back on once the endpoint works.' : '')
-                .($recent !== '' ? " · Recent deliveries: {$recent}" : ' · No deliveries yet.');
+            $description .= __('Signing secret: :secret', ['secret' => $webhook->secret])
+                .($webhook->disabled_at ? ' · '.__('Switched off after failed deliveries on :date; switch it back on once the endpoint works.', ['date' => $webhook->disabled_at->isoFormat('D MMM YYYY')]) : '')
+                .($recent !== '' ? ' · '.__('Recent deliveries: :list', ['list' => $recent]) : ' · '.__('No deliveries yet.'));
         } else {
-            $description .= 'Its signing secret shows here once it is saved.';
+            $description .= __('Its signing secret shows here once it is saved.');
         }
         $form = SchemaForm::make($save->fields(), $save->values($webhook))->action(
             $webhook->exists ? route('sunrice.admin.commerce.settings.webhooks.update', $webhook, false) : route('sunrice.admin.commerce.settings.webhooks.store', [], false),
             $webhook->exists ? 'put' : 'post',
         );
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $webhook->exists ? $webhook->name : 'New webhook',
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $webhook->exists ? $webhook->name : __('New webhook'),
             'description' => $description,
             'form' => $form,
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Store settings', 'href' => 'commerce/settings'], ['label' => 'Webhooks', 'href' => 'commerce/settings/webhooks']],

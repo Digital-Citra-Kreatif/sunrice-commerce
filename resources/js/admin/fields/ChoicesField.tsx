@@ -1,4 +1,4 @@
-import { React, ui } from '../lib/sunrice';
+import { React, ui, t } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
 import { optionsOf, type Option } from '../lib/fields';
 import { cn } from '../lib/cn';
@@ -67,7 +67,7 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
                         <PopoverTrigger asChild>
                             <button id={id} type="button" role="combobox" aria-expanded={open} aria-invalid={!!errors?.['']} aria-describedby={describedBy}
                                 className="cm:flex cm:min-w-24 cm:flex-1 cm:items-center cm:justify-between cm:gap-2 cm:self-stretch cm:px-1 cm:text-left cm:focus-visible:outline-none">
-                                <span className="cm:text-muted-foreground">{chosen.length === 0 ? String(config.placeholder ?? 'Choose…') : 'Add…'}</span>
+                                <span className="cm:text-muted-foreground">{chosen.length === 0 ? String(config.placeholder ?? t('Choose…')) : t('Add…')}</span>
                                 <svg aria-hidden="true" viewBox="0 0 24 24" className="cm:size-4 cm:shrink-0 cm:opacity-50" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m7 15 5 5 5-5M7 9l5-5 5 5" /></svg>
                             </button>
                         </PopoverTrigger>
@@ -75,12 +75,12 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
                 </PopoverAnchor>
                 <PopoverContent className="cm:w-(--radix-popover-trigger-width) cm:min-w-64 cm:p-0" align="start">
                     <Command>
-                        <CommandInput placeholder={typeof config.input_placeholder === 'string' ? config.input_placeholder : creatable ? 'Search or add…' : 'Search…'} value={query} onValueChange={setQuery} />
+                        <CommandInput placeholder={typeof config.input_placeholder === 'string' ? config.input_placeholder : creatable ? t('Search or add…') : t('Search…')} value={query} onValueChange={setQuery} />
                         <CommandList>
-                            <CommandEmpty>{creatable && options.length === 0 ? 'Type to add.' : creatable && typed !== '' ? 'Not in the list.' : 'Nothing found.'}</CommandEmpty>
+                            <CommandEmpty>{creatable && options.length === 0 ? t('Type to add.') : creatable && typed !== '' ? t('Not in the list.') : t('Nothing found.')}</CommandEmpty>
                             {creatable && !known && !chosen.includes(typed) && (
                                 <CommandItem value={`__add ${typed}`} keywords={[query]} onSelect={add}>
-                                    <span className="cm:truncate">Add “{typed}”</span>
+                                    <span className="cm:truncate">{t('Add “:value”', { value: typed })}</span>
                                 </CommandItem>
                             )}
                             {[...options, ...chosen.filter((v) => !options.some((o) => o.value === v)).map((v): Option => ({ value: v, label: v }))].map((o) => (
@@ -95,7 +95,7 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
                 </PopoverContent>
             </Popover>
             {chosen.length > 1 && (
-                <div><Button type="button" variant="ghost" size="sm" className="cm:h-7 cm:px-2 cm:text-xs" onClick={() => onChange([])}>Clear all</Button></div>
+                <div><Button type="button" variant="ghost" size="sm" className="cm:h-7 cm:px-2 cm:text-xs" onClick={() => onChange([])}>{t('Clear all')}</Button></div>
             )}
         </div>
     );

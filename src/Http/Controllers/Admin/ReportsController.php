@@ -6,7 +6,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Analytics\Period;
 use Sunrice\Commerce\Analytics\Reports\Report;
@@ -36,7 +35,7 @@ class ReportsController extends Controller
         $definition = $reports->find($report) ?? abort(404);
         $period = Period::fromRequest($request);
 
-        return Inertia::render('Commerce/Reports/Show', [
+        return $this->page('Commerce/Reports/Show', [
             'report' => ['key' => $definition->key(), 'label' => $definition->label(), 'description' => $definition->description(), 'usesDates' => $definition->usesDates()],
             'reports' => array_values(array_map(fn (Report $r) => ['key' => $r->key(), 'label' => $r->label()], $reports->available())),
             'period' => [...$period->toArray(), 'compare' => (string) $request->query('compare', 'previous')],

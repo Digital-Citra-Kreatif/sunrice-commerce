@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -38,7 +37,7 @@ class ReturnsController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Returns',
             'description' => 'Customers\' requests to send items back. Record refunds on the order.',
             'createUrl' => null,
@@ -74,10 +73,10 @@ class ReturnsController extends Controller
         $return->load(['order', 'items.orderItem']);
         $items = $return->items->map(fn (ReturnItem $i) => "{$i->quantity} × {$i->orderItem->title()}")->implode(', ');
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => "Return {$return->number()}",
-            'description' => "Order {$return->order->displayNumber()} · ".($return->order->customer_name ?? $return->order->email).' · '.$items
-                .' · '.__("commerce::account.returns.reasons.{$return->reason}", [], 'en').($return->details ? ' — '.$return->details : ''),
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => __('Return :number', ['number' => $return->number()]),
+            'description' => __('Order :number', ['number' => $return->order->displayNumber()]).' · '.($return->order->customer_name ?? $return->order->email).' · '.$items
+                .' · '.__("commerce::account.returns.reasons.{$return->reason}").($return->details ? ' — '.$return->details : ''),
             'form' => SchemaForm::make([
                 ['handle' => 'status', 'type' => 'select', 'label' => 'Status', 'required' => true, 'instructions' => 'A change of status is emailed to the customer with the note.',
                     'config' => ['options' => array_map(fn (string $s) => ['value' => $s, 'label' => self::label($s)], $return->allowedStatuses())]],
@@ -101,7 +100,7 @@ class ReturnsController extends Controller
 
     protected static function label(string $status): string
     {
-        return ['requested' => 'Requested', 'approved' => 'Approved', 'rejected' => 'Rejected', 'received' => 'Received', 'closed' => 'Closed'][$status] ?? $status;
+        return __(['requested' => 'Requested', 'approved' => 'Approved', 'rejected' => 'Rejected', 'received' => 'Received', 'closed' => 'Closed'][$status] ?? $status);
     }
 
     protected function guard(): void

@@ -26,13 +26,13 @@ class QueueCheck implements HealthCheck
     {
         $connection = (string) config('queue.default');
         if ($connection === 'sync') {
-            return HealthResult::warning('The queue runs during requests (QUEUE_CONNECTION=sync): checkout waits for emails and PDFs.', 'Use the database or redis queue and run php artisan queue:work.');
+            return HealthResult::warning(__('The queue runs during requests (QUEUE_CONNECTION=sync): checkout waits for emails and PDFs.'), __('Use the database or redis queue and run php artisan queue:work.'));
         }
 
         $beat = Cache::get(self::HEARTBEAT);
 
         return is_int($beat) && $beat > now()->subMinutes(10)->getTimestamp()
-            ? HealthResult::ok('The queue worker is running.')
-            : HealthResult::error('No queued job has run in the last 10 minutes: emails are not being sent.', 'Run php artisan queue:work (Supervisor, systemd…).');
+            ? HealthResult::ok(__('The queue worker is running.'))
+            : HealthResult::error(__('No queued job has run in the last 10 minutes: emails are not being sent.'), __('Run php artisan queue:work (Supervisor, systemd…).'));
     }
 }

@@ -187,7 +187,14 @@ class SchemaForm implements JsonSerializable
     public function validate(array $input, array $extraRules = []): array
     {
         $rules = array_merge_recursive($this->rules($input), $extraRules);
-        $validator = Validator::make($input, $rules);
+        // Messages name a field by its label, in the panel's language ("Uses in total", not "usage limit").
+        $attributes = [];
+        foreach ($this->fields as $field) {
+            if (is_string($field['handle'] ?? null) && is_string($field['label'] ?? null) && $field['label'] !== '') {
+                $attributes[$field['handle']] = AdminWords::say($field['label']);
+            }
+        }
+        $validator = Validator::make($input, $rules, [], $attributes);
         if ($validator->fails()) {
             throw static::prefixed(ValidationException::withMessages($validator->errors()->toArray()));
         }

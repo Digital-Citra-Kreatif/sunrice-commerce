@@ -111,15 +111,15 @@ final class SendingRules
         $errors = [];
         foreach (['start', 'end'] as $part) {
             if (isset($quiet[$part]) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $quiet[$part]) !== 1) {
-                $errors["quiet_hours.{$part}"] = 'Enter a time like 21:00.';
+                $errors["quiet_hours.{$part}"] = __('Enter a time like 21:00.');
             }
         }
         if (filled($quiet['timezone'] ?? null) && ! in_array((string) $quiet['timezone'], timezone_identifiers_list(), true)) {
-            $errors['quiet_hours.timezone'] = 'Choose a timezone such as Asia/Jakarta.';
+            $errors['quiet_hours.timezone'] = __('Choose a timezone such as Asia/Jakarta.');
         }
         foreach (['emails' => 1000, 'days' => 365] as $part => $max) {
             if (isset($cap[$part]) && $cap[$part] !== '' && (! is_numeric($cap[$part]) || (int) $cap[$part] < 0 || (int) $cap[$part] > $max)) {
-                $errors["frequency_cap.{$part}"] = "Enter a number from 0 to {$max}.";
+                $errors["frequency_cap.{$part}"] = __('Enter a number from 0 to :max.', ['max' => $max]);
             }
         }
         if ($errors !== []) {

@@ -31,7 +31,7 @@ export function formatMoney(amount: number, format: MoneyFormat = current): stri
     return negative ? `-${text}` : text;
 }
 
-const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 });
+const compactNumber = new Intl.NumberFormat(typeof document !== 'undefined' && document.documentElement.lang !== '' ? document.documentElement.lang : undefined, { notation: 'compact', maximumFractionDigits: 2 });
 
 export function formatCompactMoney(amount: number, format: MoneyFormat = current): string {
     const whole = Math.abs(amount) / 10 ** format.decimals;

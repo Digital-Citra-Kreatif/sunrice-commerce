@@ -42,7 +42,7 @@ class ToggleFeature
         $feature = $registry->get($key) ?? throw new InvalidArgumentException("Unknown feature \"{$key}\".");
 
         if ($feature->core && ! $on) {
-            throw ValidationException::withMessages(['feature' => "{$feature->label} can't be switched off."]);
+            throw ValidationException::withMessages(['feature' => __(':feature can\'t be switched off.', ['feature' => __($feature->label)])]);
         }
 
         $switches = (array) $settings->get('features', []);
@@ -85,7 +85,7 @@ class ToggleFeature
                 $modeLabel = static::MODE_LABELS[$mode] ?? $mode;
 
                 throw ValidationException::withMessages([
-                    'feature' => "{$modeLabel} mode needs {$label}. Choose another selling mode first, or switch on what it needs.",
+                    'feature' => __(':mode mode needs :feature. Choose another selling mode first, or switch on what it needs.', ['mode' => __($modeLabel), 'feature' => __($label)]),
                 ]);
             }
         }

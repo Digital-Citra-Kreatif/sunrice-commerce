@@ -1,5 +1,5 @@
 import { LiveStock } from './LiveStock';
-import { React, ui } from '../../lib/sunrice';
+import { React, ui, t } from '../../lib/sunrice';
 import { FieldRenderer } from '../../components/FieldRenderer';
 import { formatMoney } from '../../lib/money';
 import { generateVariants, newId, variantTitle, type ProductOption } from '../../lib/variants';
@@ -33,20 +33,20 @@ function OptionEditor({ option, onChange, onRemove, config, path }: { option: Pr
         <div className="cm:grid cm:gap-3 cm:rounded-md cm:border cm:p-3">
             <div className="cm:grid cm:items-end cm:gap-3 cm:sm:grid-cols-[1fr_1fr_auto]">
                 {config.attribute_taxonomies.length > 0 && (
-                    <Row label="Values from" htmlFor={`${path}-source`}>
+                    <Row label={t('Values from')} htmlFor={`${path}-source`}>
                         <NativeSelect id={`${path}-source`} value={option.taxonomy ?? ''} onChange={chooseSource}
-                            options={[[ '', 'Custom values' ], ...config.attribute_taxonomies.map((t) => [t.handle, t.title] as [string, string])]} />
+                            options={[[ '', t('Custom values') ], ...config.attribute_taxonomies.map((t) => [t.handle, t.title] as [string, string])]} />
                     </Row>
                 )}
-                <Row label="Option name" htmlFor={`${path}-name`}>
+                <Row label={t('Option name')} htmlFor={`${path}-name`}>
                     <Input id={`${path}-name`} value={option.name} placeholder={sourceTitle ?? 'e.g. Size'}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...option, name: e.target.value })} />
                 </Row>
-                <Button type="button" variant="ghost" size="sm" onClick={onRemove}>Remove option</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={onRemove}>{t('Remove option')}</Button>
             </div>
             {option.taxonomy ? (
                 <FieldRenderer
-                    fields={[{ handle: 'terms', type: 'terms', label: 'Values', config: { multiple: true,
+                    fields={[{ handle: 'terms', type: 'terms', label: t('Values'), config: { multiple: true,
                         options: (config.attribute_taxonomies.find((t) => t.handle === option.taxonomy)?.terms ?? []).map((t) => ({ value: String(t.id), label: t.title })) } }]}
                     values={{ terms: termIds }}
                     pathPrefix={`${path}-terms`}
@@ -68,10 +68,10 @@ function OptionEditor({ option, onChange, onRemove, config, path }: { option: Pr
                         ))}
                     </div>
                     <div className="cm:flex cm:gap-2">
-                        <Input value={draft} placeholder="S, M, L" aria-label={`Add values to ${option.name || 'option'}`}
+                        <Input value={draft} placeholder="S, M, L" aria-label={t('Add values to :option', { option: option.name || t('option') })}
                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value)}
                             onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); addValue(); } }} />
-                        <Button type="button" variant="outline" onClick={addValue}>Add</Button>
+                        <Button type="button" variant="outline" onClick={addValue}>{t('Add')}</Button>
                     </div>
                 </div>
             )}
@@ -87,10 +87,10 @@ function VariantDetails({ variant, index, updateVariant, tab }: { variant: Varia
     return (
         <div className="cm:grid cm:gap-4 cm:bg-muted/40 cm:p-4">
             <Grid cols={4}>
-                <Row label="Cost" htmlFor={`${p}-cost`}><Money id={`${p}-cost`} value={variant.cost} onChange={(cost) => updateVariant(index, { cost })} /></Row>
-                <Row label="Barcode" htmlFor={`${p}-barcode`}><TextInput id={`${p}-barcode`} value={variant.barcode} onChange={(barcode) => updateVariant(index, { barcode })} /></Row>
-                <Row label={`Weight (${weightUnit()})`} htmlFor={`${p}-weight`}><UnitInput id={`${p}-weight`} unit={weightUnit()} value={variant.weight} onChange={(weight) => updateVariant(index, { weight })} placeholder="Product's" /></Row>
-                <Row label="Min / max / step" htmlFor={`${p}-min`}>
+                <Row label={t('Cost')} htmlFor={`${p}-cost`}><Money id={`${p}-cost`} value={variant.cost} onChange={(cost) => updateVariant(index, { cost })} /></Row>
+                <Row label={t('Barcode')} htmlFor={`${p}-barcode`}><TextInput id={`${p}-barcode`} value={variant.barcode} onChange={(barcode) => updateVariant(index, { barcode })} /></Row>
+                <Row label={t('Weight (:unit)', { unit: weightUnit() })} htmlFor={`${p}-weight`}><UnitInput id={`${p}-weight`} unit={weightUnit()} value={variant.weight} onChange={(weight) => updateVariant(index, { weight })} placeholder={t('Product\'s')} /></Row>
+                <Row label={t('Min / max / step')} htmlFor={`${p}-min`}>
                     <div className="cm:grid cm:grid-cols-3 cm:gap-1">
                         <NumberInput id={`${p}-min`} min={1} value={variant.min_qty} onChange={(v) => updateVariant(index, { min_qty: v ?? 1 })} />
                         <NumberInput min={1} value={variant.max_qty} onChange={(v) => updateVariant(index, { max_qty: v })} placeholder="–" />
@@ -100,26 +100,26 @@ function VariantDetails({ variant, index, updateVariant, tab }: { variant: Varia
             </Grid>
             {tab.config.features.inventory && (
                 <Grid cols={4}>
-                    <Toggle id={`${p}-track`} label="Track stock" checked={variant.track_stock} onChange={(track_stock) => updateVariant(index, { track_stock })} />
+                    <Toggle id={`${p}-track`} label={t('Track stock')} checked={variant.track_stock} onChange={(track_stock) => updateVariant(index, { track_stock })} />
                     {variant.track_stock && (live?.track_stock && live.stock_quantity !== null ? (
                         <LiveStock variantKey={variant.id} tab={tab} sku={variant.sku} />
                     ) : (
-                        <Row label="Starting stock" htmlFor={`${p}-initial`}><NumberInput id={`${p}-initial`} value={variant.initial_stock} onChange={(initial_stock) => updateVariant(index, { initial_stock })} /></Row>
+                        <Row label={t('Starting stock')} htmlFor={`${p}-initial`}><NumberInput id={`${p}-initial`} value={variant.initial_stock} onChange={(initial_stock) => updateVariant(index, { initial_stock })} /></Row>
                     ))}
                     {variant.track_stock ? (
-                        <Row label="When sold out" htmlFor={`${p}-backorders`}>
+                        <Row label={t('When sold out')} htmlFor={`${p}-backorders`}>
                             <NativeSelect id={`${p}-backorders`} value={variant.backorders} onChange={(backorders) => updateVariant(index, { backorders })}
-                                options={[['no', 'Stop selling'], ['allow', 'Keep selling (backorder)'], ['notify', 'Keep selling, tell customers']]} />
+                                options={[['no', t('Stop selling')], ['allow', t('Keep selling (backorder)')], ['notify', t('Keep selling, tell customers')]]} />
                         </Row>
                     ) : (
-                        <Row label="Stock status" htmlFor={`${p}-status`}>
+                        <Row label={t('Stock status')} htmlFor={`${p}-status`}>
                             <NativeSelect id={`${p}-status`} value={variant.stock_status} onChange={(stock_status) => updateVariant(index, { stock_status })}
-                                options={[['in_stock', 'In stock'], ['out_of_stock', 'Out of stock'], ['backorder', 'On backorder']]} />
+                                options={[['in_stock', t('In stock')], ['out_of_stock', t('Out of stock')], ['backorder', t('On backorder')]]} />
                         </Row>
                     )}
                 </Grid>
             )}
-            <Row label="Image" htmlFor={`${p}-image`}>
+            <Row label={t('Image')} htmlFor={`${p}-image`}>
                 <MediaPickerInput id={`${p}-image`} value={variant.image} types={['image']} onChange={(image: number | null) => updateVariant(index, { image })} />
             </Row>
         </div>
@@ -136,9 +136,9 @@ export function VariantsTab(tab: TabProps) {
 
     return (
         <div className="cm:grid cm:gap-6">
-            <Section title="Options" description={`Up to ${config.max_options} options, such as size and color. Variants are made for every combination.`}
+            <Section title={t('Options')} description={t('Up to :max options, such as size and color. Variants are made for every combination.', { max: config.max_options })}
                 actions={value.options.length < config.max_options && (
-                    <Button type="button" variant="outline" size="sm" onClick={() => update({ options: [...value.options, { id: newId(), name: '', taxonomy: null, values: [] }] })}>Add option</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => update({ options: [...value.options, { id: newId(), name: '', taxonomy: null, values: [] }] })}>{t('Add option')}</Button>
                 )}>
                 {value.options.map((option, i) => (
                     <OptionEditor key={option.id} option={option} config={config} path={`${tab.path}-o${i}`}
@@ -147,17 +147,17 @@ export function VariantsTab(tab: TabProps) {
                 ))}
             </Section>
 
-            <Section title={`Variants (${value.variants.length})`} description="Each has its own SKU, price and stock. Switch one off to stop selling it without losing it."
-                actions={<Button type="button" variant="outline" size="sm" onClick={() => generate()}>Regenerate</Button>}>
+            <Section title={`Variants (${value.variants.length})`} description={t('Each has its own SKU, price and stock. Switch one off to stop selling it without losing it.')}
+                actions={<Button type="button" variant="outline" size="sm" onClick={() => generate()}>{t('Regenerate')}</Button>}>
                 {value.options.length === 0 ? (
-                    <p className="cm:text-sm cm:text-muted-foreground">Add an option with values to create variants.</p>
+                    <p className="cm:text-sm cm:text-muted-foreground">{t('Add an option with values to create variants.')}</p>
                 ) : (
                     <div className="cm:overflow-x-auto cm:rounded-md cm:border">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Variant</TableHead><TableHead>SKU</TableHead><TableHead>Price</TableHead><TableHead>Compare-at</TableHead>
-                                    {config.features.inventory && <TableHead>Stock</TableHead>}<TableHead>On sale</TableHead><TableHead />
+                                    <TableHead>{t('Variant')}</TableHead><TableHead>{t('SKU')}</TableHead><TableHead>{t('Price')}</TableHead><TableHead>{t('Compare-at')}</TableHead>
+                                    {config.features.inventory && <TableHead>{t('Stock')}</TableHead>}<TableHead>{t('On sale')}</TableHead><TableHead />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -169,17 +169,17 @@ export function VariantsTab(tab: TabProps) {
                                             <TableRow className={variant.active ? '' : 'cm:opacity-60'}>
                                                 <TableCell className="cm:font-medium cm:whitespace-nowrap">{variantTitle(value.options, variant, termTitles)}</TableCell>
                                                 <TableCell className="cm:min-w-36"><SkuInput value={variant.sku} entryId={entryId} onChange={(sku) => updateVariant(i, { sku })} /></TableCell>
-                                                <TableCell className="cm:min-w-32"><Money value={variant.price} placeholder="On request" onChange={(price) => updateVariant(i, { price })} /></TableCell>
+                                                <TableCell className="cm:min-w-32"><Money value={variant.price} placeholder={t('On request')} onChange={(price) => updateVariant(i, { price })} /></TableCell>
                                                 <TableCell className="cm:min-w-32"><Money value={variant.compare_at_price} onChange={(compare_at_price) => updateVariant(i, { compare_at_price })} /></TableCell>
                                                 {config.features.inventory && (
                                                     <TableCell className="cm:whitespace-nowrap cm:text-sm">
                                                         {variant.track_stock ? (stock?.stock_quantity ?? variant.initial_stock ?? 0) : <StatusBadge>{variant.stock_status.replace('_', ' ')}</StatusBadge>}
                                                     </TableCell>
                                                 )}
-                                                <TableCell><Switch checked={variant.active} aria-label="Sell this variant" onCheckedChange={(active: boolean) => updateVariant(i, { active })} /></TableCell>
+                                                <TableCell><Switch checked={variant.active} aria-label={t('Sell this variant')} onCheckedChange={(active: boolean) => updateVariant(i, { active })} /></TableCell>
                                                 <TableCell>
                                                     <Button type="button" variant="ghost" size="sm" aria-expanded={open === variant.id} onClick={() => setOpen(open === variant.id ? null : variant.id)}>
-                                                        {open === variant.id ? 'Close' : 'More'}
+                                                        {open === variant.id ? t('Close') : t('More')}
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>
@@ -196,7 +196,7 @@ export function VariantsTab(tab: TabProps) {
                 {priced(value.variants).length > 0 && (
                     <p className="cm:text-xs cm:text-muted-foreground">
                         Prices from {formatMoney(Math.min(...priced(value.variants)))} to {formatMoney(Math.max(...priced(value.variants)))}.
-                        {priced(value.variants).length < value.variants.length && ' Variants without a price are on request.'}
+                        {priced(value.variants).length < value.variants.length && ' ' + t('Variants without a price are on request.')}
                     </p>
                 )}
             </Section>

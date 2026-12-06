@@ -62,14 +62,14 @@ class RecordRefund
             $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if (Refund::query()->where('order_id', $locked->id)->where('status', 'pending')->exists()) {
-                throw ValidationException::withMessages(['amount' => 'Another refund of this order is waiting for the payment provider. If it\'s been more than '.self::STALE_AFTER_MINUTES.' minutes, check with the provider and settle it under Refunds.']);
+                throw ValidationException::withMessages(['amount' => __('Another refund of this order is waiting for the payment provider. If it\'s been more than :minutes minutes, check with the provider and settle it under Refunds.', ['minutes' => self::STALE_AFTER_MINUTES])]);
             }
 
             // Money paid first, then the points the order paid with (back onto the wallet).
             $money = max(0, $locked->paid_total - $locked->refunded_total);
             $refundable = $money + app(Loyalty::class)->refundable($locked);
             if ($amount <= 0 || $amount > $refundable) {
-                throw ValidationException::withMessages(['amount' => 'The refund must be more than zero and at most '.app(MoneyFormatter::class)->format(max(0, $refundable)).'.']);
+                throw ValidationException::withMessages(['amount' => __('The refund must be more than zero and at most :amount.', ['amount' => app(MoneyFormatter::class)->format(max(0, $refundable))])]);
             }
             $toMoney = min($amount, $money);
             $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
@@ -88,7 +88,7 @@ class RecordRefund
                 /** @var OrderItem|null $item */
                 $item = $lines->get($id);
                 if ($item === null || $qty > $item->quantity - $item->refunded_quantity) {
-                    throw ValidationException::withMessages(['items' => 'A quantity is more than was bought.']);
+                    throw ValidationException::withMessages(['items' => __('A quantity is more than was bought.')]);
                 }
                 $rows[] = ['order_item_id' => $item->id, 'quantity' => $qty];
             }
@@ -226,14 +226,14 @@ class RecordRefund
 
         $refund = $outcome['refund'];
         if ($outcome['status'] === 'settled') {
-            throw ValidationException::withMessages(['amount' => 'This refund was settled by hand while the payment provider was asked: check the provider\'s answer against what was recorded.']);
+            throw ValidationException::withMessages(['amount' => __('This refund was settled by hand while the payment provider was asked: check the provider\'s answer against what was recorded.')]);
         }
         if ($outcome['status'] === 'failed') {
-            throw ValidationException::withMessages(['amount' => $gatewayError ?? 'The payment provider refused the refund.']);
+            throw ValidationException::withMessages(['amount' => $gatewayError ?? __('The payment provider refused the refund.')]);
         }
         if ($outcome['status'] === 'partial_error') {
             OrderRefunded::dispatch($order->fresh() ?? $order, $refund);
-            throw ValidationException::withMessages(['amount' => $gatewayError ?? 'The payment provider refused the refund.']);
+            throw ValidationException::withMessages(['amount' => $gatewayError ?? __('The payment provider refused the refund.')]);
         }
 
         DB::afterCommit(fn () => OrderRefunded::dispatch($order->fresh() ?? $order, $refund));
@@ -261,8 +261,8 @@ class RecordRefund
             $pending = Refund::query()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
             if (! $pending->isStale()) {
                 throw ValidationException::withMessages(['refund' => $pending->status === 'pending'
-                    ? 'This refund is still waiting for the payment provider. Try again in a few minutes.'
-                    : 'This refund is already settled.']);
+                    ? __('This refund is still waiting for the payment provider. Try again in a few minutes.')
+                    : __('This refund is already settled.')]);
             }
             if (! $refunded) {
                 $pending->forceFill(['status' => 'failed'])->save();
@@ -274,7 +274,7 @@ class RecordRefund
             // As it would have been recorded: within what's still refundable, money first, then points.
             $money = max(0, $locked->paid_total - $locked->refunded_total);
             if ($pending->amount > $money + app(Loyalty::class)->refundable($locked)) {
-                throw ValidationException::withMessages(['refund' => 'This refund is more than is left to refund on the order: mark it as failed and record what was refunded.']);
+                throw ValidationException::withMessages(['refund' => __('This refund is more than is left to refund on the order: mark it as failed and record what was refunded.')]);
             }
             $toMoney = min($pending->amount, $money);
             $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');

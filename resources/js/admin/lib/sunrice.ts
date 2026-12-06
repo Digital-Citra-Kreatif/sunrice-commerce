@@ -50,9 +50,28 @@ export const toast = ui.toast;
 /** The header's breadcrumbs for this page. */
 export const useBreadcrumbs = UiModule.useBreadcrumbs as (crumbs: Array<{ label: string; href?: string }>) => void;
 
-/** The panel's words in the user's language. */
+/**
+ * The panel's words in the user's language: t('Orders') → 'Pesanan' when the
+ * user's panel language is Indonesian. The English text is the key (Laravel
+ * JSON translations: the panel's, the CMS's and Commerce's resources/lang/id.json),
+ * placeholders are Laravel's (t('Order :number', { number })).
+ */
 export function t(text: string, replace?: Record<string, string | number | null | undefined>): string {
-    return runtime().t(text, replace);
+    const said = typeof window !== 'undefined' && typeof window.Sunrice?.t === 'function' ? window.Sunrice.t(text, replace) : null;
+    if (typeof said === 'string') {
+        return said;
+    }
+    let out = text;
+    for (const name of Object.keys(replace ?? {}).sort((a, b) => b.length - a.length)) {
+        out = out.replaceAll(`:${name}`, String(replace?.[name] ?? ''));
+    }
+
+    return out;
+}
+
+/** The panel's language for dates and numbers (the page's lang, which the panel sets to the user's language). */
+export function panelLocale(): string | undefined {
+    return typeof document !== 'undefined' && document.documentElement.lang !== '' ? document.documentElement.lang : undefined;
 }
 
 /**

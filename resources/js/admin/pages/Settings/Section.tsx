@@ -1,5 +1,5 @@
 import { api } from '../../lib/api';
-import { React, ui } from '../../lib/sunrice';
+import { React, ui, t } from '../../lib/sunrice';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
 import { SettingsLayout } from '../../components/SettingsLayout';
 import type { MenuItem } from '../../lib/store';
@@ -15,7 +15,7 @@ export default function Section({ section, sections, form, parent }: { section: 
 
     return (
         <SettingsLayout sections={sections} current={section.key} title={`${section.label} settings`} parent={parent}
-            primary={Custom ? undefined : <ui.Button type="submit" form="commerce-settings-form" disabled={saving}>Save</ui.Button>}>
+            primary={Custom ? undefined : <ui.Button type="submit" form="commerce-settings-form" disabled={saving}>{t('Save')}</ui.Button>}>
             {/* A fresh form per section: values don't carry over between sections. */}
             {Custom ? <Custom key={section.key} section={section} form={form} />
                 : <SchemaFormView key={section.key} form={form} id="commerce-settings-form" onProcessing={setSaving} storageKey={`commerce:settings:${section.key}`} />}
