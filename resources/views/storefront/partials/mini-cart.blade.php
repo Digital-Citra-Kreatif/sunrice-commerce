@@ -5,7 +5,7 @@
     server-rendered: the cart API (`?drawer=1`) returns partials.mini-cart-lines
     (one partials.mini-cart-line per line, the first commerce.cart.preview_lines)
     and partials.mini-cart-summary (subtotal, discounts, free-shipping progress),
-    and commerce.js swaps them in. $count,
+    and commerce.js swaps them in (an empty cart included: no <template> for it in the page since 0.6.75). $count,
     $drawer (commerce.storefront.mini_cart_drawer, or the component's :drawer="false"):
     without the drawer the link goes to the cart page and no <dialog> is rendered.
 --}}
@@ -25,9 +25,6 @@
             <button type="button" class="commerce-drawer__close" data-commerce-drawer-close aria-label="{{ __('commerce::storefront.cart.close') }}">@include($L::view('partials.icon'), ['name' => 'close'])</button>
         </div>
         <div class="commerce-drawer__body" data-commerce-drawer-body aria-live="polite"></div>
-        <template data-commerce-drawer-empty>
-            @include($L::view('cart.empty'))
-        </template>
         <p class="commerce-visually-hidden" role="status" data-commerce-drawer-status></p>
         <div class="commerce-drawer__footer" data-commerce-drawer-footer hidden>
             <div class="commerce-drawer__summary" data-commerce-drawer-summary></div>

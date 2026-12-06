@@ -606,7 +606,6 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `data-commerce-voucher-status` | `partials.voucher-status`, under the voucher field (cart and checkout) | A visible live region: shows and announces "Code … applied." | Keep |
 | `data-commerce-voucher-status-text`, `data-commerce-voucher-status-icon` | its text and check icon | The script fills the text and shows the icon; without them it sets the region's text (older templates) | Optional |
 | `data-commerce-free-shipping`, `data-commerce-free-shipping-message`, `data-commerce-free-shipping-bar` | `<x-commerce::free-shipping-progress>` | Updated from `free_shipping` on `commerce:cart-updated` | Keep |
-| `data-commerce-drawer-empty` | `<template>` | The empty cart | Keep |
 
 ### Checkout
 

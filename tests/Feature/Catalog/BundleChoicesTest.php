@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Cart\Actions\AddToCart;
 use Sunrice\Commerce\Cart\CartManager;
@@ -227,7 +228,7 @@ it('shows the deal, the contents and the choices on the set\'s page, and the set
     $chair = $this->get('/products/aruna-dining-chair')->assertOk()->getContent();
     expect($chair)->toContain('Beli sepaket, lebih hemat')
         ->toContain('/products/surya-dining-set')
-        ->toContain('Hemat 12%');
+        ->toContain('Hemat Rp2.472.000');
 });
 
 it('turns the live picker off with the bundle-picker switch, keeping the choices', function () {
@@ -251,4 +252,77 @@ it('posts the choices with Add to cart and lists the components on the bag line'
 
     $cart = $this->get(route('commerce.cart'))->assertOk()->getContent();
     expect($cart)->toContain('7 barang dalam paket ini')->toContain('Smoked Teak');
+});
+
+it('adds a set from a piece\'s page with the finish chosen there, for guests and signed-in shoppers', function () {
+    $this->withoutMiddleware(ValidateCsrfToken::class);
+    $set = diningSet();
+    $setVariant = $set->variants->sole();
+
+    // The chair page opened on Smoked Teak: the set follows it for the chairs and the table.
+    $html = $this->get('/products/aruna-dining-chair?variant='.$this->chairS->id)->assertOk()->getContent();
+    expect($html)->toContain('data-commerce-sets=')
+        ->toContain('aria-label="Tambahkan Surya Dining Set ke keranjang"')
+        ->toContain('>Tambah paket ke keranjang</button>')
+        ->toContain('name="bundle[0]" value="'.$this->tableS->id.'"')
+        ->toContain('name="bundle[1]" value="'.$this->chairS->id.'"')
+        ->toContain('<span data-commerce-set-finish>Varian Smoked Teak</span>')
+        ->toContain('Surya Dining Table, 6 × Aruna Dining Chair — 7 barang')
+        // Smoked: 10.400.000 + 6 × 1.950.000 = 22.100.000, 12% off = 19.448.000, saving 2.652.000 as an amount.
+        ->toContain('data-commerce-set-price>Rp19.448.000<')
+        ->toContain('data-commerce-set-save>Hemat Rp2.652.000<')
+        // "change finishes" sends the form (a GET of the set's page with those choices); the photo and name still link to the set.
+        ->toContain('<form class="commerce-bundle-sets__buy" action="'.url('/products/surya-dining-set').'"')
+        ->toContain('data-commerce-set-change>ubah pilihan</button>')
+        ->toContain('class="commerce-bundle-sets__item" href="');
+
+    // The other finishes come from the cart API when the shopper picks one, kept out of the page's HTML.
+    $piece = Product::query()->where('entry_id', $this->chairEntry->id)->sole();
+    $offers = $this->getJson(route('commerce.api.sets', ['product' => $piece->id]))->assertOk()->json('sets.'.$set->id);
+    expect($offers[$this->chairN->id])->toBe([[$this->tableN->id, $this->chairN->id], 'Rp18.128.000', 'Hemat Rp2.472.000', 'Varian Natural Teak', 1])
+        ->and($offers[$this->chairS->id][0])->toBe([$this->tableS->id, $this->chairS->id])
+        ->and($html)->not->toContain('Rp18.128.000');
+    $this->getJson(route('commerce.api.sets', ['product' => 999999]))->assertNotFound();
+
+    // The set's page opens on the choices the link carries.
+    // (its subtotal follows in commerce.js, which re-reads choices from the link)
+    expect($this->get('/products/surya-dining-set?bundle[0]='.$this->tableS->id.'&bundle[1]='.$this->chairS->id)->getContent())
+        ->toMatch('/<option value="'.$this->tableS->id.'" selected/')->toContain('data-commerce-amount>Rp19.448.000<');
+
+    // A guest adds it as commerce.js posts the form: one set line holding the smoked pieces, add_to_cart tracked.
+    $add = $this->withCredentials()->postJson(route('commerce.api.cart.add'), ['variant' => $setVariant->id, 'quantity' => 1, 'bundle' => ['0' => $this->tableS->id, '1' => $this->chairS->id]])
+        ->assertOk();
+    expect($add->json('cart.count'))->toBe(1)
+        ->and($add->json('message'))->toContain('Surya Dining Set')
+        ->and($add->json('track.0.event'))->toBe('add_to_cart')
+        ->and($add->json('track.0.ecommerce.items.0.price'))->toBe(19448000);
+    $item = app(CartManager::class)->current()?->items()->sole();
+    expect($item?->variant_id)->toBe($setVariant->id)->and($item?->meta)->toBe(['bundle' => ['0' => $this->tableS->id, '1' => $this->chairS->id]]);
+    $cart = $this->withCookie((string) config('commerce.cart.cookie', 'commerce_cart'), (string) app(CartManager::class)->current()?->token)
+        ->get(route('commerce.cart'))->assertOk()->getContent();
+    expect($cart)->toContain('7 barang dalam paket ini')->toContain('Smoked Teak');
+
+    // Signed in, the same (on an emptied bag: a set's stock counts every line of it).
+    app(CartManager::class)->current()?->items()->delete();
+    buyer();
+    $this->withCredentials()->postJson(route('commerce.api.cart.add'), ['variant' => $setVariant->id, 'quantity' => 1, 'bundle' => ['0' => $this->tableN->id, '1' => $this->chairN->id]])->assertOk();
+    expect(app(CartManager::class)->current()?->items()->where('variant_id', $setVariant->id)->exists())->toBeTrue();
+});
+
+it('falls back to an in-stock set and says so when the chosen finish is short', function () {
+    $set = diningSet();
+    // Five smoked chairs: not enough for a set of six.
+    $this->chairS->forceFill(['stock_quantity' => 5])->save();
+    app()->forgetScopedInstances();
+
+    $html = $this->get('/products/aruna-dining-chair?variant='.$this->chairS->id)->assertOk()->getContent();
+    expect($html)->toContain('<span data-commerce-set-finish>Varian Natural Teak (Smoked Teak habis)</span>')
+        ->toContain('name="bundle[1]" value="'.$this->chairN->id.'"')
+        ->not->toContain('<button type="submit" class="commerce-button commerce-button--secondary commerce-bundle-sets__add" aria-label="Tambahkan Surya Dining Set ke keranjang" disabled');
+
+    // Without a cart (a catalogue-only store) the row stays a plain link.
+    config(['commerce.features.cart' => false]);
+    app()->forgetScopedInstances();
+    expect(app(BundleOffers::class)->forPiece(app(ProductViewFactory::class)->forEntry(Entry::query()->findOrFail($set->entry_id)), Product::query()->where('entry_id', $this->chairEntry->id)->sole()))
+        ->toMatchArray(['pieces' => 7]);
 });

@@ -491,6 +491,13 @@ return [
         'cross_title' => 'Buy it as a set and save',
         'cross_save' => 'Save :percent%',
         'cross_save_amount' => 'Save :amount',
+        'cross_contents' => ':items — :pieces',
+        'cross_in' => 'In :finish',
+        'cross_fallback' => 'In :finish (:wanted sold out)',
+        'cross_sold_out' => 'Sold out',
+        'cross_change' => 'change finishes',
+        'cross_add' => 'Add set to cart',
+        'cross_add_label' => 'Add :name to cart',
     ],
     'gift_card' => [
         'title' => 'Send it to someone (optional)',

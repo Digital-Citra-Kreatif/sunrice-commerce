@@ -783,7 +783,8 @@
         }
         var actionSelector = form?.dataset.commerceCollection
             ? '[data-commerce-collection-success-action]' : '[data-commerce-add-success-action]';
-        var action = form?.querySelector(actionSelector)?.content.firstElementChild;
+        // 0.6.75: a form without its own action link (a set added from a piece's page) takes the page's.
+        var action = (form?.querySelector(actionSelector) || (form && !form.dataset.commerceCollection ? document.querySelector?.(actionSelector) : null))?.content.firstElementChild;
         // 0.6.67: a collection's toast link takes the button's icon (its template has none).
         if (action && form?.dataset?.commerceCollection && typeof action.querySelector === 'function' && !action.querySelector('svg')) {
             var icon = form.querySelector('button svg');
@@ -903,6 +904,97 @@
                     }
                 }
             });
+    });
+
+    // 0.6.75: "Buy it as a set and save" on a piece's page (product.bundles). Each row is rendered for the piece's
+    // variant on show; when the shopper picks another (commerce:variant from the piece's buy block), the sets' offers
+    // for every variant are fetched once (data-commerce-sets-offers: {sets: {set id: {piece variant id: [choices,
+    // price, saving, finish line, available]}}}) and fill the bundle[] fields, price, saving, finish line and the
+    // button. Add set to cart posts through the cart API like Add to cart (mini cart, toast, the answer's tracking
+    // events); "change finishes" (data-commerce-set-change) and, without JS, the button open the set's page with
+    // the same choices.
+    document.querySelectorAll('[data-commerce-sets]').forEach(function (section) {
+        var api = section.dataset.commerceSetsApi;
+        var forms = Array.from(section.querySelectorAll('form[data-commerce-set]'));
+        var offers = null;
+        var wanted = section.dataset.piece || '';
+        function apply() {
+            forms.forEach(function (form) {
+                var offer = offers?.[form.dataset.commerceSet]?.[wanted];
+                if (!offer) return;
+                form.querySelectorAll('input[name^="bundle["]').forEach(function (field, i) {
+                    if (offer[0][i] != null) field.value = String(offer[0][i]);
+                });
+                var row = form.closest('li') || form.parentNode;
+                var price = row?.querySelector?.('[data-commerce-set-price]');
+                if (price && offer[1]) price.textContent = offer[1];
+                var save = row?.querySelector?.('[data-commerce-set-save]');
+                if (save) save.textContent = offer[2] || '';
+                var finish = form.querySelector('[data-commerce-set-finish]');
+                if (finish) finish.textContent = offer[3] || '';
+                var button = form.querySelector('button:not([data-commerce-set-change])');
+                if (button) button.disabled = !offer[4];
+            });
+        }
+        var loading = null;
+        function load() {
+            if (!loading) {
+                loading = fetch(section.dataset.commerceSetsOffers, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                    .then(function (response) { return response.ok ? response.json() : null; })
+                    .then(function (json) { offers = json?.sets || null; if (!offers) loading = null; })
+                    .catch(function () { loading = null; });
+            }
+            return loading;
+        }
+        document.addEventListener('commerce:variant', function (event) {
+            var id = event.detail && event.detail.id;
+            if (id == null || !api) return;
+            var root = event.target?.closest?.('[data-commerce-product]');
+            if (root && section.dataset.commerceSets && root.getAttribute('data-commerce-product') !== section.dataset.commerceSets) return;
+            if (String(id) === wanted) return;
+            wanted = String(id);
+            if (offers) apply();
+            else load()?.then(apply);
+        });
+        var busy = false;
+        section.addEventListener('submit', function (event) {
+            var form = event.target.closest?.('form[data-commerce-set]');
+            if (!form || !api || event.submitter?.hasAttribute?.('data-commerce-set-change')) return;
+            event.preventDefault();
+            var button = form.querySelector('button:not([data-commerce-set-change])');
+            if (busy || button?.disabled) return;
+            busy = true;
+            if (button) button.setAttribute('aria-disabled', 'true');
+            var body = new FormData(form);
+            body.append('variant', form.dataset.variant);
+            body.append('quantity', '1');
+            function done() {
+                busy = false;
+                if (button) button.removeAttribute('aria-disabled');
+            }
+            fetch(api, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: body,
+                credentials: 'same-origin',
+                signal: AbortSignal.timeout(12000),
+            })
+                .then(function (response) {
+                    if (response.status >= 500) throw new Error('Cart result is unknown');
+                    return response.json().then(function (json) {
+                        if (!json || typeof json.message !== 'string' || (response.ok && !Number.isInteger(json.cart?.count))) throw new Error('Unexpected cart response');
+                        done();
+                        if (Number.isInteger(json.cart?.count)) updateMiniCart(json.cart);
+                        toast(json.message, !response.ok, response.ok ? form : null);
+                    });
+                })
+                .catch(function () {
+                    // As with Add to cart: the set may be in the bag already, so the bag is the safe place to look.
+                    var cart = document.querySelector('[data-commerce-mini-cart]');
+                    if (cart && cart.href) window.location.assign(cart.href);
+                    else done();
+                });
+        });
     });
 
     // Leaving the list pages as regular forms lets the server render removed rows and empty states.
@@ -4194,8 +4286,10 @@
             offer.dispatchEvent(new CustomEvent('commerce:bundle', { bubbles: true, detail: { key: key, combination: combo } }));
         }
         selects.forEach(function (select) { select.addEventListener('change', update); });
-        // A page restored with other choices (back button, form restore) shows their prices.
-        if (selects.some(function (select) { return select.value !== (select.querySelector('option[selected]')?.value ?? select.value); })) update();
+        // A page restored with other choices (back button, form restore) shows their prices; so does one opened with
+        // choices in its link (0.6.75: a piece page's "change finishes"), whose subtotal the server prices at the default.
+        var linked = /[?&]bundle(%5B|\[)/.test(globalThis.location?.search || '');
+        if (linked || selects.some(function (select) { return select.value !== (select.querySelector('option[selected]')?.value ?? select.value); })) update();
     });
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.

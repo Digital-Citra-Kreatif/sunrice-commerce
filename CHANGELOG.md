@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.75 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Added
+
+- **Buy a set straight from a piece's page.** Each "Buy it as a set and save" row gets an Add set to cart button,
+  what the set holds ("Teduh Bed, 2 × Teduh Bedside Table — 3 pieces") and its saving as an amount ("Save
+  Rp470.000"). The set goes in with the finish chosen on the page for the matching pieces ("In Smoked Teak ·
+  change finishes", the link opening the set with those choices); a combination out of stock falls back to the
+  set's in-stock default and says so. Same cart API, toast, mini cart and tracking as Add to cart; the bag line
+  lists the pieces. The other finishes' prices load on demand (`GET api/sets/{product}`), so the product page's
+  HTML stays in budget. `BundleOffers::forPiece()` / `rowOffers()`, docs/catalog.md#bundles.
+
+### Changed
+
+- The mini-cart drawer no longer prints an unused `<template data-commerce-drawer-empty>` on every page (~110 bytes
+  gzip): the cart API's drawer body has shown the empty cart since 0.6.x. Themes that read the template should use
+  the drawer body.
+
+### Fixed
+
+- A set's page opened with choices in its link (`?bundle[0]=…`) now shows their subtotal, not the default's.
+- `add_to_cart` / `remove_from_cart` tracking for a set uses the price of the pieces chosen, not the default set's.
+
 ## 0.6.74 (2026-12-06)
 
 - Admin smart tags panel: every tag shows its description underneath, so short and long tags line up the same way.

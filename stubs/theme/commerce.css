@@ -1566,6 +1566,14 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-bundle-sets__save { color: var(--commerce-bundle-save, var(--commerce-ok, #1a7f37)); font-weight: 600; }
 .commerce-bundle-sets__item .commerce-icon { width: 18px; height: 18px; transform: rotate(-90deg); color: var(--commerce-muted); }
 @media (hover: hover) { .commerce-bundle-sets__item:hover .commerce-bundle-sets__name { text-decoration: underline; } }
+/* 0.6.75: a set's own Add set to cart under its row (product.bundles): the finish line beside the button, wrapping under it when narrow. */
+.commerce-bundle-sets__list > li + li { padding-top: 8px; border-top: 1px solid var(--commerce-border); }
+.commerce-bundle-sets__contents { color: var(--commerce-muted); font-size: 13px; line-height: 1.35; }
+.commerce-bundle-sets__buy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0 calc(var(--commerce-bundle-thumb, 56px) + 12px); }
+.commerce-bundle-sets__finish { flex: 1 1 140px; margin: 0; color: var(--commerce-muted); font-size: 13px; line-height: 1.35; }
+.commerce-bundle-sets__change { display: inline; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.commerce-bundle-sets__add { flex: none; min-height: 44px; padding: 0 16px; font-size: 14px; }
+.commerce-bundle-sets__add:disabled { opacity: .55; cursor: not-allowed; }
 .commerce-product-video { margin-top: 24px; }
 .commerce-product-video h2 { margin: 0 0 12px; font-size: 1rem; }
 .commerce-product-video :is(iframe, video) { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--commerce-surface); }

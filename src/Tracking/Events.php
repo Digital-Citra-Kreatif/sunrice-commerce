@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\CartView;
 use Sunrice\Commerce\Cart\Models\CartItem;
+use Sunrice\Commerce\Catalog\Bundles;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -53,6 +54,12 @@ class Events
         $row = $view !== null ? collect($view->variants)->firstWhere('id', $variant->id) : null;
         $price = is_array($row) && isset($row['price']) ? (int) $row['price'] : null;
         $regular = is_array($row) && isset($row['regular']) ? (int) $row['regular'] : null;
+        // 0.6.75: a set at the pieces the shopper chose (the line's meta), not at its default pieces.
+        $choices = Bundles::fromMeta($line->meta);
+        if ($price !== null && $choices !== null && $product->isBundle()) {
+            $price = app(ProductViewFactory::class)->currentPrice($product, $variant, $choices);
+            $regular = $regular !== null && $regular > $price ? $regular : null;
+        }
         $item = $this->items->fromVariant($variant, $quantity, $price, $regular);
 
         return $this->ecommerce($event, [$item], $price !== null ? $price * $quantity : null);

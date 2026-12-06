@@ -487,6 +487,13 @@ return [
         'cross_title' => 'Beli sepaket, lebih hemat',
         'cross_save' => 'Hemat :percent%',
         'cross_save_amount' => 'Hemat :amount',
+        'cross_contents' => ':items — :pieces',
+        'cross_in' => 'Varian :finish',
+        'cross_fallback' => 'Varian :finish (:wanted habis)',
+        'cross_sold_out' => 'Habis',
+        'cross_change' => 'ubah pilihan',
+        'cross_add' => 'Tambah paket ke keranjang',
+        'cross_add_label' => 'Tambahkan :name ke keranjang',
     ],
     'gift_card' => [
         'title' => 'Kirim ke seseorang (opsional)',
