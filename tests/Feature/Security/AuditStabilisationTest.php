@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
+use Sunrice\Commerce\Health\HealthRegistry;
 use Sunrice\Commerce\Loyalty\Models\GiftCard;
 use Sunrice\Commerce\Notifications\StoreEmail;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
@@ -47,4 +48,18 @@ it('SEC-1: keeps a gift card buyer\'s name and message plain in the recipient\'s
         ->toContain('[Claim it here](https://evil.example/claim)')
         ->toContain('&amp; &lt;b&gt;enjoy&lt;/b&gt;')
         ->not->toContain('&amp;#');
+});
+
+it('SEC-5: warns in commerce:doctor about debug pages and an unprotected sign-in cookie on a live store', function () {
+    $check = fn () => app(HealthRegistry::class)->run()['security']['result'];
+    config(['app.url' => 'https://toko.example', 'session.secure' => true, 'session.http_only' => true, 'session.same_site' => 'lax', 'app.debug' => false]);
+    expect($check()->status)->toBe('ok');
+
+    config(['session.secure' => null, 'session.same_site' => 'none']);
+    expect($check())->status->toBe('warning')->message->toContain('SESSION_SECURE_COOKIE')->toContain('SESSION_SAME_SITE');
+
+    config(['app.debug' => true]);
+    app()->detectEnvironment(fn () => 'production');
+    expect($check())->status->toBe('error')->message->toContain('Debug mode is on');
+    app()->detectEnvironment(fn () => 'testing');
 });
