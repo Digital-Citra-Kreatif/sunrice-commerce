@@ -960,6 +960,12 @@
         var processingLabel = submit?.dataset.processingLabel || status?.dataset.submitting;
         var voucherRequest = null;
         var addressRequest = null;
+        // 0.6.57: Place order pressed while the total is being updated (a voucher just applied, a field just left)
+        // isn't dropped: it waits for the update, then places the order if the total is still the one on screen,
+        // or stops and says the new total.
+        var queued = null;
+        var lastTotal = null;
+        var hashInput = form.querySelector('[data-commerce-hash]');
         var paymentSection = form.querySelector('[data-commerce-payment-section]');
         var paymentStep = form.closest('.commerce-checkout-page')?.querySelector('[data-commerce-payment-step]');
         var termsLink = form.querySelector('[data-commerce-open-terms]');
@@ -1196,12 +1202,46 @@
         }
 
         function showStatus(message) {
-            if (status) status.textContent = status.dataset[message] || '';
+            if (status) {
+                // While updating, the line keeps its height: a shorter line at the end of the page scrolls the Place
+                // order button down under the finger pressing it (the press then lands beside it).
+                if (status.style) status.style.minHeight = message === 'updating' && status.offsetHeight ? status.offsetHeight + 'px' : '';
+                status.textContent = status.dataset[message] || '';
+            }
             if (submit) {
                 submit.disabled = submitting;
                 submit.setAttribute('aria-disabled', String(pending || failed || submitting));
-                if (processingLabel) submitLabel.textContent = submitting ? processingLabel : defaultSubmitLabel;
+                if (processingLabel) submitLabel.textContent = submitting || queued ? processingLabel : defaultSubmitLabel;
             }
+        }
+
+        // The total on screen: the summary's data-commerce-total (core checkout.summary), else the totals hash.
+        function shownTotal() {
+            var total = form.querySelector('[data-commerce-summary]')?.dataset?.commerceTotal;
+            return typeof total === 'string' && total !== '' ? 't:' + total : 'h:' + (hashInput?.value ?? '');
+        }
+
+        function isPlacing(submitter) {
+            return !!submit && (!submitter || submitter === submit || !!submitter.hasAttribute?.('data-commerce-quote-submit'));
+        }
+
+        // The update the queued Place order waited for is done.
+        function finishQueued() {
+            var q = queued;
+            queued = null;
+            if (failed) return false;
+            if (q.total === shownTotal()) {
+                var submitter = q.submitter && q.submitter.isConnected !== false && q.submitter.form !== null ? q.submitter : submit;
+                if (typeof form.requestSubmit === 'function') form.requestSubmit(submitter);
+                else submitter.click();
+                return true;
+            }
+            showStatus(status?.dataset.changed ? 'changed' : 'updated');
+            if (status?.dataset.changed && lastTotal) status.textContent = status.dataset.changed.replace(':total', lastTotal);
+            // The phone's floating Place order bar may have sent it: bring the message and the new total into view.
+            var box = submit?.getBoundingClientRect?.();
+            if (box && (box.top < 0 || box.bottom > window.innerHeight)) submit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            return true;
         }
 
         function replaceFragment(selector, html) {
@@ -1308,6 +1348,7 @@
                     replaceFragment('[data-commerce-summary]', json.summary);
                     // Loyalty points: what may be used now, and why not (the limits follow the totals).
                     replaceFragment('[data-commerce-points]', json.points_html);
+                    if (typeof json.totals?.total?.formatted === 'string') lastTotal = json.totals.total.formatted;
                     if (typeof json.totals?.total?.amount === 'number') {
                         var paymentNeeded = json.totals.total.amount > 0;
                         if (paymentSection) paymentSection.hidden = !paymentNeeded;
@@ -1339,6 +1380,7 @@
 
                     pending = false;
                     if (update) update.hidden = !failed;
+                    if (queued && finishQueued()) return;
                     showStatus(failed ? 'failed' : 'updated');
                 });
         }
@@ -1364,6 +1406,12 @@
 
             if (pending || (failed && update) || submitting) {
                 event.preventDefault();
+                if (pending && !submitting && !queued && isPlacing(event.submitter)) {
+                    queued = { submitter: event.submitter || submit, total: shownTotal() };
+                    showStatus('updating');
+                    // No need to wait for the typing pause: update now.
+                    if (!refreshing) sendRefresh();
+                }
                 return;
             }
             // Place order or Request a quote: one submission at a time.

@@ -58,6 +58,7 @@ return [
     'refresh' => [
         'updating' => 'Updating your order total…',
         'updated' => 'Your order total is up to date.',
+        'changed' => 'Your total is now :total. Check your order, then place it.',
         'failed' => 'Your total couldn’t be updated. Select Update total to continue.',
         'update' => 'Update total',
         'submitting' => 'Placing your order…',
@@ -123,6 +124,7 @@ return [
         'payment' => 'Choose a payment method.',
         'paused' => 'We aren\'t taking orders right now. Please try again later.',
         'changed' => 'Your order changed. Please check it and place it again.',
+        'changed_total' => 'Your order changed. The new total is :total. Check it, then place your order again.',
         'points' => 'Your points balance changed. Please check your order total.',
         'flash_sale' => 'The flash sale quantity just ran out. Please check your cart.',
         'voucher' => 'The voucher :code can\'t be used any more.',

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.59 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate. Themes that override
+`checkout/summary` or `checkout/submit` should copy the new `data-commerce-total` attribute and the
+status line's new place (under Place order, with `data-changed`).
+
+### Fixed
+
+- **Place order works on the first tap after a voucher, a field change or points.** A tap on Place
+  order while checkout was still updating the total (a store voucher's **Use**, a typed code, a field
+  just left, shipping, address or points) was dropped: the page only said "Your order total is up to
+  date" and a second tap was needed. The tap now waits for the update and places the order when the
+  total is still the one on screen; when the total changed it stops and says the new total ("Your
+  total is now Rp…"). The status line sits under the button, so it no longer moves the button under
+  the finger. A server-side stop for a changed total also names the new total.
+
 ## 0.6.58 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` (one new table,
