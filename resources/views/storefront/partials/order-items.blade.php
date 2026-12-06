@@ -40,7 +40,10 @@
         <div class="commerce-totals__discount"><dt>{{ $adjustment->label }}</dt><dd>{{ $adjustment->amount < 0 ? '-' : '' }}{{ $money->format(abs($adjustment->amount)) }}</dd></div>
     @endforeach
     @if ($order->needsShipping() && $order->shipping_method)
-        <div><dt>{{ __('commerce::storefront.cart.shipping') }}</dt><dd>{{ $money->format($order->shipping_total) }}</dd></div>
+        <div @class(['commerce-totals__shipping', 'commerce-totals__shipping--free' => (int) $order->shipping_total === 0])>
+            <dt>{{ __('commerce::storefront.cart.shipping') }}@if (filled($order->shipping_method['label'] ?? null))<small class="commerce-totals__method">{{ $order->shipping_method['label'] }}</small>@endif</dt>
+            <dd>{{ (int) $order->shipping_total === 0 ? __('commerce::checkout.free') : $money->format($order->shipping_total) }}</dd>
+        </div>
     @endif
     @foreach ($order->adjustments->whereIn('kind', ['fee', 'unique_code']) as $adjustment)
         <div><dt>{{ $adjustment->label }}</dt><dd>{{ $money->format($adjustment->amount) }}</dd></div>

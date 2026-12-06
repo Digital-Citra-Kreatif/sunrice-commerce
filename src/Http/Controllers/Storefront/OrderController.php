@@ -14,6 +14,7 @@ use Sunrice\Commerce\Orders\Actions\CancelOrderByCustomer;
 use Sunrice\Commerce\Orders\InvalidTransition;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderAccess;
+use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Payments\Actions\PayWithMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -55,10 +56,24 @@ class OrderController
             'Content-Disposition' => 'inline; filename="'.str_replace('/', '-', (string) $order->number).'.pdf"']);
     }
 
+    /**
+     * The customer can download the invoice: of a paid order, and (documents.customer_invoice_before_payment,
+     * on by default) of an open order still to be paid, which shows "Unpaid" and the bank accounts to
+     * transfer to. Not for quotes, nor for orders cancelled, failed or expired before any payment.
+     */
     protected function invoiceAvailable(Order $order): bool
     {
-        return ! $order->isQuote() && commerce_feature('documents') && $order->isPaid()
-            && (bool) app(StoreSettings::class)->get('documents.customer_invoice_download', true);
+        $settings = app(StoreSettings::class);
+        if ($order->isQuote() || ! commerce_feature('documents') || ! (bool) $settings->get('documents.customer_invoice_download', true)) {
+            return false;
+        }
+        if ($order->isPaid()) {
+            return true;
+        }
+
+        return (bool) $settings->get('documents.customer_invoice_before_payment', true)
+            && in_array($order->status, [OrderStatus::PENDING, OrderStatus::ON_HOLD, OrderStatus::PROCESSING], true)
+            && in_array($order->payment_status, [OrderStatus::UNPAID, OrderStatus::AWAITING_CONFIRMATION, OrderStatus::PARTIALLY_PAID], true);
     }
 
     public function find(Request $request, string $key): Order

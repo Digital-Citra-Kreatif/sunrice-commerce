@@ -243,7 +243,7 @@ CSV's `weight` column stays in grams.
 | `shipping` (Shipping page) | Zones and methods are database records — see [shipping.md](shipping.md) |
 | `taxes` (Taxes) | `prices_include_tax`, `display_prices`, `based_on`, `classes`; rates on their own page |
 | `emails` (Emails page) | `<key>` per email: enabled, subject, text — see [emails.md](emails.md) |
-| `documents` (Documents) | `invoice_number_format`, `invoice_number_reset`, `invoice_assigned_on`, `customer_invoice_download`, `footer` |
+| `documents` (Documents) | `invoice_number_format`, `invoice_number_reset`, `invoice_assigned_on`, `customer_invoice_download`, `customer_invoice_before_payment`, `footer` |
 | `analytics` | `track_views` (overrides the config key) |
 
 Saving a section dispatches `StoreSettingsSaved` and is recorded in the activity log. Some values

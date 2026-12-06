@@ -70,6 +70,7 @@ Shown while documents are on, for users with `commerce.settings.documents`.
 | Restart the invoice counter | `documents.invoice_number_reset` | `monthly` (`never`, `yearly`, `monthly`, `daily`) |
 | Give the invoice number | `documents.invoice_assigned_on` | `placed` (or `paid`) |
 | Customers can download invoices | `documents.customer_invoice_download` | on |
+| Also before payment (shows "Unpaid" and the bank accounts) | `documents.customer_invoice_before_payment` | on |
 | Invoice footer | `documents.footer` | empty (up to 1000 characters) |
 
 Use the footer for bank details, payment terms or a thank-you note. It is printed on invoices and

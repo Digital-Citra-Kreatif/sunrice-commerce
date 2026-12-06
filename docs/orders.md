@@ -351,7 +351,12 @@ bought and haven't asked to return already, rejected returns aside), a reason (`
 With the Documents module on and `commerce.documents.view`, the order page links the invoice, the
 packing slip (orders that ship) and the quotation (quotes), shown as PDFs. The invoice number is
 given when the order is placed or paid (`documents.invoice_assigned_on`). Customers can download
-the invoice of a paid order from the order page when `documents.customer_invoice_download` is on.
+the invoice from the order page when `documents.customer_invoice_download` is on: of a paid order,
+and by default also of an open order still to be paid (`documents.customer_invoice_before_payment`;
+it shows "Unpaid" and the bank accounts to transfer to). Orders cancelled, failed or expired before
+payment have none. A cancelled order says who cancelled it under its status ("Cancelled by you",
+"Cancelled by the store", "Cancelled automatically: the payment wasn't received in time"), from the
+order timeline (`OrderStatus::shopperCancellation()`); only the customer's own reason is shown.
 See [documents.md](documents.md).
 
 ## Trash

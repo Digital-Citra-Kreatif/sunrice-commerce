@@ -14,7 +14,14 @@
         <div class="commerce-totals__discount"><dt>{{ $adjustment->label }}</dt><dd>-{{ $money->format($adjustment->amount) }}</dd></div>
     @endforeach
     @if ($state->shipping['needed'])
-        <div><dt>{{ __('commerce::storefront.cart.shipping') }}</dt><dd>{{ $state->shipping['rate'] ? $money->format($state->totals['shipping']) : __(! empty($atCheckout) ? 'commerce::checkout.shipping_pending' : 'commerce::storefront.cart.shipping_later') }}</dd></div>
+        {{-- Shipping: the chosen option's name under the label (e.g. "Free delivery and placement"), and
+             "Free" instead of a zero amount. --}}
+        @php($shippingRate = $state->shipping['rate'])
+        @php($shippingFree = $shippingRate && (int) $state->totals['shipping'] === 0)
+        <div @class(['commerce-totals__shipping', 'commerce-totals__shipping--free' => $shippingFree])>
+            <dt>{{ __('commerce::storefront.cart.shipping') }}@if ($shippingRate && filled($shippingRate['label'] ?? null))<small class="commerce-totals__method">{{ $shippingRate['label'] }}@if (filled($shippingRate['eta'] ?? null)) · {{ $shippingRate['eta'] }}@endif</small>@endif</dt>
+            <dd>{{ $shippingRate ? ($shippingFree ? __('commerce::checkout.free') : $money->format($state->totals['shipping'])) : __(! empty($atCheckout) ? 'commerce::checkout.shipping_pending' : 'commerce::storefront.cart.shipping_later') }}</dd>
+        </div>
     @endif
     @foreach ($state->adjustmentsOfType('shipping_discount') as $adjustment)
         <div class="commerce-totals__discount"><dt>{{ $adjustment->label }}</dt><dd>-{{ $money->format($adjustment->amount) }}</dd></div>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.35 (2026-12-06)
+
+- Free shipping reads **Free** ("Gratis") instead of Rp0 in the cart, checkout summary, order page and order emails, and the chosen option's name shows under Shipping (e.g. "Free delivery and placement · 3–5 days"). New classes `commerce-totals__shipping`, `commerce-totals__shipping--free`, `commerce-totals__method`.
+- Invoices before payment: customers can download the invoice of an open order still to be paid (it shows "Unpaid" and the bank accounts to transfer to), on by default. New store setting `documents.customer_invoice_before_payment` (Settings → Store → Documents → Also before payment); off restores paid-only. No invoice for orders cancelled, failed or expired before payment.
+- Cancelled orders say who cancelled them under the status, on the order page and in My Account: "Cancelled by you on …", "Cancelled by the store on …" or "Cancelled automatically on …: the payment wasn't received in time", with the customer's own reason (staff reasons stay internal). New `OrderStatus::shopperCancellation()` and `shopperCancellationText()`, from the order timeline.
+
 ## 0.6.34 (2026-12-05)
 
 Race conditions left open by 0.6.31. Update with `composer update sunrice/commerce`; no migration, no
