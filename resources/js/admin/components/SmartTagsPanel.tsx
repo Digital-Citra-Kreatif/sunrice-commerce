@@ -56,7 +56,7 @@ export function SmartTagsPanel({ tags, onPick }: { tags: Record<string, string>;
                                     return (
                                         <li key={tag}>
                                             <button type="button" data-smart-tag={tag} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(tag)}
-                                                className="cm:relative cm:flex cm:w-full cm:flex-wrap cm:items-center cm:gap-x-2 cm:gap-y-0.5 cm:rounded-md cm:px-2 cm:py-1 cm:text-left cm:transition-colors cm:hover:bg-muted cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring">
+                                                className="cm:relative cm:grid cm:w-full cm:justify-items-start cm:gap-0.5 cm:rounded-md cm:px-2 cm:py-1 cm:text-left cm:transition-colors cm:hover:bg-muted cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring">
                                                 <code className="cm:whitespace-nowrap cm:rounded cm:border cm:bg-muted/60 cm:px-1.5 cm:py-px cm:font-mono cm:text-xs cm:leading-4 cm:text-foreground">{`{${tag}}`}</code>
                                                 <span className="cm:text-xs cm:leading-4 cm:text-muted-foreground">{t(description)}</span>
                                                 {shown && (

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.74 (2026-12-06)
+
+- Admin smart tags panel: every tag shows its description underneath, so short and long tags line up the same way.
+
 ## 0.6.73 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

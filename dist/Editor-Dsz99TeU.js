@@ -1,6 +1,6 @@
-import { R as i, t as e, j as n, c as se, b as t, q as Qe, i as ne, d as Ke, u as Ye, a as b, m as Te, P as Ze, F as Z, S as Xe, n as et, r as tt, s as ct, v as re, T as nt } from "./main-uamZTDx6.js";
-import { I as j } from "./InputError-B6G5c9-1.js";
-import { g as rt, a as ae, u as at, s as st, M as it, b as lt, d as qe, i as ot } from "./MissedNotice-phdsLA3u.js";
+import { R as i, t as e, j as n, c as se, b as t, q as Qe, i as ne, d as Ke, u as Ye, a as b, m as Te, P as Ze, F as Z, S as Xe, n as et, r as tt, s as ct, v as re, T as nt } from "./main-rIBSsQkt.js";
+import { I as j } from "./InputError-CThtCqhV.js";
+import { g as rt, a as ae, u as at, s as st, M as it, b as lt, d as qe, i as ot } from "./MissedNotice-EH85pXjT.js";
 function mt({ tags: r, onPick: p }) {
   const { Card: _, CardContent: d, CardHeader: f, CardTitle: x, CardDescription: y } = se, [D, E] = i.useState(null), [I, P] = i.useState(""), u = i.useRef(null);
   i.useEffect(() => () => {
@@ -35,7 +35,7 @@ function mt({ tags: r, onPick: p }) {
               "data-smart-tag": v,
               onMouseDown: (X) => X.preventDefault(),
               onClick: () => C(v),
-              className: "cm:relative cm:flex cm:w-full cm:flex-wrap cm:items-center cm:gap-x-2 cm:gap-y-0.5 cm:rounded-md cm:px-2 cm:py-1 cm:text-left cm:transition-colors cm:hover:bg-muted cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring",
+              className: "cm:relative cm:grid cm:w-full cm:justify-items-start cm:gap-0.5 cm:rounded-md cm:px-2 cm:py-1 cm:text-left cm:transition-colors cm:hover:bg-muted cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring",
               children: [
                 /* @__PURE__ */ t("code", { className: "cm:whitespace-nowrap cm:rounded cm:border cm:bg-muted/60 cm:px-1.5 cm:py-px cm:font-mono cm:text-xs cm:leading-4 cm:text-foreground", children: `{${v}}` }),
                 /* @__PURE__ */ t("span", { className: "cm:text-xs cm:leading-4 cm:text-muted-foreground", children: e(O) }),
