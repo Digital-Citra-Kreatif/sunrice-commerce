@@ -29,6 +29,8 @@ use Sunrice\Commerce\Customers\Models\Customer;
  * @property Carbon|null $clicked_at
  * @property int $click_count
  * @property Carbon|null $unsubscribed_at
+ * @property Carbon|null $converted_at when an order followed a click (Conversions)
+ * @property int|null $order_id that order
  * @property-read Campaign $campaign
  * @property-read Customer|null $customer
  */
@@ -44,6 +46,7 @@ class CampaignSend extends Model
         'opened_at' => 'datetime',
         'clicked_at' => 'datetime',
         'unsubscribed_at' => 'datetime',
+        'converted_at' => 'datetime',
     ];
 
     /** @return BelongsTo<Campaign, $this> */

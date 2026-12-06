@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Sunrice\Commerce\Customers\Models\Customer;
 
 /** N days after a customer's last order, if they haven't ordered since. One email per last order. */
-class WinBack extends CustomerTrigger
+class WinBack extends CustomerTrigger implements ChecksStillDue
 {
     public function key(): string
     {
@@ -48,5 +48,11 @@ class WinBack extends CustomerTrigger
     protected function dedupe(Customer $customer): string
     {
         return 'win_back:'.$customer->last_order_at?->getTimestamp();
+    }
+
+    /** Ordered again since it was queued: won back already. @param  array<string, mixed>  $context */
+    public function stillDue(?Customer $customer, string $dedupeKey, array $context): bool
+    {
+        return $customer !== null && $dedupeKey === $this->dedupe($customer->fresh() ?? $customer);
     }
 }

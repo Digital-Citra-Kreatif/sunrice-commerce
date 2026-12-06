@@ -6,6 +6,8 @@ return [
     'footer' => 'You get this email because you agreed to hear from :store.',
     'unsubscribe' => 'Unsubscribe',
     'unsubscribe_text' => 'Unsubscribe: :url',
+    'quantity' => 'Qty :count',
+    'write_review' => 'Write a review',
     'unsubscribe_page' => [
         'title' => 'Unsubscribe',
         'question' => 'Stop marketing emails from :store to :email?',
@@ -17,6 +19,20 @@ return [
 
     // Starting points for automations and campaigns: subject, preheader, body (HTML), button.
     'templates' => [
+        'review_request' => [
+            'subject' => 'How do you like it, {first_name|there}?',
+            'preheader' => 'A minute of your time helps other shoppers choose.',
+            'body' => '<p>Hi {first_name|there},</p><p>Your order {order_number} has been with you for a few days now. We\'d love to know what you think: a short review helps other shoppers choose, and helps us make things better.</p>{review_items}<p>Thank you!</p>',
+            'button_label' => '',
+            'button_url' => '',
+        ],
+        'price_drop' => [
+            'subject' => 'Good news: something in your wishlist is cheaper',
+            'preheader' => 'Prices dropped on pieces you saved.',
+            'body' => '<p>Hi {first_name|there},</p><p>Prices just dropped on things you saved at {store_name}:</p>{wishlist_items}<p>Sale prices can end at any time, and stock is limited.</p>',
+            'button_label' => 'See my wishlist',
+            'button_url' => '{wishlist_url}',
+        ],
         'abandoned_cart' => [
             'subject' => '{first_name|Hi}, you left something in your cart',
             'preheader' => 'Your cart is saved and ready when you are.',

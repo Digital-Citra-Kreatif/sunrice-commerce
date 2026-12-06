@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.6.38 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` (wishlist prices and
+marketing conversions) and `php artisan sunrice:assets` (admin bundle).
+
+### Added
+
+- **New marketing automations** (docs/marketing.md#recipes): *Review request* (N days after the
+  order was delivered, picked up or completed, `{review_items}` with a review link per product, paid
+  orders only) and *Wishlist price drop* (products in a wishlist at least N% cheaper than when saved,
+  in stock, `{wishlist_items}` with the old price struck through; wishlist items now keep
+  `price_seen`). *Welcome* also welcomes customers who subscribe later (newsletter, profile), once.
+- **Quiet hours and a frequency cap for every automation** (a *Sending* card in the editor, defaults
+  `commerce.marketing.quiet_hours` 21:00–08:00 on `commerce.marketing.timezone` or the site's clock,
+  and `commerce.marketing.frequency_cap` 3 emails in 7 days). Emails due at night wait for the
+  morning; someone who got enough marketing emails lately is skipped.
+- **Automations stop when the customer converts.** Triggers can check their reason still holds
+  right before sending (`Automations\ChecksStillDue`): an abandoned-cart email isn't sent once the
+  cart was ordered or they ordered elsewhere, a win-back once they ordered again, a review request once
+  everything is reviewed or the order was cancelled, a price drop once the sale ended.
+- **Orders from marketing emails**: an order within `commerce.marketing.attribution_days` (7) of a
+  click counts as the email's; results show orders and revenue per campaign or automation, and
+  why a recipient was skipped.
+- **The abandoned-cart link applies the automation's voucher** to the cart (after signing in, the
+  link comes back to itself), with the green "Code X applied." confirmation.
+- Product lists in marketing emails (`{cart_items}`, `{review_items}`, `{wishlist_items}`) show a
+  photo, the name linked to the product page (on the variant) and the price, in an email-safe table.
+- Smart tags `{order_number}`, `{review_items}`, `{wishlist_items}`, `{wishlist_url}`; audience rule
+  *Email address contains*; the automation preview uses a recent real case of its trigger
+  (`Automations\HasSampleContext`), so `{cart_items}` and friends aren't empty there.
+
+### Fixed
+
+- **The preview text of marketing emails is the first text in the email**, so inboxes show it after
+  the subject instead of the store name from the header.
+- The store logo in every email header has a fixed height (44px, `height` attribute too), so a large
+  logo file no longer shows at its natural size in Outlook, which ignores `max-height`.
+
 ## 0.6.37 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that copies

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Marketing;
 
+use Illuminate\Support\Facades\Route;
 use Sunrice\Account\Routing\AccountRoutes;
 use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Catalog\Models\Product;
+use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -19,7 +22,7 @@ use Sunrice\Commerce\Support\MoneyFormatter;
 class SmartTags
 {
     /** Tags whose value is HTML (left unescaped in the body; text elsewhere). */
-    protected const HTML = ['cart_items'];
+    public const HTML = ['cart_items', 'review_items', 'wishlist_items'];
 
     /** @return array<string, string> tag => description */
     public static function all(): array
@@ -39,6 +42,10 @@ class SmartTags
             'cart_url' => 'Link that brings back their cart',
             'cart_items' => 'Products in their cart',
             'cart_total' => 'Cart subtotal',
+            'order_number' => 'The order the email is about (review requests)',
+            'review_items' => 'Products of the order, each with a review link',
+            'wishlist_items' => 'Wishlist products that got cheaper, with the old price',
+            'wishlist_url' => 'Their wishlist page',
             'voucher_code' => 'The email\'s voucher code',
             'unsubscribe_url' => 'Unsubscribe link',
         ];
@@ -47,7 +54,7 @@ class SmartTags
     /**
      * The values for one recipient.
      *
-     * @param  array<string, mixed>  $extra  voucher_code, cart, unsubscribe_url…
+     * @param  array<string, mixed>  $extra  voucher_code, cart, order, wishlist_items, unsubscribe_url…
      * @return array<string, string>
      */
     public function values(?Customer $customer, string $email, string $locale, array $extra = []): array
@@ -58,6 +65,7 @@ class SmartTags
             ? Order::query()->where('customer_id', $customer->id)->where('type', 'order')->latest('placed_at')->first()
             : null;
         $cart = $extra['cart'] ?? null;
+        $order = $extra['order'] ?? null;
 
         return [
             'first_name' => $name === '' ? '' : explode(' ', $name)[0],
@@ -74,6 +82,10 @@ class SmartTags
             'cart_url' => (string) ($extra['cart_url'] ?? ''),
             'cart_items' => $cart instanceof Cart ? $this->cartItems($cart, $locale) : '',
             'cart_total' => $cart instanceof Cart ? $money->format($this->cartSubtotal($cart)) : '',
+            'order_number' => $order instanceof Order ? $order->displayNumber() : '',
+            'review_items' => $order instanceof Order ? $this->reviewItems($order, $locale) : '',
+            'wishlist_items' => is_array($extra['wishlist_items'] ?? null) ? $this->wishlistItems($extra['wishlist_items'], $locale) : '',
+            'wishlist_url' => Route::has('commerce.wishlist') ? commerce_url('commerce.wishlist', [], $locale) : url('/'),
             'voucher_code' => (string) ($extra['voucher_code'] ?? ''),
             'unsubscribe_url' => (string) ($extra['unsubscribe_url'] ?? ''),
         ];
@@ -101,7 +113,7 @@ class SmartTags
                 return $html ? e($fallback) : $fallback;
             }
             if (in_array($m[1], self::HTML, true)) {
-                return $html ? $value : trim(html_entity_decode(strip_tags(str_replace('</li>', "\n", $value))));
+                return $html ? $value : trim(html_entity_decode(strip_tags(str_replace(['</li>', '</tr>', '<br>'], ["\n", "\n", ' · '], $value))));
             }
 
             return $html ? e($value) : $value;
@@ -111,17 +123,72 @@ class SmartTags
     protected function cartItems(Cart $cart, string $locale): string
     {
         $money = app(MoneyFormatter::class);
-        $items = $cart->items()->with('variant.product')->limit(10)->get();
-        $lines = [];
-        foreach ($items as $item) {
+        $rows = [];
+        foreach ($cart->items()->with('variant.product')->limit(10)->get() as $item) {
             $variant = $item->variant;
-            $translations = $variant->product->entry()?->translations;
-            $title = $translations?->firstWhere('locale', $locale)->title ?? $translations?->first()->title ?? $variant->sku;
-            $label = trim($title.($variant->title !== '' ? ' — '.$variant->title : ''));
-            $lines[] = '<li>'.e($item->quantity.' × '.$label).($item->unit_price_seen !== null ? ' — '.e($money->format((int) $item->unit_price_seen * $item->quantity)) : '').'</li>';
+            $product = $variant->product;
+            $rows[] = [
+                'title' => ProductBlock::title($product, $locale) ?: (string) $variant->sku,
+                'details' => trim(($variant->title !== '' ? $variant->title.' · ' : '').__('commerce::marketing.quantity', ['count' => $item->quantity], $locale), ' ·'),
+                'url' => ProductBlock::url($product, $variant, $locale),
+                'image' => ProductBlock::image($product, $variant, $locale),
+                'price' => $item->unit_price_seen !== null ? $money->format((int) $item->unit_price_seen * $item->quantity) : '',
+            ];
         }
 
-        return $lines === [] ? '' : '<ul>'.implode('', $lines).'</ul>';
+        return ProductBlock::html($rows);
+    }
+
+    /** The order's products, each with a link to its reviews (signed-in buyers can write one there). */
+    protected function reviewItems(Order $order, string $locale): string
+    {
+        $rows = [];
+        $seen = [];
+        foreach ($order->items()->whereNull('parent_id')->whereNotNull('product_id')->get() as $item) {
+            $product = Product::query()->find($item->product_id);
+            if ($product === null || isset($seen[$product->id])) {
+                continue;
+            }
+            $seen[$product->id] = true;
+            $variant = $item->variant_id !== null ? Variant::query()->find($item->variant_id) : null;
+            $url = ProductBlock::url($product, $variant, $locale);
+            $rows[] = [
+                'title' => ProductBlock::title($product, $locale) ?: $item->name,
+                'details' => (string) $item->variant_title,
+                'url' => $url,
+                'image' => ProductBlock::image($product, $variant, $locale),
+                'action' => $url !== null ? ['label' => __('commerce::marketing.write_review', [], $locale), 'url' => $url.'#reviews'] : null,
+            ];
+            if (count($rows) >= 10) {
+                break;
+            }
+        }
+
+        return ProductBlock::html($rows);
+    }
+
+    /** @param  array<int, array<string, mixed>>  $items  PriceDrop's: product_id, variant_id, price, was */
+    protected function wishlistItems(array $items, string $locale): string
+    {
+        $money = app(MoneyFormatter::class);
+        $rows = [];
+        foreach (array_slice($items, 0, 10) as $i) {
+            $product = Product::query()->find((int) ($i['product_id'] ?? 0));
+            if ($product === null) {
+                continue;
+            }
+            $variant = ! empty($i['variant_id']) ? Variant::query()->find((int) $i['variant_id']) : null;
+            $rows[] = [
+                'title' => ProductBlock::title($product, $locale),
+                'details' => $variant !== null ? (string) $variant->title : '',
+                'url' => ProductBlock::url($product, $variant, $locale),
+                'image' => ProductBlock::image($product, $variant, $locale),
+                'price' => $money->format((int) $i['price']),
+                'old_price' => (int) ($i['was'] ?? 0) > (int) $i['price'] ? $money->format((int) $i['was']) : null,
+            ];
+        }
+
+        return ProductBlock::html($rows);
     }
 
     protected function cartSubtotal(Cart $cart): int

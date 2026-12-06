@@ -35,6 +35,8 @@ use Sunrice\Cms\Support\Locales;
  * @property int $opened_count
  * @property int $clicked_count
  * @property int $unsubscribed_count
+ * @property int $converted_count orders placed within commerce.marketing.attribution_days of clicking it
+ * @property int $revenue those orders' totals
  * @property int|null $created_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

@@ -156,7 +156,7 @@ class WishlistManager
                     break;
                 }
                 if (! $target->items()->where('product_id', $item->product_id)->where('variant_key', $item->variant_id ?? 0)->exists()) {
-                    $target->items()->create(['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'created_at' => $item->created_at ?? now()]);
+                    $target->items()->create(['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'price_seen' => $item->price_seen, 'created_at' => $item->created_at ?? now()]);
                     $room--;
                 }
             }

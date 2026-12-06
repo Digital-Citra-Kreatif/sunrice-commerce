@@ -13,7 +13,9 @@ use Sunrice\Commerce\Marketing\Audience;
 use Sunrice\Commerce\Marketing\Automations\Triggers;
 use Sunrice\Commerce\Marketing\Dispatcher;
 use Sunrice\Commerce\Marketing\Models\Campaign;
+use Sunrice\Commerce\Marketing\Models\CampaignSend;
 use Sunrice\Commerce\Marketing\Recipient;
+use Sunrice\Commerce\Marketing\SendingRules;
 
 /**
  * Each active automation asks its trigger who became due since it last
@@ -52,6 +54,24 @@ class RunAutomations implements ShouldBeUnique, ShouldQueue
             })();
             $dispatcher->queue($automation, $recipients);
             $automation->forceFill(['last_run_at' => $now])->save();
+            $this->resend($automation);
+        }
+    }
+
+    /**
+     * Emails left queued for a while (held over quiet hours on a queue that couldn't
+     * wait, or a lost job) go out once the automation may send: each row is claimed
+     * before sending, so a job still on its way never sends one twice.
+     */
+    protected function resend(Campaign $automation): void
+    {
+        if (SendingRules::waitUntil($automation) !== null) {
+            return;
+        }
+        $ids = CampaignSend::query()->where('campaign_id', $automation->id)->where('status', 'queued')
+            ->where('created_at', '<=', now()->subMinutes(10))->orderBy('id')->limit(1000)->pluck('id')->all();
+        foreach (array_chunk($ids, max(1, (int) config('commerce.marketing.batch_size', 50))) as $batch) {
+            SendMarketingEmails::dispatch($automation->id, $batch)->onQueue(config('commerce.marketing.queue'));
         }
     }
 

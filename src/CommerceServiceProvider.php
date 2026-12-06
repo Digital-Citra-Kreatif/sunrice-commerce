@@ -467,6 +467,12 @@ class CommerceServiceProvider extends PackageServiceProvider
         $commerce->onPrune('marketing emails', fn (): int => Marketing\Models\CampaignSend::query()
             ->whereNotIn('status', ['queued', 'sending'])->where('created_at', '<', now()->subDays((int) config('commerce.marketing.keep_days', 365)))->delete());
         RateLimiter::for('commerce-tracking', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        // An order after clicking a marketing email is its conversion (the results' orders and revenue).
+        Event::listen(Orders\Events\OrderPlaced::class, function (Orders\Events\OrderPlaced $event): void {
+            if (commerce_feature('marketing')) {
+                $this->app->make(Marketing\Conversions::class)->record($event->order);
+            }
+        });
     }
 
     /** Carts: pruning abandoned ones. */

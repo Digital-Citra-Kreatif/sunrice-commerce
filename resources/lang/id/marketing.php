@@ -6,6 +6,8 @@ return [
     'footer' => 'Anda menerima email ini karena setuju menerima kabar dari :store.',
     'unsubscribe' => 'Berhenti berlangganan',
     'unsubscribe_text' => 'Berhenti berlangganan: :url',
+    'quantity' => 'Jumlah :count',
+    'write_review' => 'Tulis ulasan',
     'unsubscribe_page' => [
         'title' => 'Berhenti berlangganan',
         'question' => 'Berhenti menerima email promosi dari :store di :email?',
@@ -16,6 +18,20 @@ return [
     ],
 
     'templates' => [
+        'review_request' => [
+            'subject' => 'Bagaimana pesanan Anda, {first_name|Kak}?',
+            'preheader' => 'Semenit dari Anda membantu pembeli lain memilih.',
+            'body' => '<p>Halo {first_name|Kak},</p><p>Pesanan {order_number} sudah beberapa hari di tangan Anda. Kami ingin tahu pendapat Anda: ulasan singkat membantu pembeli lain memilih, dan membantu kami jadi lebih baik.</p>{review_items}<p>Terima kasih!</p>',
+            'button_label' => '',
+            'button_url' => '',
+        ],
+        'price_drop' => [
+            'subject' => 'Kabar baik: barang di wishlist Anda turun harga',
+            'preheader' => 'Harga barang yang Anda simpan sedang turun.',
+            'body' => '<p>Halo {first_name|Kak},</p><p>Harga barang yang Anda simpan di {store_name} baru saja turun:</p>{wishlist_items}<p>Harga promo bisa berakhir kapan saja, dan stok terbatas.</p>',
+            'button_label' => 'Lihat wishlist saya',
+            'button_url' => '{wishlist_url}',
+        ],
         'abandoned_cart' => [
             'subject' => '{first_name|Halo}, ada barang yang tertinggal di keranjang Anda',
             'preheader' => 'Keranjang Anda tersimpan dan siap kapan saja.',

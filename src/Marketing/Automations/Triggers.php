@@ -12,7 +12,7 @@ class Triggers
 
     public function __construct()
     {
-        foreach ([new AbandonedCart, new Welcome, new FirstOrderNudge, new AfterOrder, new WinBack] as $trigger) {
+        foreach ([new AbandonedCart, new Welcome, new FirstOrderNudge, new AfterOrder, new ReviewRequest, new WinBack, new PriceDrop] as $trigger) {
             $this->register($trigger);
         }
     }

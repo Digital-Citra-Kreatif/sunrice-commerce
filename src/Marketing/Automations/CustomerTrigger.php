@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Marketing\Automations;
 
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -16,6 +17,12 @@ abstract class CustomerTrigger implements Trigger
 {
     /** The date column the delay counts from. */
     abstract protected function column(): string;
+
+    /** The moment the delay counts from: the column, or an expression over several. */
+    protected function moment(): string|Expression
+    {
+        return 'commerce_customers.'.$this->column();
+    }
 
     /**
      * Narrow the customers (e.g. only those who never ordered).
@@ -34,8 +41,8 @@ abstract class CustomerTrigger implements Trigger
     {
         $shift = fn (CarbonInterface $at) => $this->delay()['unit'] === 'hours' ? $at->copy()->subHours($delay) : $at->copy()->subDays($delay);
         $query = Audience::reachable()
-            ->where('commerce_customers.'.$this->column(), '>', $shift($from))
-            ->where('commerce_customers.'.$this->column(), '<=', $shift($to));
+            ->where($this->moment(), '>', $shift($from))
+            ->where($this->moment(), '<=', $shift($to));
         $this->narrow($query);
         foreach ($query->lazyById(200, 'commerce_customers.id', 'id') as $customer) {
             yield new Recipient($customer, $customer->email, (string) ($customer->locale ?? Locales::default()), $this->dedupe($customer));

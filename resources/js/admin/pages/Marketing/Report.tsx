@@ -10,9 +10,9 @@ interface Props {
         id: number; name: string; type: 'campaign' | 'automation'; status: string; editable: boolean; trigger: string | null; subject: string;
         started_at: string | null; finished_at: string | null; scheduled_at: string | null;
     };
-    stats: { recipients: number; sent: number; failed: number; queued: number; opened: number; clicked: number; unsubscribed: number; open_rate: number; click_rate: number };
+    stats: { recipients: number; sent: number; failed: number; queued: number; opened: number; clicked: number; unsubscribed: number; open_rate: number; click_rate: number; converted: number; revenue: string; skipped: number };
     links: Array<{ url: string; clicks: number; unique_clicks: number }>;
-    recipients: Array<{ email: string; status: string; error: string | null; sent_at: string | null; opened_at: string | null; clicked_at: string | null; unsubscribed: boolean }>;
+    recipients: Array<{ email: string; status: string; error: string | null; sent_at: string | null; opened_at: string | null; clicked_at: string | null; unsubscribed: boolean; converted_at: string | null }>;
 }
 
 const people = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}`;
@@ -65,15 +65,18 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 </p>
             )}
 
-            <div className="cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5">
+            <div className="cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-3 cm:xl:grid-cols-6">
                 <KpiCard kpi={{ key: 'sent', label: 'Sent', value: stats.sent.toLocaleString(), hint: stats.failed > 0 ? `${stats.failed} failed` : `of ${stats.recipients.toLocaleString()} recipients` }} />
                 <KpiCard kpi={{ key: 'opened', label: 'Opened', value: rate(stats.opened, stats.sent), hint: people(stats.opened) }} />
                 <KpiCard kpi={{ key: 'clicked', label: 'Clicked', value: rate(stats.clicked, stats.sent), hint: people(stats.clicked) }} />
                 <KpiCard kpi={{ key: 'ctor', label: 'Clicked after opening', value: rate(stats.clicked, stats.opened), hint: 'Of those who opened' }} />
                 <KpiCard kpi={{ key: 'unsubscribed', label: 'Unsubscribed', value: rate(stats.unsubscribed, stats.sent), hint: people(stats.unsubscribed) }} />
+                <KpiCard kpi={{ key: 'orders', label: 'Orders', value: stats.converted.toLocaleString(), hint: stats.converted > 0 ? stats.revenue : 'After a click' }} />
             </div>
             <p className="cm:text-xs cm:text-muted-foreground">
                 Opens are counted when the email's images load, so they are approximate: some inboxes load images for everyone, others never. A click also counts as an open.
+                An order placed within a few days of clicking counts as the email's order.
+                {stats.skipped > 0 && ` ${stats.skipped.toLocaleString()} not sent: they unsubscribed, already ordered, or got enough marketing emails lately (hover a status for the reason).`}
             </p>
 
             <Card>
@@ -101,15 +104,16 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 <CardContent className="cm:p-0">
                     {recipients.length === 0 ? <p className="cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground">Nobody yet.</p> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>Email</TableHead><TableHead>Status</TableHead><TableHead>Sent</TableHead><TableHead>Opened</TableHead><TableHead>Clicked</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>Email</TableHead><TableHead>Status</TableHead><TableHead>Sent</TableHead><TableHead>Opened</TableHead><TableHead>Clicked</TableHead><TableHead>Ordered</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {recipients.map((r) => (
                                     <TableRow key={`${r.email}-${r.sent_at}`}>
                                         <TableCell>{r.email}{r.unsubscribed && <> <StatusBadge tone="warning">unsubscribed</StatusBadge></>}</TableCell>
-                                        <TableCell><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{r.status}</StatusBadge></span></TableCell>
+                                        <TableCell><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{r.status}</StatusBadge></span>{r.error && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{r.error}</span>}</TableCell>
                                         <TableCell className="cm:whitespace-nowrap">{when(r.sent_at)}</TableCell>
                                         <TableCell className="cm:whitespace-nowrap">{when(r.opened_at)}</TableCell>
                                         <TableCell className="cm:whitespace-nowrap">{when(r.clicked_at)}</TableCell>
+                                        <TableCell className="cm:whitespace-nowrap">{when(r.converted_at)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

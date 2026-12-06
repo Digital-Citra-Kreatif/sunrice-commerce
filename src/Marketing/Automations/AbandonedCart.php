@@ -10,13 +10,16 @@ use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Marketing\Consent;
 use Sunrice\Commerce\Marketing\Recipient;
+use Sunrice\Commerce\Orders\Models\Order;
 
 /**
  * A cart with products left alone for N hours, by a customer who accepts
  * marketing, or a guest who gave an email at checkout and ticked "send me
- * news and offers". One email per cart.
+ * news and offers". One email per cart (per automation: a second automation
+ * with a longer delay sends the follow-up). Skipped at sending once the cart
+ * was ordered or emptied, or the customer ordered since.
  */
-class AbandonedCart implements Trigger
+class AbandonedCart implements ChecksStillDue, HasSampleContext, Trigger
 {
     public function key(): string
     {
@@ -58,5 +61,27 @@ class AbandonedCart implements Trigger
             }
             yield new Recipient($customer, $customer->email, (string) ($cart->locale ?? $customer->locale ?? Locales::default()), 'cart:'.$cart->id, ['cart_id' => $cart->id]);
         }
+    }
+
+    /** @param  array<string, mixed>  $context */
+    public function stillDue(?Customer $customer, string $dedupeKey, array $context): bool
+    {
+        $cart = Cart::query()->find((int) ($context['cart_id'] ?? 0));
+        if ($cart === null || $cart->status !== 'active' || $cart->items()->doesntExist()) {
+            return false;
+        }
+        // Ordered meanwhile (another device, another cart): converted.
+        $since = $cart->last_activity_at;
+
+        return $customer === null || ! Order::query()->where('customer_id', $customer->id)->where('type', 'order')
+            ->when($since !== null, fn ($q) => $q->where('created_at', '>=', $since))->exists();
+    }
+
+    /** @return array<string, mixed> */
+    public function sampleContext(): array
+    {
+        $cart = Cart::query()->where('status', 'active')->whereNotNull('customer_id')->whereHas('items')->latest('last_activity_at')->first();
+
+        return $cart === null ? [] : ['cart_id' => $cart->id];
     }
 }

@@ -464,6 +464,10 @@ whose moment fell in a time window. `CustomerTrigger` covers dates on the custom
 Commerce::registerMarketingTrigger(new BirthdayTrigger);
 ```
 
+Two optional interfaces: `ChecksStillDue` (`stillDue()` right before sending; false skips the email,
+so the automation stops once the customer converts) and `HasSampleContext` (`sampleContext()`: a
+recent real case for the editor's preview).
+
 See [marketing.md](marketing.md#adding-a-trigger).
 
 ## Scheduled work

@@ -8,7 +8,7 @@
 <x-slot:header>
 <x-mail::header :url="$store['url']">
 @if ($store['logo'] ?? null)
-<img src="{{ $store['logo'] }}" alt="{{ $store['name'] }}" style="max-height: 60px; max-width: 240px; border: 0;">
+<img src="{{ $store['logo'] }}" alt="{{ $store['name'] }}" height="44" style="display: inline-block; height: 44px; width: auto; max-width: 100%; border: 0;">
 @else
 {{ $store['name'] }}
 @endif

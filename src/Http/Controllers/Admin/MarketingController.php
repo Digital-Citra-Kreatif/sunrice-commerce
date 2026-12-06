@@ -22,15 +22,18 @@ use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Marketing\Actions\LaunchCampaign;
 use Sunrice\Commerce\Marketing\Actions\SaveCampaign;
 use Sunrice\Commerce\Marketing\Audience;
+use Sunrice\Commerce\Marketing\Automations\HasSampleContext;
 use Sunrice\Commerce\Marketing\Automations\Trigger;
 use Sunrice\Commerce\Marketing\Automations\Triggers;
 use Sunrice\Commerce\Marketing\MarketingMail;
 use Sunrice\Commerce\Marketing\MessageBuilder;
 use Sunrice\Commerce\Marketing\Models\Campaign;
+use Sunrice\Commerce\Marketing\SendingRules;
 use Sunrice\Commerce\Marketing\SmartTags;
 use Sunrice\Commerce\Marketing\StartingPoints;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\ActivityRecorder;
+use Sunrice\Commerce\Support\MoneyFormatter;
 
 /** Shop → Marketing (Campaigns and Automations): marketing emails, their audiences and results. */
 class MarketingController extends Controller
@@ -90,7 +93,7 @@ class MarketingController extends Controller
         $campaign = new Campaign(['type' => $type, 'status' => 'draft', 'name' => '', 'audience' => ['match' => 'all', 'rules' => []]]);
         if ($type === Campaign::AUTOMATION) {
             $trigger = app(Triggers::class)->get((string) $request->query('trigger')) ?? array_values(app(Triggers::class)->all())[0];
-            $campaign->fill(['trigger' => $trigger->key(), 'trigger_config' => ['delay' => $trigger->delay()['default']], 'name' => $trigger->label(),
+            $campaign->fill(['trigger' => $trigger->key(), 'trigger_config' => ['delay' => $trigger->delay()['default'], ...SendingRules::defaults()], 'name' => $trigger->label(),
                 'content' => StartingPoints::content($trigger->template())]);
         } else {
             $start = collect(StartingPoints::campaigns())->firstWhere('key', (string) $request->query('template', 'announcement'));
@@ -189,7 +192,7 @@ class MarketingController extends Controller
     {
         $this->guard();
         $copy = $campaign->replicate(['status', 'scheduled_at', 'started_at', 'finished_at', 'last_run_at', 'recipients_count', 'sent_count',
-            'failed_count', 'opened_count', 'clicked_count', 'unsubscribed_count']);
+            'failed_count', 'opened_count', 'clicked_count', 'unsubscribed_count', 'converted_count', 'revenue']);
         $copy->forceFill(['name' => $campaign->name.' (copy)', 'status' => 'draft'])->save();
 
         return redirect()->route('sunrice.admin.commerce.marketing.edit', $copy)->with('success', 'Duplicated.');
@@ -212,8 +215,8 @@ class MarketingController extends Controller
     public function preview(Request $request, MessageBuilder $builder): JsonResponse
     {
         $this->guard();
-        [$campaign, $customer, $locale] = $this->draft($request);
-        $message = $builder->build($campaign, $customer, $customer->email, $locale, '', [], track: false);
+        [$campaign, $customer, $locale, $context] = $this->draft($request);
+        $message = $builder->build($campaign, $customer, $customer->email, $locale, '', $context, track: false);
 
         return response()->json(['subject' => $message['subject'], 'html' => $message['html'], 'to' => $customer->name ?: $customer->email]);
     }
@@ -222,9 +225,9 @@ class MarketingController extends Controller
     public function test(Request $request, MessageBuilder $builder): RedirectResponse
     {
         $this->guard();
-        [$campaign, $customer, $locale] = $this->draft($request);
+        [$campaign, $customer, $locale, $context] = $this->draft($request);
         $to = (string) $request->user()?->getAttribute('email');
-        $message = $builder->build($campaign, $customer, $to, $locale, '', [], track: false);
+        $message = $builder->build($campaign, $customer, $to, $locale, '', $context, track: false);
         Mail::mailer(config('commerce.marketing.mailer') ?: null)->to($to)
             ->send(new MarketingMail('[Test] '.$message['subject'], $message['html'], $message['text'], $message['unsubscribe_url']));
 
@@ -250,6 +253,8 @@ class MarketingController extends Controller
                 'queued' => $campaign->sends()->whereIn('status', ['queued', 'sending'])->count(),
                 'opened' => $campaign->opened_count, 'clicked' => $campaign->clicked_count, 'unsubscribed' => $campaign->unsubscribed_count,
                 'open_rate' => $campaign->openRate(), 'click_rate' => $campaign->clickRate(),
+                'converted' => $campaign->converted_count, 'revenue' => app(MoneyFormatter::class)->format((int) $campaign->revenue),
+                'skipped' => $campaign->sends()->where('status', 'skipped')->count(),
             ],
             'links' => $campaign->links()->orderByDesc('clicks')->limit(20)->get()
                 ->map(fn ($l) => ['url' => $l->url, 'clicks' => $l->clicks, 'unique_clicks' => $l->unique_clicks])->all(),
@@ -257,6 +262,7 @@ class MarketingController extends Controller
                 'email' => $s->email, 'status' => $s->status, 'error' => $s->error,
                 'sent_at' => $s->sent_at?->toIso8601String(), 'opened_at' => $s->opened_at?->toIso8601String(),
                 'clicked_at' => $s->clicked_at?->toIso8601String(), 'unsubscribed' => $s->unsubscribed_at !== null,
+                'converted_at' => $s->converted_at?->toIso8601String(),
             ])->all(),
         ]);
     }
@@ -276,6 +282,7 @@ class MarketingController extends Controller
                 'id' => $campaign->id, 'type' => $campaign->type, 'name' => $campaign->name, 'status' => $campaign->status,
                 'trigger' => $campaign->trigger, 'delay' => ($campaign->trigger_config ?? [])['delay'] ?? null,
                 'voucher_code' => ($campaign->trigger_config ?? [])['voucher_code'] ?? '',
+                ...($automation ? SendingRules::settings($campaign) : []),
                 'audience' => Audience::clean($campaign->audience),
                 'content' => $content,
                 'scheduled_at' => $campaign->scheduled_at?->toIso8601String(),
@@ -291,12 +298,13 @@ class MarketingController extends Controller
             ], $triggers->all())) : [],
             'templates' => $automation || $campaign->exists ? [] : StartingPoints::campaigns(),
             'reachable' => Audience::reachable()->count(),
+            'timezones' => array_values(array_unique([SendingRules::timezone(''), 'Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'Asia/Singapore', 'UTC'])),
             'bodyFields' => SchemaForm::make([['handle' => 'body', 'type' => 'rich_text', 'label' => 'Text', 'translatable' => false]])->schema()->toAdmin(),
             'currency' => $this->currencySymbol(),
         ]);
     }
 
-    /** @return array{0: Campaign, 1: Customer, 2: string} the unsaved campaign, a sample recipient and the language */
+    /** @return array{0: Campaign, 1: Customer, 2: string, 3: array<string, mixed>} the unsaved campaign, a sample recipient, the language and (automations) a recent real case of the trigger */
     protected function draft(Request $request): array
     {
         $locale = in_array($request->input('locale'), Locales::all(), true) ? (string) $request->input('locale') : Locales::default();
@@ -324,8 +332,10 @@ class MarketingController extends Controller
         $campaign->id = 0;
         $customer = app(Audience::class)->query((array) $request->input('audience', []))->latest('commerce_customers.id')->first()
             ?? (new Customer)->forceFill(['name' => 'Rina Wijaya', 'email' => 'rina@example.com', 'orders_count' => 3, 'total_spent' => 450000, 'last_order_at' => now()->subDays(45)]);
+        $trigger = app(Triggers::class)->get(is_string($request->input('trigger')) ? $request->input('trigger') : null);
+        $context = $trigger instanceof HasSampleContext ? $trigger->sampleContext() : [];
 
-        return [$campaign, $customer, $locale];
+        return [$campaign, $customer, $locale, $context];
     }
 
     protected function triggerSummary(Campaign $campaign, ?Trigger $trigger): ?string
@@ -335,7 +345,11 @@ class MarketingController extends Controller
         }
         $delay = (int) (($campaign->trigger_config ?? [])['delay'] ?? $trigger->delay()['default']);
 
-        return $trigger->label().' · '.$delay.' '.($trigger->delay()['unit'] === 'hours' ? ($delay === 1 ? 'hour' : 'hours') : ($delay === 1 ? 'day' : 'days'));
+        return $trigger->label().' · '.match ($trigger->delay()['unit']) {
+            'percent' => $delay.'% cheaper',
+            'hours' => $delay.' '.($delay === 1 ? 'hour' : 'hours'),
+            default => $delay.' '.($delay === 1 ? 'day' : 'days'),
+        };
     }
 
     protected function currencySymbol(): string

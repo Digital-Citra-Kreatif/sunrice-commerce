@@ -329,6 +329,13 @@ return [
         'per_minute' => (int) env('COMMERCE_MARKETING_PER_MINUTE', 0),
         'track' => true,
         'keep_days' => 365,
+        // Automations: the clock quiet hours are read on (null: the site's timezone), and the
+        // quiet hours and frequency cap new automations start with (each one can change them).
+        'timezone' => env('COMMERCE_MARKETING_TIMEZONE'),
+        'quiet_hours' => ['enabled' => true, 'start' => '21:00', 'end' => '08:00'],
+        'frequency_cap' => ['emails' => 3, 'days' => 7],
+        // An order within this many days of clicking a marketing email counts as its conversion.
+        'attribution_days' => 7,
     ],
 
     /*
