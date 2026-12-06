@@ -99,11 +99,13 @@ export function summaryValues(fields: readonly FieldDef[], values: Record<string
     return fields.filter((field) => isShown(field, context) && !UNSUMMED.has(field.type) && !field.config?.secret).flatMap((field): unknown[] => {
         const value = values[field.handle];
         if (field.type === 'group') return summaryValues(field.fields ?? [], value as Record<string, unknown>, context, money);
-        // Money as the store writes it ("Rp5.000.000", not 5000000); a number with its words ("From 10 units", "5%").
-        if (field.type === 'commerce_money') return [typeof value === 'number' ? money(value) : value];
+        // Money as the store writes it ("Rp5.000.000", not 5000000); a value with its words ("From 10 units", "5%").
         const prefix = typeof field.config?.summary_prefix === 'string' ? field.config.summary_prefix : '';
         const suffix = typeof field.config?.summary_suffix === 'string' ? field.config.summary_suffix : '';
-        if ((prefix || suffix) && value !== null && value !== undefined && value !== '') return [`${prefix}${String(value)}${suffix}`];
+        const shown = field.type === 'commerce_money' && typeof value === 'number' ? money(value) : value;
+        if (field.type === 'commerce_money' || ((prefix || suffix) && value !== null && value !== undefined && value !== '')) {
+            return [shown === null || shown === undefined || shown === '' ? shown : `${prefix}${String(shown)}${suffix}`];
+        }
         if (field.type === 'select' || field.type === 'commerce_choices') {
             const options = optionsOf(field);
             const label = (one: unknown) => options.find((o) => o.value === String(one))?.label ?? one;

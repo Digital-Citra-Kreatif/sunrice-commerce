@@ -162,3 +162,17 @@ afterEach(function () {
     config(['app.timezone' => 'UTC']);
     date_default_timezone_set('UTC');
 });
+
+it('frees a deleted voucher\'s code for a new voucher', function () {
+    actingAsSuperAdmin();
+    $old = Voucher::query()->create(['name' => 'Welcome', 'code' => 'WELCOME10', 'type' => 'percent', 'value' => 1000]);
+
+    $this->delete("/admin/commerce/vouchers/{$old->id}")->assertRedirect();
+    expect(Voucher::withTrashed()->find($old->id)->code)->toBe("WELCOME10~{$old->id}");
+    $this->post('/admin/commerce/vouchers', ['values' => ['name' => 'Welcome again', 'code' => 'welcome10', 'type' => 'percent', 'percent' => 10, 'audience' => 'everyone']])
+        ->assertSessionHasNoErrors();
+    expect(Voucher::query()->where('code', 'WELCOME10')->value('name'))->toBe('Welcome again');
+    // Restored while its code is taken: it keeps the freed one.
+    Voucher::withTrashed()->find($old->id)->restore();
+    expect($old->fresh()->code)->toBe("WELCOME10~{$old->id}");
+});
