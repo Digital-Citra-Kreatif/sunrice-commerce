@@ -92,6 +92,18 @@ final class CalcLine
         return $product->isBundle() ? app(Bundles::class)->explode($product, 1, Bundles::fromMeta($this->meta)) : [];
     }
 
+    /**
+     * Priced by a quantity tier: the product's own bulk prices or a pricing rule's tier from 2 units
+     * up, below the variant's own price. A role or wholesale price from 1 unit is not a bulk price,
+     * and neither is a flash sale (that is a sale: $onSale).
+     */
+    public function bulkPriced(): bool
+    {
+        return in_array($this->priceSource['type'], ['tier', 'price_rule'], true)
+            && (int) ($this->priceMeta['min_qty'] ?? 1) > 1
+            && $this->unitPrice < $this->basePrice();
+    }
+
     public function discount(): int
     {
         return array_sum($this->discounts);
@@ -126,6 +138,7 @@ final class CalcLine
             'tax' => $this->tax(),
             'total' => $this->net(),
             'on_sale' => $this->onSale,
+            'bulk_priced' => $this->bulkPriced(),
             'requires_shipping' => $this->requiresShipping,
             'downloadable' => $this->downloadable,
             'meta' => $this->meta,

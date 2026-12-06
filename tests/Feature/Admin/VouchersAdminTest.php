@@ -75,3 +75,33 @@ it('saves spend tiers and shows the single-use codes panel', function () {
     $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => ['name' => 'X', 'code' => 'BELANJA20JT', 'active' => true, 'type' => 'percent', 'percent' => 5, 'audience' => 'everyone',
         'tiers' => [['min_subtotal' => 100, 'percent' => null]]]])->assertSessionHasErrors();
 });
+
+it('saves "Not for items at a bulk price" next to "Not for items already on sale", off by default', function () {
+    actingAsSuperAdmin();
+    $this->get('/admin/commerce/vouchers/create')->assertOk()->assertInertia(fn ($p) => $p
+        ->where('form.values.exclude_bulk_priced', false)
+        ->where('form.fields', function ($fields) {
+            $handles = collect($fields)->pluck('handle')->values();
+            $field = collect($fields)->firstWhere('handle', 'exclude_bulk_priced');
+
+            return $handles->search('exclude_bulk_priced') === $handles->search('exclude_sale_items') + 1
+                && $field['type'] === 'toggle' && $field['label'] === 'Not for items at a bulk price'
+                && str_contains($field['instructions'], 'bulk');
+        }));
+
+    $this->post('/admin/commerce/vouchers', ['values' => ['name' => 'Old', 'code' => 'OLD', 'active' => true, 'type' => 'percent', 'percent' => 10, 'audience' => 'everyone']])
+        ->assertSessionHasNoErrors();
+    expect(Voucher::query()->where('code', 'OLD')->value('exclude_bulk_priced'))->toBeFalse();
+
+    $this->post('/admin/commerce/vouchers', ['values' => ['name' => 'No bulk', 'code' => 'nobulk', 'active' => true, 'type' => 'percent', 'percent' => 10,
+        'audience' => 'everyone', 'exclude_bulk_priced' => true]])->assertSessionHasNoErrors();
+    $voucher = Voucher::query()->where('code', 'NOBULK')->sole();
+    expect($voucher->exclude_bulk_priced)->toBeTrue()->and($voucher->exclude_sale_items)->toBeFalse();
+    $this->get("/admin/commerce/vouchers/{$voucher->id}/edit")->assertOk()->assertInertia(fn ($p) => $p->where('form.values.exclude_bulk_priced', true));
+
+    $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => ['name' => 'No bulk', 'code' => 'NOBULK', 'active' => true, 'type' => 'percent', 'percent' => 10,
+        'audience' => 'everyone', 'exclude_bulk_priced' => false]])->assertSessionHasNoErrors();
+    expect($voucher->fresh()->exclude_bulk_priced)->toBeFalse();
+    $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => ['name' => 'No bulk', 'code' => 'NOBULK', 'active' => true, 'type' => 'percent', 'percent' => 10,
+        'audience' => 'everyone', 'exclude_bulk_priced' => 'nope']])->assertSessionHasErrors('values.exclude_bulk_priced');
+});

@@ -87,6 +87,7 @@ class VoucherEligibility
         $include = $voucher->targets->where('mode', 'include');
         $exclude = $voucher->targets->where('mode', 'exclude');
         $lines = [];
+        $bulk = 0;
         foreach ($state->lines as $key => $line) {
             if ($include->isNotEmpty() && ! $this->targets->matches($include, $line->variant)) {
                 continue;
@@ -97,10 +98,17 @@ class VoucherEligibility
             if ($voucher->exclude_sale_items && $line->onSale) {
                 continue;
             }
+            // "Not for items at a bulk price": a line priced by a quantity tier (not a sale, so separate).
+            if ($voucher->exclude_bulk_priced && $line->bulkPriced()) {
+                $bulk++;
+
+                continue;
+            }
             $lines[] = $key;
         }
         if ($lines === [] && $voucher->type !== 'free_shipping') {
-            return new Eligibility('no_eligible_items');
+            // Only the bulk price kept the products out: say so, so the shopper knows why.
+            return new Eligibility($bulk > 0 ? 'bulk_priced' : 'no_eligible_items');
         }
 
         // 6. Subtotal and quantity. The spend is the items' prices (the cart's subtotal), not what is

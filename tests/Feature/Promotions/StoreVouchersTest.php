@@ -317,3 +317,24 @@ it('saves the storefront toggle and terms from the voucher form', function () {
         ->and($voucher->fresh()->description)->toBe('Untuk pengiriman Jawa.')
         ->and(app(SaveVoucher::class)->values($voucher->fresh())['show_on_storefront'])->toBeTrue();
 });
+
+it('lists a "not at a bulk price" voucher on a product with bulk prices and says so in its details', function () {
+    $entry = publishProduct(['variants' => [['id' => 'aruna', 'sku' => 'ARUNA', 'price' => 1950000]],
+        'tiers' => [['min_qty' => 6, 'type' => 'percent_off', 'value' => 1000]]], title: 'Aruna');
+    storeVoucher(['code' => 'NOBULK', 'exclude_bulk_priced' => true]);
+    storeVoucher(['code' => 'BOTH', 'exclude_bulk_priced' => true, 'exclude_sale_items' => true]);
+    storeVoucher(['code' => 'PLAIN']);
+
+    // One chair is never at a bulk price: the voucher is listed.
+    expect(vouchersFor($entry))->toBe(['NOBULK', 'BOTH', 'PLAIN']);
+    $listed = collect(app(StoreVouchers::class)->forProduct(commerce_product($entry)))->keyBy('code');
+    expect($listed['NOBULK']->conditions())->toBe(['Not for items at a bulk price.'])
+        ->and($listed['BOTH']->conditions())->toBe(['Not for items already on sale.', 'Not for items at a bulk price.'])
+        ->and($listed['PLAIN']->conditions())->toBe([]);
+    app()->setLocale('id');
+    expect($listed['NOBULK']->conditions())->toBe(['Tidak berlaku untuk produk dengan harga grosir.']);
+    app()->setLocale('en');
+
+    // The store speaks Indonesian: the product page's voucher details say it in Indonesian.
+    expect($this->get('/products/aruna')->assertOk()->getContent())->toContain('Tidak berlaku untuk produk dengan harga grosir.');
+});

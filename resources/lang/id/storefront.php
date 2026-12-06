@@ -26,6 +26,7 @@ return [
         'first_order' => 'Khusus pesanan pertama.',
         'selected_products' => 'Hanya untuk produk tertentu.',
         'not_on_sale' => 'Tidak berlaku untuk produk yang sedang diskon.',
+        'not_on_bulk' => 'Tidak berlaku untuk produk dengan harga grosir.',
         'per_customer' => 'Sekali per pelanggan.|Maksimal :count kali per pelanggan.',
         'checkout_conditions' => 'Syarat pembayaran, pengiriman atau alamat dicek saat checkout.',
         'valid_until' => 'Berlaku hingga :date',

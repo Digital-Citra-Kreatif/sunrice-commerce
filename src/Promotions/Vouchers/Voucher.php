@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string $subtotal_basis eligible | cart
  * @property int|null $min_quantity
  * @property bool $exclude_sale_items
+ * @property bool $exclude_bulk_priced lines priced by a quantity tier (CalcLine::bulkPriced()) aren't eligible
  * @property string $audience everyone | signed_in | roles | customers | first_order
  * @property array<int, string>|null $roles
  * @property array<int, string>|null $payment_methods
@@ -72,6 +73,7 @@ class Voucher extends Model
         'min_subtotal' => 'integer',
         'max_subtotal' => 'integer',
         'exclude_sale_items' => 'boolean',
+        'exclude_bulk_priced' => 'boolean',
         'roles' => 'array',
         'payment_methods' => 'array',
         'shipping_methods' => 'array',

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.49 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate`.
+
+### Added
+
+- **Vouchers and automatic discounts: "Not for items at a bulk price"** (`exclude_bulk_priced`, off by
+  default so existing vouchers behave the same; toggle next to "Not for items already on sale" in Shop →
+  Vouchers, also through `commerce_save_voucher`). With it on, a line priced by a quantity tier (the
+  product's bulk prices or a pricing rule's tier from 2 units, below the variant's own price:
+  `CalcLine::bulkPriced()`, `bulk_priced` in `toArray()`) gets no discount and leaves the spend and item
+  counts when they're counted on the eligible products. When only bulk-priced items are in the bag the
+  code says "This code doesn't apply to items at a bulk price." (reason `bulk_priced`), in the cart,
+  checkout and the store vouchers list; product-page voucher details list "Not for items at a bulk
+  price.". "Not for items already on sale" is unchanged: a bulk price is not a sale (docs/pricing.md#conditions).
+
 ## 0.6.48 (2026-12-06)
 
 ### Fixed

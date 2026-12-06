@@ -252,3 +252,20 @@ it('labels tiered store vouchers by their top tier', function () {
         ->and($listed->minimum())->toBe('Min. Rp10JT')
         ->and($listed->conditions()[0])->toBe('Belanja Rp10.000.000: Diskon 5%.');
 });
+
+it('says a code does not apply to items at a bulk price, in the field and the store vouchers list', function () {
+    $chair = publishProduct(['variants' => [['id' => 'aruna', 'sku' => 'ARUNA', 'price' => 1950000, 'manage_stock' => false]],
+        'tiers' => [['min_qty' => 6, 'type' => 'percent_off', 'value' => 1000]]], title: 'Aruna');
+    $variant = commerce_product($chair)->product->variants->first();
+    Voucher::query()->create(['name' => 'Tanpa grosir', 'code' => 'NOBULK', 'type' => 'percent', 'value' => 1000, 'exclude_bulk_priced' => true, 'show_on_storefront' => true]);
+
+    cartWith([[$variant, 6]]);
+    $this->post('/cart/vouchers', ['code' => 'nobulk'])->assertSessionHas('voucherError', 'Kode ini tidak berlaku untuk produk dengan harga grosir.');
+    expect(cartPage()->querySelector('[data-commerce-voucher-offer="NOBULK"] .commerce-voucher-offer__reason')->textContent)
+        ->toBe('Kode ini tidak berlaku untuk produk dengan harga grosir.')
+        ->and(__('commerce::validation.voucher.bulk_priced', [], 'en'))->toBe("This code doesn't apply to items at a bulk price.");
+
+    // With an item at its regular price in the bag the code applies (to that item only).
+    cartWith([[$variant, 6], [$this->mug, 1]]);
+    $this->post('/cart/vouchers', ['code' => 'NOBULK'])->assertSessionHas('voucherMessage', 'Kode NOBULK dipakai.');
+});

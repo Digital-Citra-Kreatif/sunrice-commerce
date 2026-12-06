@@ -404,6 +404,7 @@ and totals are sums of lines.
   - minimum quantity of eligible items;
   - products, variants, categories and brands to include or exclude;
   - exclude items already on sale (flash sale or compare-at);
+  - exclude items at a bulk price (a quantity tier below the variant's own price; separate from sale);
   - customers: everyone, signed-in only, chosen roles, specific customers or emails, or first order
     only;
   - payment methods;
