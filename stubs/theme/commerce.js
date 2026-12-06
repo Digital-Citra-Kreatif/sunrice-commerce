@@ -1044,6 +1044,8 @@
         var config = {};
         try { config = JSON.parse(box.dataset.map || '{}'); } catch (_) { config = {}; }
         if (!config.script) return null;
+        // The inline map's box (height reserved in CSS) shows at once, so nothing moves when the map arrives.
+        box.querySelectorAll('[data-commerce-pin-preview], [data-commerce-pin-row]').forEach(function (el) { el.hidden = false; });
         var pin = null;
         var waiting = [];
         function later(name) {
@@ -1053,12 +1055,17 @@
             };
         }
         loadMapScript(config.script).then(function (api) {
-            pin = api.pin(scope, box, { dialog: options?.dialog || null, csrf: csrf, config: config });
+            pin = api.pin(scope, box, { dialog: options?.dialog || null, csrf: csrf, config: config,
+                reverse: scope.querySelector('[data-commerce-location]')?.dataset.url || null });
             if (!pin) return;
             waiting.forEach(function (call) { pin[call[0]].apply(null, call[1]); });
             waiting = [];
         }).catch(function () {});
-        return { sync: later('sync'), set: later('set') };
+        return {
+            sync: later('sync'), set: later('set'), thumbnail: later('thumbnail'),
+            // Before saving: '' or the message to show (the pin disagrees with the address, or isn't confirmed).
+            problem: function () { return pin ? pin.problem() : ''; },
+        };
     }
 
     // "Use my location" ([data-commerce-location], partials.address-location) in an address form: checkout's address
@@ -1087,9 +1094,24 @@
             return !options.blocked?.() && editable && (dialog ? dialog.open : !saved?.value);
         }
 
+        // data-state on the box styles the button and the line under it: working / done / pinned / error.
+        var STATES = { working: 'working', review: 'done', partial: 'done', pinned: 'pinned', preserved: '', '': '' };
         function show(message) {
             feedback.textContent = feedback.dataset[message] || '';
+            box.dataset.state = message in STATES ? STATES[message] : 'error';
             button.disabled = !!active;
+            button.setAttribute('aria-busy', active ? 'true' : 'false');
+        }
+
+        // Only the pin could be set: say so, and send the shopper to the first address field still empty.
+        function pinnedOnly() {
+            stop('pinned');
+            var empty = Array.from(editor.querySelectorAll('select, input:not([type=hidden]):not([type=checkbox])')).find(function (field) {
+                var key = field.name?.startsWith(prefix) ? field.name.slice(prefix.length, -1) : '';
+                return ['province_code', 'city_code', 'district_code', 'village_code', 'city', 'state', 'line1', 'postal_code'].includes(key)
+                    && !field.disabled && !field.value && field.offsetParent !== null;
+            });
+            empty?.focus({ preventScroll: false });
         }
 
         function stop(message) {
@@ -1157,10 +1179,10 @@
                 return !hasAddress && !edited.size;
             }
             // Set the accepted region chain together. The ordinary country handler loads its options.
-            stop(result.status);
+            stop(result.status === 'ambiguous' ? 'partial' : result.status);
             fillAddressFields(Object.assign({}, suggested, result.regions), fill, fields);
             if (!dialog) options.refresh?.();
-            return true;
+            return 'filled';
         }
 
         button.addEventListener('click', function () {
@@ -1193,10 +1215,20 @@
                     if (!box.dataset.url) {
                         // No address lookup in this store: the button only sets the pin.
                         pin?.();
-                        stop(pin ? 'pinned' : (options.pin ? 'rough' : 'unavailable'));
+                        if (pin) pinnedOnly();
+                        else stop(options.pin ? 'rough' : 'unavailable');
                         return;
                     }
-                    var timeout = setTimeout(function () { failed('timeout'); }, 6500);
+                    var timeout = setTimeout(function () {
+                        if (!current()) return;
+                        // The lookup is slow: keep the position as the pin and let the shopper type.
+                        if (pin) {
+                            pin();
+                            pinnedOnly();
+                        } else {
+                            stop('timeout');
+                        }
+                    }, 6500);
                     fetch(box.dataset.url, {
                         method: 'POST',
                         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
@@ -1211,9 +1243,20 @@
                         if (!response.ok) throw new Error('Address lookup failed');
                         return response.json();
                     }).then(function (result) {
-                        if (current() && apply(result, before)) pin?.();
+                        if (!current()) return;
+                        var applied = apply(result, before);
+                        if (!applied) return;
+                        pin?.();
+                        // Nothing filled in (no match, lookup unavailable): the pin is still saved.
+                        if (pin && applied !== 'filled') pinnedOnly();
                     }).catch(function () {
-                        failed('failed');
+                        if (!current()) return;
+                        if (pin) {
+                            pin();
+                            pinnedOnly();
+                        } else {
+                            stop('failed');
+                        }
                     }).finally(function () {
                         clearTimeout(timeout);
                     });
@@ -1321,7 +1364,9 @@
             var dialog = addressDialog;
             if (!editor || typeof dialog?.showModal !== 'function') return null;
 
-            var fields = Array.from(editor.querySelectorAll('[name^="shipping_address["]'));
+            // "Address and pin are correct" (a checkbox) isn't part of the address itself.
+            var fields = Array.from(editor.querySelectorAll('[name^="shipping_address["]:not([type=checkbox])'));
+            var pinConfirm = editor.querySelector('[name="shipping_address[pin_confirmed]"]');
             var saved = form.querySelector('[data-commerce-saved-address]');
             var picker = form.querySelector('[data-commerce-saved-address-picker]');
             var newAddressOption = saved?.querySelector('option[value=""]');
@@ -1329,6 +1374,10 @@
             var card = form.querySelector('[data-commerce-address-card]');
             var summary = card.querySelector('[data-commerce-address-summary]');
             var open = card.querySelector('[data-commerce-open-address]');
+            var pinThumb = document.createElement('div');
+            pinThumb.className = 'commerce-pin-thumb';
+            pinThumb.hidden = true;
+            summary.after(pinThumb);
             var error = dialog.querySelector('[data-commerce-address-dialog-error]');
             var applyButton = dialog.querySelector('[data-commerce-apply-address]');
             var cancel = dialog.querySelector('[data-commerce-cancel-address]');
@@ -1377,9 +1426,11 @@
                 var recipient = [activeId ? '' : activeAddress.name, activeAddress.phone].filter(Boolean).join(' · ');
                 var street = [activeAddress.line1, activeAddress.line2, locality,
                     activeAddress.country === 'ID' ? '' : activeAddress.countryLabel].filter(Boolean).join(', ');
-                summary.textContent = [saved && !picker?.hidden ? '' : title, recipient, street,
-                    activeAddress.latitude ? summary.dataset.pinLabel : ''].filter(Boolean).join('\n');
+                summary.textContent = [saved && !picker?.hidden ? '' : title, recipient, street].filter(Boolean).join('\n');
                 summary.hidden = !activeAddress.line1;
+                // The pin as a small static map under the address (commerce-map.js draws it).
+                pinThumb.hidden = summary.hidden || !activeAddress.latitude || !pinEditor;
+                if (!pinThumb.hidden) pinEditor.thumbnail(pinThumb, parseFloat(activeAddress.latitude), parseFloat(activeAddress.longitude));
                 // A chosen address (saved or typed) is edited from the card; a new one comes from the picker's "A new address".
                 open.textContent = summary.hidden ? open.dataset.addLabel : open.dataset.changeLabel;
             }
@@ -1397,7 +1448,7 @@
                 error.hidden = true;
                 dialog.showModal();
                 locationAutofill?.reset(true);
-            pinEditor?.sync();
+                pinEditor?.sync(!editingId);
                 // Reopened for the server's errors: start at the first invalid field, not the heading.
                 if (forErrors) focusFirstInvalid(dialog);
             }
@@ -1435,13 +1486,21 @@
                     missing.focus();
                     return;
                 }
+                // The pin disagrees with the address, or a new address's pin isn't confirmed yet.
+                var pinProblem = pinEditor?.problem();
+                if (pinProblem) {
+                    error.textContent = pinProblem;
+                    error.hidden = false;
+                    return;
+                }
                 locationAutofill?.reset(false);
                 if (save?.checked && saved) {
                     applyButton.disabled = cancel.disabled = true;
                     if (closeButton) closeButton.disabled = true;
                     addressRequest = {
                         values: fields.map(function (field) { return [field.name, field.disabled ? '' : field.value]; })
-                            .concat(editingId ? [['edit_address_id', editingId]] : []),
+                            .concat(editingId ? [['edit_address_id', editingId]] : [])
+                            .concat(pinConfirm?.checked && !pinConfirm.disabled ? [['shipping_address[pin_confirmed]', '1']] : []),
                         finish: function (result, message) {
                             applyButton.disabled = cancel.disabled = false;
                             if (closeButton) closeButton.disabled = false;
@@ -1449,7 +1508,7 @@
                                 error.textContent = message || error.dataset.saveFailed || '';
                                 error.hidden = false;
                                 locationAutofill?.reset(true);
-            pinEditor?.sync();
+                                pinEditor?.sync(!editingId);
                                 return;
                             }
                             var id = String(result.id);
@@ -1916,7 +1975,7 @@
             body.scrollTop = 0;
             dialog.showModal();
             locationAutofill?.reset(true);
-            pinEditor?.sync();
+            pinEditor?.sync(!editing);
         }
 
         book.addEventListener('click', function (event) {
@@ -1946,6 +2005,12 @@
             if (busy) return;
             clearFieldErrors(form);
             error.hidden = true;
+            var pinProblem = pinEditor?.problem();
+            if (pinProblem) {
+                error.textContent = pinProblem;
+                error.hidden = false;
+                return;
+            }
             setBusy(true);
             fetch(form.action, {
                 method: 'POST',
@@ -1991,7 +2056,7 @@
             title.textContent = editing ? dialog.dataset.titleEdit : dialog.dataset.titleAdd;
             dialog.showModal();
             locationAutofill?.reset(true);
-            pinEditor?.sync();
+            pinEditor?.sync(!editing);
             // Back with the server's errors: start at the first invalid field, not the heading.
             focusFirstInvalid(dialog);
         }

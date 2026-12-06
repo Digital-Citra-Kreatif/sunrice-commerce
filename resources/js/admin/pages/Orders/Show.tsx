@@ -5,7 +5,7 @@ import { PaymentConfirmationDialog } from '../../components/PaymentConfirmationD
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
-import type { OrderPageProps } from './types';
+import type { OrderPageProps, PinThumbnail } from './types';
 import { formatDateTime } from '../../lib/dates';
 
 // In the store's zone with its name ("6 Dec 2026, 19:41 WIB"), not the device's.
@@ -273,7 +273,7 @@ export default function OrderShow(props: OrderPageProps) {
                         </CardHeader>
                         <CardContent className="cm:grid cm:gap-3 cm:text-sm">
                             {order.pickup && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Pickup')}</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">{t('Ready for pickup since :date', { date: dateTime(order.pickup.ready_at) })}</p>}</div>}
-                            {order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Shipping')}</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p>{order.shipping_pin && <p className="cm:mt-1"><a className="cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:underline cm:underline-offset-4" href={order.shipping_pin.url} target="_blank" rel="noopener noreferrer">{t('Open in Google Maps')}</a>{order.shipping_pin.source && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{order.shipping_pin.source === 'gps' ? t('Pin from the customer\'s location') : order.shipping_pin.source === 'geocoded' ? t('Pin from the address, confirmed by the customer') : t('Pin placed by the customer')}</span>}</p>}</div>}
+                            {order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Shipping')}</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p>{order.shipping_pin?.thumbnail && <PinMap thumbnail={order.shipping_pin.thumbnail} label={t('Delivery pin')} />}{order.shipping_pin && <p className="cm:mt-1"><a className="cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:underline cm:underline-offset-4" href={order.shipping_pin.url} target="_blank" rel="noopener noreferrer">{t('Open in Google Maps')}</a>{order.shipping_pin.source && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{order.shipping_pin.source === 'gps' ? t('Pin from the customer\'s location') : order.shipping_pin.source === 'geocoded' ? t('Pin from the address, confirmed by the customer') : t('Pin placed by the customer')}</span>}</p>}</div>}
                             {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Billing')}</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
                             {order.dropship && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Dropshipper')}</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}
                             {!order.shipping_address_text && !order.billing_address_text && !order.pickup && <p className="cm:text-muted-foreground">{t('No address.')}</p>}
@@ -339,5 +339,18 @@ function Row({ label, value, muted, strong }: { label: string; value: string; mu
         <div className={`cm:flex cm:justify-between cm:gap-4 ${muted ? 'cm:text-muted-foreground' : ''} ${strong ? 'cm:text-base cm:font-semibold' : ''}`}>
             <dt>{label}</dt><dd>{value}</dd>
         </div>
+    );
+}
+
+/** The customer's delivery pin as a small static map (tiles around the point, the marker in the middle). */
+function PinMap({ thumbnail, label }: { thumbnail: PinThumbnail; label: string }) {
+    return (
+        <a href={thumbnail.url} target="_blank" rel="noopener noreferrer" aria-label={label} className="cm:relative cm:mt-2 cm:block cm:h-[120px] cm:overflow-hidden cm:rounded-md cm:border cm:bg-muted">
+            <span className="cm:absolute cm:block" style={{ left: `calc(50% - ${thumbnail.offset_x}px)`, top: `calc(50% - ${thumbnail.offset_y}px)`, width: 768, height: 512 }}>
+                {thumbnail.tiles.map((tile) => <img key={tile.url} src={tile.url} alt="" width={256} height={256} loading="lazy" decoding="async" referrerPolicy="strict-origin-when-cross-origin" className="cm:absolute cm:max-w-none" style={{ left: tile.left, top: tile.top, width: 256, height: 256 }} />)}
+            </span>
+            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" className="cm:absolute cm:text-red-600" style={{ left: 'calc(50% - 15px)', top: 'calc(50% - 28px)' }}><path fill="currentColor" stroke="#fff" strokeWidth="1.5" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
+            {thumbnail.attribution && <small className="cm:absolute cm:right-0 cm:bottom-0 cm:bg-white/80 cm:px-1 cm:text-[10px] cm:text-neutral-700">{thumbnail.attribution}</small>}
+        </a>
     );
 }

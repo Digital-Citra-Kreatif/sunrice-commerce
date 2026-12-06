@@ -230,7 +230,7 @@ class CheckoutController
 
             // "Edit address" on a saved address updates that entry; a new address is added (or matched).
             $editing = $request->filled('edit_address_id') ? $customer->addresses()->find($request->integer('edit_address_id')) : null;
-            $address = app(SaveAddress::class)->fromCheckout($customer, $data, $editing);
+            $address = app(SaveAddress::class)->fromCheckout($customer, $data, $editing, $request->boolean('shipping_address.pin_confirmed'));
             $data = $data->merge([
                 'address_id' => $address->id,
                 'shipping_address' => $address->toAddress(),

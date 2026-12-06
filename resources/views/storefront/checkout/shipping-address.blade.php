@@ -21,7 +21,7 @@
                 <button type="submit" name="action" value="use_saved_address" class="commerce-button commerce-button--secondary" data-commerce-address-fallback>{{ __('commerce::checkout.address_picker.use_saved') }}</button>
             @endif
         <div class="commerce-checkout-address" data-commerce-address-card hidden>
-            <address data-commerce-address-summary data-pin-label="{{ __('commerce::checkout.pin.summary') }}" aria-live="polite" hidden></address>
+            <address data-commerce-address-summary aria-live="polite" hidden></address>
             <button type="button" class="commerce-link commerce-checkout-address__add" data-commerce-open-address
                 data-add-label="{{ __('commerce::checkout.address_picker.open') }}" data-change-label="{{ __('commerce::checkout.address_picker.edit') }}"
                 aria-haspopup="dialog" aria-controls="checkout-address-dialog">{{ __('commerce::checkout.address_picker.open') }}</button>
@@ -29,7 +29,8 @@
         <div data-commerce-address-editor @if ($errors->has('shipping_address') || $errors->has('shipping_address.*')) data-commerce-address-errors @endif
             data-phone-required="{{ $settings->get('checkout.require_phone', true) ? '1' : '0' }}"
             data-postal-required="{{ $settings->get('checkout.require_postal_code', false) ? '1' : '0' }}">
-            @include($L::view('partials.address-location'), ['url' => $locationAutofillUrl ?? null, 'pins' => \Sunrice\Commerce\Storefront\MapPins::enabled() && \Sunrice\Commerce\Http\Controllers\Storefront\CheckoutLocationController::secureContext(request())])
+            @include($L::view('partials.address-location'), ['url' => $locationAutofillUrl ?? null, 'prefix' => 'shipping_address', 'pins' => \Sunrice\Commerce\Storefront\MapPins::enabled() && \Sunrice\Commerce\Http\Controllers\Storefront\CheckoutLocationController::secureContext(request())])
+            @include($L::view('partials.address-pin'), ['prefix' => 'shipping_address', 'address' => $data->shippingAddress() ?? []])
             <label class="commerce-field">
                 <span>{{ __('commerce::checkout.address_picker.label') }}</span>
                 <input type="text" name="shipping_address[label]" value="{{ $data->get('shipping_address.label') }}"
@@ -40,7 +41,7 @@
                 'prefix' => 'shipping_address', 'address' => $data->shippingAddress() ?? ['name' => $data->get('name'), 'phone' => $data->phone()],
                 'company' => false, 'line2' => (bool) $settings->get('checkout.address_line2', true),
             ])
-            @include($L::view('partials.address-pin'), ['prefix' => 'shipping_address', 'address' => $data->shippingAddress() ?? []])
+            @include($L::view('partials.address-pin'), ['prefix' => 'shipping_address', 'part' => 'confirm'])
                 <label class="commerce-check"><input type="checkbox" name="save_address" value="1" @checked($data->get('save_address', ! $data->get('address_id')))> {{ __('commerce::checkout.save_address') }}</label>
         </div>
     </div>
