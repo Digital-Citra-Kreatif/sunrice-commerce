@@ -349,7 +349,8 @@
             offered = null;
             offer.hidden = true;
             baseline = snapshot();
-            map?.place(latitude, longitude);
+            // From the location or the address: zoom in to the door; a tap on the map keeps the view.
+            map?.place(latitude, longitude, from === 'map' ? 0 : 17);
             render(message);
             lat.dispatchEvent(new Event('change', { bubbles: true }));
             check();
