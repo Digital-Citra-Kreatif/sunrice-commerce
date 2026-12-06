@@ -26,7 +26,7 @@ class StockAlertsController extends Controller
         ], ValidationMessages::all());
         $variant = Variant::query()->with('product')->find($data['variant']);
         // Only for what shoppers can see: a draft or removed product's name would otherwise reach the address once it's back.
-        abort_if($variant === null || $variant->product === null || $variant->product->removed_at !== null || ! $catalog->isPublished($variant->product), 404);
+        abort_if($variant === null || $variant->product->removed_at !== null || ! $catalog->isPublished($variant->product), 404);
         $subscribe->handle($variant, (string) ($customer->email ?? $data['email']), $customer);
         $message = __('commerce::storefront.stock_alert.saved');
 
