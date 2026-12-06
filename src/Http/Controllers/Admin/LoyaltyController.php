@@ -29,6 +29,8 @@ class LoyaltyController extends Controller
         'refund' => 'Refunded',
         'revoke' => 'Revoked',
         'adjust' => 'Manual adjustment',
+        'bonus' => 'Bonus',
+        'gift_card' => 'Gift card',
         'expire' => 'Expired',
     ];
 
@@ -45,7 +47,7 @@ class LoyaltyController extends Controller
 
         return Inertia::render('Commerce/Shared/ResourceIndex', [
             'title' => 'Loyalty points',
-            'description' => 'What customers have to spend. Rules: Settings → Loyalty.',
+            'description' => 'What customers have to spend. How they earn and spend: Settings → Loyalty and Loyalty rules.',
             'createUrl' => null,
             ...$this->tableProps('commerce-loyalty', $table, [
                 new Column('name', 'Customer', sortable: true),

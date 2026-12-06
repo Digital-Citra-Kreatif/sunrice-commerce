@@ -616,5 +616,11 @@ return [
         ],
         'emails' => [],
         'analytics' => [],
+        // Loyalty points (Settings → Loyalty); the code falls back to the same values for a published config without them.
+        'loyalty' => [
+            'expiry_reminder_days' => 14,
+            'show_on_product' => true,
+            'bonus_review_verified' => true,
+        ],
     ],
 ];

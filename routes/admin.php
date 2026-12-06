@@ -67,6 +67,12 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::get('loyalty', [Admin\LoyaltyController::class, 'index'])->name('loyalty');
         Route::get('loyalty/{customer}', [Admin\LoyaltyController::class, 'edit'])->whereNumber('customer')->name('loyalty.edit');
         Route::put('loyalty/{customer}', [Admin\LoyaltyController::class, 'update'])->whereNumber('customer')->name('loyalty.update');
+        Route::get('loyalty/rules', [Admin\LoyaltyRulesController::class, 'index'])->name('loyalty.rules');
+        Route::get('loyalty/rules/create', [Admin\LoyaltyRulesController::class, 'create'])->name('loyalty.rules.create');
+        Route::post('loyalty/rules', [Admin\LoyaltyRulesController::class, 'store'])->name('loyalty.rules.store');
+        Route::get('loyalty/rules/{rule}/edit', [Admin\LoyaltyRulesController::class, 'edit'])->whereNumber('rule')->name('loyalty.rules.edit');
+        Route::put('loyalty/rules/{rule}', [Admin\LoyaltyRulesController::class, 'update'])->whereNumber('rule')->name('loyalty.rules.update');
+        Route::delete('loyalty/rules/{rule}', [Admin\LoyaltyRulesController::class, 'destroy'])->whereNumber('rule')->name('loyalty.rules.destroy');
 
         Route::get('marketing', fn () => redirect()->route('sunrice.admin.commerce.marketing.campaigns'))->name('marketing');
         Route::prefix('marketing')->name('marketing.')->group(function (): void {

@@ -36,6 +36,12 @@ set it on the customer page in Shop → Customers. Never anonymized customers,
 customers who asked to be deleted, or placeholder addresses. Consent is checked again when each
 email is sent, so someone who unsubscribes after a campaign was queued doesn't get it.
 
+The same consent governs promotional store emails outside campaigns: **Points expiring soon**
+(`points_expiring`, see [pricing.md](pricing.md#refunds-cancellations-and-expiry)) goes only to customers
+who accept marketing, with an unsubscribe link and one-click unsubscribe headers that withdraw the
+consent (`Marketing\CustomerUnsubscribe`, a link signed per customer: `/mail/uc/{customer}/{token}`).
+Order emails and **Points earned** are account notices and go to every customer.
+
 ## Audiences
 
 Rules narrow the customers who accept marketing; all of them must match, or any one of them

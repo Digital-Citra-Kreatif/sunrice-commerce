@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.6.42 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
+A theme that overrides `partials.buy` should add `@include(Layout::view('partials.points-earn'))` under its
+price; one that overrides `checkout` keeps including `checkout.points` (it now needs `$state`, which the
+checkout view already has). Stores that leave the new loyalty settings empty behave as before.
+
+### Added
+
+- **Loyalty earning rules** (Shop → Customers → Loyalty rules, `Loyalty\EarnRules`): a rate for some
+  products, categories (with subcategories), brands or variants ("Sofas earn 5%"), or a multiplier ("Double
+  points weekend" ×2), with a priority, an optional date window (the order's placing time counts) and
+  every customer or chosen roles (tiers). The highest priority wins per kind; the default rate (Settings →
+  Loyalty) covers the rest. The rates are kept on the order's lines when it is placed
+  (`meta.points_rate`), so what checkout promised is what completion credits. Saved through
+  `Loyalty\Actions\SaveLoyaltyRule`; new table `commerce_loyalty_rules`.
+- **Spending rules** (Settings → Loyalty → Spending, `Loyalty\Redemption`): minimum points to redeem,
+  maximum points per order, maximum share of the order (%), minimum order to redeem, not for sale items,
+  and steps (rounded down). Shoppers choose how many points to use (`points_amount`, default the most
+  allowed); the checkout section says how many may be used and why not ("Points can be used from 10.000
+  points. You have 4.000"), swapped from the refresh's new `points_html`.
+- **Bonus points** (Settings → Loyalty → Bonus points, `Loyalty\Bonuses`): for signing up, for the first
+  completed order (taken back by a full refund) and for an approved review (once per product; by default
+  only for reviews of a purchase). Once per customer via the ledger's new unique `reference`.
+- **Shopper UX:** "Earn 1.095 points" on product pages following the variant and quantity
+  (`partials.points-earn`, pattern `points-earn` / `commerce.storefront.points_earn`, setting
+  `loyalty.show_on_product`); "You'll earn N points with this order" under the cart and checkout totals
+  ("Sign in to earn …" for guests); My Account → Points lists points expiring soon by date, how points are
+  earned (default rate, rules running now or soon for the customer's roles, bonuses) and spent, and each
+  history line's expiry.
+- **Emails:** **Points earned** (`points_earned`, after a completed order earns points) and **Points
+  expiring soon** (`points_expiring`, `loyalty.expiry_reminder_days` before, default 14, once per batch of
+  points from `commerce:tick`). The reminder is promotional: only for customers who accept marketing, with
+  an unsubscribe link and `List-Unsubscribe` headers that withdraw the consent (`Marketing\CustomerUnsubscribe`,
+  `/mail/uc/{customer}/{token}`). Placeholders `:points`, `:date`, `:balance_points`.
+
+### Changed
+
+- **Refunds take back what the refunded lines earned.** A refund naming order lines takes those lines'
+  points (their share after the order maximum; less when it refunds less than their value) instead of the
+  order's average; amount-only and gateway-reported refunds keep taking the order's share; a full refund
+  takes everything. `Loyalty::due()`, order meta `loyalty.items`.
+- `Wallet::credit()` returns the points added and takes an optional `reference` (once per customer).
+- Docs: docs/pricing.md#loyalty-points rewritten (earning, spending, bonuses, shopper view, refunds, a worked
+  example); docs/theming.md, docs/emails.md, docs/marketing.md, docs/configuration.md.
+
 ## 0.6.41 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.

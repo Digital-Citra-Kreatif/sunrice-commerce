@@ -23,6 +23,8 @@ use Sunrice\Commerce\Orders\Models\Order;
  * @property int $remaining
  * @property Carbon|null $expires_at
  * @property string|null $note
+ * @property string|null $reference what a bonus was for: signup | first_order | review:{id} (once per customer)
+ * @property Carbon|null $reminded_at when the customer was told this lot expires soon
  * @property int|null $user_id
  * @property Carbon|null $created_at
  * @property-read Customer $customer
@@ -36,7 +38,7 @@ class LoyaltyTransaction extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['points' => 'integer', 'remaining' => 'integer', 'expires_at' => 'datetime'];
+    protected $casts = ['points' => 'integer', 'remaining' => 'integer', 'expires_at' => 'datetime', 'reminded_at' => 'datetime'];
 
     /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo

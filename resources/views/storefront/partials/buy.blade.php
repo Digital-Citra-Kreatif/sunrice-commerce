@@ -24,6 +24,8 @@
         </div>
     @endif
 
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.points-earn'))
+
     <x-commerce::slot name="product.after_price" :entry="$product->entry" :product="$product" />
 
     @if ($product->hasBulkPrices())

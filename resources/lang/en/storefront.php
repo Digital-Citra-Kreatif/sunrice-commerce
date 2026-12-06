@@ -470,4 +470,11 @@ return [
         '500' => ['title' => 'Something went wrong on our side', 'text' => 'Sorry, this page couldn’t load. We’ve been told and are looking into it.'],
         '503' => ['title' => 'We’ll be right back', 'text' => 'The store is closed for a short update. Please check back in a few minutes.'],
     ],
+    'points' => [
+        'earn' => 'Earn :points points',
+        'earn_note' => 'Loyalty points for members: 1 point is worth 1 of our currency on a next order.',
+        'order' => 'You’ll earn :points points with this order.',
+        'order_guest' => 'Sign in to earn :points points with this order.',
+        'sign_in' => 'Sign in',
+    ],
 ];

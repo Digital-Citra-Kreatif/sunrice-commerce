@@ -412,7 +412,8 @@ them on the same elements.
 | `commerce-payment` | `__amount`, `__accounts`, `__steps`, `__note`, `__confirm`, `--with-image` | Payment instructions |
 | `commerce-account` | `__page`, `__card`, `__links` | |
 | `commerce-address-card` | `__summary`, `__identity`, `__badges`, `__actions` | |
-| `commerce-points`, `commerce-downloads` | `commerce-points__summary`, `__history`; `commerce-downloads__name`, `__action` | |
+| `commerce-points`, `commerce-downloads` | `commerce-points__summary`, `__card`, `__notes`, `__expiring`, `__expiry`, `__how`, `__rules`, `__history`, `__expires`; `commerce-downloads__name`, `__action` | My Account → Points |
+| `commerce-points-earn`, `commerce-points-use` | `commerce-points-earn__icon`; `commerce-points-use__amount`, `__max`, `__rules`, `__blocked`; `commerce-totals__points-earn` | "Earn N points" on the product page, the checkout's points section, "You'll earn N points" under the totals; tokens `--commerce-points-color`, `--commerce-points-icon` |
 | `commerce-wishlist` | `__item`, `__header` | **JS**: list pages reload after a removal |
 | `commerce-wishlist-share` | `__actions`, `__trigger`, `__status`, `__fallback`, `__panel`, `__note`, `__label`, `__link`, `__buttons`, `__copy`, `__native`, `__hint`, `__stop`, `__stop-ask`, `__confirm`, `__confirm-text`, `__dialog` | The Share action, Shared state and share dialog; `__copy[data-commerce-copied]` for two seconds after a copy |
 | `commerce-compare` | `__scroll`, `__product` | |
@@ -720,6 +721,7 @@ underneath takes over.
 | `voucher-offers` | `storefront.voucher_offers` | No "See store vouchers" list and no best-voucher suggestion under the cart's and checkout's voucher field ([pricing.md](pricing.md#store-vouchers-in-the-cart-and-checkout)) |
 | `discount-progress` | `storefront.discount_progress.cart` (and `.checkout`) | No "Spend Rp… more to get 10% off" in the cart's and checkout's summary |
 | `voucher-links` | `storefront.voucher_links` | `?voucher=CODE` is ignored, and no link notice toast |
+| `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Settings → Loyalty → Show "Earn N points" on product pages) |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -780,6 +782,8 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Store vouchers list and best voucher (0.6.39) | `voucher_offers`; `data-commerce-disable="voucher-offers"` | `.commerce-voucher-offers*`, `.commerce-voucher-offer*` (`--best`, `--applied`, `--available`, `--unavailable`), `.commerce-voucher-suggestion*`, `--commerce-voucher*` | `partials.voucher-offers` (in `cart.vouchers` and `partials.checkout-vouchers`) | `CartView::voucherOffers()`, the voucher routes, `data-commerce-voucher-offers`, `data-commerce-voucher-offer`, `data-commerce-voucher-suggestion` | — | Done: [Store vouchers list](#store-vouchers-list) |
 | Discount progress (0.6.39) | `discount_progress.cart`, `.checkout`; `data-commerce-disable="discount-progress"` | `.commerce-discount-progress*` (`--qualified`), `--commerce-progress-*` | `<x-commerce::discount-progress>`, `partials.discount-progress`, `partials.cart-discount-progress` in the `cart.summary_before_totals` slot | `CartView::discountProgress()` (`DiscountGoal::toArray()`), `data-commerce-discount-progress` | Not live in the mini cart | Done |
 | Voucher link notice (0.6.39) | `voucher_links`; `data-commerce-disable="voucher-links"` | `.commerce-toast*` | — | The `commerce_notice` cookie (JSON `message`, `error`), `commerce:toast` | — | Done: [Voucher links](#voucher-links) |
+| Loyalty points earned (0.6.42) | `points_earn`, `loyalty.show_on_product`; `data-commerce-disable="points-earn"` | `.commerce-points-earn*`, `.commerce-totals__points-earn`, `--commerce-points-*` | `partials.points-earn`, `partials.totals` | `data-commerce-points-earn` (`data-points`: points per unit by variant id, `data-max`), `data-commerce-points-earn-amount`, `commerce:variant`; `$state->data['loyalty']` (`earn`, `rates`, `max`, `used`, `blocked`, `limits`, `rules`) | — | Done: [Loyalty points](#loyalty-points) |
+| Paying with points at checkout (0.6.42) | `loyalty` feature | `.commerce-points-use*` | `checkout.points` | `points_html` in the checkout refresh, `data-commerce-points`, `-toggle`, `-amount`, `-input`; inputs `use_points`, `points_amount` | — | OK |
 | Voucher "applied" line | Core | `.commerce-voucher-status*`, `--commerce-voucher-success` | `partials.voucher-status` | `data-commerce-voucher-status`, `-text`, `-icon` | — | OK |
 | Flash sale strip and countdown | `flash_sales` feature; per sale "show countdown" | `.commerce-flash*`, `.commerce-countdown` | `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time) | Countdown script inline in its partial | OK (the partial is the override point) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
@@ -1084,6 +1088,22 @@ document.addEventListener('commerce:toast', (event) => {
   `count`) bubbles from the book. Escape, Cancel and × close it (not while saving). A page opened with
   `?add=1` / `?edit={id}` (or back with errors) opens its form in the popup.
 - **Your own:** post the address form with `Accept: application/json` and render `html` where you like.
+
+### Loyalty points
+
+- **Off:** `'points_earn' => false`, Settings → Loyalty → Show "Earn N points" on product pages, or
+  `data-commerce-disable="points-earn"` around the buy block (the line stays as rendered).
+- **Data:** `Loyalty\ProductPoints::for($productView)` gives `['points' => [variantId => perUnit], 'max' => n]`
+  (null when nothing earns); a cart or checkout calculation carries `$state->data['loyalty']` (`earn`: what
+  the order will earn, `signed_in`, `balance`, `max`/`used`/`blocked`/`limits`/`rules` for spending).
+- **Keep:** in a copied `partials.buy`, `@include(Layout::view('partials.points-earn'))` inside
+  `[data-commerce-product]`; in a copied checkout, `@include($L::view('checkout.points'))` with `$state` and
+  `data-commerce-points` on its root so the refresh can swap it (`points_html`).
+- **Behaviour:** the product line multiplies the chosen variant's points by the quantity, up to `data-max`,
+  and hides at 0. At checkout, ticking Pay with my points shows the amount at once; Enter in the amount
+  refreshes the total instead of placing the order.
+- **Your own:** read `ProductPoints` / `$state->data['loyalty']` and render them as you like; the server
+  clamps any `points_amount` to the rules.
 
 ### Listing pagination
 

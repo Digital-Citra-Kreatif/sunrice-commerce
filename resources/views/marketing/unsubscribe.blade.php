@@ -1,4 +1,4 @@
-{{-- The unsubscribe page of marketing emails: standalone, so it works without the site's session. $send (or null), $done, $token. --}}
+{{-- The unsubscribe page of marketing emails: standalone, so it works without the site's session. $send (a campaign send or a customer, or null), $done, $token, $action (the form's URL; default the campaign send's). --}}
 @php($store = commerce_store_name())
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -27,7 +27,7 @@
     @else
         <p>{{ __('commerce::marketing.unsubscribe_page.question', ['store' => $store, 'email' => $send->email]) }}</p>
         <p class="note">{{ __('commerce::marketing.unsubscribe_page.note') }}</p>
-        <form method="post" action="{{ route('commerce.marketing.unsubscribe', ['token' => $token]) }}">
+        <form method="post" action="{{ $action ?? route('commerce.marketing.unsubscribe', ['token' => $token]) }}">
             <button type="submit">{{ __('commerce::marketing.unsubscribe_page.confirm') }}</button>
         </form>
     @endif

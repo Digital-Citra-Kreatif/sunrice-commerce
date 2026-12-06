@@ -23,21 +23,32 @@ class Wallet
 
     /**
      * Adds points as a lot; they expire at $expiresAt, else (unless $noExpiry) after
-     * `loyalty.expiry_days` (0: never), as earned and given-back points do.
+     * `loyalty.expiry_days` (0: never), as earned and given-back points do. With a $reference (a bonus:
+     * "signup", "review:12"), a customer gets it once: a second credit with it adds nothing.
+     *
+     * @return int the points added
      */
-    public function credit(Customer|int $customer, int $points, string $kind, ?Order $order = null, ?string $note = null, ?int $userId = null, ?CarbonInterface $expiresAt = null, bool $noExpiry = false): void
+    public function credit(Customer|int $customer, int $points, string $kind, ?Order $order = null, ?string $note = null, ?int $userId = null, ?CarbonInterface $expiresAt = null, bool $noExpiry = false, ?string $reference = null): int
     {
         if ($points <= 0) {
-            return;
+            return 0;
         }
         $days = $noExpiry ? 0 : (int) $this->settings->get('loyalty.expiry_days', 0);
-        DB::transaction(function () use ($customer, $points, $kind, $order, $note, $userId, $expiresAt, $days): void {
+
+        return DB::transaction(function () use ($customer, $points, $kind, $order, $note, $userId, $expiresAt, $days, $reference): int {
             [$id] = $this->lock($customer);
+            // Checked with the customer row locked: two credits with one reference can't both pass (the unique key backs it up).
+            if ($reference !== null && LoyaltyTransaction::query()->where('customer_id', $id)->where('reference', $reference)->exists()) {
+                return 0;
+            }
             DB::table('commerce_customers')->where('id', $id)->increment('loyalty_points', $points);
             LoyaltyTransaction::query()->create([
                 'customer_id' => $id, 'order_id' => $order?->id, 'kind' => $kind, 'points' => $points, 'remaining' => $points,
                 'expires_at' => $expiresAt ?? ($days > 0 ? now()->addDays($days)->endOfDay() : null), 'note' => $note, 'user_id' => $userId,
+                'reference' => $reference,
             ]);
+
+            return $points;
         });
     }
 

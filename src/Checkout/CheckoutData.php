@@ -18,7 +18,7 @@ final class CheckoutData
 {
     public const KEYS = [
         'email', 'phone', 'name', 'shipping_address', 'billing_same', 'billing_address', 'shipping_rate', 'payment_method',
-        'notes', 'dropship', 'terms', 'fields', 'save_address', 'address_id', 'use_points',
+        'notes', 'dropship', 'terms', 'fields', 'save_address', 'address_id', 'use_points', 'points_amount',
     ];
 
     /** @param  array<string, mixed>  $values */
@@ -51,6 +51,8 @@ final class CheckoutData
                 'dropship' => is_array($value) ? $value : [],
                 'fields' => self::sanitizeFields($value),
                 'address_id' => is_numeric($value) ? (int) $value : null,
+                // Points typed with thousands separators ("150.000") or plain; empty: as many as allowed.
+                'points_amount' => is_scalar($value) && ($digits = preg_replace('/\D+/', '', (string) $value)) !== '' ? min((int) $digits, PHP_INT_MAX >> 8) : null,
                 default => is_scalar($value) ? trim((string) $value) : null,
             };
         }
@@ -243,6 +245,7 @@ final class CheckoutData
             'email' => $this->email(),
             'phone' => $destination['phone'] ?? $this->phone(),
             'usePoints' => (bool) $this->get('use_points', false),
+            'pointsAmount' => is_int($amount = $this->get('points_amount')) ? $amount : null,
         ], fn ($v) => $v !== null);
     }
 

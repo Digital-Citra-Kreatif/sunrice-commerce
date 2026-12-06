@@ -1144,6 +1144,9 @@
             if (focused && selector === '[data-commerce-checkout-vouchers]') {
                 replacement.querySelector('[name=voucher_code]')?.focus({ preventScroll: true });
             }
+            if (focused && focused.matches('[data-commerce-points-input], [data-commerce-points-toggle]')) {
+                replacement.querySelector('[name="' + focused.name + '"]')?.focus({ preventScroll: true });
+            }
             if (focused && focused.type === 'radio') {
                 var radios = Array.from(replacement.querySelectorAll('input[type=radio]'));
                 var next = radios.find(function (radio) { return radio.value === focused.value; }) || radios[0];
@@ -1226,6 +1229,8 @@
                     replaceFragment('[data-commerce-rates]', json.rates_html);
                     replaceFragment('[data-commerce-payments]', json.payments_html);
                     replaceFragment('[data-commerce-summary]', json.summary);
+                    // Loyalty points: what may be used now, and why not (the limits follow the totals).
+                    replaceFragment('[data-commerce-points]', json.points_html);
                     if (typeof json.totals?.total?.amount === 'number') {
                         var paymentNeeded = json.totals.total.amount > 0;
                         if (paymentSection) paymentSection.hidden = !paymentNeeded;
@@ -1308,6 +1313,19 @@
                 return;
             }
             showStatus(pending ? 'updating' : failed ? 'failed' : '');
+        });
+        // 0.6.42: paying with points (checkout.points): ticking shows the amount at once (the refresh then sends
+        // it), and Enter in the amount updates the total instead of placing the order.
+        form.addEventListener('keydown', function (event) {
+            var input = event.target?.closest?.('[data-commerce-points-input]');
+            if (!input || event.key !== 'Enter') return;
+            event.preventDefault();
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        form.addEventListener('change', function (event) {
+            var toggle = event.target?.closest?.('[data-commerce-points-toggle]');
+            var amount = toggle?.closest('[data-commerce-points]')?.querySelector('[data-commerce-points-amount]');
+            if (amount) amount.hidden = !toggle.checked;
         });
         form.addEventListener('change', function (event) {
             if (submitting) return;
@@ -3906,6 +3924,35 @@
         if (!form) return;
         if (typeof form.requestSubmit === 'function') form.requestSubmit();
         else form.submit();
+    });
+
+    // 0.6.42: "Earn 1.095 points" on the product page (partials.points-earn, pattern points-earn) follows the
+    // chosen variant (data-points: points per unit by variant id) and the quantity, up to data-max.
+    document.querySelectorAll('[data-commerce-points-earn]').forEach(function (line) {
+        if (patternOff('points-earn', line)) return;
+        var root = line.closest('[data-commerce-product]');
+        var amount = line.querySelector('[data-commerce-points-earn-amount]');
+        var perUnit;
+        try { perUnit = JSON.parse(line.getAttribute('data-points') || '{}'); } catch (e) { perUnit = {}; }
+        var max = parseInt(line.getAttribute('data-max') || '0', 10) || 0;
+        var chosen = root?.querySelector('[data-commerce-variant]')?.value || Object.keys(perUnit)[0];
+        function show() {
+            var quantity = parseInt(root?.querySelector('input[name=quantity]')?.value || '1', 10);
+            var points = (Number(perUnit[chosen]) || 0) * (quantity > 0 ? quantity : 1);
+            if (max > 0) points = Math.min(points, max);
+            line.hidden = points <= 0;
+            if (amount) amount.textContent = String(points).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+        root?.addEventListener('commerce:variant', function (event) {
+            if (event.detail && event.detail.id != null) chosen = String(event.detail.id);
+            show();
+        });
+        root?.addEventListener('input', function (event) {
+            if (event.target?.name === 'quantity') show();
+        });
+        root?.addEventListener('change', function (event) {
+            if (event.target?.name === 'quantity') show();
+        });
     });
 
     // A field the shopper edits drops its error styling (its message stays until the next submit).

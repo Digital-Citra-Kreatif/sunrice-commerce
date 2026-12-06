@@ -44,6 +44,8 @@ table) is on and the email is switched on.
 | `downloads_ready` | Downloads ready | `digital` | Digital access is granted: links or files |
 | `gift_card_issued` | Gift card codes | `loyalty` | A gift card product is paid: its codes, to redeem for points |
 | `gift_card_received` | Gift card for a recipient | `loyalty` | To the person a gift card was bought for: the code, from whom, the message |
+| `points_earned` | Points earned | `loyalty` | A completed order earns points: how many, the balance and when they expire. Placeholders `:points`, `:balance_points` |
+| `points_expiring` | Points expiring soon | `loyalty` | `loyalty.expiry_reminder_days` before points expire, once per batch; **only to customers who accept marketing**, with an unsubscribe link and `List-Unsubscribe` headers ([pricing.md](pricing.md#refunds-cancellations-and-expiry)). Placeholders `:points`, `:date`, `:balance_points` |
 | `quote_received` | Quote request received | `orders` | A quote request is placed (Quotation mode, or **Request a quote instead** at an Online store checkout) |
 | `quote_ready` | Quote ready | `orders` | Staff send the priced quote, with the accept link |
 
@@ -263,16 +265,16 @@ use Sunrice\Commerce\Notifications\EmailDefinition;
 use Sunrice\Commerce\Notifications\Notifier;
 
 Commerce::registerEmail(new EmailDefinition(
-    key: 'points_expiring',
-    label: 'Points expiring soon',
+    key: 'birthday_bonus',
+    label: 'Birthday bonus',
     audience: 'customer',            // or 'staff'
     feature: 'loyalty',
-    description: 'A week before points expire.',
-    lang: 'loyalty::emails.points_expiring', // default texts: .subject, .heading, .intro, .action
+    description: 'On the customer\'s birthday, with their bonus points.',
+    lang: 'birthdays::emails.birthday_bonus', // default texts: .subject, .heading, .intro, .action
 ));
 
-app(Notifier::class)->send('points_expiring', $customer, ['points' => 120]); // an Order, Customer or Variant
+app(Notifier::class)->send('birthday_bonus', $customer, ['points' => 120]); // an Order, Customer or Variant
 ```
 
 It appears in Settings → Store → Emails with its switch, texts, preview and test. Its body part is the
-view `commerce::emails.parts.points_expiring`. See [extending.md](extending.md#emails).
+view `commerce::emails.parts.birthday_bonus`. See [extending.md](extending.md#emails).

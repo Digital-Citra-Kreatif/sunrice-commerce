@@ -86,6 +86,18 @@ return [
     'points' => [
         'title' => 'Loyalty points',
         'update' => 'Update total',
+        'amount' => 'Points to use',
+        'max' => 'Up to :points points on this order',
+        'using' => 'Using :points points (:value).',
+        'limit_max_percent' => 'Points can pay up to :percent% of an order.',
+        'limit_max_points' => 'At most :points points per order.',
+        'limit_sale' => 'Sale items are paid otherwise.',
+        'step' => 'Used in steps of :points.',
+        'min_points' => 'At least :points points at once.',
+        'blocked_min_points' => 'Points can be used from :points points. You have :balance; keep collecting.',
+        'blocked_min_order' => 'Points can be used on orders from :amount.',
+        'blocked_sale_only' => 'Points can’t pay for sale items, and everything in this order is on sale.',
+        'blocked_nothing' => 'There is nothing left to pay with points on this order.',
     ],
     'submit' => [
         'order' => 'Place order',

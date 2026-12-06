@@ -191,4 +191,21 @@ return [
         'intro' => 'Pelunasan :balance untuk pesanan :number jatuh tempo :due_date dan belum dibayar.',
         'action' => 'Buka pesanan',
     ],
+    'points_earned' => [
+        'subject' => 'Anda mendapat :points poin',
+        'heading' => 'Anda mendapat :points poin',
+        'intro' => 'Terima kasih atas pesanan :number. Poin Anda siap dipakai saat checkout.',
+        'action' => 'Lihat poin Anda',
+        'balance' => 'Saldo Anda: **:points poin** (senilai :value).',
+        'expires' => 'Poin ini kedaluwarsa pada :date.',
+    ],
+    'points_expiring' => [
+        'subject' => ':points poin kedaluwarsa pada :date',
+        'heading' => 'Poin Anda segera kedaluwarsa',
+        'intro' => ':points poin Anda kedaluwarsa pada :date. Pakai di pesanan berikutnya: 1 poin bernilai 1 rupiah saat checkout.',
+        'action' => 'Lihat poin Anda',
+        'balance' => 'Saldo Anda: **:points poin** (senilai :value).',
+        'why' => 'Anda menerima pengingat ini karena Anda bersedia menerima kabar dari :store.',
+        'unsubscribe' => 'Berhenti berlangganan',
+    ],
 ];

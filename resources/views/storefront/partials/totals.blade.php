@@ -41,4 +41,18 @@
         <div class="commerce-totals__balance"><dt>{{ ($state->deposit['balance_due_at'] ?? null) ? __('commerce::payments.balance_due_by', ['date' => \Illuminate\Support\Carbon::parse($state->deposit['balance_due_at'])->translatedFormat('j F Y')]) : __('commerce::payments.balance_later') }}</dt><dd>{{ $money->format($state->totals['total'] - $deposit) }}</dd></div>
     @endif
 </dl>
+@if ($state instanceof \Sunrice\Commerce\Pricing\CalculationState && ($state->data['loyalty']['earn'] ?? 0) > 0 && app(\Sunrice\Commerce\Loyalty\ProductPoints::class)->shown())
+    {{-- What the order earns once completed (loyalty module; the points-earn pattern). Guests are asked to sign in. --}}
+    @php($earnPoints = number_format((int) $state->data['loyalty']['earn'], 0, ',', '.'))
+    <p class="commerce-totals__points-earn" data-commerce-points-earn-order>
+        @if ($state->data['loyalty']['signed_in'] ?? false)
+            {{ __('commerce::storefront.points.order', ['points' => $earnPoints]) }}
+        @else
+            {{ __('commerce::storefront.points.order_guest', ['points' => $earnPoints]) }}
+            @if (commerce_feature('accounts'))
+                <a href="{{ \Sunrice\Account\Facades\Account::signInUrl(portal: \Sunrice\Commerce\Storefront\StoreAccount::portal()) }}">{{ __('commerce::storefront.points.sign_in') }}</a>
+            @endif
+        @endif
+    </p>
+@endif
 @endif

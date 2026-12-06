@@ -467,4 +467,11 @@ return [
         '500' => ['title' => 'Ada kendala di sisi kami', 'text' => 'Maaf, halaman ini gagal dimuat. Kami sudah diberi tahu dan sedang memeriksanya.'],
         '503' => ['title' => 'Kami segera kembali', 'text' => 'Toko sedang diperbarui sebentar. Silakan kembali beberapa menit lagi.'],
     ],
+    'points' => [
+        'earn' => 'Dapat :points poin',
+        'earn_note' => 'Poin loyalitas untuk member: 1 poin bernilai 1 rupiah di pesanan berikutnya.',
+        'order' => 'Anda akan mendapat :points poin dari pesanan ini.',
+        'order_guest' => 'Masuk untuk mendapat :points poin dari pesanan ini.',
+        'sign_in' => 'Masuk',
+    ],
 ];

@@ -46,6 +46,9 @@
     --commerce-voucher-shipping: var(--commerce-ok);
     /* "Code … applied." under the voucher field (cart and checkout, partials.voucher-status). */
     --commerce-voucher-success: var(--commerce-ok);
+    /* Loyalty points: the product page's "Earn N points" and the cart/checkout's "You'll earn N points". */
+    --commerce-points-color: var(--commerce-fg);
+    --commerce-points-icon: var(--commerce-ok);
     --commerce-radius: 0;
     /* The free-shipping progress (<x-commerce::free-shipping-progress>): a thin, quiet bar. */
     --commerce-progress-track: var(--commerce-line);
@@ -1121,6 +1124,27 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-account-announcement--page { margin-block-start: 0; }
 .commerce-account__page .commerce-account-announcement h2 { margin: 0 0 8px; font-size: 16px; text-transform: none; letter-spacing: normal; }
 .commerce-account-announcement p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.commerce-points-earn { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 14px; color: var(--commerce-points-color); }
+.commerce-points-earn[hidden] { display: none; }
+.commerce-points-earn__icon { flex: none; color: var(--commerce-points-icon); }
+.commerce-points-earn strong { font-variant-numeric: tabular-nums; }
+.commerce-totals__points-earn { margin: 10px 0 0; font-size: 13px; color: var(--commerce-points-color); }
+.commerce-totals__points-earn a { margin-inline-start: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.commerce-points-use__amount { display: grid; gap: 4px; margin-block-start: 12px; max-width: 320px; }
+.commerce-points-use__amount[hidden] { display: none; }
+.commerce-points-use__max { margin: 0; font-size: 13px; color: var(--commerce-muted); }
+.commerce-points-use__blocked { margin: 8px 0 0; font-size: 14px; color: var(--commerce-muted); }
+.commerce-points-use__rules { margin: 10px 0 0; padding-inline-start: 18px; font-size: 13px; color: var(--commerce-muted); }
+.commerce-points-use__rules li + li { margin-block-start: 2px; }
+.commerce-points__rules, .commerce-points__expiring { margin: 0 0 8px; padding-inline-start: 18px; }
+.commerce-points__rules li + li, .commerce-points__expiring li + li { margin-block-start: 4px; }
+.commerce-points__how { display: grid; gap: 24px; margin-block: 24px; }
+.commerce-account__page .commerce-points__how h2 { margin: 0 0 8px; font-size: 16px; text-transform: none; letter-spacing: normal; }
+.commerce-points__how p { margin: 0; }
+@media (min-width: 680px) {
+    .commerce-points__how { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+.commerce-points__expires { display: block; color: var(--commerce-muted); font-size: 12px; }
 .commerce-points__summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: center; }
 .commerce-points__card { padding: clamp(18px, 4vw, 28px); border: 1px solid var(--commerce-line); background: var(--commerce-surface); }
 .commerce-points__card p, .commerce-points__notes p { margin: 0; }

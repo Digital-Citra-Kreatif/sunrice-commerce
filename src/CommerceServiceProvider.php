@@ -119,6 +119,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Promotions\PriceRules\RuleMatcher::class);
         $this->app->scoped(Promotions\FlashSales\ActiveSales::class);
         $this->app->scoped(Promotions\TargetMatcher::class);
+        $this->app->scoped(Loyalty\EarnRules::class);
         $this->app->scoped(Promotions\Vouchers\StoreVouchers::class);
         $this->app->scoped(Promotions\Vouchers\VoucherOffers::class);
         $this->app->scoped(Cart\CartManager::class);
@@ -391,6 +392,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         // Stock alerts: a month after they were sent, half a year when the product never came back.
         // Loyalty points past their expiry leave the wallets.
         $commerce->onPrune('loyalty points', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\Wallet::class)->expireDue() : 0);
+        // "Your points expire soon" emails (Settings → Loyalty → Remind customers before points expire).
+        $commerce->onTick('loyalty expiry reminders', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\ExpiryReminders::class)() : 0);
         $commerce->onPrune('webhook deliveries', fn (): int => Webhooks\Models\WebhookDelivery::query()
             ->where('created_at', '<', now()->subDays(max(1, (int) config('commerce.webhooks.keep_days', 30))))->delete());
         $commerce->onPrune('payment webhook calls', function (): int {
@@ -433,6 +436,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->make(Cart\LineDetails::class)->register(fn (array $meta): array => Loyalty\GiftCardRecipient::describe($meta));
         Event::listen([Orders\Events\OrderCancelled::class, Orders\Events\OrderRefunded::class], Loyalty\Listeners\DisableGiftCards::class);
         Event::listen(Payments\Events\PaymentRecorded::class, Loyalty\Listeners\RevokePoints::class);
+        // Bonus points: a new account, an approved review (Settings → Loyalty → Bonus points).
+        Event::listen(Registered::class, fn (Registered $event) => $this->app->make(Loyalty\Bonuses::class)->signup($event->user));
+        Reviews\Models\Review::saved(function (Reviews\Models\Review $review): void {
+            if ($review->status === 'approved' && ($review->wasRecentlyCreated || $review->wasChanged('status'))) {
+                $this->app->make(Loyalty\Bonuses::class)->review($review);
+            }
+        });
         Event::listen(array_keys(Webhooks\Listeners\SendWebhooks::MAP), Webhooks\Listeners\SendWebhooks::class);
         RateLimiter::for('commerce-feeds', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('commerce-stock-alerts', fn (Request $request) => Limit::perHour(20)->by($request->ip()));

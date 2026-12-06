@@ -194,10 +194,13 @@ class EmailsSettingsController extends Controller
      */
     public static function placeholders(EmailDefinition $email): array
     {
-        $all = ['number' => 'Order number', 'name' => 'Customer name', 'store' => 'Store name', 'product' => 'Product', 'balance' => 'Balance due', 'due_date' => 'Balance due date'];
+        $all = ['number' => 'Order number', 'name' => 'Customer name', 'store' => 'Store name', 'product' => 'Product', 'balance' => 'Balance due', 'due_date' => 'Balance due date',
+            'points' => 'Points', 'date' => 'Expiry date', 'balance_points' => 'Points balance'];
         $names = match (true) {
             in_array($email->key, ['back_in_stock', 'staff_low_stock', 'staff_out_of_stock'], true) => ['product', 'name', 'store'],
             in_array($email->key, ['balance_reminder', 'staff_balance_overdue'], true) => ['number', 'name', 'store', 'balance', 'due_date'],
+            $email->key === 'points_earned' => ['number', 'name', 'store', 'points', 'balance_points'],
+            $email->key === 'points_expiring' => ['name', 'store', 'points', 'date', 'balance_points'],
             default => ['number', 'name', 'store'],
         };
 

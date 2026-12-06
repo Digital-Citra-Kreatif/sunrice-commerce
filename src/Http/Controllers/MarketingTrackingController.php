@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Marketing\Consent;
+use Sunrice\Commerce\Marketing\CustomerUnsubscribe;
 use Sunrice\Commerce\Marketing\Tracker;
 
 /**
@@ -57,6 +59,29 @@ class MarketingTrackingController extends Controller
         $this->locale($send?->locale);
 
         return response()->view('commerce::marketing.unsubscribe', ['send' => $send, 'done' => $send !== null, 'token' => $token], $send === null ? 404 : 200)
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /** The unsubscribe page of a promotional store email (points expiring soon): asks to confirm. */
+    public function customerForm(int $customer, string $token): Response
+    {
+        $found = CustomerUnsubscribe::find($customer, $token);
+        $this->locale($found?->locale);
+
+        return response()->view('commerce::marketing.unsubscribe', ['send' => $found, 'done' => false, 'token' => $token, 'action' => $found === null ? null : CustomerUnsubscribe::url($found)], $found === null ? 404 : 200)
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /** Its button, and mail clients' one-click unsubscribe: the marketing consent is withdrawn. */
+    public function customerUnsubscribe(int $customer, string $token): Response
+    {
+        $found = CustomerUnsubscribe::find($customer, $token);
+        if ($found !== null) {
+            Consent::withdraw($found, (string) $found->email);
+        }
+        $this->locale($found?->locale);
+
+        return response()->view('commerce::marketing.unsubscribe', ['send' => $found, 'done' => $found !== null, 'token' => $token], $found === null ? 404 : 200)
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 

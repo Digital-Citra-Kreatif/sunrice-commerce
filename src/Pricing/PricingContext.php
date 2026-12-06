@@ -38,6 +38,8 @@ final class PricingContext
         // The customer chose to pay with their loyalty points (the cart's choice).
         public readonly bool $usePoints = false,
         public readonly ?array $deliveryDestination = null,
+        // How many of them (null: as many as the spending rules allow).
+        public readonly ?int $pointsAmount = null,
     ) {}
 
     public static function guest(): self

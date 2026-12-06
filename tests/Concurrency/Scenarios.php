@@ -178,4 +178,14 @@ final class Scenarios
             return app(Wallet::class)->debit((int) $a['customer'], (int) $a['points'], 'redeem');
         });
     }
+
+    /**
+     * A bonus with a reference (once per customer), credited by many workers at once.
+     *
+     * @param  array{customer: int, points: int, reference: string}  $a  @return int points added
+     */
+    public static function creditBonus(array $a): int
+    {
+        return app(Wallet::class)->credit((int) $a['customer'], (int) $a['points'], 'bonus', reference: $a['reference']);
+    }
 }
