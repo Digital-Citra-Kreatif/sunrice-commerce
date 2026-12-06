@@ -150,12 +150,19 @@ class ProductViewFactory
         app(ProductDefaults::class)->preload($products->pluck('entry_id')->map(fn ($id) => (int) $id)->values()->all());
         app(StoreVouchers::class)->remember($products->pluck('entry_id')->map(fn ($id) => (int) $id)->values()->all());
         $bundles = $products->filter(fn (Product $p) => $p->isBundle())->values();
+        $componentEntries = [];
         if ($bundles->isNotEmpty()) {
-            $bundles->load('bundleItems.variant.product');
+            // The components' variants (a selectable one's choices) and tiers price "bought separately".
+            $bundles->load(['bundleItems.variant.product.variants', 'bundleItems.variant.product.tiers']);
             app(Catalog::class)->preload($bundles->all());
+            foreach ($bundles as $bundle) {
+                foreach ($bundle->bundleItems as $item) {
+                    $componentEntries[] = (int) $item->variant->product->entry_id;
+                }
+            }
         }
         if ($products->isNotEmpty() && app(Features::class)->active('pricing_rules')) {
-            app(RuleMatcher::class)->preloadFor($products->pluck('entry_id')->map(fn ($id) => (int) $id)->values()->all());
+            app(RuleMatcher::class)->preloadFor(array_values(array_unique([...$products->pluck('entry_id')->map(fn ($id) => (int) $id)->all(), ...array_filter($componentEntries)])));
         }
     }
 
@@ -276,6 +283,11 @@ class ProductViewFactory
         // Bulk prices for this visitor: the product's tiers and matching pricing rules.
         $tiers = $hidden || $single === null || ! isset($current[$single->uid]) ? [] : $this->tierTable($product, $single);
 
+        // A bundle against its components bought separately ("Save 12%").
+        $bundle = $product->isBundle() && ! $hidden && $single !== null && isset($current[$single->uid])
+            ? $this->bundleSavings($product, null, $current[$single->uid])
+            : null;
+
         $view = new ProductView(
             entry: $entry,
             product: $product,
@@ -288,6 +300,7 @@ class ProductViewFactory
             options: $options,
             variants: $variantRows,
             purchasable: ! $product->syncFailed() && $status !== 'out_of_stock',
+            bundle: $bundle,
         );
         foreach (app(ProductViewHooks::class)->extenders as $extend) {
             $view = $extend($view);
@@ -398,25 +411,86 @@ class ProductViewFactory
         return $this->shown($product, max($this->basePrice($product, $variant), (int) $variant->compare_at_price));
     }
 
-    protected function basePrice(Product $product, Variant $variant): int
+    /** @param  array<int|string, int|string>|null  $choices  a bundle's component choices */
+    protected function basePrice(Product $product, Variant $variant, ?array $choices = null): int
     {
-        return $product->isBundle() ? app(Bundles::class)->price($product, $variant) : (int) $variant->price;
+        return $product->isBundle() ? app(Bundles::class)->price($product, $variant, $choices) : (int) $variant->price;
     }
 
-    protected function currentPrice(Product $product, Variant $variant): int
+    /**
+     * The price shown now for one unit: after flash sales and pricing rules, as taxes are displayed.
+     *
+     * @param  array<int|string, int|string>|null  $choices  a bundle's component choices
+     */
+    public function currentPrice(Product $product, Variant $variant, ?array $choices = null): int
     {
-        return $this->shown($product, $this->adjustedPrice($product, $variant));
+        return $this->shown($product, $this->adjustedPrice($product, $variant, $choices));
     }
 
-    /** The unit price of one unit now (flash sales, role prices: the price adjusters), as entered. */
-    protected function adjustedPrice(Product $product, Variant $variant): int
+    /**
+     * The unit price of one unit now (flash sales, role prices: the price adjusters), as entered.
+     *
+     * @param  array<int|string, int|string>|null  $choices  a bundle's component choices
+     */
+    protected function adjustedPrice(Product $product, Variant $variant, ?array $choices = null): int
     {
-        $price = $this->basePrice($product, $variant);
+        $price = $this->basePrice($product, $variant, $choices);
         foreach (app(ProductViewHooks::class)->priceAdjusters as $adjust) {
             $price = $adjust($variant, $price);
         }
 
         return $price;
+    }
+
+    /**
+     * What one unit of a variant costs bought on its own in a quantity of $quantity, as shown: its
+     * current price, or a lower bulk price (the product's tiers, pricing rules) at that quantity.
+     * Null when it has no price for this visitor.
+     */
+    public function separatePrice(Variant $variant, int $quantity = 1): ?int
+    {
+        $product = $variant->product;
+        if (! $variant->hasPrice() || ! $this->visibility->visible()) {
+            return null;
+        }
+        $price = $this->adjustedPrice($product, $variant);
+        if ($quantity > 1 && app(Features::class)->active('pricing_rules')) {
+            // The step of the product's bulk-price ladder that $quantity reaches, as the product page shows it.
+            foreach (app(TierLadder::class)->steps($product, $variant, PricingContext::current(), $this->basePrice($product, $variant), $price) as $step) {
+                if ($quantity >= $step['min_qty'] && ($step['max_qty'] === null || $quantity <= $step['max_qty'])) {
+                    $price = min($price, (int) $step['price']);
+                }
+            }
+        }
+
+        return $this->shown($product, max(0, $price));
+    }
+
+    /**
+     * A bundle's price against its components bought separately: `worth` (the components at
+     * separatePrice() times their quantities), `price` (the bundle's shown price), `savings` and
+     * `percent` (rounded down, never overstated). Null when a component has no price.
+     *
+     * @param  array<int|string, int|string>|null  $choices
+     * @return array{price: int, worth: int, savings: int, percent: int}|null
+     */
+    public function bundleSavings(Product $bundle, ?array $choices, int $price): ?array
+    {
+        $worth = 0;
+        $components = app(Bundles::class)->components($bundle, $choices);
+        if ($components === []) {
+            return null;
+        }
+        foreach ($components as $component) {
+            $unit = $this->separatePrice($component['variant'], $component['quantity']);
+            if ($unit === null) {
+                return null;
+            }
+            $worth += $unit * $component['quantity'];
+        }
+        $savings = max(0, $worth - $price);
+
+        return ['price' => $price, 'worth' => $worth, 'savings' => $savings, 'percent' => $worth > 0 ? intdiv($savings * 100, $worth) : 0];
     }
 
     /** A price as the store shows it: including or excluding tax (Settings → Store → Taxes). */

@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
 use Sunrice\Commerce\Analytics\Day;
 use Sunrice\Commerce\Cart\Actions\AddToCart;
 use Sunrice\Commerce\Cart\CartException;
+use Sunrice\Commerce\Catalog\Bundles;
 use Sunrice\Commerce\Customers\CurrentCustomer;
 use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Http\Controllers\Storefront\OrderController;
@@ -136,7 +137,8 @@ class OrdersController
                 if ($item->variant_id === null) {
                     throw new CartException('');
                 }
-                $add->handle($item->variant_id, $item->quantity);
+                // A bundle comes back with the components chosen for it.
+                $add->handle($item->variant_id, $item->quantity, array_filter([Bundles::META => Bundles::fromMeta((array) ($item->meta['line'] ?? []))]));
                 $added++;
             } catch (CartException $e) {
                 if ($e->reason === 'cart_full') {

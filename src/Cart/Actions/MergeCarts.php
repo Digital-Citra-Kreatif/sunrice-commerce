@@ -54,7 +54,7 @@ class MergeCarts
                 if (($maximum = $variant->maxOrderQuantity()) !== null) {
                     $quantity = min($quantity, $maximum);
                 }
-                $availability = $this->catalog->check($variant, $quantity);
+                $availability = $this->catalog->check($variant, $quantity, null, (array) $item->meta);
                 if (! $availability->isOk() && ($availability->details['available'] ?? 0) >= $variant->minOrderQuantity()) {
                     $quantity = (int) $availability->details['available'];
                 }

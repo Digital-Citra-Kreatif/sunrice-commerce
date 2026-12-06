@@ -673,6 +673,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `commerce:cards-added` | `.commerce-products`, bubbles | `cards`, `page`, `direction` | Product cards were added to a grid (set up card scripts that don't use delegated handlers) |
 | `commerce:mega-menu` | `[data-commerce-mega]`, bubbles | `open` (true or false), `key` (the item's) | A mega menu panel opens or closes |
 | `commerce:reviews` | `[data-commerce-reviews-dialog]`, bubbles | `page` | After a page of the All reviews dialog is swapped in (reviews-dialog) |
+| `commerce:bundle` | `.commerce-bundle-offer`, bubbles | `key`, `combination` (see [Bundle picker](#bundle-picker)) | The shopper picks a bundle component's variant (bundle-picker) |
 
 ```js
 document.addEventListener('commerce:cart-updated', (event) => {
@@ -723,6 +724,7 @@ underneath takes over.
 | `discount-progress` | `storefront.discount_progress.cart` (and `.checkout`) | No "Spend Rp… more to get 10% off" in the cart's and checkout's summary |
 | `voucher-links` | `storefront.voucher_links` | `?voucher=CODE` is ignored, and no link notice toast |
 | `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Settings → Loyalty → Show "Earn N points" on product pages) |
+| `bundle-picker` | `storefront.bundle_picker` | A bundle's component choices (`bundle[position]` selects) stay, but picking one no longer updates the price, saving and worth in place; the bag prices the choice ([catalog.md](catalog.md#bundles)) |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -787,6 +789,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Paying with points at checkout (0.6.42) | `loyalty` feature | `.commerce-points-use*` | `checkout.points` | `points_html` in the checkout refresh, `data-commerce-points`, `-toggle`, `-amount`, `-input`; inputs `use_points`, `points_amount` | — | OK |
 | Voucher "applied" line | Core | `.commerce-voucher-status*`, `--commerce-voucher-success` | `partials.voucher-status` | `data-commerce-voucher-status`, `-text`, `-icon` | — | OK |
 | Flash sale block, cards and countdown | `flash_sales` feature; per sale "show countdown", "show how much is sold", "announce it" | `.commerce-flash*`, `.commerce-countdown*`, `.commerce-card__flash` | `partials.flash-block`, `partials.flash-card`, `partials.flash-remind`, `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time), `data-zero`, `data-commerce-flash-remind` | `commerce.js` (0.6.43; server clock, zero actions; was an inline script) | OK (the partials are the override points) |
+| Bundle deal, contents and component picker (0.6.46) | `bundle_picker`; `data-commerce-disable="bundle-picker"` (the live update only; the deal line, contents and choices are product data) | `.commerce-bundle-deal*`, `.commerce-bundle-offer*`, `.commerce-badge--bundle`, `.commerce-bundle-contents*` (bag lines), `.commerce-bundle-sets*` (a component's page), `--commerce-bundle-save`, `--commerce-bundle-thumb` | `partials.bundle-savings`, `partials.bundle-items`, `partials.bundle-contents`, `product.bundles`, `partials.badges` | `data-commerce-bundle` (every combination's `price_formatted`, `savings`, `percent`, `worth_formatted`, `available`, `max`, `items`), `bundle[position]` on add to cart, `commerce:bundle`, `commerce:variant`, `ProductView::bundleSavings()`, `BundleOffers::for()`/`containing()`, `CartView::components()` | — | Done: [Bundle picker](#bundle-picker) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
 | Bulk prices (quantity ladder, 0.6.37) | Only shown with bulk prices or pricing rules; `bulk_pricing`; `data-commerce-disable="bulk-pricing"` | `.commerce-tiers*` (`__row.is-active`, `__saving`, `__next`), `--commerce-tier-active`, `--commerce-tier-active-bg`, `--commerce-tier-note` | `partials.bulk-pricing` (rows cloned from its `<template data-commerce-tier-row>`) | `data-commerce-tiers` (the ladder JSON), the picker rows' `tiers`, `ProductView::tierLadder()`, `commerce:tier` | — | Done: [Bulk prices](#bulk-prices) |
 | Cart line bulk saving and nudge (0.6.37) | `bulk_pricing` | `.commerce-line-tier*` | `partials.cart-line-tier` (in `cart.line` and `partials.mini-cart-line`) | `CartView::lineTier()`, the cart JSON's `lines[].tier` | — | Done |
@@ -1170,6 +1173,28 @@ document.addEventListener('commerce:toast', (event) => {
   it; each placeholder is swapped for its part, its scripts run, its dialogs are set up and
   `commerce:deferred` fires. Details in [performance.md](performance.md#deferred-sections).
 - **Your own:** fetch `?deferred=1` yourself and cut the marks, or render the parts in place.
+
+### Bundle picker
+
+- **Off:** `'bundle_picker' => false`, or `data-commerce-disable="bundle-picker"` around the buying block.
+  The selects stay in the add-to-cart form and post as `bundle[position]`; the bag prices the choice.
+- **Data:** `data-commerce-bundle` on `.commerce-bundle-offer` holds `{"combinations": {"14-20": {…}}}`, keyed
+  by the chosen variant ids of the selectable components in item order: `price_formatted`, `savings`,
+  `savings_formatted`, `percent` (rounded down), `worth_formatted`, `available` (null: unlimited), `max`
+  (the quantity's limit) and `items` (each component's formatted worth). Left out past
+  `BundleOffers::MAX_COMBINATIONS` (64).
+- **Keep:** `select[data-commerce-bundle-choice]` named `bundle[position]` inside the add form,
+  `[data-commerce-bundle-item]` (in item order) with `[data-commerce-bundle-item-worth]`,
+  `[data-commerce-bundle-item-unit]` and `[data-commerce-bundle-image]` (an option's `data-image` and
+  `data-unit`), `[data-commerce-bundle-deal]` with `[data-commerce-bundle-savings]`,
+  `[data-commerce-bundle-percent]` and `[data-commerce-bundle-worth]`, `[data-commerce-bundle-unavailable]`.
+- **Behaviour:** a change updates the price (`[data-commerce-price] [data-commerce-amount]`), the deal
+  line (hidden when the combination saves nothing), each component's worth and photo, turns Add to
+  cart off for a sold-out combination, then sends `commerce:variant` on the buying block (the
+  bundle's variant with the combination's `stock` and `max`, so the quantity limit and buy bar follow)
+  and `commerce:bundle` (`{ key, combination }`, bubbles).
+- **Your own:** read `BundleOffers::for($product)` in your template (items, options, combinations) and
+  post `bundle[position]=variant id` with the add to cart.
 
 ### Live search count
 

@@ -42,7 +42,7 @@ class UpdateCartItem
     {
         // Other lines of the variant (with other meta) count too.
         $others = (int) $item->cart->items()->where('variant_id', $item->variant_id)->whereKeyNot($item->id)->sum('quantity');
-        $availability = $this->catalog->check($item->variant->loadMissing('product'), $others + $quantity, commerce_customer());
+        $availability = $this->catalog->check($item->variant->loadMissing('product'), $others + $quantity, commerce_customer(), (array) $item->meta);
         if (! $availability->isOk()) {
             $variant = $item->variant;
             // The most this line can hold: the stock (or sale allowance) or the per-order maximum, less the variant's other lines.

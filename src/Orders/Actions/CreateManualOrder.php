@@ -129,7 +129,7 @@ class CreateManualOrder
                 'fee_total' => $state->totals['fee'],
                 'tax_total' => $state->totals['tax'],
                 'total' => $state->totals['total'],
-                'weight' => (int) array_sum(array_map(fn ($l) => $l->requiresShipping ? (int) $l->variant->weight * $l->quantity : 0, $state->lines)),
+                'weight' => (int) array_sum(array_map(fn ($l) => $l->requiresShipping ? $l->weight() * $l->quantity : 0, $state->lines)),
                 'placed_at' => now(),
                 'paid_at' => $state->totals['total'] === 0 ? now() : null,
             ])->save();

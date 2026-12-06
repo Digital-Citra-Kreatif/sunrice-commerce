@@ -25,7 +25,7 @@ class GetProductTool extends ProductTool
         .'options [{id, name, taxonomy, values [{id, label, term_id}]}] (variable products), '
         .'variants [{id (keep existing ids), options {optionId: valueId}, sku, barcode, price, compare_at_price, cost (integers, smallest currency unit), weight (grams), length/width/height (mm), '
         .'track_stock, initial_stock (only for new variants; change stock with commerce_adjust_stock), backorders (no | allow | notify), low_stock_threshold, stock_status, min_qty, max_qty, qty_step, active}], '
-        .'bundle {items [{variant_id, quantity}], pricing (fixed | percent_off | amount_off), value}, tiers [{min_qty, type (percent_off | amount_off | fixed_price), value}].';
+        .'bundle {items [{variant_id, quantity, choose (bool: the shopper may pick another variant of that product)}], pricing (fixed | percent_off | amount_off), value}, tiers [{min_qty, type (percent_off | amount_off | fixed_price), value}].';
 
     protected function run(Request $request): Response
     {

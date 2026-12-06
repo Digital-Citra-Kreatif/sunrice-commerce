@@ -1,23 +1,9 @@
 {{--
-    Under the buying block: what a bundle contains, how a digital product
-    is delivered, and whether it ships. $product: ProductView.
+    Under the buying block: how a digital product is delivered, and whether
+    it ships. $product: ProductView. (A bundle's contents moved into the
+    buying block, partials.bundle-items, in 0.6.46.)
 --}}
 @php($model = $product->product)
-@if ($model->isBundle() && $model->bundleItems->isNotEmpty())
-    <section class="commerce-extras commerce-bundle" aria-labelledby="commerce-bundle-title">
-        <h2 class="commerce-extras__title" id="commerce-bundle-title">{{ __('commerce::storefront.theme.bundle_contents') }}</h2>
-        <ul class="commerce-bundle__items">
-            @foreach ($model->bundleItems as $item)
-                @php($component = ($e = $item->variant?->product?->entry()) !== null ? $e->shownIn() : null)
-                <li>
-                    <span class="commerce-bundle__qty">{{ $item->quantity }} ×</span>
-                    @if ($component?->url())<a href="{{ $component->url() }}">{{ $component->title }}</a>@else<span>{{ $component?->title ?? $item->variant?->sku }}</span>@endif
-                    @if (filled($item->variant?->title))<span class="commerce-muted">{{ $item->variant->title }}</span>@endif
-                </li>
-            @endforeach
-        </ul>
-    </section>
-@endif
 @if ($model->downloadable)
     @php($delivery = (array) ($model->delivery ?? []))
     <section class="commerce-extras commerce-digital" aria-labelledby="commerce-digital-title">

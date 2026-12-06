@@ -126,6 +126,8 @@ final class ProductValue
                 'items' => array_values(array_map(fn ($item) => [
                     'variant_id' => self::int($item['variant_id'] ?? null),
                     'quantity' => max(1, self::int($item['quantity'] ?? null) ?? 1),
+                    // The shopper may pick another variant of this product (a chair's finish).
+                    'choose' => (bool) ($item['choose'] ?? false),
                 ], array_filter(self::list($bundle['items'] ?? []), 'is_array'))),
             ];
         }

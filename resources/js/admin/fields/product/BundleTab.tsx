@@ -1,6 +1,6 @@
 import { React, adminUrl, fetchJson, ui } from '../../lib/sunrice';
 import { formatMoney } from '../../lib/money';
-import { Money, NativeSelect, NumberInput, Row, Section } from './controls';
+import { Money, NativeSelect, NumberInput, Row, Section, Toggle } from './controls';
 import type { TabProps } from './types';
 
 type Option = { id: number; label: string; sku: string | null; price: number; available: boolean };
@@ -39,10 +39,15 @@ export function BundleTab({ value, update, path }: TabProps) {
                 {bundle.items.map((item, i) => {
                     const product = item.variant_id ? known[item.variant_id] : null;
                     return (
-                    <div key={i} className="cm:flex cm:items-center cm:gap-3">
+                    <div key={i} className="cm:flex cm:flex-wrap cm:items-center cm:gap-3">
                         <div className="cm:flex-1 cm:text-sm">
                             <span>{product?.label || (product === undefined ? 'Loading product…' : 'Unavailable product')}</span>
-                            {product?.available === false && <p className="cm:text-xs cm:text-destructive">Replace this unavailable variant to sell the bundle.</p>}
+                            {product?.available === false && !item.choose && <p className="cm:text-xs cm:text-destructive">Replace this unavailable variant to sell the bundle.</p>}
+                            <div className="cm:mt-2">
+                                <Toggle id={`${path}-bundle-choose-${i}`} label="Shopper picks the variant" checked={!!item.choose}
+                                    hint="They choose another variant of this product (a finish, a size); this one is picked when they don't."
+                                    onChange={(choose) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, choose } : x)) })} />
+                            </div>
                         </div>
                         <div className="cm:w-24"><NumberInput min={1} value={item.quantity} onChange={(q) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, quantity: q ?? 1 } : x)) })} /></div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => setBundle({ items: bundle.items.filter((_, j) => j !== i) })}>Remove</Button>

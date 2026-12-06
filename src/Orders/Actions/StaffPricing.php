@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Orders\Actions;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Validation\ValidationException;
+use Sunrice\Commerce\Catalog\Bundles;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Calculator;
@@ -23,7 +24,7 @@ use Sunrice\Commerce\Support\MoneyFormatter;
 class StaffPricing
 {
     /**
-     * @param  array<int, array{variant_id: int|string, quantity: int|string, unit_price?: int|string|null, item_id?: int|string|null, frozen?: int, frozen_source?: string}>  $lines
+     * @param  array<int, array{variant_id: int|string, quantity: int|string, unit_price?: int|string|null, item_id?: int|string|null, frozen?: int, frozen_source?: string, bundle?: array<int|string, int|string>|null}>  $lines
      * @param  array{shipping?: array{label: string, cost: int}, discount?: array{label: string, amount: int}}  $overrides
      * @param  array<string, mixed>|null  $destination
      * @param  array<string, mixed>|null  $billing
@@ -39,7 +40,8 @@ class StaffPricing
             if ($variant === null || (int) $line['quantity'] <= 0) {
                 continue;
             }
-            $meta = array_filter(['item_id' => $line['item_id'] ?? null]);
+            // A bundle's component choices (item position => variant id) stay with its line.
+            $meta = array_filter(['item_id' => $line['item_id'] ?? null, Bundles::META => is_array($line[Bundles::META] ?? null) ? $line[Bundles::META] : null]);
             if (isset($line['unit_price']) && $line['unit_price'] !== '') {
                 $meta['unit_price'] = (int) $line['unit_price'];
                 $meta['price_source'] = 'manual';

@@ -48,7 +48,7 @@ class ResolveLines implements CalculationStage
                 $seenDigital[$variant->id] = true;
                 $line->quantity = 1;
             }
-            $check[$key] = [$variant, $line->quantity];
+            $check[$key] = [$variant, $line->quantity, $line->meta];
         }
         $results = $staff ? [] : $this->catalog->checkMany($check, $state->ctx->customer);
         // Prices hidden from this customer: every line is on request (the catalog let them in for a quote).

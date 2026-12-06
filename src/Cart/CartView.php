@@ -72,7 +72,7 @@ class CartView implements JsonSerializable
         $bundles = $cart->items->map(fn (CartItem $i) => $i->variant->product)
             ->filter(fn (Product $p) => $p->isBundle() && ! $p->relationLoaded('bundleItems'))->unique('id')->values();
         if ($bundles->isNotEmpty()) {
-            (new EloquentCollection($bundles->all()))->load('bundleItems.variant.product');
+            (new EloquentCollection($bundles->all()))->load('bundleItems.variant.product.variants');
         }
         $checkout = (array) $cart->checkout;
         $ctx = $ctx->with(array_filter([
@@ -226,7 +226,7 @@ class CartView implements JsonSerializable
         $variant = $row['line']->variant;
         $limits = array_filter([$variant->maxOrderQuantity()], fn (?int $max) => $max !== null);
         $product = $variant->product;
-        $available = $product->isBundle() ? app(Bundles::class)->available($product) : app(Inventory::class)->available($variant);
+        $available = $product->isBundle() ? app(Bundles::class)->available($product, Bundles::fromMeta($row['line']->meta)) : app(Inventory::class)->available($variant);
         if ($available !== PHP_INT_MAX) {
             $others = array_sum(array_map(fn (array $other) => $other['item']->id !== $row['item']->id && $other['line']->variant->id === $variant->id ? $other['line']->quantity : 0, $this->lines));
             $limits[] = max(0, $available - $others);
@@ -467,6 +467,8 @@ class CartView implements JsonSerializable
                 'product_title' => (string) ($row['entry']->title ?? $row['entry']->draft_title ?? ''),
                 'variant_title' => $row['line']->variant->title !== '' ? $row['line']->variant->title : null,
                 'details' => app(LineDetails::class)->for($row['line']->meta),
+                // A bundle's components as chosen (one set), else [].
+                'components' => $this->components($row),
                 'image' => $images[$row['item']->id] ?? null,
                 'url' => $this->lineUrl($row),
                 'line_price' => $linePrice($row['line']),
@@ -495,6 +497,47 @@ class CartView implements JsonSerializable
         ];
     }
 
+    /** @var array<int, EntryTranslation|null>|null entry id => the components' entries as shown */
+    protected ?array $componentEntries = null;
+
+    /**
+     * What a bundle line holds per set, as the shopper chose it (empty for other lines):
+     * quantity, product title, variant title and the component's page.
+     *
+     * @param  array{item: CartItem, line: CalcLine}  $row
+     * @return list<array{quantity: int, title: string, variant_title: string|null, url: string|null}>
+     */
+    public function components(array $row): array
+    {
+        $parts = $row['line']->components();
+        if ($parts === []) {
+            return [];
+        }
+        if ($this->componentEntries === null) {
+            // Every bundle line's components at once.
+            $ids = [];
+            foreach ($this->lines as $other) {
+                foreach ($other['line']->components() as $part) {
+                    $ids[] = (int) $part['variant']->product->entry_id;
+                }
+            }
+            $this->componentEntries = Entry::query()->with('translations', 'collection')->whereIn('id', array_values(array_unique($ids)))->get()
+                ->mapWithKeys(fn (Entry $e) => [(int) $e->id => LiveEntries::translation($e)])->all();
+        }
+        $out = [];
+        foreach ($parts as $part) {
+            $entry = $this->componentEntries[(int) $part['variant']->product->entry_id] ?? null;
+            $out[] = [
+                'quantity' => $part['quantity'],
+                'title' => (string) ($entry->title ?? $part['variant']->sku ?? ''),
+                'variant_title' => $part['variant']->title !== '' ? $part['variant']->title : null,
+                'url' => $entry?->url(),
+            ];
+        }
+
+        return $out;
+    }
+
     /**
      * The product page with the line's variant chosen.
      *
@@ -504,6 +547,10 @@ class CartView implements JsonSerializable
     {
         $url = $row['entry']?->url();
         $variant = $row['line']->variant;
+        if ($url !== null && ($choices = Bundles::fromMeta($row['line']->meta)) !== null) {
+            // A bundle opens with the components chosen for it.
+            return $url.(str_contains($url, '?') ? '&' : '?').http_build_query([Bundles::META => $choices]);
+        }
         if ($url === null || ! ($row['product']?->isVariable() ?? false) || $variant->uid === '') {
             return $url;
         }

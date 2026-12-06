@@ -50,13 +50,13 @@ class CartController
     public function add(Request $request, AddToCart $add): RedirectResponse
     {
         $data = $request->validate(['variant' => ['required_without:options', 'nullable', 'integer'], 'product' => ['nullable', 'integer'], 'options' => ['nullable', 'array'],
-            'quantity' => ['nullable', 'integer', 'min:1', 'max:100000']]);
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:100000'], 'bundle' => ['nullable', 'array', 'max:20'], 'bundle.*' => ['integer']]);
         $variant = VariantFromOptions::fromRequest($data);
         if ($variant === null) {
             return back()->with('commerce.error', __('commerce::storefront.product.unavailable'));
         }
         try {
-            $item = $add->handle($variant, (int) ($data['quantity'] ?? 1), GiftCardRecipient::meta($request, $variant));
+            $item = $add->handle($variant, (int) ($data['quantity'] ?? 1), [...GiftCardRecipient::meta($request, $variant), ...array_filter(['bundle' => $data['bundle'] ?? null])]);
         } catch (CartException $e) {
             return back()->with('commerce.error', $e->getMessage());
         }

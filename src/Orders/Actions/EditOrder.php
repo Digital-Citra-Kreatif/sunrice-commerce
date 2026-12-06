@@ -68,6 +68,10 @@ class EditOrder
             $existing = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
             foreach ($lines as &$line) {
                 $item = isset($line['item_id']) ? $existing->get((int) $line['item_id']) : null;
+                if ($item !== null && (int) $line['variant_id'] === (int) $item->variant_id) {
+                    // A bundle keeps the components chosen for it.
+                    $line[Bundles::META] = Bundles::fromMeta((array) ($item->meta['line'] ?? []));
+                }
                 if ($item !== null && (! isset($line['unit_price']) || $line['unit_price'] === '')) {
                     $line['variant_id'] = (int) $item->variant_id;
                     $line['frozen'] = $item->unit_price;
@@ -126,9 +130,9 @@ class EditOrder
                 // Compared per stocked variant: lines already sold hold what they were
                 // sold with (a bundle's own components), new lines what they hold today.
                 $held = [];
-                $add = function (Variant $variant, int $qty, int $sign) use (&$held): void {
+                $add = function (Variant $variant, int $qty, int $sign, ?array $choices = null) use (&$held): void {
                     $parts = $variant->product->isBundle()
-                        ? array_map(fn (array $c) => [$c['variant'], $c['quantity']], app(Bundles::class)->explode($variant->product, $qty))
+                        ? array_map(fn (array $c) => [$c['variant'], $c['quantity']], app(Bundles::class)->explode($variant->product, $qty, $choices))
                         : [[$variant, $qty]];
                     foreach ($parts as [$part, $partQty]) {
                         $held[$part->id] = [$part, ($held[$part->id][1] ?? 0) + $sign * $partQty];
@@ -140,7 +144,7 @@ class EditOrder
                     }
                 }
                 foreach ($state->lines as $line) {
-                    $add($line->variant->loadMissing('product'), $line->quantity, 1);
+                    $add($line->variant->loadMissing('product'), $line->quantity, 1, Bundles::fromMeta($line->meta));
                 }
                 $more = array_values(array_filter($held, fn (array $h) => $h[1] > 0));
                 $less = array_values(array_map(fn (array $h) => [$h[0], -$h[1]], array_filter($held, fn (array $h) => $h[1] < 0)));

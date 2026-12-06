@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.6.46 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
+A theme that copies `partials.buy` should add, as Commerce's own does (docs/catalog.md#bundles):
+`$bundleOffer = BundleOffers::for($product, …)` at the top, `@include(…'partials.bundle-savings')`
+under the price and `@include(…'partials.bundle-items', ['choose' => true])` inside the add form
+(`['choose' => false]` outside it); one that copies the product page can add
+`@include(…'product.bundles')` under the buying block, and one that copies `partials.badges` or a
+product card can show `$product->bundleSavings()` ("Set · Save 12%").
+
+### Added
+
+- **Shoppers pick a set's finishes** (docs/catalog.md#bundles). A bundle component marked **Shopper
+  picks the variant** (`bundle.items[].choose`, column `commerce_bundle_items.selectable`) offers every
+  live variant of its product on the set's page (`bundle[position]` with Add to cart); the bag line keeps
+  the choices in its meta (`bundle`), and price (`percent_off` / `amount_off` follow the chosen
+  components), stock, weight, the order's component lines, reservations, cancellations, refunds, staff
+  order edits, "buy again" and accepted quotes all use them. A saved variant that is sold out gives way
+  to the first variant that can fill the set.
+- **The deal is on the page.** Under a bundle's price: "Save Rp2.472.000 (12%) vs buying separately ·
+  Bought separately: ~~Rp20.600.000~~" (`partials.bundle-savings`), where "separately" is what the
+  chosen pieces cost on their own now at that quantity (flash sales, pricing rules, the piece's own bulk
+  price), as taxes are shown, and the percent is rounded down. Then "In this set · 7 pieces": each
+  piece's photo, link, quantity and worth ("worth Rp11.700.000 (6 × Rp1.950.000)"), with a select for a
+  selectable piece whose dearer options say what they add ("+Rp1.500.000") (`partials.bundle-items`).
+  With the `bundle-picker` pattern (`storefront.bundle_picker`) a choice updates the price, saving,
+  worth and photo in place and turns Add to cart off for a sold-out combination (every combination is
+  priced ahead in `data-commerce-bundle`, `Catalog\BundleOffers`; `commerce:bundle` event).
+- **"Set · Save 12%" badge** on cards and the product page (`.commerce-badge--bundle`,
+  `ProductView::$bundle` / `bundleSavings()`). A set that saves nothing shows none.
+- **Bag, drawer and checkout fold a set's contents**: "7 pieces in this set" (`partials.bundle-contents`,
+  `CartView::components()`, `components` in the cart JSON); the line links to the set with its choices.
+  Order emails list a set's pieces under it, as the order page, invoice and packing slip did.
+- **"Buy it as a set and save" on a piece's page**: the published, available sets holding it, best
+  saving first (`product.bundles`, `BundleOffers::containing()`, `catalog.bundle_cross_links`).
+
+### Fixed
+
+- **Bundles shipped weightless.** Shipping rates and the order's weight read the bundle's own variant
+  weight, so a set without one (as the editor saves it) went out at 0 g; they now use its components'
+  weights, as the docs and the product feed always did (`CalcLine::weight()`).
+- **A set and the same piece on its own could both stay in the bag** when together they wanted more
+  than the stock, and checkout then refused the order. Bag lines now share stock in line order
+  (`Catalog::checkMany()`), and the later line is lowered with a notice before checkout.
+- Accepting a quote reserves the components a bundle was quoted with, not what it holds today.
+- **An honest saving next to bulk prices.** "Bought separately" counts a piece at the bulk price its
+  quantity in the set reaches on its own (six chairs at their "from 6" price), so a 12%-off set whose
+  chairs have a 10% bulk price says "Save 6%", not 12%; the contents now say why ("6 × Rp1.755.000,
+  bulk price"). The product page's live subtotal (0.6.44) follows the set's chosen finishes.
+
 ## 0.6.45 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. No theme change needed.

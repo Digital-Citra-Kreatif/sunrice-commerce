@@ -96,17 +96,18 @@ class DatabaseInventory implements Inventory
     }
 
     /**
-     * Lines with bundles replaced by their components, summed per variant.
+     * Lines with bundles replaced by their components (as chosen), summed per variant.
      *
-     * @param  array<int, array{0: Variant, 1: int}>  $lines
+     * @param  array<int, array{0: Variant, 1: int, 2?: array<int|string, int|string>|null}>  $lines
      * @return array<int, array{0: Variant, 1: int}>
      */
     protected function explode(array $lines): array
     {
         $out = [];
-        foreach ($lines as [$variant, $qty]) {
+        foreach ($lines as $line) {
+            [$variant, $qty] = $line;
             $parts = $variant->product->isBundle()
-                ? array_map(fn (array $c) => [$c['variant'], $c['quantity']], app(Bundles::class)->explode($variant->product, $qty))
+                ? array_map(fn (array $c) => [$c['variant'], $c['quantity']], app(Bundles::class)->explode($variant->product, $qty, $line[2] ?? null))
                 : [[$variant, $qty]];
             foreach ($parts as [$part, $partQty]) {
                 $out[$part->id] = [$part, ($out[$part->id][1] ?? 0) + $partQty];

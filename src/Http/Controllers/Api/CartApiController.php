@@ -46,11 +46,11 @@ class CartApiController
     public function add(Request $request, AddToCart $add): JsonResponse
     {
         $data = $request->validate(['variant' => ['required_without:options', 'nullable', 'integer'], 'product' => ['nullable', 'integer'], 'options' => ['nullable', 'array'],
-            'quantity' => ['nullable', 'integer', 'min:1', 'max:100000']]);
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:100000'], 'bundle' => ['nullable', 'array', 'max:20'], 'bundle.*' => ['integer']]);
 
         return $this->attempt(function () use ($add, $data, $request) {
             $variant = VariantFromOptions::fromRequest($data) ?? throw new CartException(__('commerce::storefront.product.unavailable'));
-            $item = $add->handle($variant, (int) ($data['quantity'] ?? 1), GiftCardRecipient::meta($request, $variant));
+            $item = $add->handle($variant, (int) ($data['quantity'] ?? 1), [...GiftCardRecipient::meta($request, $variant), ...array_filter(['bundle' => $data['bundle'] ?? null])]);
 
             return __('commerce::storefront.cart.added', ['product' => (string) ((($e = $item->variant->product->entry()) !== null ? LiveEntries::translation($e)?->title : null) ?? '')]);
         });

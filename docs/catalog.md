@@ -387,27 +387,96 @@ don't take stock. To use stock from another system, bind your own `Contracts\Inv
 ## Bundles
 
 A bundle is a fixed list of 1 to 20 variants of other products, simple or variable, each with a
-quantity. Bundles can't contain bundles.
+quantity: "buy together for a special price" (a dining table and six chairs). Bundles can't contain
+bundles.
 
 ```json
-"bundle": { "pricing": "percent_off", "value": 1000, "items": [{ "variant_id": 381, "quantity": 2 }] }
+"bundle": { "pricing": "percent_off", "value": 1200, "items": [
+    { "variant_id": 14, "quantity": 1, "choose": true },
+    { "variant_id": 20, "quantity": 6, "choose": true }
+] }
 ```
 
 `variant_id` is the component's variant id in `commerce_variants` (from the product picker or the
-`commerce_get_product` MCP tool).
+`commerce_get_product` MCP tool). `choose` (the editor's **Shopper picks the variant**) lets the
+shopper pick another live variant of that product (the chairs' finish, the table's length); the saved
+variant is the one picked when they don't.
 
 | `pricing` | Price |
 | --- | --- |
 | `fixed` | The bundle's own variant price |
-| `percent_off` | The components' sum minus `value` basis points (at most 100%) |
+| `percent_off` | The components' sum minus `value` basis points (at most 100%), rounded half up to the rupiah |
 | `amount_off` | The components' sum minus `value` minor units (not below zero) |
 
-- **Availability**: a bundle can be bought while every component can. A component that is gone,
-  inactive or unpublished stops it. Its stock is the smallest `component stock ÷ quantity` among
-  tracked components without backorders.
-- **Weight**: the bundle's own weight, or else the components' weights times their quantities.
-- **Orders** take the components' stock. The order shows the bundle with its components as child
-  lines, and downloadable components deliver their files.
+The sum is the components' own prices (`price`, not a flash sale or bulk price) times their
+quantities, for the variants chosen. A `percent_off` or `amount_off` set follows its components'
+prices; a `fixed` one doesn't (keep choosable variants of a fixed set at one price).
+
+- **Choices** travel with the add to cart as `bundle[position]=variant id` (position: the item's
+  place in the list, from 0). The bag line keeps every selectable component's variant in its meta
+  (`bundle` => [position => variant id], `Catalog\Bundles::META`), so the same set in two finishes is
+  two lines. A choice that isn't a live variant of the component's product is ignored; a component
+  whose saved variant can't fill it (sold out) takes the first variant that can.
+- **Availability**: a bundle can be bought while every component (as chosen) can. A component that is
+  gone, inactive or unpublished stops it. Its stock is the smallest `component stock ÷ quantity` among
+  tracked components without backorders. Bag lines share stock: a set and the same chairs on their own
+  line (or in another set) draw on one count, in line order, and a line that would take more is lowered
+  with a notice before checkout, not refused at it.
+- **Weight**: the bundle's own weight, or else the chosen components' weights times their
+  quantities; shipping rates, the order's weight and the product feed use it (before 0.6.46 shipping
+  read the bundle's own weight only, so a set without one shipped at 0 g).
+- **Orders** take the chosen components' stock. The order shows the bundle with its components as
+  child lines (on the order page, emails, invoice and packing slip), and downloadable components
+  deliver their files. Cancelling or refunding with restock gives back the components the set was sold
+  with, even when the bundle has changed since; staff editing the order keep its choices. A refund is
+  of whole sets (the bundle line); to refund one damaged piece of a set, refund an amount and adjust
+  that piece's stock by hand.
+- **Promotions** treat the bundle as a product of its own: its tiers, pricing rules, flash sales and
+  vouchers that target it apply to the set's price; a voucher or flash sale on a component doesn't.
+- **Taxes** use the bundle's own tax class.
+
+### What the shopper sees
+
+- **Product page**: under the price, "Save Rp 2.472.000 (12%) vs buying separately · Bought
+  separately: ~~Rp 20.600.000~~" (`partials.bundle-savings`), then "In this set · 7 pieces": each
+  component's photo, link, quantity and worth ("worth Rp 11.700.000 (6 × Rp 1.950.000)"), and for a
+  selectable one a select of its variants (`partials.bundle-items`). Picking one updates the price,
+  saving, worth and photo in place ([bundle-picker](theming.md#bundle-picker)).
+- **"Bought separately"** is what the chosen components cost on their own now, at the quantity in the
+  set: their current price (flash sales, pricing rules) or a lower bulk price at that quantity (six
+  chairs get the chair's own "from 6" price), as taxes are displayed. The saving is that minus the
+  set's shown price; the percent is rounded down so it is never overstated. A set that saves nothing
+  (a fixed price above the sum, or components on sale) shows no saving. So a set at 12% off its
+  components' list prices whose six chairs reach a 10% bulk price on their own saves only ~6% against
+  buying separately, and says 6%: the chairs' line then reads "(6 × Rp 1.755.000, bulk price)"
+  (`items[].bulk`), so the struck-through total adds up. Give such a set a deeper discount (or a fixed
+  price) if it should stay the better deal.
+- **Cards and the product page** carry a "Set · Save 12%" badge (`.commerce-badge--bundle`,
+  `ProductView::bundleSavings()`).
+- **Bag, drawer and checkout summary**: a bundle line folds its contents, "7 pieces in this set"
+  (`partials.bundle-contents`, `CartView::components($row)`), and links to the set with its choices.
+- **A component's page** lists the sets that hold it, "Buy it as a set and save", best saving first
+  (`product.bundles`, `BundleOffers::containing()`; off with `catalog.bundle_cross_links`).
+- **Search and listings** show bundles like any product; their structured data is a Product with the
+  set's price and availability.
+
+```php
+use Sunrice\Commerce\Catalog\BundleOffers;
+
+$offer = app(BundleOffers::class)->for(commerce_product($entry)); // items, pieces, price, worth, savings, percent, combinations
+$sets = app(BundleOffers::class)->containing(commerce_product($entry)->product); // ProductViews of the sets holding it
+```
+
+```blade
+{{-- A theme's own card badge --}}
+@if ($saving = $product->bundleSavings())
+    <span class="my-badge">{{ __('commerce::storefront.bundle.badge', ['percent' => $saving['percent']]) }}</span>
+@endif
+```
+
+"Frequently bought together" (pick add-ons on a product page, a discount when bought together) is not
+a bundle: use a bundle with selectable components for a fixed set, and the product's upsells and a
+pricing rule or automatic discount for loose add-ons.
 
 ## Digital products
 

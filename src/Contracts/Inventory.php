@@ -19,9 +19,10 @@ interface Inventory
     public function available(Variant $variant): int;
 
     /**
-     * Take stock for lines, all or nothing (bundles take their components).
+     * Take stock for lines, all or nothing (bundles take their components:
+     * the ones chosen in a line's third element, item position => variant id).
      *
-     * @param  array<int, array{0: Variant, 1: int}>  $lines
+     * @param  array<int, array{0: Variant, 1: int, 2?: array<int|string, int|string>|null}>  $lines
      *
      * @throws OutOfStock
      */

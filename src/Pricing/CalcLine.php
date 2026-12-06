@@ -69,7 +69,27 @@ final class CalcLine
     {
         $product = $this->product();
 
-        return $this->basePrice ??= $product->isBundle() ? app(Bundles::class)->price($product, $this->variant) : (int) $this->variant->price;
+        return $this->basePrice ??= $product->isBundle() ? app(Bundles::class)->price($product, $this->variant, Bundles::fromMeta($this->meta)) : (int) $this->variant->price;
+    }
+
+    /** Grams of one unit: the variant's weight, or a bundle's (its own, else its components' as chosen). */
+    public function weight(): int
+    {
+        $product = $this->product();
+
+        return (int) ($product->isBundle() ? app(Bundles::class)->weight($product, $this->variant, Bundles::fromMeta($this->meta)) : $this->variant->weight);
+    }
+
+    /**
+     * A bundle line's components as the shopper chose them (empty for any other line).
+     *
+     * @return array<int, array{variant: Variant, quantity: int}> per unit of the line
+     */
+    public function components(): array
+    {
+        $product = $this->product();
+
+        return $product->isBundle() ? app(Bundles::class)->explode($product, 1, Bundles::fromMeta($this->meta)) : [];
     }
 
     public function discount(): int

@@ -1,4 +1,4 @@
-import { R as f, j as r, c as b, b as e, a as l, i as w, d as k, u as N, P as D, m as F } from "./main-CPnxgJhJ.js";
+import { R as f, j as r, c as b, b as e, a as l, i as w, d as k, u as N, P as D, m as F } from "./main-BsLNX-tD.js";
 function P({ codes: a }) {
   const { Card: p, CardHeader: c, CardTitle: m, CardDescription: u, CardContent: v, Button: n, Input: o, Label: d } = b, [h, s] = f.useState("100"), [t, C] = f.useState(a.prefix ?? ""), [y, g] = f.useState(!1), S = (i) => {
     i.preventDefault(), g(!0), w.router.post(l(a.generateUrl), { count: Number(h), prefix: t }, { preserveScroll: !0, onFinish: () => g(!1) });

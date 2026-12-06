@@ -201,8 +201,10 @@ class ProductProjector
         }
         BundleItem::query()->where('product_id', $product->id)->delete();
         foreach ($value['bundle']['items'] ?? [] as $position => $item) {
-            BundleItem::query()->create(['product_id' => $product->id, 'variant_id' => $item['variant_id'], 'quantity' => $item['quantity'], 'position' => $position]);
+            BundleItem::query()->create(['product_id' => $product->id, 'variant_id' => $item['variant_id'], 'quantity' => $item['quantity'], 'position' => $position, 'selectable' => (bool) ($item['choose'] ?? false)]);
         }
+        // Which sets hold which products (a component's "Buy it as a set") is read again.
+        Bundles::forgetSets();
 
         // Download files: attach the referenced ones, detach the rest (kept for existing grants).
         $attached = [];

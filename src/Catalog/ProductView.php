@@ -70,6 +70,7 @@ final class ProductView implements JsonSerializable
      * @param  array<int, array<string, mixed>>  $options
      * @param  array<int, array<string, mixed>>|Closure(): array<int, array<string, mixed>>  $variants  the rows, or a closure building them when first read
      * @param  array<string, mixed>|null  $flashSale
+     * @param  array{price: int, worth: int, savings: int, percent: int}|null  $bundle  a bundle against its components bought separately
      */
     public function __construct(
         public readonly EntryTranslation $entry,
@@ -84,6 +85,7 @@ final class ProductView implements JsonSerializable
         array|Closure $variants,
         public readonly ?array $flashSale = null,
         public readonly bool $purchasable = true,
+        public readonly ?array $bundle = null,
     ) {
         $this->variantRows = $variants;
     }
@@ -207,7 +209,7 @@ final class ProductView implements JsonSerializable
             'entry' => $this->entry, 'product' => $this->product, 'type' => $this->type, 'price' => $this->price,
             'badges' => $this->badges, 'stock' => $this->stock, 'cta' => $this->cta, 'tiers' => $this->tiers,
             'options' => $this->options, 'variants' => $this->variantRows, 'flashSale' => $this->flashSale,
-            'purchasable' => $this->purchasable, ...$changes,
+            'purchasable' => $this->purchasable, 'bundle' => $this->bundle, ...$changes,
         ]);
     }
 
@@ -289,6 +291,27 @@ final class ProductView implements JsonSerializable
     public function value(string $handle): mixed
     {
         return $this->entry->values()[$handle] ?? null;
+    }
+
+    public function isBundle(): bool
+    {
+        return $this->type === 'bundle';
+    }
+
+    /**
+     * What a bundle saves against its components bought separately, when it saves anything:
+     * `savings` and `worth` (formatted too) and `percent` (rounded down). Null otherwise.
+     *
+     * @return array{price: int, worth: int, savings: int, percent: int, worth_formatted: string, savings_formatted: string}|null
+     */
+    public function bundleSavings(): ?array
+    {
+        if ($this->bundle === null || $this->bundle['savings'] <= 0) {
+            return null;
+        }
+        $money = app(MoneyFormatter::class);
+
+        return [...$this->bundle, 'worth_formatted' => $money->format($this->bundle['worth']), 'savings_formatted' => $money->format($this->bundle['savings'])];
     }
 
     public function isVariable(): bool

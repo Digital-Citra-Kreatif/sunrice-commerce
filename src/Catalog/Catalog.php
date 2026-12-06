@@ -30,26 +30,81 @@ class Catalog
         protected CheckoutMode $checkoutMode,
     ) {}
 
-    public function check(Variant $variant, int $qty, mixed $customer = null): Availability
+    /**
+     * @param  array<string, mixed>|null  $meta  the line's meta (a bundle's component choices)
+     */
+    public function check(Variant $variant, int $qty, mixed $customer = null, ?array $meta = null): Availability
     {
         $product = $variant->product;
         $this->loadPublished([$product]);
 
-        return $this->evaluate($product, $variant, $qty, $customer);
+        return $this->evaluate($product, $variant, $qty, $customer, Bundles::fromMeta($meta));
     }
 
     /**
-     * Several lines at once, with one entry query per collection.
+     * Several lines at once, with one entry query per collection. The lines
+     * also share stock: a component of a bundle and the same variant on its
+     * own line (or in another bundle) draw on one count, given out in line
+     * order, so a cart never holds more than checkout can take.
      *
-     * @param  array<int|string, array{0: Variant, 1: int}>  $lines
+     * @param  array<int|string, array{0: Variant, 1: int, 2?: array<string, mixed>|null}>  $lines  [variant, quantity, meta]
      * @return array<int|string, Availability>
      */
     public function checkMany(array $lines, mixed $customer = null): array
     {
         $this->preload(array_map(fn (array $line) => $line[0]->product, $lines));
         $results = [];
-        foreach ($lines as $key => [$variant, $qty]) {
-            $results[$key] = $this->evaluate($variant->product, $variant, $qty, $customer);
+        foreach ($lines as $key => $line) {
+            $results[$key] = $this->evaluate($line[0]->product, $line[0], $line[1], $customer, Bundles::fromMeta($line[2] ?? null));
+        }
+
+        return $this->shareStock($lines, $results);
+    }
+
+    /**
+     * Lowers the lines that would together take more of a variant than it
+     * has (only carts holding a bundle; other lines are one per variant and
+     * meta, and AddToCart already counts a variant's lines together).
+     *
+     * @param  array<int|string, array{0: Variant, 1: int, 2?: array<string, mixed>|null}>  $lines
+     * @param  array<int|string, Availability>  $results
+     * @return array<int|string, Availability>
+     */
+    protected function shareStock(array $lines, array $results): array
+    {
+        $hasBundle = false;
+        foreach ($lines as $line) {
+            $hasBundle = $hasBundle || $line[0]->product->isBundle();
+        }
+        if (! $hasBundle) {
+            return $results;
+        }
+        $left = [];
+        foreach ($lines as $key => $line) {
+            [$variant, $qty] = $line;
+            if (! $results[$key]->isOk() && $results[$key]->reason !== 'out_of_stock') {
+                continue;
+            }
+            $qty = $results[$key]->isOk() ? $qty : (int) ($results[$key]->details['available'] ?? 0);
+            // Per unit of the line: a bundle's components, or the variant itself.
+            $parts = $variant->product->isBundle()
+                ? array_map(fn (array $c) => [$c['variant'], $c['quantity']], app(Bundles::class)->explode($variant->product, 1, Bundles::fromMeta($line[2] ?? null)))
+                : [[$variant, 1]];
+            $fit = $qty;
+            foreach ($parts as [$part, $perUnit]) {
+                $left[$part->id] ??= $this->inventory->available($part);
+                if ($left[$part->id] !== PHP_INT_MAX) {
+                    $fit = min($fit, intdiv(max(0, $left[$part->id]), max(1, $perUnit)));
+                }
+            }
+            foreach ($parts as [$part, $perUnit]) {
+                if ($left[$part->id] !== PHP_INT_MAX) {
+                    $left[$part->id] -= $fit * $perUnit;
+                }
+            }
+            if ($fit < $line[1]) {
+                $results[$key] = new Availability('out_of_stock', ['available' => max(0, $fit)]);
+            }
         }
 
         return $results;
@@ -85,7 +140,8 @@ class Catalog
         return $this->published[$product->entry_id] ?? false;
     }
 
-    protected function evaluate(Product $product, Variant $variant, int $qty, mixed $customer): Availability
+    /** @param  array<int|string, int|string>|null  $choices  a bundle's component choices */
+    protected function evaluate(Product $product, Variant $variant, int $qty, mixed $customer, ?array $choices = null): Availability
     {
         if ($product->removed_at !== null || ! ($this->published[$product->entry_id] ?? false)) {
             return new Availability('not_published');
@@ -116,7 +172,7 @@ class Catalog
         if ($qty < $min || ($max !== null && $qty > $max) || ($qty - $min) % max(1, $variant->qty_step) !== 0) {
             return new Availability('qty_rules', ['min' => $min, 'max' => $max, 'step' => $variant->qty_step, 'over_max' => $max !== null && $qty > $max]);
         }
-        $available = $product->isBundle() ? app(Bundles::class)->available($product) : $this->inventory->available($variant);
+        $available = $product->isBundle() ? app(Bundles::class)->available($product, $choices) : $this->inventory->available($variant);
         if ($available < $qty) {
             return new Availability('out_of_stock', ['available' => max(0, $available)]);
         }

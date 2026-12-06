@@ -38,7 +38,7 @@ export interface ProductValue {
     tax_class: string | null;
     options: ProductOption[];
     variants: Variant[];
-    bundle: { pricing: 'fixed' | 'percent_off' | 'amount_off'; value: number; items: Array<{ variant_id: number | null; quantity: number }> } | null;
+    bundle: { pricing: 'fixed' | 'percent_off' | 'amount_off'; value: number; items: Array<{ variant_id: number | null; quantity: number; choose?: boolean }> } | null;
     downloads: Download[];
     delivery: { modes: string[]; download_limit: number | null; expiry_days: number | null } | null;
     tiers: Tier[];
