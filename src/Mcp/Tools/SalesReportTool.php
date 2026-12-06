@@ -51,7 +51,7 @@ class SalesReportTool extends CommerceTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'report' => $schema->string()->enum(['sales', 'products', 'categories', 'brands', 'vouchers', 'customers', 'stock', 'ctas']),
+            'report' => $schema->string()->enum(['sales', 'products', 'categories', 'brands', 'promotions', 'vouchers', 'customers', 'stock', 'ctas']),
             'period' => $schema->string()->enum(array_keys(Period::PRESETS)),
             'from' => $schema->string(), 'to' => $schema->string(),
             'interval' => $schema->string()->enum(['day', 'week', 'month']),

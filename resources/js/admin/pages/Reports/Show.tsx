@@ -29,7 +29,7 @@ const count = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits
 
 function format(value: unknown, kind: Kind): string {
     if (value === null || value === undefined || value === '') return '—';
-    if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`).toLocaleDateString() : String(value);
+    if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : String(value);
     if (kind === 'money') return formatMoney(value);
     if (kind === 'percent') return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
     return count(value);

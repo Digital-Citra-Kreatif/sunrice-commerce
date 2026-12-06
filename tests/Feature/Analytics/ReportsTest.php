@@ -68,15 +68,15 @@ it('reports products, categories, brands, vouchers, customers, stock and calls t
     expect(run('brands')['rows'])->toBe([['term' => 'Acme', 'products' => 2, 'units' => 3, 'revenue' => 360000, 'views' => 40, 'conversion' => 7.5]])
         ->and(run('categories')['rows'][0])->toMatchArray(['term' => 'Kaos Pria', 'units' => 2, 'revenue' => 160000]);
 
-    expect(run('vouchers')['rows'])->toBe([['code' => 'HEMAT', 'uses' => 1, 'discount' => 10000, 'revenue' => 150000, 'href' => null]]);
+    expect(run('vouchers')['rows'])->toBe([['code' => 'HEMAT', 'name' => '', 'uses' => 1, 'discount' => 10000, 'revenue' => 150000, 'href' => null]]);
 
     $customers = run('customers');
     expect($customers['rows'][0])->toMatchArray(['customer' => 'Ani', 'orders' => 2, 'spent' => 350000, 'last_order' => '2026-03-09'])
-        ->and(collect($customers['summary'])->pluck('value', 'key')->all())->toBe(['new_customers' => 1, 'returning_customers' => 1]);
+        ->and(collect($customers['summary'])->pluck('value', 'key')->all())->toBe(['customers' => 1, 'new_customers' => 1, 'returning_customers' => 0, 'repeat_rate' => 100.0]);
 
     $stock = run('stock');
     expect(array_column($stock['rows'], 'status', 'sku'))->toBe(['TAS' => 'Out of stock', 'KAOS' => 'Low'])
-        ->and(collect($stock['summary'])->pluck('value', 'key')->all())->toBe(['low' => 1, 'out' => 1, 'value' => 60000]);
+        ->and(collect($stock['summary'])->pluck('value', 'key')->all())->toBe(['low' => 1, 'out' => 1, 'waiting' => 0, 'value' => 60000]);
 
     expect(run('ctas')['rows'][0])->toMatchArray(['product' => 'Kaos', 'whatsapp' => 3, 'inquiry' => 1, 'total' => 4, 'rate' => 10.0]);
 });

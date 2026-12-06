@@ -100,7 +100,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Analytics\Reports\Reports::class, function (): Analytics\Reports\Reports {
             $reports = new Analytics\Reports\Reports;
             foreach ([Analytics\Reports\SalesReport::class, Analytics\Reports\ProductsReport::class, Analytics\Reports\CategoriesReport::class,
-                Analytics\Reports\BrandsReport::class, Analytics\Reports\VouchersReport::class, Analytics\Reports\CustomersReport::class,
+                Analytics\Reports\BrandsReport::class, Analytics\Reports\PromotionsReport::class, Analytics\Reports\VouchersReport::class, Analytics\Reports\CustomersReport::class,
                 Analytics\Reports\StockReport::class, Analytics\Reports\CtasReport::class] as $report) {
                 $reports->register($report);
             }
