@@ -11,6 +11,7 @@ use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Orders\Timeline;
 use Sunrice\Commerce\Payments\Contracts\AddsUniqueCode;
 use Sunrice\Commerce\Payments\Contracts\PaymentMethod;
+use Sunrice\Commerce\Payments\Methods\GatewayMethod;
 use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentContext;
 use Sunrice\Commerce\Payments\PaymentManager;
@@ -147,7 +148,13 @@ class PayWithMethod
         [$locked, $payment] = $result;
         $order->setRawAttributes($locked->getAttributes(), true);
 
-        return app(StartPayment::class)->handle($locked, $payment) ?? PaymentStart::instructions();
+        $start = app(StartPayment::class)->handle($locked, $payment);
+        if ($start === null && $this->payments->get($payment->method) instanceof GatewayMethod) {
+            // The gateway didn't answer: the payment stays open (paying again retries it), and the shopper is told.
+            throw new DomainException(__('commerce::checkout.errors.payment_unavailable', ['method' => (string) $payment->method_title]));
+        }
+
+        return $start ?? PaymentStart::instructions();
     }
 
     /** A payment for the balance on an already-locked order; an open one with the same method is kept. */

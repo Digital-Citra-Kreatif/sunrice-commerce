@@ -15,6 +15,7 @@ beforeEach(function () {
     $this->mug = checkoutStore();
     FakeRedirectGateway::$created = 0;
     FakeRedirectGateway::$status = 'pending';
+    FakeRedirectGateway::$down = false;
     app(Commerce::class)->registerPaymentMethod(FakeRedirectGateway::class);
     $stored = (array) app(StoreSettings::class)->get('payments.methods');
     app(StoreSettings::class)->saveSection('payments', ['methods' => [...$stored, 'fake_redirect' => ['active' => true, 'title' => ['id' => 'Bayar online'],
@@ -86,4 +87,25 @@ it('shows which keys are set, never their values, and the notification URL', fun
 
     expect($fields[0]['instructions'])->toContain('FAKE_SANDBOX_KEY (set)', 'FAKE_KEY (missing)', '/commerce/webhooks/fake_redirect')
         ->not->toContain('secret-value');
+});
+
+it('tells the shopper when the gateway does not answer, and lets them pay again or another way', function () {
+    FakeRedirectGateway::$down = true;
+    $cart = cartWith([[$this->mug, 1]]);
+    $input = checkoutInput(['payment_method' => 'fake_redirect']);
+    $this->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => seenHash($cart, $input)]);
+    $order = Order::query()->sole();
+    $message = 'Bayar online sedang tidak merespons. Pilih metode pembayaran lain atau coba lagi beberapa menit lagi. Anda belum ditagih.';
+    expect(session('commerce.error'))->toBe($message)
+        ->and([$order->status, $order->payment_status])->toBe(['pending', 'unpaid'])
+        ->and($order->payments()->sole()->reference)->toBeNull();
+
+    // Still down on the pay page: the same message, nothing charged, the payment kept for the next try.
+    $this->from("/order/{$order->order_key}/pay")->post("/order/{$order->order_key}/pay", ['payment_method' => 'fake_redirect'])
+        ->assertRedirect("/order/{$order->order_key}/pay")->assertSessionHas('commerce.error', $message);
+    expect($order->payments()->count())->toBe(1);
+
+    FakeRedirectGateway::$down = false;
+    $this->post("/order/{$order->order_key}/pay", ['payment_method' => 'fake_redirect'])->assertRedirectContains('https://redirect.example/');
+    expect($order->payments()->count())->toBe(1)->and(FakeRedirectGateway::$created)->toBe(1);
 });

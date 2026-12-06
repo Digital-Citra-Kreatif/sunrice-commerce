@@ -42,6 +42,7 @@ use Sunrice\Commerce\Orders\Timeline;
 use Sunrice\Commerce\Payments\Actions\StartPayment;
 use Sunrice\Commerce\Payments\Contracts\AddsUniqueCode;
 use Sunrice\Commerce\Payments\Contracts\StartsCheckoutSession;
+use Sunrice\Commerce\Payments\Methods\GatewayMethod;
 use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Payments\UniqueCodes;
@@ -174,7 +175,10 @@ class PlaceOrder
             if ($start?->kind !== 'redirect' || blank($start->url)) {
                 app(ResolveCheckoutSession::class)->releaseUnopened($order);
 
-                throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+                // No answer from the gateway (StartPayment reported it): say so, so the shopper picks another method or tries again.
+                throw new CheckoutRefused($start === null
+                    ? __('commerce::checkout.errors.payment_unavailable', ['method' => (string) ($order->payment_method_title ?: $order->payment_method)])
+                    : __('commerce::checkout.errors.payment_status'));
             }
 
             return new PlacedOrder($order, new CompletionResponse($start->url), false);
@@ -189,6 +193,10 @@ class PlaceOrder
             }
             $payment = $order->payments()->first();
             $start = $payment !== null && $order->status !== OrderStatus::CANCELLED ? app(StartPayment::class)->handle($order, $payment) : null;
+            if ($payment !== null && $start === null && app(PaymentManager::class)->get($payment->method) instanceof GatewayMethod && app()->bound('session.store')) {
+                // The order is placed; its gateway didn't open a page. The order page offers to pay again or another way.
+                session()->flash('commerce.error', __('commerce::checkout.errors.payment_unavailable', ['method' => (string) ($order->payment_method_title ?: $payment->method)]));
+            }
             $response = $start?->kind === 'redirect' ? new CompletionResponse((string) $start->url) : $completion->afterPlaced($order);
 
             return new PlacedOrder($order, $response, true);

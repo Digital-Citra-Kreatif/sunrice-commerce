@@ -113,6 +113,7 @@ return [
     'errors' => [
         'on_request' => 'Some products in your cart have no price for you yet. Send the cart as a quote request instead.',
         'payment_status' => 'We couldn’t confirm your payment status. Try again to check before editing your checkout.',
+        'payment_unavailable' => ':method isn’t responding right now. Choose another payment method or try again in a few minutes. You haven’t been charged.',
         'empty' => 'Your cart is empty.',
         'sign_in' => 'Please sign in to check out.',
         'verify_email' => 'The store already has a customer with your email address. Verify it (ask for a link on your account page) to check out.',
