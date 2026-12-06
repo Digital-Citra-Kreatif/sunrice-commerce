@@ -9,6 +9,8 @@
     skips them; the toast template is what commerce.js clones for toasts.
     data-commerce-flash (0.6.43): the countdowns' clock address and words.
     data-commerce-search-log: the search log's beacon address (Analytics\SearchLog).
+    data-commerce-track: the tracking API's address, only while tracking is on (docs/tracking.md);
+    partials.tracking-head adds the connectors' script once an ID is set (nothing otherwise).
     Missing theme files are logged (Storefront\ThemeAssets::reportMissing())
     and, with APP_DEBUG on, shown on the page, so an unstyled store is never
     silent.
@@ -26,11 +28,12 @@
             <link rel="stylesheet" href="{{ asset($commerceSkin) }}?v={{ filemtime($skinPath) }}">
         @endif
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.tracking-head'))
     @endpush
     @push('scripts')
         @if (is_file($commerceJs = public_path($commerceTheme.'/commerce.js')))
             @php($commerceDisabled = \Sunrice\Commerce\Storefront\Patterns::disabled())
-            <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif data-commerce-search-min="{{ \Sunrice\Commerce\Catalog\ProductSearch::minChars() }}" @if ($commerceSearchLog = app(\Sunrice\Commerce\Analytics\SearchLog::class)->beaconUrl()) data-commerce-search-log="{{ $commerceSearchLog }}" @endif @if (commerce_feature('flash_sales') && \Illuminate\Support\Facades\Route::has('commerce.flash-sale.clock')) data-commerce-flash="{{ json_encode(['clock' => \Sunrice\Commerce\Storefront\StorefrontRoutes::url('commerce.flash-sale.clock', absolute: false), 'days' => __('commerce::storefront.flash.days'), 'ended' => __('commerce::storefront.flash.ended'), 'live' => __('commerce::storefront.flash.live'), 'updating' => __('commerce::storefront.flash.updating')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}" @endif></script>
+            <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif data-commerce-search-min="{{ \Sunrice\Commerce\Catalog\ProductSearch::minChars() }}" @if ($commerceSearchLog = app(\Sunrice\Commerce\Analytics\SearchLog::class)->beaconUrl()) data-commerce-search-log="{{ $commerceSearchLog }}" @endif @if ($commerceTrack = app(\Sunrice\Commerce\Tracking\TrackingSettings::class)->apiUrl()) data-commerce-track="{{ $commerceTrack }}" @endif @if (commerce_feature('flash_sales') && \Illuminate\Support\Facades\Route::has('commerce.flash-sale.clock')) data-commerce-flash="{{ json_encode(['clock' => \Sunrice\Commerce\Storefront\StorefrontRoutes::url('commerce.flash-sale.clock', absolute: false), 'days' => __('commerce::storefront.flash.days'), 'ended' => __('commerce::storefront.flash.ended'), 'live' => __('commerce::storefront.flash.live'), 'updating' => __('commerce::storefront.flash.updating')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}" @endif></script>
         @endif
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.toast'))
         @if ($commerceThemeMissing !== [] && config('app.debug'))

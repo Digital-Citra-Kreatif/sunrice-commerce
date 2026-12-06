@@ -45,6 +45,7 @@ use Sunrice\Commerce\Shipping\Types\LocalPickup;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Tracking\Tracker;
 
 /**
  * The one-page checkout. Works without JavaScript: the form posts with
@@ -114,6 +115,14 @@ class CheckoutController
         }
         [$data, $view] = $this->resolveSelections($cart, $data);
         $view->acknowledgePrices();
+        // begin_checkout once per cart content (a reload or a field refresh doesn't repeat it).
+        $seen = 'commerce.tracking.checkout';
+        $tracker = app(Tracker::class);
+        $lines = $tracker->active() ? $cart->id.':'.collect($view->lines)->map(fn (array $row) => $row['item']->id.'x'.$row['line']->quantity)->implode(',') : null;
+        if ($lines !== null && $request->session()->get($seen) !== $lines) {
+            $request->session()->put($seen, $lines);
+            $tracker->later(['later' => 'cart', 'event' => 'begin_checkout']);
+        }
         $terms = TermsPage::entry();
         $values = $terms?->values() ?? [];
         $intro = is_string($values['intro'] ?? null) ? $values['intro'] : '';

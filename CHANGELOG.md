@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.64 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate; tracking connectors stay off until an ID is set.
+
+### Added
+
+- **Shopping events for GA4, Google Tag Manager, Meta Pixel and TikTok** ([docs/tracking.md](docs/tracking.md)).
+  The whole shopper journey in the GA4 ecommerce schema, pushed to `window.dataLayer` and sent as a
+  `commerce:track` DOM event: `view_item_list`, `select_item`, `view_item`, `view_promotion`,
+  `select_promotion`, `search`, `add_to_cart`, `remove_from_cart`, `add_to_wishlist`, `view_cart`,
+  `begin_checkout`, `add_shipping_info`, `add_payment_info`, `purchase` (once per order, the order
+  number as `transaction_id`), `generate_lead` (quote request, WhatsApp order or chat, marked forms),
+  `login` and `sign_up`. A bundle is one item. No personal data in any event.
+- **Settings → Tracking:** GA4 measurement ID, Tag Manager container, Meta Pixel ID, TikTok Pixel ID
+  (each off while empty; their origins join the Content-Security-Policy only when set), a switch for
+  the whole layer, and **Ask for consent first** (Google Consent Mode v2 denied until a cookie banner
+  calls `commerceConsent.update()`). Env fallbacks: `COMMERCE_GA4_ID`, `COMMERCE_GTM_ID`,
+  `COMMERCE_META_PIXEL_ID`, `COMMERCE_TIKTOK_PIXEL_ID`, `COMMERCE_TRACKING`, `COMMERCE_TRACKING_CONSENT`.
+- Pages carry no tracking data (whole-page cache and HTML size unchanged): commerce.js reads catalog
+  items from `GET commerce/api/track/items` and the server's events from JSON answers or, after a page
+  load or redirect, once from `GET commerce/api/track/events`.
+
 ## 0.6.63 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate. New: [docs/security.md](docs/security.md)

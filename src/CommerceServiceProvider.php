@@ -194,7 +194,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         }
         $config = $this->app['config'];
         $package = require dirname(__DIR__).'/config/commerce.php';
-        foreach (['address_autofill', 'storefront', 'seo'] as $block) {
+        foreach (['address_autofill', 'storefront', 'seo', 'tracking'] as $block) {
             $current = $config->get("commerce.{$block}");
             $defaults = is_array($package) && is_array($package[$block] ?? null) ? $package[$block] : [];
             $config->set("commerce.{$block}", array_replace($defaults, is_array($current) ? $current : []));
@@ -234,6 +234,12 @@ class CommerceServiceProvider extends PackageServiceProvider
         // Through the HTTP kernel, which keeps its own copy of the groups and syncs the router's from it.
         $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\ApplyVoucherLink::class);
         EncryptCookies::except(Promotions\Vouchers\VoucherLinks::COOKIE);
+        // Shopping events for the data layer (docs/tracking.md): recorded per request, handed to commerce.js in
+        // JSON answers or through the session + the plain `commerce_track` flag cookie; connector origins join the CSP.
+        $this->app->scoped(Tracking\Tracker::class);
+        $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
+        EncryptCookies::except(Tracking\Tracker::COOKIE);
+        Tracking\RecordTrackingEvents::register();
         // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
         Seo\StoreSeo::register();
         // One address per category, brand and tag page; no hidden sold-out products in the sitemap.

@@ -29,6 +29,7 @@ use Sunrice\Commerce\Loyalty\GiftCardRecipient;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\ShoppingDestination;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
+use Sunrice\Commerce\Tracking\Tracker;
 use Sunrice\Commerce\View\Components\Cart as CartComponent;
 
 /** The cart page and its forms (work without JavaScript: redirects with flash messages). */
@@ -43,6 +44,7 @@ class CartController
         }
 
         $view = CartView::for($cart);
+        app(Tracker::class)->later(['later' => 'cart', 'event' => 'view_cart']);
 
         return tap(view(Layout::view('cart'), ['cart' => $view, 'seoTitle' => __('commerce::storefront.cart.title')]), fn () => $view->acknowledgePrices());
     }
