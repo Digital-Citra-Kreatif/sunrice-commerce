@@ -715,6 +715,8 @@ underneath takes over.
 | `reviews-dialog` | `storefront.reviews_dialog` | No All reviews dialog; "See all reviews (N)" goes to the reviews page (`reviews/{product}`) |
 | `deferred-sections` | `storefront.deferred_sections` | `<x-commerce::deferred>` parts (the product page's reviews and recommendations) are in the first HTML instead of loading as the shopper scrolls near ([performance.md](performance.md#deferred-sections)) |
 | `address-dialog` | `storefront.account_address_dialog` | My Account → Addresses: Add address and Edit go to the page's address form instead of the address popup |
+| `bulk-pricing` | `storefront.bulk_pricing` | The product page's bulk prices are a plain table (no row following the quantity, no live unit price, no "Add 2 more" note) and cart lines don't show their bulk saving or the next step |
+| `bulk-hint` | `storefront.bulk_hint` | Product cards don't say "Buy more, save up to 10%" |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -775,7 +777,9 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Voucher "applied" line | Core | `.commerce-voucher-status*`, `--commerce-voucher-success` | `partials.voucher-status` | `data-commerce-voucher-status`, `-text`, `-icon` | — | OK |
 | Flash sale strip and countdown | `flash_sales` feature; per sale "show countdown" | `.commerce-flash*`, `.commerce-countdown` | `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time) | Countdown script inline in its partial | OK (the partial is the override point) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
-| Bulk prices (quantity offers) | Only shown with tiers | `.commerce-tiers*` | `partials.bulk-pricing` | `data-commerce-tiers`, `ProductView::$tiers` | — | OK |
+| Bulk prices (quantity ladder, 0.6.37) | Only shown with bulk prices or pricing rules; `bulk_pricing`; `data-commerce-disable="bulk-pricing"` | `.commerce-tiers*` (`__row.is-active`, `__saving`, `__next`), `--commerce-tier-active`, `--commerce-tier-active-bg`, `--commerce-tier-note` | `partials.bulk-pricing` (rows cloned from its `<template data-commerce-tier-row>`) | `data-commerce-tiers` (the ladder JSON), the picker rows' `tiers`, `ProductView::tierLadder()`, `commerce:tier` | — | Done: [Bulk prices](#bulk-prices) |
+| Cart line bulk saving and nudge (0.6.37) | `bulk_pricing` | `.commerce-line-tier*` | `partials.cart-line-tier` (in `cart.line` and `partials.mini-cart-line`) | `CartView::lineTier()`, the cart JSON's `lines[].tier` | — | Done |
+| Card bulk hint (0.6.37) | `bulk_hint`; `data-commerce-disable="bulk-hint"` | `.commerce-card__bulk` | `partials.bulk-hint` | `ProductView::bulkSaving()` | — | Done |
 | Variant picker and swatches | `variants` feature | `.commerce-picker*` | `partials.variant-picker` | `commerce:variant`, `data-commerce-picker` (variants JSON) | Script inline in its partial | OK (documented) |
 | Product card | Core | `.commerce-card*`, `card_price` | `<x-commerce::product-card>`, `partials.product-card` | `commerce_product()` | — | OK |
 | Checkout shipping and payment pickers | `shipping`, `payments` features | `.commerce-radio*`, `.commerce-shipping-methods*` | `partials.shipping-methods`, `partials.payment-methods` | `POST checkout/refresh` returns the fragments | — | OK |
@@ -902,6 +906,22 @@ trap and Escape handling, or wait for the [shared drawer](#shared-drawer).
   your bar shows (and removing it after), and set `--commerce-buy-bar-space` to your bar's height
   so the page bottom stays clear. Listen to `commerce:sticky-bar` to react to Commerce's own bar.
 - **Keep:** `data-commerce-buy-controls`, `data-commerce-add`, `data-commerce-product`.
+
+### Bulk prices
+
+- **Off:** `'bulk_pricing' => false` (a plain table, cart lines without the note), `'bulk_hint' => false`
+  (no card hint), or `data-commerce-disable="bulk-pricing bulk-hint"` around a product or listing.
+- **Data:** `ProductView::tierLadder($variant)` gives a variant's steps for this visitor
+  (`min_qty`, `max_qty`, `amount`, `price`, `was`, `percent`, `label`, `basis`); every picker row
+  (`data-commerce-picker`) carries its own as `tiers`; `data-commerce-tiers` on the table holds the
+  shown variant's, with `basis` (`product`: every variant in the cart counts) and the product's
+  `variants`. Cart lines: `CartView::lineTier($row)` and the cart JSON's `lines[].tier`
+  (`saving`, `percent`, `next`: `count`, `price`, `percent`, `any`). See [pricing.md](pricing.md#bulk-prices-on-the-storefront).
+- **Events:** `commerce:tier` on the product (`detail.step`, `detail.index`, `detail.counted`) after
+  each change of the quantity, the variant or the cart; `commerce:variant` brings the new ladder.
+- **Keep:** in a copy of `partials.bulk-pricing`, `data-commerce-tiers` with its `data-message-*` and
+  `data-label-*`, `data-commerce-tier-rows`, the row `<template data-commerce-tier-row>` with
+  `data-commerce-tier-qty`, `-price` and `-saving`, and `data-commerce-tier-next`.
 
 ### Bottom navigation
 
@@ -1314,6 +1334,7 @@ field names, the `@include`s of other partials, the slots, and these hooks:
 | Mini-cart line | `partials.mini-cart-line` | `data-commerce-drawer-line`, `data-commerce-drawer-quantity` (with `quantity` and the `step` buttons), `data-commerce-drawer-remove`, and the `partials.cart-line-messages` include with the quantity's `aria-describedby` |
 | Wishlist sharing | `partials.wishlist-share` | `data-commerce-wishlist-share` and every `data-commerce-share-*` hook, the two share forms (`on=1`, `on=0`), and the `data-commerce-dialog-fallback` / `-content` wrapper |
 | Bottom navigation | `partials.bottom-nav` | `data-commerce-bottom-nav`, `data-commerce-cart-count`, `aria-current` |
+| Bulk prices (0.6.37) | `partials.bulk-pricing`, `partials.cart-line-tier`, `partials.bulk-hint` | `data-commerce-bulk`, `data-commerce-tiers` and its `data-message-*` / `data-label-*`, `data-commerce-tier-rows`, the `data-commerce-tier-row` template and its `-qty`, `-price`, `-saving` cells, `data-commerce-tier-next`; a copied `partials.buy` must include `partials.bulk-pricing` when `$product->hasBulkPrices()` |
 | Reviews | `partials.reviews`, `partials.review`, `partials.reviews-dialog`, `partials.reviews-page` | `id="reviews"`, the `product.review-form` include, and (0.6.6) the "See all reviews" link with `data-commerce-reviews-all` and the `partials.reviews-dialog` include, `data-commerce-reviews-list` and `data-commerce-reviews-page` in the fragment |
 
 Then list the copy, and why, in the theme's docs, and run `php artisan commerce:overrides` after

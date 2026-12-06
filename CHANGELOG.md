@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.6.37 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that copies
+`partials.buy` should include `partials.bulk-pricing` when `$product->hasBulkPrices()` (it used to
+check `$product->tiers !== []`); one that copies `partials.product-card` can add
+`@include(…'partials.bulk-hint', ['product' => $card])` under the price.
+
+### Added
+
+- **Bulk prices are shown as they apply** (docs/pricing.md, Bulk prices on the storefront). The
+  product page's table is now the variant's whole quantity ladder for the visitor: "1–3 pcs
+  Rp1.950.000", "4–5 pcs Rp1.852.500 -5%", "6+ pcs Rp1.755.000 -10%" (`ProductView::tierLadder()`,
+  `Promotions\TierLadder`). With commerce.js the row for the quantity is marked, the price block
+  shows that unit price with the regular price struck through (the buy bar too), and a note says
+  what the next step needs ("Tambah 2 lagi (pilihan apa saja), jadi Rp1.755.000 per pcs (hemat
+  10%)"). Quantities already in the bag count as checkout counts them (every finish for a product's
+  bulk prices). Each variant carries its own ladder (the picker rows' `tiers`), so a variant with
+  bulk prices of its own shows them when chosen. Event `commerce:tier`.
+- **Cart lines show their bulk saving and the next step** ("Harga grosir -5% · hemat Rp195.000",
+  "Tambah 2 lagi …"), on the cart page and in the drawer (`partials.cart-line-tier`,
+  `CartView::lineTier()`, the cart JSON's `lines[].tier`). Nothing is promised past the stock left.
+- **Product cards hint at bulk prices** ("Beli banyak hemat s.d. 10%", `partials.bulk-hint`,
+  `ProductView::bulkSaving()`).
+- **Role prices on product pages and cards.** A pricing rule from 1 unit (a Reseller or Trade price)
+  is that customer's price wherever prices show, struck through from the regular one; before, only
+  the cart charged it.
+- Switches `commerce.storefront.bulk_pricing` and `bulk_hint` (patterns `bulk-pricing`, `bulk-hint`).
+- The order page and My Account show a lower unit price struck through from the regular one ("4 ×
+  ~~Rp1.950.000~~ Rp1.852.500"); staff see "Bulk price: from 4 units" instead of "Bulk price: 4".
+
+### Fixed
+
+- **Promotion dates given with an offset are kept as that moment.** The date range field kept the
+  offset and Eloquent saved its wall-clock time as UTC, so a pricing rule, voucher or flash sale saved
+  with `2026-12-12T00:00:00+07:00` (MCP tools, scripts) started 7 hours late in Jakarta. Dates are now
+  converted to the app's timezone first. (The admin sends UTC and was not affected.)
+- Bulk price percentages follow the page's language ("-7,5%" / "-7.5%") and are rounded down, never up.
+- The bulk table converts its prices like every other price when prices are shown without (or with)
+  tax, and starts at the variant's minimum order quantity.
+
 ## 0.6.36 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.

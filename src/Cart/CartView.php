@@ -206,7 +206,7 @@ class CartView implements JsonSerializable
             return null;
         }
         $base = $line->basePrice();
-        $bulk = in_array($line->priceSource['type'] ?? 'base', ['tier', 'price_rule'], true) && $line->unitPrice < $base;
+        $bulk = in_array($line->priceSource['type'], ['tier', 'price_rule'], true) && $line->unitPrice < $base;
         $unitSaving = $bulk ? $base - $line->unitPrice : 0;
         $ladder = app(TierLadder::class);
         $steps = $ladder->steps($line->product(), $line->variant, $this->state->ctx, $base, $base);

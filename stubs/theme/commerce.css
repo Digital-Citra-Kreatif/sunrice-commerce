@@ -1352,9 +1352,8 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-tiers__row:not(:first-child) strong { color: var(--commerce-sale); }
 .commerce-tiers__saving { width: 1%; padding-inline-start: 10px !important; color: var(--commerce-sale); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .commerce-tiers__row.is-active { background: var(--commerce-tier-active-bg, var(--commerce-bg)); box-shadow: inset 3px 0 0 var(--commerce-tier-active, var(--commerce-fg)); }
-.commerce-tiers__row.is-active > * { padding-inline: 8px; }
-.commerce-tiers__row:not(.is-active) > :first-child { padding-inline-start: 8px; }
-.commerce-tiers__row:not(.is-active) > :last-child { padding-inline-end: 8px; }
+.commerce-tiers__row > :first-child { padding-inline-start: 8px; }
+.commerce-tiers__row > :last-child { padding-inline-end: 8px; }
 .commerce-tiers__next { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--commerce-tier-note, var(--commerce-fg)); }
 .commerce-tiers__next[hidden] { display: none; }
 .commerce-card__bulk { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--commerce-sale); }

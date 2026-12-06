@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Dom\HTMLDocument;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
+use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
@@ -13,6 +15,7 @@ use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\PriceRules\PriceRule;
 use Sunrice\Commerce\Promotions\TierLadder;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Taxes\TaxRate;
 
 /*
@@ -200,7 +203,7 @@ it('keeps the bulk price on the order: the regular price struck through, the sou
     $order->items()->create(['name' => 'Aruna Dining Chair', 'quantity' => 4, 'unit_price' => 1852500,
         'regular_unit_price' => 1950000, 'subtotal' => 7410000, 'total' => 7410000, 'price_source' => ['type' => 'tier', 'id' => 1, 'label' => '4']]);
 
-    $html = view(\Sunrice\Commerce\Storefront\Layout::view('partials.order-items'), ['order' => $order->fresh(['items.children', 'adjustments'])])->render();
+    $html = view(Layout::view('partials.order-items'), ['order' => $order->fresh(['items.children', 'adjustments'])])->render();
     expect(preg_replace('/\s+/', ' ', strip_tags($html)))->toContain('4 × Rp1.950.000 Rp1.852.500');
 });
 
@@ -224,15 +227,15 @@ it('builds the cards of a page with bulk prices in a fixed number of queries', f
     PriceRule::query()->create(['name' => 'All', 'tiers' => [['min_qty' => 10, 'type' => 'percent_off', 'value' => 1500]]]);
     $count = function (int $take): int {
         app()->forgetScopedInstances();
-        $entries = \Sunrice\Cms\Models\EntryTranslation::query()->orderBy('id')->take($take)->get();
-        \Illuminate\Support\Facades\DB::enableQueryLog();
-        \Illuminate\Support\Facades\DB::flushQueryLog();
+        $entries = EntryTranslation::query()->orderBy('id')->take($take)->get();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
         $views = app(ProductViewFactory::class)->forEntries($entries);
         foreach ($views as $view) {
             $view->bulkSaving();
         }
-        $queries = count(\Illuminate\Support\Facades\DB::getQueryLog());
-        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
 
         return $queries;
     };

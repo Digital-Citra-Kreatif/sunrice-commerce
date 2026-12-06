@@ -46,7 +46,6 @@ class TierLadder
             $variant->setRelation('product', $product);
         }
         foreach ($this->matcher->for($variant, $ctx) as $rule) {
-            /** @var PriceRule $rule */
             foreach ((array) $rule->tiers as $tier) {
                 $sources[] = ['min_qty' => (int) $tier['min_qty'], 'type' => (string) $tier['type'], 'value' => (int) $tier['value'],
                     'basis' => in_array($rule->quantity_basis, PriceRule::BASES, true) ? $rule->quantity_basis : 'variant', 'rule' => (int) $rule->id];
@@ -82,7 +81,7 @@ class TierLadder
         $thresholds = array_values(array_unique(array_filter(array_column($sources, 'min_qty'), fn (int $q) => $q > max(1, $from))));
         sort($thresholds);
         foreach ($thresholds as $qty) {
-            $best = Tiers::best($sources, $qty, $base);
+            $best = $this->best($sources, $qty, $base);
             $last = $steps[count($steps) - 1];
             if ($best !== null && $best['price'] < $last['price']) {
                 $steps[count($steps) - 1]['max_qty'] = $qty - 1;
@@ -91,6 +90,28 @@ class TierLadder
         }
 
         return count($steps) > 1 ? $steps : [];
+    }
+
+    /**
+     * The source giving the lowest unit price at a quantity (as Tiers::best(), keeping how it counts).
+     *
+     * @param  array<int, array{min_qty: int, type: string, value: int, basis: string, rule: int|null}>  $sources
+     * @return array{min_qty: int, type: string, value: int, basis: string, rule: int|null, price: int}|null
+     */
+    protected function best(array $sources, int $quantity, int $base): ?array
+    {
+        $best = null;
+        foreach ($sources as $source) {
+            if ($quantity < $source['min_qty']) {
+                continue;
+            }
+            $price = Tiers::apply($base, $source['type'], $source['value']);
+            if ($best === null || $price < $best['price']) {
+                $best = [...$source, 'price' => $price];
+            }
+        }
+
+        return $best;
     }
 
     /**

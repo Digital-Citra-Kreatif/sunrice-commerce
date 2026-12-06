@@ -10,6 +10,7 @@ code, a choice); every amount is computed on the server from the catalog and the
 - [The calculation](#the-calculation)
 - [Unit prices](#unit-prices)
 - [Pricing rules](#pricing-rules)
+- [Bulk prices on the storefront](#bulk-prices-on-the-storefront)
 - [Flash sales](#flash-sales)
 - [Vouchers and automatic discounts](#vouchers-and-automatic-discounts)
 - [Store vouchers on product pages](#store-vouchers-on-product-pages)
@@ -147,12 +148,132 @@ tier and customer-role prices.
   variant is in its scope.
 - A **role price** (wholesale, reseller) is a rule for that role with one tier from 1 unit.
 - Of all matching rules, the lowest price wins.
-- The product page shows the tier table for the visitor: every quantity where the product's tiers or
-  the matching rules give a lower price, with the saving in percent and the unit price (for
-  example from 10 units, -10%, Rp90.000).
+- The product page shows the visitor's quantity ladder: one unit at the current price, then every
+  quantity where the product's tiers or the matching rules give a lower price, with the unit price
+  and the saving (see [Bulk prices on the storefront](#bulk-prices-on-the-storefront)).
+- **Dates** are moments: the admin sends them in UTC, and a date with an offset
+  (`2026-12-12T00:00:00+07:00`, from an MCP tool or a script) is kept as that moment (before 0.6.37
+  its wall-clock time was saved as UTC, 7 hours late in Jakarta). A rule that starts or ends on a
+  schedule changes kept product pages within `commerce.cache.product_pages_ttl` (5 minutes); carts
+  and checkout price with the current time, so checkout shows "Prices changed" across a boundary.
+- The **priority** only orders the list: the lowest price wins whatever the order.
 
 Products' own bulk prices (product data → Bulk prices) work the same way for everyone; see
 [catalog.md](catalog.md#bulk-prices).
+
+## Bulk prices on the storefront
+
+Since 0.6.37 a bulk price is visible wherever the shopper decides, worked out by the same rules the
+calculator charges with (`Promotions\TierLadder`).
+
+Example: **Aruna Dining Chair**, Rp1.950.000, in Natural Teak and Smoked Teak, with the product's
+own bulk prices 4+ at 5% off and 6+ at 10% off:
+
+| Quantity | Unit price | Saving |
+| --- | --- | --- |
+| 1–3 pcs | Rp1.950.000 | |
+| 4–5 pcs | Rp1.852.500 | -5% |
+| 6+ pcs | Rp1.755.000 | -10% |
+
+**How the quantity is counted.** The product's own bulk prices for all its variants, and pricing
+rules counted *per product*, add up every variant in the cart: 2 Natural + 1 Smoked is 3 chairs
+(regular price), 2 + 2 is 4 (5% off on both lines). A variant's own bulk prices, and rules counted
+*per variant*, count that variant's line only. Rules counted *across every product of this rule*
+add up all the cart lines the rule covers (mix and match).
+
+**Math.** Percent tiers come off the variant's own price and round half up to the currency's
+smallest unit: 5% of Rp1.999.999 is Rp99.999,95, so Rp100.000 off (Rp1.899.999). Amount-off tiers
+never go below zero; fixed prices replace the price. Savings shown in percent are rounded *down* to
+a tenth (Rp1.300.000 → Rp1.200.000 is 7,69%: "-7,6%"), so a shopper is never promised more than
+they get.
+
+**With other promotions.**
+
+- **Flash sales:** the lowest candidate wins, never stacked. A 7% flash price beats the 4+ step
+  (5%) and loses to the 6+ step (10%); the ladder on the product page leaves out steps the running
+  sale already beats ("1–5 pcs Rp1.813.500, 6+ pcs Rp1.755.000"). Flash sale units count against
+  the sale's cap only when the sale price is the one charged.
+- **Vouchers** apply after unit prices: a 10% voucher on 4 chairs at Rp1.852.500 takes Rp741.000
+  off Rp7.410.000. A bulk-priced line is **not "on sale"** (only flash sale prices and prices below
+  the compare-at price are), so **Not for items already on sale** still applies to it. To keep a
+  voucher off bulk-priced products, list them under its **Except**.
+- **Loyalty points** are earned on what the order paid for products after discounts, so on the bulk
+  price.
+- **Taxes** are worked out per line on the bulk-priced total (Rp7.410.000 + 11% = Rp8.225.100 with
+  prices excluding tax; Rp734.324 included with prices including tax). When prices are shown
+  differently from how they are entered, the ladder is converted like every other price.
+- **Role prices** (a pricing rule for a role from 1 unit, "Trade -7%") are the visitor's price on
+  product pages and cards too, struck through from the regular price. Only that role sees them:
+  signed-in visitors never get a kept page. Bulk steps lower than the role price still win once
+  reached. Listing filters and sorting by price use the public price.
+
+**Where shoppers see it** (switches in [theming.md](theming.md#bulk-prices)):
+
+- **Product page** (`partials.bulk-pricing`): the ladder of the chosen variant, the row for the
+  quantity marked. With commerce.js the marked row follows the quantity, plus what the cart already
+  holds (counted as above); the price block shows that row's unit price with the regular price
+  struck through; a note says what the next step needs ("Tambah 2 lagi (pilihan apa saja), jadi
+  Rp1.755.000 per pcs (hemat 10%)") or the price reached. Choosing another variant shows its
+  ladder; a variant without one hides the table. The floating buy bar copies the price again.
+- **Product cards** (`partials.bulk-hint`): "Beli banyak hemat s.d. 10%" / "Buy more, save up to
+  10%", for the products whose first variant has a ladder for the visitor.
+- **Cart page and drawer lines** (`partials.cart-line-tier`): "Harga grosir -5% · hemat Rp195.000"
+  and the next step the cart can still reach ("Tambah 2 lagi …"); nothing is promised past the
+  stock left (a step counted per variant needs room on the line; per product, in all its variants).
+  The cart JSON carries it as `lines[].tier`.
+- **Orders** keep the unit price, the regular unit price and its source (`price_source`: `tier` with
+  the quantity it starts at, or `price_rule` with the rule's name). The order page and My Account
+  show the regular price struck through ("4 × ~~Rp1.950.000~~ Rp1.852.500"); staff see "Bulk
+  price: from 4 units" or "Pricing rule: Trade". Later changes to the rules don't change placed
+  orders. A refund is an amount staff choose (orders.md, Refunds): for 2 of 6 chairs bought at
+  the 6+ price, refund what they paid, 2 × Rp1.755.000; the chairs kept are not re-priced to the
+  4–5 step. Loyalty points come back in the same share.
+
+In code:
+
+```php
+use Sunrice\Commerce\Catalog\ProductView;
+use Sunrice\Commerce\Promotions\TierLadder;
+
+$view = commerce_product($entry);              // ProductView
+$view->tierLadder();                           // the default variant's steps for this visitor
+$view->tierLadder($variant);                   // [['min_qty' => 4, 'max_qty' => 5, 'amount' => 1852500,
+                                               //   'price' => 'Rp1.852.500', 'was' => 'Rp1.950.000',
+                                               //   'percent' => 5.0, 'label' => '-5%', 'basis' => 'product'], …]
+$view->hasBulkPrices();                        // any variant has a ladder
+$view->bulkSaving();                           // 10.0 (the card hint), or null
+TierLadder::formatPercent(7.5);                // "7,5%" in Indonesian, "7.5%" in English
+
+$cart = \Sunrice\Commerce\Cart\CartView::for($cartModel);
+$cart->lineTier($cart->lines[0]);              // ['saving' => 390000, 'unit_saving' => 97500, 'percent' => 5.0,
+                                               //  'next' => ['count' => 2, 'price' => 1755000, 'percent' => 10.0, 'any' => true]]
+```
+
+```blade
+{{-- A theme's own bulk table: the default variant's ladder. --}}
+@foreach ($product->tierLadder() as $step)
+    <p>{{ $step['max_qty'] ? $step['min_qty'].'–'.$step['max_qty'] : $step['min_qty'].'+' }} pcs:
+       {{ $step['price'] }} {{ $step['label'] }}</p>
+@endforeach
+```
+
+Setting one up in code, as the admin does (Shop → Pricing rules; the product editor's **Bulk prices**
+tab for a product's own):
+
+```php
+use Sunrice\Commerce\Promotions\Actions\SavePricingRule;
+
+$save = app(SavePricingRule::class);
+$save->handle($save->blank(), [
+    'name' => 'Aruna 4+ / 6+', 'active' => true, 'audience' => 'everyone',
+    'scope' => 'products', 'targets' => [['type' => 'product', 'id' => $product->id]],
+    'quantity_basis' => 'product', 'priority' => 0, 'dates' => ['start' => null, 'end' => null],
+    'tiers' => [
+        ['min_qty' => 4, 'type' => 'percent_off', 'percent' => 5],
+        ['min_qty' => 6, 'type' => 'percent_off', 'percent' => 10],
+    ],
+]);
+```
 
 ## Flash sales
 

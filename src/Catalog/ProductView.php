@@ -14,6 +14,7 @@ use Sunrice\Cms\Site\PageCache;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
+use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Seo\ProductSchema;
 use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -114,7 +115,7 @@ final class ProductView implements JsonSerializable
         if ($this->tiers !== []) {
             return true;
         }
-        if ($this->price['hidden'] || ! app(\Sunrice\Commerce\Features\Features::class)->active('pricing_rules')) {
+        if ($this->price['hidden'] || ! app(Features::class)->active('pricing_rules')) {
             return false;
         }
 
