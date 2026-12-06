@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.71 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Fixed
+
+- **The store-pin map in Settings → General shows its tiles and pin.** The panel's Content-Security-Policy blocked
+  OpenStreetMap's tiles (and would block Google Maps); Commerce now adds the map's sources to
+  `sunrice-admin.security.csp.sources` (`MapPins::adminCspSources()`: the tile server's origin, or Google Maps'
+  script, image and request hosts with a key), and the admin styles the pin marker.
+
 ## 0.6.70 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` (three nullable columns on

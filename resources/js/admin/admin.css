@@ -182,3 +182,8 @@
     .commerce-dashboard-activity { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); align-items: start; }
     .commerce-dashboard-activity[data-has-orders="false"] { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The store-pin map (commerce_map_point, commerce-map.js): the same marker as the storefront's (commerce.css). */
+.commerce-pin__marker { background: none; border: 0; }
+.commerce-pin__marker span { position: absolute; left: 3px; top: 11px; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #111; border: 2px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
+.commerce-pin__marker span::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }

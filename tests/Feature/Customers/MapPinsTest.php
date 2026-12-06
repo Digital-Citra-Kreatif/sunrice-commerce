@@ -216,3 +216,15 @@ it('picks the store pin on a map in Settings and uses it as the map\'s fallback 
     config(['commerce.maps.google_key' => str_repeat('g', 39)]);
     expect(MapPins::options())->toHaveKey('google_key')->not->toHaveKey('leaflet');
 });
+
+it('lets the admin panel load the store-pin map\'s tiles, or Google Maps with a key', function () {
+    expect(MapPins::adminCspSources())->toBe(['img-src' => ['https://tile.openstreetmap.org']])
+        ->and(config('sunrice-admin.security.csp.sources.img-src'))->toContain('https://tile.openstreetmap.org');
+    actingAsSuperAdmin();
+    expect((string) $this->get('/admin/commerce/settings/general')->headers->get('Content-Security-Policy'))->toContain('https://tile.openstreetmap.org');
+
+    config(['commerce.maps.tiles' => 'https://{s}.tile.example.com/{z}/{x}/{y}.png']);
+    expect(MapPins::adminCspSources())->toBe(['img-src' => ['https://*.tile.example.com']]);
+    config(['commerce.maps.google_key' => str_repeat('g', 39)]);
+    expect(MapPins::adminCspSources()['script-src'])->toBe(['https://maps.googleapis.com']);
+});
