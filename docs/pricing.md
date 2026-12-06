@@ -215,12 +215,24 @@ they get.
   quantity marked. With commerce.js the marked row follows the quantity, plus what the cart already
   holds (counted as above); the price block shows that row's unit price with the regular price
   struck through; a note says what the next step needs ("Tambah 2 lagi (pilihan apa saja), jadi
-  Rp1.755.000 per pcs (hemat 10%)") or the price reached. Choosing another variant shows its
-  ladder; a variant without one hides the table. The floating buy bar copies the price again.
+  Rp1.755.000 per pcs (hemat 10%)"); since 0.6.44 nothing once the last step is reached (the marked
+  row and the subtotal below say it). Choosing another variant shows its ladder; a variant without one
+  hides the table. The floating buy bar copies the price again.
+- **Product page subtotal** (`partials.buy-subtotal`, 0.6.44, `ProductView::subtotal()`): right under the
+  quantity and Add to cart, "Subtotal Rp1.950.000" for one, "Subtotal 7 × Rp1.755.000 = Rp12.285.000" and
+  a green "You save Rp1.365.000" (against the variant's own price × the quantity) when a bulk price, flash
+  sale or pricing rule lowers it. Same math as the cart: the unit price is the step reached by the
+  quantity plus what the cart holds (counted as above), already rounded per unit like the cart, times the
+  quantity. It follows the stepper, typing, the variant and the cart, is announced politely once the
+  quantity settles, keeps its saving line's room (no layout shift) and is absent when prices are hidden or
+  on request. With prices shown converted for tax (entered incl., shown excl.), the cart converts the line
+  total, so it can differ from this unit × quantity by rounding.
 - **Product cards** (`partials.bulk-hint`): "Beli banyak hemat s.d. 10%" / "Buy more, save up to
   10%", for the products whose first variant has a ladder for the visitor.
-- **Cart page and drawer lines** (`partials.cart-line-tier`): "Harga grosir -5% · hemat Rp195.000"
-  and the next step the cart can still reach ("Tambah 2 lagi …"); nothing is promised past the
+- **Cart page and drawer lines** (`partials.cart-line-tier`): since 0.6.44 two short lines, a small tag
+  and the saving ("[Grosir −5%] Hemat Rp195.000") and the nudge ("Tambah 2 lagi, hemat 10%"); screen
+  readers get the full sentences ("Harga grosir -5% · hemat Rp195.000", "Tambah 2 lagi (pilihan apa
+  saja), jadi Rp1.755.000 per pcs (hemat 10%)"). Nothing is promised past the
   stock left (a step counted per variant needs room on the line; per product, in all its variants).
   The cart JSON carries it as `lines[].tier`.
   Moving along the ladder (the 4th chair reaches the 4+ price, or one fewer leaves it) doesn't

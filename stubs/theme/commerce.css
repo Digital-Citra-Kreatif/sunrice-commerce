@@ -1430,9 +1430,25 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-tiers__next[hidden] { display: none; }
 .commerce-card__bulk { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--commerce-sale); }
 [data-commerce-disable~="bulk-hint"] .commerce-card__bulk { display: none; }
-.commerce-line-tier { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 12.5px; line-height: 1.35; }
-.commerce-line-tier__saving { color: var(--commerce-sale); font-weight: 600; }
-.commerce-line-tier__next { color: var(--commerce-muted); }
+/* 0.6.44: compact — a small tag + the saving on one line, the nudge on the next, with room above the stepper. */
+.commerce-line-tier { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 6px 0 8px; font-size: 12.5px; line-height: 1.35; }
+.commerce-line-tier__saving { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: var(--commerce-muted); }
+.commerce-line-tier__tag { display: inline-block; padding: 1px 6px; border-radius: 999px; background: var(--commerce-tier-tag-bg, color-mix(in srgb, var(--commerce-ok) 12%, transparent)); color: var(--commerce-tier-tag, var(--commerce-ok)); font-size: 11.5px; font-weight: 700; line-height: 1.45; white-space: nowrap; }
+.commerce-line-tier__saved { white-space: nowrap; }
+.commerce-line-tier__next { display: inline-flex; align-items: center; gap: 5px; color: var(--commerce-muted); font-size: 13px; }
+.commerce-line-tier__icon { flex: none; width: 13px; height: 13px; opacity: .8; }
+
+/* 0.6.44: the live subtotal under the quantity and Add to cart (partials.buy-subtotal). Its saving line keeps
+   its room on products that can save, so changing the quantity never moves the page. */
+.commerce-subtotal { margin: 10px 0 0; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.commerce-subtotal p { margin: 0; }
+.commerce-subtotal__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.commerce-subtotal__label { color: var(--commerce-muted); }
+.commerce-subtotal__value { font-weight: 700; }
+.commerce-subtotal__saving { min-height: 1.45em; color: var(--commerce-ok, #15803d); font-size: 13px; font-weight: 600; }
+.commerce-subtotal:not(.commerce-subtotal--saving) .commerce-subtotal__saving:empty { display: none; }
+.commerce-subtotal.is-unavailable { visibility: hidden; }
+.commerce-buy.commerce-buy--sold-out .commerce-subtotal { display: none; }
 .commerce-order__was { margin-inline-end: 4px; color: var(--commerce-muted); font-size: .9em; }
 /* The flash sale on a product page (0.6.43, partials.flash-block): name + countdown, "12 sold · 3 left" with a bar,
    the per-customer limit; upcoming: "Starts in" + Remind me. Tokens: --commerce-flash-bg, -border, -track. */

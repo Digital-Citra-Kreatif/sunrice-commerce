@@ -38,3 +38,6 @@
     data-in-cart="{{ json_encode((object) $inCart) }}" @if ($default) data-variant="{{ $default->id }}" data-min="{{ $default->minOrderQuantity() }}" @endif @if ($orderMax !== null) data-order-max="{{ $orderMax }}" @endif
     @if (Route::has('commerce.api.cart')) data-cart-state="{{ commerce_url('commerce.api.cart') }}" @endif
     aria-live="polite" @if ($limitText === '') hidden @endif>{{ $limitText }}</p>
+{{-- 0.6.44: "Subtotal 7 × Rp1.755.000 = Rp12.285.000 · You save Rp1.365.000", following the quantity and variant;
+     after the limit line, which stays the controls' next sibling. --}}
+@include(\Sunrice\Commerce\Storefront\Layout::view('partials.buy-subtotal'))

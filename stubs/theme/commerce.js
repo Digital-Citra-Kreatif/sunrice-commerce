@@ -3561,11 +3561,10 @@
             if (note) {
                 var upcoming = steps[index + 1];
                 var text = '';
+                // 0.6.44: nothing once the last step is reached: the marked row and the live subtotal say it.
                 if (upcoming) {
                     text = message(basis === 'product' && variantIds.length > 1 ? 'data-message-next-any' : 'data-message-next',
                         { count: String(upcoming.min_qty - counted), price: upcoming.price, percent: String(upcoming.label || '').replace(/^-/, '') });
-                } else if (index > 0) {
-                    text = message('data-message-reached', { price: step.price, percent: String(step.label || '').replace(/^-/, '') });
                 }
                 if (note.textContent !== text) note.textContent = text;
                 note.hidden = text === '';
@@ -3588,6 +3587,96 @@
         document.addEventListener('commerce:cart', render);
         remember();
         render();
+    });
+
+    // 0.6.44: the product page's live subtotal (partials.buy-subtotal): "Subtotal Rp1.950.000", "7 × Rp1.755.000 =
+    // Rp12.285.000" and "You save Rp1.365.000", with the cart's tier math (commerceSubtotal()): the unit price is
+    // the ladder step reached by the quantity plus what the cart already holds (as the bulk table counts it), or
+    // the variant's current price; total = unit × quantity; the saving is against the variant's own price.
+    // Follows typing and the stepper (input/change), the variant (commerce:variant: its row's price, base, tiers;
+    // none or no price hides it without moving anything) and the cart (commerce:cart: data-in-cart); the result
+    // is announced politely once the quantity settles.
+    function commerceMoney(amount, f) {
+        f = f || {};
+        var decimals = Math.max(0, Math.min(4, Number(f.decimals) || 0));
+        var factor = Math.pow(10, decimals);
+        var minor = Math.abs(Math.round(amount));
+        var whole = String(Math.floor(minor / factor)).replace(/\B(?=(\d{3})+(?!\d))/g, f.thousands == null ? '.' : f.thousands);
+        if (decimals > 0) whole += (f.decimal == null ? ',' : f.decimal) + String(minor % factor).padStart(decimals, '0');
+        var symbol = f.symbol == null ? 'Rp' : f.symbol;
+        var gap = f.space ? ' ' : '';
+        return (amount < 0 ? '-' : '') + (f.position === 'right' ? whole + gap + symbol : symbol + gap + whole);
+    }
+    function commerceSubtotal(steps, price, base, quantity, counted) {
+        var unit = Number(price);
+        var tier = false;
+        (steps || []).forEach(function (step, i) {
+            if (counted >= step.min_qty && step.amount != null) { unit = Number(step.amount); tier = i > 0; }
+        });
+        var total = unit * quantity;
+        return { unit: unit, total: total, saving: Math.max(0, Number(base != null ? base : price) * quantity - total), tier: tier };
+    }
+    document.querySelectorAll('[data-commerce-subtotal]').forEach(function (box) {
+        var root = box.closest('[data-commerce-product]');
+        if (!root) return;
+        var data;
+        try { data = JSON.parse(box.getAttribute('data-commerce-subtotal') || '{}') || {}; } catch (error) { return; }
+        var steps = Array.isArray(data.steps) ? data.steps : [];
+        var price = data.price;
+        var base = data.base;
+        var variantIds = Array.isArray(data.variants) ? data.variants.map(String) : [];
+        var basis = data.basis || 'variant';
+        var quantity = root.querySelector('[data-commerce-buy-controls] input[name=quantity]') || root.querySelector('input[name=quantity]');
+        var variantInput = root.querySelector('[data-commerce-variant]');
+        var limit = root.querySelector('[data-commerce-quantity-limit]');
+        var value = box.querySelector('[data-commerce-subtotal-value]');
+        var saving = box.querySelector('[data-commerce-subtotal-saving]');
+        var live = box.querySelector('[data-commerce-subtotal-live]');
+        var timer = null;
+        var spoken = '';
+        function held() {
+            var inCart = {};
+            try { inCart = JSON.parse(limit?.getAttribute('data-in-cart') || '{}') || {}; } catch (error) {}
+            if (basis === 'product') return variantIds.reduce(function (sum, id) { return sum + (Number(inCart[id]) || 0); }, 0);
+            return Number(inCart[variantInput ? String(variantInput.value) : '']) || 0;
+        }
+        function text(name, values) {
+            var out = box.getAttribute(name) || '';
+            Object.keys(values).forEach(function (key) { out = out.split(':' + key).join(values[key]); });
+            return out;
+        }
+        function render(announce) {
+            var unavailable = price == null || price === '';
+            box.classList.toggle('is-unavailable', unavailable);
+            if (unavailable) return;
+            var qty = Math.max(1, parseInt(quantity?.value, 10) || 1);
+            var result = commerceSubtotal(steps, price, base, qty, qty + held());
+            var total = commerceMoney(result.total, data.money);
+            var shown = qty > 1 ? text('data-message-many', { count: String(qty), price: commerceMoney(result.unit, data.money), total: total }) : total;
+            var saved = result.saving > 0 ? text('data-message-saving', { amount: commerceMoney(result.saving, data.money) }) : '';
+            if (value && value.textContent !== shown) value.textContent = shown;
+            if (saving && saving.textContent !== saved) saving.textContent = saved;
+            if (!announce || !live) return;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                var sentence = [(box.querySelector('.commerce-subtotal__label')?.textContent || '').trim(), shown, saved].filter(Boolean).join(' ');
+                if (sentence !== spoken) { spoken = sentence; live.textContent = sentence; }
+            }, 700);
+        }
+        root.addEventListener('commerce:variant', function (event) {
+            var row = event.detail;
+            price = row && row.price != null ? row.price : null;
+            base = row ? row.base : null;
+            steps = row && Array.isArray(row.tiers) ? row.tiers : [];
+            // The picker may change the quantity's min/max/value for the variant first.
+            render(!(row && row.initial));
+        });
+        if (quantity) {
+            quantity.addEventListener('input', function () { render(true); });
+            quantity.addEventListener('change', function () { render(true); });
+        }
+        document.addEventListener('commerce:cart', function () { render(false); });
+        render(false);
     });
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.

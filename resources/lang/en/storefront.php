@@ -98,6 +98,10 @@ return [
     ],
     'product' => [
         'quantity' => 'Quantity',
+        // 0.6.44: the live subtotal under the quantity and Add to cart (partials.buy-subtotal).
+        'subtotal' => 'Subtotal',
+        'subtotal_many' => ':count × :price = :total',
+        'subtotal_saving' => 'You save :amount',
         'quantity_limit' => 'Only :count available',
         // 0.6.5: the product page's quantity limit when the cart already holds some of the variant.
         'quantity_in_cart' => 'You have :in_cart in your bag · :count more available',
@@ -192,6 +196,13 @@ return [
         // 0.6.37: a cart line's bulk price (partials.cart-line-tier).
         'tier_saving' => 'Bulk price -:percent · you save :amount',
         'tier_saving_amount' => 'Bulk price · you save :amount',
+        // 0.6.44: the compact line shown (the sentences above stay for screen readers): a tag, the saving and a
+        // short nudge to the next step.
+        'tier_tag' => 'Bulk −:percent',
+        'tier_tag_plain' => 'Bulk price',
+        'tier_saved' => 'Saved :amount',
+        'tier_next_short' => 'Add :count more to save :percent',
+        'tier_next_short_price' => 'Add :count more for :price each',
         'close' => 'Close',
         'view' => 'View cart',
         'title' => 'Cart',
