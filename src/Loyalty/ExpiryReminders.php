@@ -49,6 +49,8 @@ class ExpiryReminders
             $sent += $this->notifier->send('points_expiring', $customer, [
                 'points' => (int) $lots->sum('remaining'),
                 'date' => $lots->min('expires_at')?->toIso8601String(),
+                // Not after they expired (a queue worker that was down sends it late).
+                'send_before' => $lots->min('expires_at')?->toIso8601String(),
                 'balance' => (int) $customer->loyalty_points,
                 'unsubscribe_url' => CustomerUnsubscribe::url($customer),
             ]);

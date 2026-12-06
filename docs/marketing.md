@@ -19,6 +19,7 @@ never waits for them. Staff need the permission `commerce.marketing.manage`.
 - [Audiences](#audiences)
 - [Writing the email](#writing-the-email)
 - [Campaigns](#campaigns)
+- [Late and missed campaigns (after an outage)](#late-and-missed-campaigns)
 - [Automations](#automations)
 - [Recipes: abandoned cart, welcome series, reviews, win-back, price drops](#recipes)
 - [Quiet hours, frequency cap and stopping when they convert](#quiet-hours-frequency-cap-and-stopping-when-they-convert)
@@ -116,7 +117,57 @@ customers, recent buyers) that fills in the audience and the texts.
 - **Stop sending** cancels the emails not yet sent.
 - A sent campaign can't be changed; **Duplicate** it to send a similar one.
 
-Statuses: draft, scheduled, sending, sent, cancelled.
+Statuses: draft, scheduled, sending, sent, cancelled, missed (Indonesian admin: *Terlewat*).
+
+## Late and missed campaigns
+
+A scheduled campaign is started by `commerce:tick` (cron, each minute) and its audience is found by the
+queue worker. If either was down when it was due (a server restart, a stopped worker…), the campaign is
+reached late. A campaign planned for 09:00 for a morning promotion shouldn't land at 17:00, so:
+
+| Reached… | What happens |
+| --- | --- |
+| up to `marketing.late_grace_minutes` (60) late | Sent as soon as the scheduler/worker is back, as usual. |
+| later than that | **Not sent.** The status becomes **Missed** and staff are told (below). |
+
+- **Where staff see it.** The campaign list shows *Missed* and "Due 6 Dec 2026, 09:00 WIB · not sent"
+  (filter *Status → Missed*); opening it shows when it was due and why it wasn't sent, with **Send now**
+  (asks for confirmation; the audience is counted again today) and **Reschedule** (the Send… dialog: pick
+  a new time) or **Back to draft**. The texts and audience can still be changed. The dashboard to-do
+  *Campaigns not sent (missed)* counts them until they are sent, rescheduled or deleted.
+- **Who is told.** The staff email *Campaign not sent* (`staff_campaign_missed`, Settings → Emails, on by
+  default) goes to that email's staff addresses (else the store email) and its roles, once per missed
+  campaign; the activity log notes it too.
+- **Never twice.** Marking is a conditional update (only one run of the scheduler or worker wins), a
+  campaign never queues an email to the same customer twice, and a missed one sends nothing until staff
+  act. The check is made twice: when the scheduler reaches it, and when the queue worker starts finding
+  its audience (a worker that was down). Once emails are queued, the campaign finishes sending even if
+  the worker stops for a while in between.
+- **Send now from the editor** counts as a new send moment: if the worker is then down for longer than
+  the grace period, that send is marked missed as well (nobody gets an announcement hours late).
+
+```php
+// config/commerce.php → 'marketing'
+'late_grace_minutes' => 60,   // .env COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES=60
+```
+
+| Value | Meaning |
+| --- | --- |
+| `60` (default) | Send up to an hour late; later: missed. |
+| `0` | Never send late: only within the scheduler's own minute or two (`LateSend::ON_TIME_SECONDS`, 120 s). |
+| `null` (`COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES=null`) | Always send, however late (the behaviour before 0.6.69). |
+
+In code: `Sunrice\Commerce\Marketing\LateSend::tooLate($campaign->scheduled_at)`; marking and the staff
+email are `Marketing\MissedCampaigns::miss()`.
+
+**Automations** don't have a send moment: they email each customer some time after something happened
+(a cart left, an order delivered), and each step already checks it is still due when sent (the cart
+not yet ordered, the customer not ordered again…), so they simply catch up after an outage, within
+their quiet hours. Store emails tied to a moment are dropped by the queue when that moment has passed
+(`StoreEmail::shouldSend()`): a flash sale's "it has started" reminder once the sale has ended or was
+switched off (sent if the sale is still running), "your points expire on…" after they expired, and
+"your balance is due" once it was paid or is overdue. Any store email can carry a `send_before` (ISO
+date) in its context for the same.
 
 ## Automations
 
@@ -234,6 +285,7 @@ Run a queue worker (`php artisan queue:work`); the store health check warns when
 | `marketing.quiet_hours` | `['enabled' => true, 'start' => '21:00', 'end' => '08:00']` | Quiet hours new automations start with |
 | `marketing.frequency_cap` | `['emails' => 3, 'days' => 7]` | Frequency cap new automations start with |
 | `marketing.attribution_days` | `7` | Days after a click in which an order counts as the email's; 0 turns it off |
+| `marketing.late_grace_minutes` | `60` (`COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES`) | How late a scheduled campaign may still be sent after an outage; later it is missed. 0: only on time; null: always ([details](#late-and-missed-campaigns)) |
 
 ## Privacy
 

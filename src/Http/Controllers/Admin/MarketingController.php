@@ -23,6 +23,7 @@ use Sunrice\Commerce\Marketing\Audience;
 use Sunrice\Commerce\Marketing\Automations\HasSampleContext;
 use Sunrice\Commerce\Marketing\Automations\Trigger;
 use Sunrice\Commerce\Marketing\Automations\Triggers;
+use Sunrice\Commerce\Marketing\LateSend;
 use Sunrice\Commerce\Marketing\MarketingMail;
 use Sunrice\Commerce\Marketing\MessageBuilder;
 use Sunrice\Commerce\Marketing\Models\Campaign;
@@ -49,7 +50,7 @@ class MarketingController extends Controller
             $table->builder()->latest('id');
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
-        $statuses = $automation ? ['draft', 'active', 'paused'] : ['draft', 'scheduled', 'sending', 'sent', 'cancelled'];
+        $statuses = $automation ? ['draft', 'active', 'paused'] : ['draft', 'scheduled', 'sending', 'sent', 'cancelled', 'missed'];
 
         return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => $automation ? 'Automations' : 'Campaigns',
@@ -73,13 +74,15 @@ class MarketingController extends Controller
                 'when' => match ($c->status) {
                     'scheduled' => __('Scheduled :date', ['date' => StoreTime::format($c->scheduled_at, 'j M Y, H:i')]),
                     'sent', 'sending', 'cancelled' => StoreTime::format($c->started_at, 'j M Y, H:i'),
+                    // Reached too late (an outage): when it was due, and that it didn't go out.
+                    'missed' => __('Due :date · not sent', ['date' => StoreTime::format($c->scheduled_at, 'j M Y, H:i')]),
                     default => null,
                 },
                 'sent_count' => $c->sent_count,
                 'opened' => $c->sent_count > 0 ? $c->openRate().'% ('.$c->opened_count.')' : '—',
                 'clicked' => $c->sent_count > 0 ? $c->clickRate().'% ('.$c->clicked_count.')' : '—',
                 'status' => __(ucfirst($c->status)),
-                'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'cancelled' => 'danger'][$c->status] ?? 'neutral',
+                'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'cancelled' => 'danger', 'missed' => 'warning'][$c->status] ?? 'neutral',
             ] : []), [[
                 'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => ucfirst($s)], $statuses),
             ]], []),
@@ -191,7 +194,7 @@ class MarketingController extends Controller
     public function duplicate(Campaign $campaign): RedirectResponse
     {
         $this->guard();
-        $copy = $campaign->replicate(['status', 'scheduled_at', 'started_at', 'finished_at', 'last_run_at', 'recipients_count', 'sent_count',
+        $copy = $campaign->replicate(['status', 'scheduled_at', 'missed_at', 'started_at', 'finished_at', 'last_run_at', 'recipients_count', 'sent_count',
             'failed_count', 'opened_count', 'clicked_count', 'unsubscribed_count', 'converted_count', 'revenue']);
         $copy->forceFill(['name' => __(':name (copy)', ['name' => $campaign->name]), 'status' => 'draft'])->save();
 
@@ -247,6 +250,8 @@ class MarketingController extends Controller
                 'subject' => $campaign->contentFor(Locales::default())['subject'],
                 'started_at' => $campaign->started_at?->toIso8601String(), 'finished_at' => $campaign->finished_at?->toIso8601String(),
                 'scheduled_at' => $campaign->scheduled_at?->toIso8601String(),
+                'missed_at' => $campaign->missed_at?->toIso8601String(),
+                'grace_minutes' => LateSend::graceMinutes(),
             ],
             'stats' => [
                 'recipients' => $campaign->recipients_count, 'sent' => $campaign->sent_count, 'failed' => $campaign->failed_count,
@@ -286,6 +291,8 @@ class MarketingController extends Controller
                 'audience' => Audience::clean($campaign->audience),
                 'content' => $content,
                 'scheduled_at' => $campaign->scheduled_at?->toIso8601String(),
+                'missed_at' => $campaign->missed_at?->toIso8601String(),
+                'grace_minutes' => LateSend::graceMinutes(),
                 'sent_count' => $campaign->sent_count,
             ],
             'locales' => array_map(fn (string $l) => ['code' => $l, 'name' => Locales::name($l)], Locales::all()),

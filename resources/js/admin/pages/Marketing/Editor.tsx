@@ -7,6 +7,7 @@ import { useCommerceShared } from '../../lib/store';
 import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unknownTags, type AudienceValue, type RuleDef } from '../../lib/marketing';
 import TargetsField from '../../fields/TargetsField';
 import { formatDateTime, fromLocal } from '../../lib/dates';
+import { MissedNotice } from '../../components/MissedNotice';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
 type QuietHours = { enabled: boolean; start: string; end: string; timezone: string };
@@ -32,6 +33,7 @@ interface Props {
     campaign: {
         id: number | null; type: 'campaign' | 'automation'; name: string; status: string; trigger: string | null; delay: number | null;
         voucher_code: string; audience: AudienceValue; content: Content; scheduled_at: string | null; sent_count: number;
+        missed_at?: string | null; grace_minutes?: number | null;
         quiet_hours?: QuietHours; frequency_cap?: FrequencyCap;
     };
     locales: Array<{ code: string; name: string }>;
@@ -48,7 +50,7 @@ interface Props {
 
 type TextPart = 'subject' | 'preheader' | 'button_label' | 'button_url';
 
-const statusTone: Record<string, string> = { active: 'ok', paused: 'warning', scheduled: 'info', draft: 'neutral' };
+const statusTone: Record<string, string> = { active: 'ok', paused: 'warning', scheduled: 'info', draft: 'neutral', missed: 'warning' };
 
 /** Commerce/Marketing/Editor: a campaign or automation, its audience, its email in each language, a preview. */
 export default function Editor({ campaign, locales, mainLocale, rules, tags, triggers, templates, reachable, bodyFields, currency, timezones = [] }: Props) {
@@ -202,6 +204,10 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     <span>{t('Scheduled for :date. Changes you save go out with it.', { date: formatDateTime(campaign.scheduled_at) })}</span>
                     <Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/unschedule`), {}, { preserveScroll: true })}>{t('Back to draft')}</Button>
                 </div>
+            )}
+            {campaign.status === 'missed' && (
+                <MissedNotice id={campaign.id} name={campaign.name} due={campaign.scheduled_at} graceMinutes={campaign.grace_minutes ?? null} disabled={isDirty}
+                    onReschedule={() => { setSendAt(''); setSendOpen(true); }} />
             )}
             {errors.campaign && <div role="alert" className="cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-4 cm:py-3 cm:text-sm cm:text-destructive">{errors.campaign}</div>}
 

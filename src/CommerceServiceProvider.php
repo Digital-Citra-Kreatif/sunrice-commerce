@@ -194,7 +194,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         }
         $config = $this->app['config'];
         $package = require dirname(__DIR__).'/config/commerce.php';
-        foreach (['address_autofill', 'storefront', 'seo', 'tracking'] as $block) {
+        foreach (['address_autofill', 'storefront', 'seo', 'tracking', 'marketing'] as $block) {
             $current = $config->get("commerce.{$block}");
             $defaults = is_array($package) && is_array($package[$block] ?? null) ? $package[$block] : [];
             $config->set("commerce.{$block}", array_replace($defaults, is_array($current) ? $current : []));
@@ -510,6 +510,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             if (! commerce_feature('marketing')) {
                 return;
             }
+            // Due scheduled campaigns start; one the scheduler reaches too late (an outage) is marked missed instead.
             foreach (Marketing\Models\Campaign::query()->where('type', 'campaign')->where('status', 'scheduled')->where('scheduled_at', '<=', now())->get() as $campaign) {
                 app()->make(Marketing\Actions\LaunchCampaign::class)->start($campaign);
             }

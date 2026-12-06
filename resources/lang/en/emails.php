@@ -197,6 +197,12 @@ return [
         'intro' => 'The balance of :balance for order :number was due by :due_date and is not paid.',
         'action' => 'Open the order',
     ],
+    'staff_campaign_missed' => [
+        'subject' => 'Campaign not sent: :campaign',
+        'heading' => 'Campaign not sent',
+        'intro' => 'The campaign ":campaign" was due on :due, but the store\'s scheduler or queue was down and reached it too late, so it was not sent. Send it now, schedule it again or delete it.',
+        'action' => 'Open the campaign',
+    ],
     'points_earned' => [
         'subject' => 'You earned :points points',
         'heading' => 'You earned :points points',

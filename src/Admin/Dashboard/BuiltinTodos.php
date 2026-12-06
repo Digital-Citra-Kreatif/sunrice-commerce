@@ -39,6 +39,13 @@ final class BuiltinTodos
             'href' => 'commerce/orders?filters[type]=quote&filters[status]=requested',
         ] : null);
 
+        // 0.6.69: scheduled campaigns reached too late (an outage) and not sent: send, reschedule or delete them.
+        $cards->addTodo('missed_campaigns', fn (mixed $user) => $active('marketing') && $user->can('commerce.marketing.manage') ? [
+            'label' => 'Campaigns not sent (missed)',
+            'count' => DB::table('commerce_campaigns')->where('type', 'campaign')->where('status', 'missed')->count(),
+            'href' => 'commerce/marketing/campaigns?filters[status]=missed',
+        ] : null);
+
         $cards->addTodo('low_stock', function (mixed $user) use ($active) {
             if (! $active('inventory') || ! $user->can('commerce.inventory.view')) {
                 return null;

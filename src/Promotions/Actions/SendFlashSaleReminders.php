@@ -47,6 +47,9 @@ class SendFlashSaleReminders
                     $locale = (string) ($reminder->locale ?? '');
                     try {
                         $sent += $this->notifier->sendTo('flash_sale_reminder', $reminder->email, $locale, null, [
+                            // Checked again when the queue sends it: not once the sale has ended (StoreEmail::shouldSend()).
+                            'sale_id' => $reminder->sale->id,
+                            'send_before' => $reminder->sale->ends_at->toIso8601String(),
                             'sale' => $reminder->sale->name,
                             'ends' => app()->getLocale() === $locale || $locale === '' ? FlashSaleDates::label($reminder->sale->ends_at) : $this->inLocale($locale, fn () => FlashSaleDates::label($reminder->sale->ends_at)),
                             'url' => StorefrontRoutes::url('commerce.flash-sale.show', ['sale' => $reminder->sale->slug], $locale !== '' ? $locale : null),

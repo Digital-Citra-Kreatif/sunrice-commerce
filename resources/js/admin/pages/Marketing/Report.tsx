@@ -5,11 +5,13 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { rate, statusLabel } from '../../lib/marketing';
 import { formatDateTime } from '../../lib/dates';
+import { MissedNotice } from '../../components/MissedNotice';
 
 interface Props {
     campaign: {
         id: number; name: string; type: 'campaign' | 'automation'; status: string; editable: boolean; trigger: string | null; subject: string;
         started_at: string | null; finished_at: string | null; scheduled_at: string | null;
+        missed_at?: string | null; grace_minutes?: number | null;
     };
     stats: { recipients: number; sent: number; failed: number; queued: number; opened: number; clicked: number; unsubscribed: number; open_rate: number; click_rate: number; converted: number; revenue: string; skipped: number };
     links: Array<{ url: string; clicks: number; unique_clicks: number }>;
@@ -18,7 +20,7 @@ interface Props {
 
 const people = (n: number) => (n === 1 ? t(':count person', { count: n.toLocaleString() }) : t(':count people', { count: n.toLocaleString() }));
 const when = (iso: string | null) => formatDateTime(iso);
-const tones: Record<string, string> = { sent: 'ok', queued: 'info', sending: 'info', failed: 'error', skipped: 'neutral', active: 'ok', paused: 'warning', cancelled: 'error', scheduled: 'info' };
+const tones: Record<string, string> = { sent: 'ok', queued: 'info', sending: 'info', failed: 'error', skipped: 'neutral', active: 'ok', paused: 'warning', cancelled: 'error', scheduled: 'info', missed: 'warning' };
 
 /** Commerce/Marketing/Report: a campaign's or automation's results. Refreshes itself while emails are going out. */
 export default function Report({ campaign, stats, links, recipients }: Props) {
@@ -55,6 +57,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 </>}
             />
 
+            {campaign.status === 'missed' && <MissedNotice id={campaign.id} name={campaign.name} due={campaign.scheduled_at} graceMinutes={campaign.grace_minutes ?? null} />}
             {campaign.status === 'sending' && stats.recipients === 0 && (
                 <p role="status" className="cm:rounded-md cm:border cm:border-sky-500/30 cm:bg-sky-500/5 cm:px-4 cm:py-3 cm:text-sm">
                     {t('Finding the recipients. The queue worker does this in the background (php artisan queue:work).')}

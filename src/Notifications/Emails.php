@@ -47,6 +47,7 @@ class Emails
             new EmailDefinition('staff_low_stock', 'Low stock', 'staff', 'inventory'),
             new EmailDefinition('staff_out_of_stock', 'Out of stock', 'staff', 'inventory'),
             new EmailDefinition('staff_return_requested', 'Return requested', 'staff', 'returns'),
+            new EmailDefinition('staff_campaign_missed', 'Campaign not sent', 'staff', 'marketing', description: 'A scheduled campaign was reached too late (the scheduler or queue was down) and was not sent.'),
         ] as $email) {
             $this->emails[$email->key] = $email;
         }

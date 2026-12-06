@@ -109,7 +109,14 @@ once:
   listing prices and fires `FlashSaleStarted` / `FlashSaleEnded` exactly once; a sale whose start
   and end both passed gets both;
 - the queue heartbeat is unique (one waiting at a time), so a stopped worker doesn't come back to a
-  heartbeat a minute; automations are unique too.
+  heartbeat a minute; automations are unique too;
+- a scheduled marketing campaign reached at most `marketing.late_grace_minutes` (60) late is sent; later
+  than that it is **not** sent but marked *Missed*, staff get the *Campaign not sent* email and a
+  dashboard to-do, and can Send now or reschedule it ([marketing.md](marketing.md#late-and-missed-campaigns));
+  the same check runs when a stopped queue worker reaches the campaign late;
+- emails about a moment that passed during the outage are dropped by the worker: a flash sale's
+  "it has started" reminder after the sale ended, a points-expiry reminder after the points expired,
+  a balance reminder once the balance was paid or is overdue.
 
 `commerce:doctor` (and the dashboard) say when the scheduler or the queue worker has stopped.
 

@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -17,9 +18,11 @@ use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Documents\Documents;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Payments\Methods\CashOnDelivery;
 use Sunrice\Commerce\Payments\Methods\ManualMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\MailText;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -50,6 +53,31 @@ class StoreEmail extends Notification implements ShouldQueue
     public function via(mixed $notifiable): array
     {
         return ['mail'];
+    }
+
+    /**
+     * Checked again when the queue worker sends it (0.6.69): an email about a moment that has passed by
+     * then (the worker was down) is dropped — a "sale starts now" reminder once the sale has ended or
+     * was switched off, "your points expire on…" after they expired, "your balance is due" once it is
+     * paid or overdue. Context `send_before` (ISO date) sets the moment for any email.
+     */
+    public function shouldSend(mixed $notifiable, string $channel): bool
+    {
+        $before = $this->context['send_before'] ?? null;
+        if (is_string($before) && $before !== '' && ! now()->lt(Carbon::parse($before))) {
+            return false;
+        }
+        if ($this->key === 'flash_sale_reminder' && isset($this->context['sale_id'])) {
+            return FlashSale::query()->whereKey((int) $this->context['sale_id'])->running()->exists();
+        }
+        if ($this->key === 'balance_reminder' && $this->order !== null) {
+            $order = $this->order->fresh();
+
+            return $order !== null && $order->payment_status === OrderStatus::PARTIALLY_PAID
+                && ($order->balance_due_at === null || now()->lt($order->balance_due_at));
+        }
+
+        return true;
     }
 
     public function toMail(mixed $notifiable): MailMessage
@@ -97,6 +125,9 @@ class StoreEmail extends Notification implements ShouldQueue
             'points' => isset($this->context['points']) ? number_format((int) $this->context['points'], 0, ',', '.') : '',
             'date' => isset($this->context['date']) ? StoreTime::date((string) $this->context['date'], 'j F Y', $this->lang) : '',
             'balance_points' => isset($this->context['balance']) ? number_format((int) $this->context['balance'], 0, ',', '.') : '',
+            // A campaign that was not sent (0.6.69): its name and when it was due.
+            'campaign' => $this->context['campaign'] ?? '',
+            'due' => $this->context['due'] ?? '',
         ];
 
         return [

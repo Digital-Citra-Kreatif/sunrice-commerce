@@ -376,6 +376,10 @@ return [
         'frequency_cap' => ['emails' => 3, 'days' => 7],
         // An order within this many days of clicking a marketing email counts as its conversion.
         'attribution_days' => 7,
+        // A scheduled campaign the scheduler or queue reaches late (an outage) is still sent when it is at
+        // most this many minutes late; later than that it is marked "Missed", not sent, and staff are told.
+        // 0: only on time (the scheduler's own minute or two); null: always sent, however late.
+        'late_grace_minutes' => is_numeric(env('COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES', 60)) ? (int) env('COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES', 60) : null,
     ],
 
     /*
