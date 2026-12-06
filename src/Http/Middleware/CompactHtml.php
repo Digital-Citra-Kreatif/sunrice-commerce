@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Smaller storefront HTML, rendered the same (commerce.storefront.compact_html,
  * docs/performance.md): before a page is sent or kept by the whole-page cache
- * it drops the templates' indentation, the extra spaces
+ * it drops the templates' indentation, trailing spaces, blank lines between
+ * tags, the extra spaces
  * inside tags, the site's own scheme and host from links in the body
  * (href, src, srcset, action: `href="https://shop.test/cart"` → `href="/cart"`;
  * data attributes keep full addresses, scripts may share or copy them) and writes JSON in
@@ -61,7 +62,9 @@ final class CompactHtml
         for ($i = 0, $n = count($parts); $i < $n; $i++) {
             // preg_split with two groups: [text, whole <pre>/<textarea>/<script>/<style>, tag name, text, …].
             if ($i % 3 === 1) {
-                $out .= $parts[$i];
+                // The element as written; only its start tag is tidied (a script's src, a JSON data attribute).
+                $end = strpos($parts[$i], '>');
+                $out .= $end === false ? $parts[$i] : self::tags(substr($parts[$i], 0, $end + 1), $bodyStarted ? $origin : '').substr($parts[$i], $end + 1);
 
                 continue;
             }
@@ -70,6 +73,8 @@ final class CompactHtml
             }
             // Leading indentation only: blank lines stay (text shown with white-space: pre-line keeps them).
             $text = preg_replace('/\n[ \t]+/', "\n", $parts[$i]) ?? $parts[$i];
+            // Spaces at the end of a line, runs of spaces before a tag, and blank lines between two tags.
+            $text = preg_replace(['/[ \t]+\n/', '/[ \t]{2,}</', '/>\n{2,}</'], ["\n", ' <', ">\n<"], $text) ?? $text;
             if (! $bodyStarted && ($at = stripos($text, '<body')) !== false) {
                 $out .= self::tags(substr($text, 0, $at), '');
                 $text = substr($text, $at);

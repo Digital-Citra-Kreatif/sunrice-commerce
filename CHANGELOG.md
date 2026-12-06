@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.68 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Changed
+
+- **Product pages a little smaller again** (Furnishop's Aruna Dining Chair: 12,589 → ~12,400 bytes gzip, inside
+  the 12.5 KB aim): `CompactHtml` also drops spaces at the end of lines, runs of spaces before a tag and blank lines
+  between tags, and tidies the start tag of `<script>`/`<style>` elements (the theme script's `src` relative, its JSON
+  attribute in plain quotes; their contents stay as written). The "Earn N points" coin is drawn by commerce.css
+  (a mask in `--commerce-points-icon`) instead of an inline `<svg>` in every product page.
+
 ## 0.6.67 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate. After updating, run `php artisan commerce:stats --rebuild` once: it recounts net sales and every customer's orders and spend with the rules below.
