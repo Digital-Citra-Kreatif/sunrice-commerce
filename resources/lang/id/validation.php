@@ -39,6 +39,7 @@ return [
     ],
     'country' => 'Pilih negara dari daftar.',
     'region' => 'Pilih ulang provinsi, kota, kecamatan dan kelurahan: datanya tidak cocok.',
+    'map_pin' => 'Pin peta berada di luar negara alamat ini. Pasang ulang atau hapus pin.',
     'voucher' => [
         'not_found' => 'Kode :code tidak ditemukan.',
         'inactive' => 'Kode ini sudah tidak berlaku.',

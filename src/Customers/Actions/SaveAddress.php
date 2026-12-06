@@ -12,6 +12,7 @@ use Sunrice\Commerce\Customers\Models\Address;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\AddressRules;
+use Sunrice\Commerce\Support\MapPin;
 use Sunrice\Commerce\Support\ValidationMessages;
 
 /** Creates or updates an address-book entry (region chain validated); handles the defaults. */
@@ -57,9 +58,17 @@ class SaveAddress
         $normalized = AddressRules::normalize($input)->toArray();
         $values = [
             ...array_intersect_key($normalized, array_flip(['name', 'phone', 'company', 'country', 'province_code', 'city_code', 'district_code', 'village_code',
-                'province', 'city', 'district', 'village', 'state', 'postal_code', 'line1', 'line2', 'notes'])),
+                'province', 'city', 'district', 'village', 'state', 'postal_code', 'line1', 'line2', 'notes', ...MapPin::KEYS])),
             'label' => $input['label'] ?? null,
         ];
+        // The pin the address already had, sent back unchanged with text that now describes another place (a form
+        // without JavaScript, an old page): it no longer marks this address.
+        if ($address !== null && $address->hasPin() && MapPin::has($values)
+            && MapPin::format((float) $values['latitude']) === MapPin::format((float) $address->latitude)
+            && MapPin::format((float) $values['longitude']) === MapPin::format((float) $address->longitude)
+            && MapPin::changedSubstantially($address->toAddress(), $values)) {
+            $values = MapPin::without($values);
+        }
 
         return DB::transaction(function () use ($customer, $address, $input, $values, $reuse): Address {
             if ($reuse) {

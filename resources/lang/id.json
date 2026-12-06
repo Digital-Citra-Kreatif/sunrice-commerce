@@ -2128,5 +2128,20 @@
     "The store's scheduler or queue was down when it was due.": "Penjadwal atau antrean toko mati saat jadwal kirimnya.",
     "The store's scheduler or queue was down when it was due, and it was reached more than :minutes minutes late, so it was not sent.": "Penjadwal atau antrean toko mati saat jadwal kirimnya dan kampanye baru terjangkau lebih dari :minutes menit terlambat, jadi tidak dikirim.",
     "Reschedule": "Jadwalkan ulang",
-    "Send \":name\" now? It goes to everyone who matches the audience today.": "Kirim \":name\" sekarang? Kampanye dikirim ke semua yang cocok dengan audiens hari ini."
+    "Send \":name\" now? It goes to everyone who matches the audience today.": "Kirim \":name\" sekarang? Kampanye dikirim ke semua yang cocok dengan audiens hari ini.",
+    "Open in Google Maps": "Buka di Google Maps",
+    "Pin from the customer's location": "Pin dari lokasi pelanggan",
+    "Pin from the address, confirmed by the customer": "Pin dari alamat, dikonfirmasi pelanggan",
+    "Pin placed by the customer": "Pin dipasang oleh pelanggan",
+    "Store pin": "Pin toko",
+    "Close map": "Tutup peta",
+    "Pick on map": "Pilih di peta",
+    "The map couldn't load. Type the point instead.": "Peta tidak bisa dimuat. Ketik titiknya saja.",
+    "Drag the pin or click the map. Keyboard: focus the map and move the pin with the arrow keys.": "Geser pin atau klik peta. Dengan keyboard: fokus ke peta, lalu geser pin dengan tombol panah.",
+    "Map": "Peta",
+    "Use this pin": "Gunakan pin ini",
+    "Map pin (optional)": "Pin peta (opsional)",
+    "Where couriers pick up: needed for instant and same-day couriers. Pick it on the map, or type latitude, longitude (in Google Maps, right-click the spot and click the numbers to copy them).": "Tempat kurir menjemput paket: diperlukan untuk kurir instan dan same day. Pilih di peta, atau ketik lintang, bujur (di Google Maps, klik kanan titiknya lalu klik angkanya untuk menyalin).",
+    "Enter the point as latitude, longitude, e.g. -6.2297, 106.8166.": "Isi titik sebagai lintang, bujur, misalnya -6.2297, 106.8166.",
+    "Map pin": "Pin peta"
 }

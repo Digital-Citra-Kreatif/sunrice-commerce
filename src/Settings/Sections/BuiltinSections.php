@@ -238,9 +238,9 @@ final class BuiltinSections
             ['handle' => 'line2', 'type' => 'text', 'label' => 'Building, floor (optional)', 'translatable' => false, 'config' => ['max' => 190]],
             ['handle' => 'region', 'type' => 'commerce_region', 'label' => 'Region', 'config' => ['depth' => 'district']],
             ['handle' => 'postal_code', 'width' => 50, 'type' => 'text', 'label' => 'Postal code', 'translatable' => false, 'config' => ['max' => 12]],
-            ['handle' => 'coordinates', 'width' => 50, 'type' => 'text', 'label' => 'Map coordinates (optional)', 'translatable' => false,
-                'instructions' => 'Latitude, longitude, e.g. -6.2297, 106.8166. In Google Maps, right-click the spot and click the numbers to copy them.',
-                'config' => ['max' => 60, 'placeholder' => '-6.2297, 106.8166'], 'validation' => ['nullable', 'regex:'.Coordinates::PATTERN]],
+            ['handle' => 'coordinates', 'type' => 'commerce_map_point', 'label' => 'Map pin (optional)', 'translatable' => false,
+                'instructions' => 'Where couriers pick up: needed for instant and same-day couriers. Pick it on the map, or type latitude, longitude (in Google Maps, right-click the spot and click the numbers to copy them).',
+                'config' => ['placeholder' => '-6.2297, 106.8166'], 'validation' => ['nullable', 'regex:'.Coordinates::PATTERN]],
         ];
     }
 

@@ -42,6 +42,7 @@ return [
     ],
     'country' => 'Choose a country from the list.',
     'region' => 'Choose the province, city, district and village again: they don\'t match.',
+    'map_pin' => 'The map pin is outside the address\'s country. Set it again or remove it.',
     'voucher' => [
         'not_found' => "The code :code doesn't exist.",
         'inactive' => 'This code is no longer valid.',

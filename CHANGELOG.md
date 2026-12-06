@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.70 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` (three nullable columns on
+`commerce_addresses`) and `php artisan sunrice:assets` (new theme files: `commerce-map.js`, `leaflet.js`,
+`leaflet.css`).
+
+### Added
+
+- **Map pins on delivery addresses** ([addresses.md](docs/addresses.md#map-pins)). Checkout's and My Account's
+  address popups get a pin row: "Your pin is saved so couriers can find you.", **Set pin on map** / **Adjust pin**
+  and **Remove pin**. **Use my location** now keeps the position as the pin as well as filling the address (and is
+  offered without a geocoder, then only setting the pin). The map loads only when opened (`commerce-map.js`, Leaflet
+  1.9.4 self-hosted with OpenStreetMap tiles, or Google Maps with `COMMERCE_GOOGLE_MAPS_KEY`), centred on the pin,
+  the typed address or its city (`POST account/addresses/locate`, the store's geocoder), else the store's pin; drag,
+  tap or arrow keys, then **Use this pin**. Saved in `commerce_addresses.latitude`/`longitude` (`decimal(10,7)`) +
+  `pin_source` (`gps`, `map`, `geocoded`) and in the order's shipping address snapshot (never billing); validated
+  (finite, in range, inside Indonesia for an Indonesian address); dropped when the address is rewritten, removed
+  with the user's deletion, gone with anonymizing. Switch: `storefront.map_pins` (pattern `map-pin`).
+- **Staff see the pin** on the order page: **Open in Google Maps** under the shipping address, with where it came
+  from. Staff address corrections keep it; moving the address drops it.
+- **The store's pin is picked on a map** in Settings → General (`commerce_map_point` field; still "lat, lng" text),
+  the origin for couriers that price by distance.
+
 ## 0.6.69 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` (adds `commerce_campaigns.missed_at`).

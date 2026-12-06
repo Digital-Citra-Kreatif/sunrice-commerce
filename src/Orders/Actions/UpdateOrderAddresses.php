@@ -11,6 +11,7 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Orders\Timeline;
 use Sunrice\Commerce\Support\AddressRules;
+use Sunrice\Commerce\Support\MapPin;
 
 /** Staff correct the addresses until something has shipped. */
 class UpdateOrderAddresses
@@ -47,11 +48,17 @@ class UpdateOrderAddresses
 
         $changes = [];
         if ($shipping !== null) {
+            // Staff's form has no map: the shopper's pin stays while the address still describes the same place.
+            $before = (array) $order->shipping_address;
+            if (! array_key_exists('latitude', $shipping) && MapPin::has($before)
+                && ! MapPin::changedSubstantially($before, AddressRules::normalize($shipping)->toArray())) {
+                $shipping = [...$shipping, ...array_intersect_key($before, array_flip(MapPin::KEYS))];
+            }
             $order->shipping_address = AddressRules::normalize($shipping)->toArray();
             $changes[] = 'shipping_address';
         }
         if ($billing !== null) {
-            $order->billing_address = AddressRules::normalize($billing)->toArray();
+            $order->billing_address = MapPin::without(AddressRules::normalize($billing)->toArray());
             $changes[] = 'billing_address';
         }
         $order->version++;

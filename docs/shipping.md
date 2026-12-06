@@ -24,8 +24,9 @@ carrier's live rates from an extension). Shipments record what was sent and how 
 2. Set the store address in Settings → Store → General: it is the shipping origin. If orders
    ship from somewhere else (a warehouse), switch off **Ship from the store address** and fill in
    **Shipping origin** (`general.origin`). Invoices keep the store address. Either address takes
-   optional **Map coordinates** ("-6.2297, 106.8166", as Google Maps copies them), which become the
-   address's `latitude` and `longitude` for couriers that price by distance.
+   an optional **Map pin** (picked on a map, or typed as "-6.2297, 106.8166", as Google Maps copies it), which
+   becomes the address's `latitude` and `longitude` for couriers that price by distance. Shoppers' addresses get
+   theirs from Use my location or the map ([addresses.md](addresses.md)); instant couriers need both.
 3. Import regions if you ship within Indonesia (`php artisan commerce:regions:import`, see
    [regions.md](regions.md)).
 4. In Settings → Store → Shipping (`commerce.settings.shipping`) add zones, then methods to each

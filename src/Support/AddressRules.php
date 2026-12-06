@@ -43,6 +43,7 @@ final class AddressRules
             "{$p}line1" => ['required', 'string', 'max:255'],
             "{$p}line2" => ['nullable', 'string', 'max:255'],
             "{$p}notes" => ['nullable', 'string', 'max:255'],
+            ...MapPin::rules($p),
         ];
     }
 
@@ -52,6 +53,12 @@ final class AddressRules
         $p = $prefix === '' ? '' : rtrim($prefix, '.').'.';
         $data = $validator->getData();
         $address = (array) data_get($data, rtrim($p, '.'), $data);
+        $lat = $address['latitude'] ?? null;
+        $lng = $address['longitude'] ?? null;
+        if (filled($lat) && filled($lng) && ! $validator->errors()->has("{$p}latitude")
+            && ! MapPin::valid($lat, $lng, is_string($address['country'] ?? null) ? $address['country'] : null)) {
+            $validator->errors()->add("{$p}latitude", __('commerce::validation.map_pin'));
+        }
         if (strtoupper((string) ($address['country'] ?? '')) !== 'ID') {
             return;
         }
@@ -80,13 +87,14 @@ final class AddressRules
     }
 
     /**
-     * The address with region names from the region table and the phone in E.164.
+     * The address with region names from the region table, the phone in E.164 and its map pin cleaned (MapPin).
      *
      * @param  array<string, mixed>  $values
      */
     public static function normalize(array $values): Address
     {
         $values['country'] = strtoupper((string) ($values['country'] ?? 'ID'));
+        $values = MapPin::clean($values);
         if ($values['country'] === 'ID') {
             $codes = array_filter([$values['province_code'] ?? null, $values['city_code'] ?? null, $values['district_code'] ?? null, $values['village_code'] ?? null]);
             $names = Region::query()->whereIn('code', $codes)->pluck('name', 'code');

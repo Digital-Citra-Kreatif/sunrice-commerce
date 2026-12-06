@@ -254,6 +254,10 @@ return [
         // its saving and each component's worth in place; false: the choices still post with Add to cart and
         // the bag prices them.
         'bundle_picker' => true,
+        // Map pins on delivery addresses (checkout and My Account's address popup; docs/addresses.md#map-pins):
+        // "Use my location" keeps the point and "Set pin on map" opens a lazily loaded map. The provider is
+        // under commerce.maps.
+        'map_pins' => (bool) env('COMMERCE_MAP_PINS', true),
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and
@@ -291,6 +295,21 @@ return [
         // one answer per rounded position (~11 m) is reused.
         'daily_limit' => (int) env('COMMERCE_GEOCODING_DAILY_LIMIT', 300),
         'cache_seconds' => (int) env('COMMERCE_GEOCODING_CACHE_SECONDS', 86400),
+    ],
+
+    // Map pins on delivery addresses (docs/addresses.md#map-pins; switch: storefront.map_pins): shoppers can keep the point from "Use my
+    // location" or set one on a map, so couriers that price by distance (instant/same-day) can quote and find
+    // them. The map loads only when the shopper opens it: Leaflet (self-hosted in the theme) with OpenStreetMap
+    // tiles, or the Google Maps JavaScript API once google_key is set (a browser key restricted to the store's
+    // domain; it may be the geocoding key if that key allows the Maps JavaScript API from your domain).
+    'maps' => [
+        'google_key' => env('COMMERCE_GOOGLE_MAPS_KEY'),
+        // Leaflet's tiles and their credit (HTML). OpenStreetMap's own tiles suit light use only
+        // (https://operations.osmfoundation.org/policies/tiles/); busy stores use a tile provider.
+        'tiles' => env('COMMERCE_MAP_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'attribution' => env('COMMERCE_MAP_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'),
+        // Indonesian addresses only take pins inside Indonesia's bounding box.
+        'indonesia_bounds' => (bool) env('COMMERCE_MAP_INDONESIA_BOUNDS', true),
     ],
 
     /*

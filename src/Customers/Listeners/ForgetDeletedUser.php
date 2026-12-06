@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Sunrice\Admin\Resources\Tables\ActionFailed;
 use Sunrice\Commerce\Customers\Models\Customer;
+use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderStatus;
+use Sunrice\Commerce\Support\MapPin;
 
 /**
  * What happens to the store's records when a user is deleted outright
@@ -23,7 +25,8 @@ use Sunrice\Commerce\Orders\OrderStatus;
  *   account with the same email joins the record again, Customer::forUser()). A
  *   later user given the same id (SQLite, a restored backup) never inherits them.
  *   Removing the person's data is a separate, explicit step: Anonymize
- *   (Shop → Customers, or Administration → Accounts), never a side effect.
+ *   (Shop → Customers, or Administration → Accounts), never a side effect. Map pins are the exception: the
+ *   saved addresses and orders lose their pins (Support\MapPin) with the user;
  *
  * A soft-deleting user model keeps its row (and can come back): nothing changes then.
  *
@@ -67,6 +70,19 @@ final class ForgetDeletedUser
             ));
         }
 
+        // Map pins (where someone lives, to the metre) go with the user: saved addresses and their past orders keep
+        // the address text only.
+        if ($customer !== null) {
+            DB::table('commerce_addresses')->where('customer_id', $customer->id)->update(['latitude' => null, 'longitude' => null, 'pin_source' => null]);
+        }
+        Order::query()->withTrashed()->where(fn ($q) => $q->where('user_id', $id)->when($customer !== null, fn ($w) => $w->orWhere('customer_id', $customer->id)))
+            ->whereNotNull('shipping_address')->select(['id', 'shipping_address'])->chunkById(200, function ($orders): void {
+                foreach ($orders as $order) {
+                    if (MapPin::has($order->shipping_address)) {
+                        DB::table('commerce_orders')->where('id', $order->id)->update(['shipping_address' => json_encode(MapPin::without((array) $order->shipping_address))]);
+                    }
+                }
+            });
         Customer::query()->where('user_id', $id)->update(['user_id' => null]);
         DB::table('commerce_orders')->where('user_id', $id)->update(['user_id' => null]);
     }

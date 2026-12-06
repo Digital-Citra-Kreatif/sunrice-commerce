@@ -35,6 +35,8 @@ function peliasFeature(array $overrides = []): array
 it('renders one localized action only with a usable resolver in a secure shipping checkout', function () {
     buyer();
     cartWith([[$this->mug, 1]]);
+    // With map pins on, the button also shows without a geocoder (it then only sets the pin: MapPinsTest).
+    config(['commerce.storefront.map_pins' => false]);
     $this->get('/checkout')->assertOk()->assertDontSee('data-commerce-use-location', false);
 
     config(['commerce.address_autofill.pelias_url' => $this->provider]);
@@ -238,6 +240,7 @@ it('accepts a host reverse geocoder without configuring Pelias', function () {
 
 it('offers the same action in My Account\'s address form, looked up without a cart', function () {
     buyer();
+    config(['commerce.storefront.map_pins' => false]);
     $this->get('http://localhost/account/addresses')->assertOk()->assertDontSee('data-commerce-use-location', false);
 
     config(['commerce.address_autofill.pelias_url' => $this->provider]);

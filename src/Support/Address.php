@@ -20,8 +20,9 @@ final class Address implements JsonSerializable
         'province_code', 'city_code', 'district_code', 'village_code',
         'province', 'city', 'district', 'village', 'state',
         'postal_code', 'line1', 'line2', 'notes',
-        // A map point, for couriers that price by distance (instant delivery).
-        'latitude', 'longitude',
+        // A map point, for couriers that price by distance (instant delivery), and where it came from
+        // (Support\MapPin: gps, map or geocoded; empty for a point staff typed in settings).
+        'latitude', 'longitude', 'pin_source',
     ];
 
     /** @param  array<string, string|null>  $values */

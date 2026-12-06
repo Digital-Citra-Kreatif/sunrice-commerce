@@ -46,7 +46,7 @@ Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
 | --- | --- |
 | Setup | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Time zones](docs/time-zones.md) · [Upgrading](docs/upgrading.md) · [Commands](docs/commands.md) · [Security](docs/security.md) |
 | Modules | [Features](docs/features.md) · [Catalog](docs/catalog.md) · [Pricing](docs/pricing.md) |
-| Selling | [Checkout](docs/checkout.md) · [Orders](docs/orders.md) · [Payments](docs/payments.md) · [Shipping](docs/shipping.md) · [Regions](docs/regions.md) |
+| Selling | [Checkout](docs/checkout.md) · [Orders](docs/orders.md) · [Payments](docs/payments.md) · [Shipping](docs/shipping.md) · [Addresses and map pins](docs/addresses.md) · [Regions](docs/regions.md) |
 | Customers and output | [Accounts](docs/accounts.md) · [Emails](docs/emails.md) · [Marketing emails](docs/marketing.md) · [Documents](docs/documents.md) |
 | Storefront | [Architecture](docs/storefront-architecture.md) · [Templates](docs/templates.md) · [Theming](docs/theming.md) · [SEO](docs/seo.md) · [Listing pagination](docs/listing-pagination.md) · [Error pages](docs/error-pages.md) · [Dialogs](docs/dialogs.md) · [Performance](docs/performance.md) · [Blade components](docs/blade-components.md) · [Helpers](docs/helpers.md) · [Interface audit](docs/interface-audit.md) |
 | Insights and integrations | [Analytics](docs/analytics.md) · [Tracking (GA4, GTM, Meta)](docs/tracking.md) · [AI agents](docs/ai-agents.md) · [Webhooks](docs/webhooks.md) |
