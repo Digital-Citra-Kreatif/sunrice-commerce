@@ -28,9 +28,16 @@ return [
         'cart' => [['MUG', 1]],
         'expect' => ['lines' => ['MUG' => [50000, 50000]], 'sources' => ['MUG' => 'base']],
     ],
-    'past the cap the regular price applies, with a notice' => [
+    // 0.6.77: the cap's rest at the sale price, the rest of the line split off at the regular price.
+    'past the cap the rest of the line is at the regular price' => [
         'products' => ['MUG' => 50000],
         'setup' => fn ($v) => $sale($v, ['quantity_limit' => 10, 'sold_quantity' => 9]),
+        'cart' => [['MUG', 2]],
+        'expect' => ['lines' => ['MUG' => [40000, 40000], 'MUG~regular' => [50000, 50000]], 'notices' => [], 'totals' => ['subtotal' => 90000]],
+    ],
+    'with the cap used up the regular price applies, with a notice' => [
+        'products' => ['MUG' => 50000],
+        'setup' => fn ($v) => $sale($v, ['quantity_limit' => 10, 'sold_quantity' => 10]),
         'cart' => [['MUG', 2]],
         'expect' => ['lines' => ['MUG' => [50000, 100000]], 'notices' => ['flash_sale_sold_out']],
     ],
@@ -40,13 +47,14 @@ return [
         'cart' => [['MUG', 1]],
         'expect' => ['lines' => ['MUG' => [29900, 29900]]],
     ],
-    'the per-customer limit refuses extra quantity at the sale price' => [
+    'the per-customer limit caps the units at the sale price, never the quantity' => [
         'products' => ['MUG' => 50000],
         'setup' => fn ($v) => $sale($v, ['per_customer_limit' => 2]),
         'customer' => 'customer',
         'cart' => [['MUG', 3]],
-        // The line is cut to what this customer may still buy at the sale price.
-        'expect' => ['lines' => ['MUG' => [40000, 80000]], 'notices' => ['flash_sale_limit']],
+        // 0.6.77: 2 at the sale price, the third split off at the regular price; nothing cut, no warning.
+        'expect' => ['lines' => ['MUG' => [40000, 80000], 'MUG~regular' => [50000, 50000]], 'quantities' => ['MUG' => 2, 'MUG~regular' => 1],
+            'notices' => [], 'totals' => ['subtotal' => 130000]],
     ],
     'a sale on one variant leaves the others' => [
         'products' => ['MUG' => 50000, 'TEA' => 20000],

@@ -109,6 +109,11 @@ class CartView implements JsonSerializable
             if ($item === null) {
                 continue;
             }
+            // 0.6.77: a line split by a flash sale's allowance shows as one line (its quantity, the split in $split).
+            $rest = $this->state->lines[$key.CalcLine::SPLIT_SUFFIX] ?? null;
+            if ($rest !== null && $rest->splitOf === $key) {
+                $line = CalcLine::joined($line, $rest);
+            }
             // 0.6.40: a move along the line's quantity ladder (4 chairs reach the 4+ price, or one fewer leaves it)
             // is the shopper's own doing and the line's bulk note says so: no "price changed" warning for it.
             if ($item->unit_price_seen !== null && $item->unit_price_seen !== $line->unitPrice && ! $this->movedAlongLadder($line, $item->unit_price_seen)) {

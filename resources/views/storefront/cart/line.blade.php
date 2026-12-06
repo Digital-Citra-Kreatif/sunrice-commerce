@@ -31,6 +31,7 @@
                         {{ $money->format($taxDisplay->line($line, $line->unitPrice)) }}
                     @endif
                 </span>
+                @include($L::view('partials.line-split'), ['line' => $line, 'modifier' => 'cart'])
                 @if (isset($cart))@include($L::view('partials.cart-line-tier'), ['tier' => $cart->lineTier($row)])@endif
             </span>
         </div>

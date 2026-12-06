@@ -46,7 +46,7 @@ it('sells the item at the regular price once the allowance is used, saying so in
     expect($line->quantity)->toBe(2)
         ->and($line->unitPrice)->toBe((int) $this->mug->price)
         ->and($line->priceSource['type'])->not->toBe('flash_sale')
-        ->and(array_column($view->state->notices, 'message'))->toContain(__('commerce::storefront.flash.limit_reached'));
+        ->and(array_column($view->state->notices, 'message'))->toContain(__('commerce::storefront.flash.limit_used'));
 
     $second = placeFlashMug(2);
     expect($second->items()->sole()->flash_sale_item_id)->toBeNull()
@@ -63,8 +63,8 @@ it('says so in English and Indonesian', function (string $locale, string $notice
 
     expect(array_column($view->state->notices, 'message'))->toContain($notice);
 })->with([
-    'en' => ['en', 'Flash sale limit reached — regular price applies.'],
-    'id' => ['id', 'Batas flash sale tercapai — berlaku harga normal.'],
+    'en' => ['en', 'You\'ve used your sale limit — more will be at the regular price.'],
+    'id' => ['id', 'Jatah harga promo Anda sudah terpakai — selebihnya dengan harga normal.'],
 ]);
 
 it('asks to confirm the regular price when the allowance was used from another cart meanwhile', function () {
@@ -79,7 +79,7 @@ it('asks to confirm the regular price when the allowance was used from another c
         app(PlaceOrder::class)->handle($cart->fresh(), CheckoutData::fromCart($cart->fresh())->merge($input), $seen);
         $this->fail('The changed price must be confirmed.');
     } catch (CheckoutChanged $e) {
-        expect($e->changes)->toContain(__('commerce::storefront.flash.limit_reached'));
+        expect($e->changes)->toContain(__('commerce::storefront.flash.limit_used'));
     }
     // Confirmed with the new totals: placed at the regular price.
     $order = app(PlaceOrder::class)->handle($cart->fresh(), CheckoutData::fromCart($cart->fresh())->merge($input), seenHash($cart->fresh(), $input))->order;

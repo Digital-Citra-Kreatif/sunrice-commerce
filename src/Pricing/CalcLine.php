@@ -44,6 +44,23 @@ final class CalcLine
     public ?string $taxClass = null;
 
     /**
+     * 0.6.77: the regular-price part of a line split by a flash sale's allowance: the key of the line
+     * holding its sale-price units (same variant and meta). Null on any other line.
+     */
+    public ?string $splitOf = null;
+
+    /**
+     * 0.6.77: on a line shown as one (CartView rows): its flash-sale split, the units at the sale price and
+     * the rest at the regular price. Null when the line isn't split.
+     *
+     * @var array{sale: array{quantity: int, unit_price: int}, regular: array{quantity: int, unit_price: int}}|null
+     */
+    public ?array $split = null;
+
+    /** The suffix of the key of a split line's regular-price part. */
+    public const SPLIT_SUFFIX = '~regular';
+
+    /**
      * @param  array<string, mixed>  $meta  e.g. customer notes per line, cart item id
      */
     public function __construct(
@@ -104,6 +121,44 @@ final class CalcLine
             && $this->unitPrice < $this->basePrice();
     }
 
+    /** 0.6.77: the regular-price part of this line (split by a flash sale's allowance), priced like a line of its own. */
+    public function splitRest(int $quantity): self
+    {
+        $rest = new self($this->key.self::SPLIT_SUFFIX, $this->variant, $quantity, $this->meta);
+        $rest->splitOf = $this->key;
+        $rest->basePrice = $this->basePrice;
+        $rest->onRequest = $this->onRequest;
+        $rest->requiresShipping = $this->requiresShipping;
+        $rest->downloadable = $this->downloadable;
+        $rest->taxClass = $this->taxClass;
+
+        return $rest;
+    }
+
+    /**
+     * 0.6.77: a split line and its regular-price part shown as one line (cart rows): the whole quantity,
+     * subtotal, discounts and taxes, the sale part's prices, and the split in $split.
+     */
+    public static function joined(self $sale, self $rest): self
+    {
+        $line = clone $sale;
+        $line->quantity = $sale->quantity + $rest->quantity;
+        $line->subtotal = $sale->subtotal + $rest->subtotal;
+        foreach ($rest->discounts as $key => $amount) {
+            $line->discounts[$key] = ($line->discounts[$key] ?? 0) + $amount;
+        }
+        $taxes = [];
+        foreach ([...$sale->taxes, ...$rest->taxes] as $tax) {
+            $name = $tax['name'];
+            $taxes[$name] = isset($taxes[$name]) ? [...$taxes[$name], 'amount' => $taxes[$name]['amount'] + $tax['amount']] : $tax;
+        }
+        $line->taxes = array_values($taxes);
+        $line->regularUnitPrice = max($sale->regularUnitPrice, $rest->unitPrice);
+        $line->split = ['sale' => ['quantity' => $sale->quantity, 'unit_price' => $sale->unitPrice], 'regular' => ['quantity' => $rest->quantity, 'unit_price' => $rest->unitPrice]];
+
+        return $line;
+    }
+
     public function discount(): int
     {
         return array_sum($this->discounts);
@@ -142,6 +197,8 @@ final class CalcLine
             'requires_shipping' => $this->requiresShipping,
             'downloadable' => $this->downloadable,
             'meta' => $this->meta,
+            'split_of' => $this->splitOf,
+            'split' => $this->split,
         ];
     }
 }

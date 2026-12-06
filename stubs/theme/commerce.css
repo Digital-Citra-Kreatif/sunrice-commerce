@@ -266,6 +266,8 @@
 .commerce-toast--bottom:is(.commerce-toast--cart-success, .commerce-toast--collection-success) { top: auto;
     bottom: calc(16px + max(var(--commerce-sticky-space, 0px), var(--commerce-toast-bottom-offset, 0px), env(safe-area-inset-bottom, 0px)) + var(--commerce-toast-stack, 0px)); }
 .commerce-toast--bottom { border-radius: var(--commerce-toast-radius, var(--commerce-radius)); }
+/* 0.6.77: a bottom toast that would cover the buy row or its messages moves to the top (commerce.js keepClear()). */
+.commerce-toast.commerce-toast--clear-top { top: calc(max(var(--commerce-toast-top, 16px), env(safe-area-inset-top)) + var(--commerce-toast-stack, 0px)) !important; bottom: auto !important; border-radius: var(--commerce-toast-radius, var(--commerce-radius)); }
 /* A toast with an action (View cart, View wishlist) opens it when tapped anywhere: the link stretches over the toast
    (it stays the only thing to focus). */
 .commerce-toast--with-action { cursor: pointer; }
@@ -1515,6 +1517,13 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-subtotal__saving { min-height: 1.45em; color: var(--commerce-ok, #15803d); font-size: 13px; font-weight: 600; }
 .commerce-subtotal:not(.commerce-subtotal--saving) .commerce-subtotal__saving:empty { display: none; }
 .commerce-subtotal.is-unavailable { visibility: hidden; }
+/* 0.6.77: past the flash sale allowance, "2 at the sale price, 1 at the regular price": its room kept on products with a limit. */
+.commerce-subtotal__flash { flex-basis: 100%; color: var(--commerce-muted); font-size: 13px; }
+.commerce-subtotal--flash .commerce-subtotal__flash { min-height: 1.45em; }
+.commerce-add__error { margin: 8px 0 0; color: var(--commerce-accent); font-size: 14px; font-weight: 600; }
+.commerce-add__error[hidden] { display: none; }
+/* A cart line split by a flash sale's allowance: "2 × Rp2.137.500 sale + 1 × Rp2.850.000". */
+.commerce-line-split { display: block; color: var(--commerce-muted); font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .commerce-buy.commerce-buy--sold-out .commerce-subtotal { display: none; }
 .commerce-order__was { margin-inline-end: 4px; color: var(--commerce-muted); font-size: .9em; }
 /* The flash sale on a product page (0.6.43, partials.flash-block): name + countdown, "12 sold · 3 left" with a bar,

@@ -42,7 +42,7 @@ class ProductTierPrice implements PriceCandidateProvider
             ->all();
         $best = null;
         foreach ($applicable as $tier) {
-            $qty = $tier['variant'] === null ? $productQty : $line->quantity;
+            $qty = $tier['variant'] === null ? $productQty : $state->lineQuantity($line);
             $found = Tiers::best([$tier], $qty, $line->basePrice());
             if ($found !== null && ($best === null || $found['price'] < $best['price'])) {
                 $best = $found;

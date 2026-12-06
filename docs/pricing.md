@@ -105,7 +105,7 @@ wins.
 | Order | Provider | Candidate | Module |
 | --- | --- | --- | --- |
 | 0 | Base price | The variant's price; for a bundle, its bundle price (see [catalog.md](catalog.md#bundles)) | — |
-| 5 | Flash sale | The running sale's price, while the cap and the customer's limit allow the line's quantity | `flash_sales` |
+| 5 | Flash sale | The running sale's price, for the units the cap and the customer's limit leave (the rest of the line is split off at the regular price, see [Flash sale limits](#flash-sale-limits)) | `flash_sales` |
 | 10 | Product bulk prices | The best of the product's own tiers reached by the quantity | `pricing_rules` |
 | 20 | Pricing rules | The best tier of every matching rule, for the counted quantity | `pricing_rules` |
 | 100 | Extensions | Registered with `Commerce::registerPriceCandidateProvider()` (order 100 unless given) | — |
@@ -323,11 +323,11 @@ How it works:
 - **Overlaps are refused**: an active sale can't share a variant with another active sale whose
   dates overlap.
 - **Cap.** While units are left, the sale price applies. If a line asks for more units than are
-  left, the line is priced at the regular price, with a notice. When the cap is used up, the item is
-  back at its regular price, on listings too.
-- **Per customer.** Units already bought at the sale price are counted from the customer's orders
-  (by account, or by email or phone for a customer without one; cancelled and expired orders don't count). If a line
-  would go over the limit, the line is priced at the regular price, with a notice.
+  left, those units are at the sale price and the rest at the regular price (0.6.77, see
+  [Flash sale limits](#flash-sale-limits)). When the cap is used up, the item is back at its regular
+  price, on listings too.
+- **Per customer.** The limit caps how many units get the sale price, never how many can be bought
+  (0.6.77; before, adding more was refused). See [Flash sale limits](#flash-sale-limits).
 - **Reservation.** Sale units are counted when the order is placed, in one atomic step, so a cap
   can't be oversold: if the cap filled up meanwhile, checkout refuses the order. A cancelled or
   expired order gives them back.
@@ -356,6 +356,79 @@ How it works:
   out. The regular price applies." and the product can still be bought at its regular price while
   stock lasts.
 
+### Flash sale limits
+
+Since 0.6.77 a sale's cap and its **units per customer** work as on Shopee or Tokopedia: they cap how
+many units get the sale price, and never stop anyone buying (stock permitting).
+
+**Allowance.** The units a customer can still get at the sale price:
+
+```
+allowance = min(cap left, limit − units in the customer's counted orders) − units of that sale item already in the bag
+```
+
+- *Counted orders*: order items priced by that sale item (`flash_sale_item_id`), for the customer's
+  account, or their email or phone; cancelled and expired orders don't count (their units come back).
+- *In the bag*: earlier lines of the same sale item (a product-wide item counts every variant), in
+  the bag's order. A guest's bag counts only itself (no orders are known); at sign-in the bag is
+  priced for the account (its orders counted) and checkout prices it again under the account's lock.
+
+**The split.** A line asking for more than the allowance is split by the calculation
+(`Pricing\Stages\UnitPrices`): the first units stay on the line at the sale price, the rest move to a
+line of their own (key `{line}~regular`, `CalcLine::$splitOf`) priced **without** the sale. Rimba
+Bedside Table, Rp2.850.000, Year-End sale Rp2.137.500, 2 per customer, 3 in the bag:
+
+| Line | Quantity | Unit price | Source |
+| --- | --- | --- | --- |
+| `i12` | 2 | Rp2.137.500 | `flash_sale` |
+| `i12~regular` | 1 | Rp2.850.000 | `base` |
+
+Subtotal Rp7.125.000. The cart, drawer and checkout show it as **one line of 3** (`CartView` joins the
+two: `CalcLine::joined()`, `$line->split`), with "2 × Rp2.137.500 sale + 1 × Rp2.850.000" under the
+name (`partials.line-split`, `storefront.cart.split`). The order gets **two items**: 2 with
+`flash_sale_item_id` (reserved against the cap) and 1 without, so counting, refunds and reports stay
+per unit price.
+
+**Precedence with other promotions** (the calculation's usual rules, applied to each part):
+
+- **Bulk prices and pricing rules** count the whole quantity (both parts, `CalculationState::lineQuantity()`).
+  The lowest candidate still wins the line first: a bulk price as low as the sale price prices every
+  unit and nothing is split. Otherwise the sale units keep the sale price and the regular units get
+  the best price without the sale — the variant's price, or a bulk step the whole quantity reaches
+  (3 mugs, sale Rp20.000, 3+ at 10% off: 2 × Rp20.000 + 1 × Rp45.000).
+- **Vouchers** apply after unit prices to both parts. *Not for items already on sale* leaves out only
+  the sale units: a 10% voucher on 2 × Rp20.000 + 1 × Rp50.000 takes Rp9.000, or Rp5.000 with that
+  condition.
+- **Loyalty points** pay part of the total after everything else, as usual; points earned follow
+  the order items' amounts.
+
+**What the shopper reads.**
+
+- Product page: "Sale price for up to 2 per customer." in the sale block (`flash.per_customer`). The
+  live subtotal under the buy row follows the stepper (`ProductView::subtotal()` / `flashAllowance()`,
+  commerce.js `commerceFlashSplit()`): past the allowance "Subtotal 2 × Rp2.137.500 + 1 × Rp2.850.000
+  = Rp7.125.000" (`product.subtotal_split`) and, on its own line, "2 at the sale price, 1 at the
+  regular price" (`flash.split`); with nothing left, "You've used your sale limit — more will be at
+  the regular price." (`flash.limit_used`). The allowance is read per render (the visitor's orders
+  and bag); a page kept in the full-page cache is only ever one for a visitor with no account or bag,
+  whose allowance is the whole limit. After each add the bag is recounted without a reload.
+- Add to cart: "Added 3. 2 at the sale price, 1 at the regular price." (`cart.added_split`), or "Added
+  1 at the regular price. You've used your sale limit." (`cart.added_regular`); within the allowance the
+  usual ":product was added to your cart." (`Cart\AddedMessage`).
+- Cart lines: the split under the name; a line with no sale units left says
+  `flash.limit_used`. Nothing ever says a quantity can't be bought because of the limit.
+
+**Placing the order.** Checkout locks the account, prices the bag again and compares it with the
+totals the shopper saw. If another order used the allowance meanwhile (another tab, another device),
+the split moves and the order isn't placed: checkout shows "Your total is now Rp…" (the usual changed-
+total answer) and the next Place order buys at the new total. The sale units are then reserved under
+the sale item's row lock, so the cap and the limit are never exceeded (MySQL race tests in
+`tests/Concurrency/CheckoutRaceTest.php`).
+
+**Toasts.** A bottom toast that would cover the buy row, its quantity line, subtotal or an inline
+error moves to the top edge (`commerce-toast--clear-top`); a refused add shows its reason under the buy
+row (`[data-commerce-add-error]`) instead of a toast.
+
 ### On the storefront
 
 - `/flash-sale` lists the running sales and up to six upcoming ones with a teaser ("Starts in" and
@@ -364,8 +437,8 @@ How it works:
   their prices now); then 404.
 - **Product pages** (`partials.flash-block`, under the price): the sale's badge or name (a link to its
   page), "Ends in 2 days 04:13:09", "12 sold · 3 left" with a thin bar ("Only 5 left at this price"
-  before the first sale) for items with a cap when *Show how much is sold* is on, and "Limit 2 per
-  customer at this price.". For a sale announced before it starts: "Starts in …" and Remind me. The
+  before the first sale) for items with a cap when *Show how much is sold* is on, and "Sale price for
+  up to 2 per customer.". For a sale announced before it starts: "Starts in …" and Remind me. The
   sale badge reads the saving, "-20%" (`ProductView::percentOff()`), and follows the chosen variant.
 - **Cards** (`partials.flash-card`, under the price): "Ends in 06:12:09" or "Starts in 1 day 23:00:00".
 - **Cart and checkout lines**: the sale's name and "Ends in …".

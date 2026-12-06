@@ -17,6 +17,7 @@ use Sunrice\Commerce\Cart\Actions\ApplyVoucher;
 use Sunrice\Commerce\Cart\Actions\RemoveCartItem;
 use Sunrice\Commerce\Cart\Actions\RemoveVoucher;
 use Sunrice\Commerce\Cart\Actions\SetCartItemQuantity;
+use Sunrice\Commerce\Cart\AddedMessage;
 use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\CartView;
@@ -26,6 +27,7 @@ use Sunrice\Commerce\Catalog\LiveEntries;
 use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
 use Sunrice\Commerce\Loyalty\Actions\UsePoints;
 use Sunrice\Commerce\Loyalty\GiftCardRecipient;
+use Sunrice\Commerce\Promotions\FlashSales\ActiveSales;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\ShoppingDestination;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
@@ -63,10 +65,14 @@ class CartController
             return back()->with('commerce.error', $e->getMessage());
         }
         $title = (string) ((($e = $item->variant->product->entry()) !== null ? LiveEntries::translation($e)?->title : null) ?? '');
+        // 0.6.77: past a flash sale allowance, how the units added are priced.
+        $message = app(ActiveSales::class)->for($item->variant) !== null
+            ? AddedMessage::for(CartView::for(app(CartManager::class)->current()), $item, (int) ($data['quantity'] ?? 1), $title)
+            : __('commerce::storefront.cart.added', ['product' => $title]);
 
         return ($request->boolean('buy_now') && Route::has('commerce.checkout')
             ? redirect(StorefrontRoutes::url('commerce.checkout'))
-            : back())->with('commerce.success', __('commerce::storefront.cart.added', ['product' => $title]));
+            : back())->with('commerce.success', $message);
     }
 
     /**

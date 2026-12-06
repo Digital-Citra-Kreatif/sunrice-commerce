@@ -742,7 +742,7 @@
         liveToasts.slice().reverse().forEach(function (el) {
             var has = function (name) { return Boolean(el.classList?.contains?.(name)); };
             var top = has('commerce-toast--cart-success') || has('commerce-toast--collection-success');
-            var edge = top && !has('commerce-toast--bottom') ? 'top' : 'bottom';
+            var edge = (top && !has('commerce-toast--bottom')) || has('commerce-toast--clear-top') ? 'top' : 'bottom';
             if (offsets[edge]) el.style?.setProperty?.('--commerce-toast-stack', offsets[edge] + 'px');
             else el.style?.removeProperty?.('--commerce-toast-stack');
             var height = el.getBoundingClientRect?.().height || 0;
@@ -760,7 +760,28 @@
         liveToasts.splice(index, 1);
         stackToasts();
     }
-    function toast(message, isError, form, duration) {
+    // 0.6.77: a toast never covers the buy row and its messages on phones. With `avoid` (the form the toast is
+    // about), a toast at the bottom that would overlap the form's controls, its quantity line, subtotal or inline
+    // error moves to the top edge (commerce-toast--clear-top) instead.
+    function keepClear(el, avoid) {
+        if (!avoid || typeof el.getBoundingClientRect !== 'function') return;
+        var root = avoid.closest?.('[data-commerce-product]') || avoid;
+        var parts = [avoid].concat(Array.from(root.querySelectorAll?.('[data-commerce-buy-controls], [data-commerce-quantity-limit], [data-commerce-subtotal], [data-commerce-add-error]') || []));
+        var box = el.getBoundingClientRect();
+        if (!box.height || box.top < (window.innerHeight || 0) / 2) return;
+        var covers = parts.some(function (part) {
+            if (!part || part.hidden || typeof part.getBoundingClientRect !== 'function') return false;
+            var r = part.getBoundingClientRect();
+            return r.height > 0 && r.bottom > box.top && r.top < box.bottom;
+        });
+        if (!covers) return;
+        el.classList.add('commerce-toast--clear-top');
+        var header = document.querySelector('.commerce-header');
+        var headerBottom = header?.getBoundingClientRect?.().bottom || 0;
+        el.style?.setProperty?.('--commerce-toast-top', Math.max(16, headerBottom > 0 ? headerBottom + 12 : 16) + 'px');
+        stackToasts();
+    }
+    function toast(message, isError, form, duration, avoid) {
         // A theme replaces the toast by cancelling this event (detail: message, error, form) and showing its own.
         var request = new CustomEvent('commerce:toast', { bubbles: true, cancelable: true, detail: { message: message, error: Boolean(isError), form: form || null } });
         var target = form?.dispatchEvent ? form : document;
@@ -795,6 +816,7 @@
             el.textContent = message;
             document.body.appendChild(el);
             showToast(el);
+            keepClear(el, avoid || form);
             setTimeout(function () { dropToast(el); }, duration || 4000);
             return;
         }
@@ -811,6 +833,7 @@
         var origin = bar?.contains(document.activeElement) ? bar : form;
         origin.after(el);
         showToast(el);
+        keepClear(el, avoid || form);
 
         var timer;
         function dismissLater() {
@@ -884,7 +907,15 @@
                 activeAdds.delete(form);
                 if (button) button.removeAttribute('aria-disabled');
                 if (Number.isInteger(result.json.cart?.count)) updateMiniCart(result.json.cart);
-                toast(result.json.message, !result.ok, result.ok ? form : null);
+                // 0.6.77: a refusal shows under the buy row when the form has the place for it (partials.buy-controls:
+                // [data-commerce-add-error]), in place of a toast that could cover it; else a toast that keeps clear of it.
+                var inline = form.querySelector('[data-commerce-add-error]');
+                if (inline) {
+                    inline.textContent = result.ok ? '' : result.json.message;
+                    inline.hidden = result.ok;
+                }
+                if (!result.ok && inline) announce(result.json.message);
+                else toast(result.json.message, !result.ok, result.ok ? form : null, undefined, form);
             })
             .catch(function () {
                 var recovery = form.querySelector('[data-commerce-add-recovery]');
@@ -995,6 +1026,15 @@
                     else done();
                 });
         });
+    });
+
+    // 0.6.77: a changed quantity or variant clears the last refusal under the buy row.
+    document.addEventListener('input', function (event) {
+        var inline = event.target?.closest?.('[data-commerce-add]')?.querySelector('[data-commerce-add-error]');
+        if (inline && !inline.hidden) {
+            inline.hidden = true;
+            inline.textContent = '';
+        }
     });
 
     // Leaving the list pages as regular forms lets the server render removed rows and empty states.
@@ -4221,6 +4261,30 @@
         var total = unit * quantity;
         return { unit: unit, total: total, saving: Math.max(0, Number(base != null ? base : price) * quantity - total), tier: tier };
     }
+    // 0.6.77: a flash sale's per-customer limit (or cap) caps the units at the sale price, never the purchase: with
+    // fewer left than the quantity (allowance: what the visitor's orders and bag leave), the first units are at the
+    // sale price and the rest at the regular one (the variant's own price, or a bulk step the quantity reaches),
+    // as the cart splits the line. A bulk price as low as the sale's wins the whole line (no split).
+    // regularSteps: the variant's bulk steps without the sale (data flash.regular), [{ min_qty, amount }].
+    function commerceFlashSplit(result, regularSteps, base, quantity, counted, allowance) {
+        var regularUnit = Number(base);
+        (regularSteps || []).forEach(function (step) {
+            if (counted >= step.min_qty && step.amount != null && Number(step.amount) < regularUnit) regularUnit = Number(step.amount);
+        });
+        var out = { unit: result.unit, total: result.total, saving: result.saving, tier: result.tier, saleQuantity: quantity, regularQuantity: 0, regularUnit: result.unit, allowance: null };
+        if (allowance == null || result.tier || base == null || !(result.unit < regularUnit)) return out;
+        out.allowance = allowance;
+        out.saleQuantity = Math.min(quantity, allowance);
+        out.regularUnit = regularUnit;
+        if (out.saleQuantity === 0) {
+            out.unit = regularUnit;
+            out.saleQuantity = quantity;
+        }
+        out.regularQuantity = quantity - out.saleQuantity;
+        out.total = out.unit * out.saleQuantity + regularUnit * out.regularQuantity;
+        out.saving = Math.max(0, Number(base) * quantity - out.total);
+        return out;
+    }
     document.querySelectorAll('[data-commerce-subtotal]').forEach(function (box) {
         var root = box.closest('[data-commerce-product]');
         if (!root) return;
@@ -4236,14 +4300,31 @@
         var limit = root.querySelector('[data-commerce-quantity-limit]');
         var value = box.querySelector('[data-commerce-subtotal-value]');
         var saving = box.querySelector('[data-commerce-subtotal-saving]');
+        var flashNote = box.querySelector('[data-commerce-subtotal-flash]');
         var live = box.querySelector('[data-commerce-subtotal-live]');
+        // 0.6.77: the flash sale allowance per sale item (before the bag) and the item covering each variant.
+        var flash = data.flash && typeof data.flash === 'object' ? data.flash : null;
         var timer = null;
         var spoken = '';
+        function bag() {
+            try { return JSON.parse(limit?.getAttribute('data-in-cart') || '{}') || {}; } catch (error) { return {}; }
+        }
         function held() {
-            var inCart = {};
-            try { inCart = JSON.parse(limit?.getAttribute('data-in-cart') || '{}') || {}; } catch (error) {}
+            var inCart = bag();
             if (basis === 'product') return variantIds.reduce(function (sum, id) { return sum + (Number(inCart[id]) || 0); }, 0);
             return Number(inCart[variantInput ? String(variantInput.value) : '']) || 0;
+        }
+        // Sale units the visitor can still add of the chosen variant: its item's allowance less what the bag holds of
+        // that item (any of the variants it covers); null when no limit or cap applies to it.
+        function allowance() {
+            if (!flash || !flash.item_of || !flash.items) return null;
+            var itemId = flash.item_of[variantInput ? String(variantInput.value) : ''];
+            if (itemId == null || flash.items[itemId] == null) return null;
+            var inCart = bag();
+            var inBag = Object.keys(flash.item_of).reduce(function (sum, id) {
+                return sum + (String(flash.item_of[id]) === String(itemId) ? Number(inCart[id]) || 0 : 0);
+            }, 0);
+            return Math.max(0, Number(flash.items[itemId]) - inBag);
         }
         function text(name, values) {
             var out = box.getAttribute(name) || '';
@@ -4255,12 +4336,20 @@
             box.classList.toggle('is-unavailable', unavailable);
             if (unavailable) return;
             var qty = Math.max(1, parseInt(quantity?.value, 10) || 1);
-            var result = commerceSubtotal(steps, price, base, qty, qty + held());
+            var regularSteps = flash?.regular?.[variantInput ? String(variantInput.value) : ''] || [];
+            var result = commerceFlashSplit(commerceSubtotal(steps, price, base, qty, qty + held()), regularSteps, base, qty, qty + held(), allowance());
             var total = commerceMoney(result.total, data.money);
-            var shown = qty > 1 ? text('data-message-many', { count: String(qty), price: commerceMoney(result.unit, data.money), total: total }) : total;
+            var shown = result.regularQuantity > 0
+                ? text('data-message-split', { sale_count: String(result.saleQuantity), sale_price: commerceMoney(result.unit, data.money),
+                    regular_count: String(result.regularQuantity), regular_price: commerceMoney(result.regularUnit, data.money), total: total })
+                : qty > 1 ? text('data-message-many', { count: String(qty), price: commerceMoney(result.unit, data.money), total: total }) : total;
             var saved = result.saving > 0 ? text('data-message-saving', { amount: commerceMoney(result.saving, data.money) }) : '';
+            var note = result.allowance === 0 ? text('data-message-flash-used', {})
+                : result.regularQuantity > 0 ? text('data-message-flash-split', { sale: String(result.saleQuantity), regular: String(result.regularQuantity) }) : '';
             if (value && value.textContent !== shown) value.textContent = shown;
             if (saving && saving.textContent !== saved) saving.textContent = saved;
+            if (flashNote && flashNote.textContent !== note) flashNote.textContent = note;
+            saved = [note, saved].filter(Boolean).join(' ');
             if (!announce || !live) return;
             clearTimeout(timer);
             timer = setTimeout(function () {

@@ -80,7 +80,7 @@ it('counts days in the clock and labels times in the store timezone', function (
 it('shows sold and left, never more left than in stock, and the per-customer limit', function () {
     mugSale($this->product, ['per_customer_limit' => 2], ['quantity_limit' => 20, 'sold_quantity' => 12]);
 
-    get('/products/mug')->assertOk()->assertSee('Terjual 12 · sisa 5')->assertSee('Maks. 2 per pelanggan dengan harga ini.')
+    get('/products/mug')->assertOk()->assertSee('Terjual 12 · sisa 5')->assertSee('Harga promo untuk maks. 2 per pelanggan.')
         ->assertSee('width: 70%', false);   // 12 of the 17 the sale can still sell
 });
 

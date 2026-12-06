@@ -52,7 +52,7 @@ class PriceRulePrice implements PriceCandidateProvider
         return match ($rule->quantity_basis) {
             'product' => array_sum(array_map(fn (CalcLine $l) => $l->variant->product_id === $line->variant->product_id ? $l->quantity : 0, $state->lines)),
             'rule' => array_sum(array_map(fn (CalcLine $l) => $this->matcher->targets($rule, $l->variant) ? $l->quantity : 0, $state->lines)),
-            default => $line->quantity,
+            default => $state->lineQuantity($line),
         };
     }
 }

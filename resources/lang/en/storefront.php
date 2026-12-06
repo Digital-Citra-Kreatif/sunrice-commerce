@@ -104,6 +104,8 @@ return [
         'subtotal' => 'Subtotal',
         'subtotal_many' => ':count × :price = :total',
         'subtotal_saving' => 'You save :amount',
+        // 0.6.77: more than the flash sale allowance: the first units at the sale price, the rest at the regular price.
+        'subtotal_split' => ':sale_count × :sale_price + :regular_count × :regular_price = :total',
         'quantity_limit' => 'Only :count available',
         // 0.6.5: the product page's quantity limit when the cart already holds some of the variant.
         'quantity_in_cart' => 'You have :in_cart in your bag · :count more available',
@@ -169,6 +171,9 @@ return [
         'cap' => 'Only :count left at the :sale price, fewer than you chose: this line is at the regular price.',
         'limit' => 'You can buy :count more at the :sale price, fewer than you chose: this line is at the regular price.',
         'limit_reached' => 'Flash sale limit reached — regular price applies.',
+        // 0.6.77: the limit caps the units at the sale price, never the purchase.
+        'limit_used' => 'You\'ve used your sale limit — more will be at the regular price.',
+        'split' => ':sale at the sale price, :regular at the regular price',
         'upcoming' => 'Coming soon',
         'none' => 'No flash sales right now.',
         // 0.6.43
@@ -180,7 +185,7 @@ return [
         'sold_left' => ':sold sold · :left left',
         'left' => 'Only :count left at this price',
         'sold_out' => 'The sale price is sold out. The regular price applies.',
-        'per_customer' => 'Limit :count per customer at this price.',
+        'per_customer' => 'Sale price for up to :count per customer.',
         'ended_line' => 'The :sale flash sale has ended: :product is back at its regular price, :to (was :from).',
         'updating' => 'Updating prices…',
         'view' => 'See the sale',
@@ -212,6 +217,10 @@ return [
         'continue' => 'Continue shopping',
         'checkout' => 'Checkout',
         'added' => ':product was added to your cart.',
+        // 0.6.77: an add past the flash sale allowance.
+        'added_split' => 'Added :count. :sale at the sale price, :regular at the regular price.',
+        'added_regular' => 'Added :count at the regular price. You\'ve used your sale limit.',
+        'split' => ':sale_count × :sale_price sale + :regular_count × :regular_price',
         'updated' => 'Your cart was updated.',
         'removed' => 'The item was removed.',
         'full' => 'Your cart is full (:count products). Remove one to add another.',

@@ -124,16 +124,17 @@ it('applies a flash sale rule to every selected product and variant', function (
         ->and(FlashSaleItem::query()->pluck('discount_value')->all())->toBe([2000, 2000]);
 });
 
-it('refuses adding more than the per-customer limit while the sale price applies', function () {
+it('never refuses adding more than the per-customer limit: it caps the units at the sale price (0.6.77)', function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
     config(['honeypot.enabled' => false]);
     $variant = Variant::query()->where('sku', 'MUG')->firstOrFail();
     saleWithMug($this->product, [], ['per_customer_limit' => 2]);
     app()->forgetScopedInstances();
 
-    expect(app(Catalog::class)->check($variant, 3)->reason)->toBe('flash_sale_limit')
+    expect(app(Catalog::class)->check($variant, 3)->isOk())->toBeTrue()
         ->and(app(Catalog::class)->check($variant, 2)->isOk())->toBeTrue();
-    $this->post('/cart/items', ['variant' => $variant->id, 'quantity' => 3])->assertSessionHas('commerce.error');
+    $this->post('/cart/items', ['variant' => $variant->id, 'quantity' => 3])->assertSessionMissing('commerce.error')
+        ->assertSessionHas('commerce.success', 'Ditambahkan 3. 2 dengan harga promo, 1 dengan harga normal.');
 
     // A sale whose quantity ran out is back at the normal price: no limit.
     FlashSaleItem::query()->update(['quantity_limit' => 5, 'sold_quantity' => 5]);

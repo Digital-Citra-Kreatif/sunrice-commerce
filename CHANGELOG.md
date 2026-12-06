@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.6.77 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Flash sale limits cap the sale price, never the purchase** (as Shopee/Tokopedia; docs/pricing.md → Flash sale
+  limits). Adding more than a customer's allowance (limit − units in their counted orders − units of that sale item
+  already in the bag; also the cap's rest) is no longer refused (`Catalog` stops asking `SaleLimits`): the line is
+  split, the first units at the sale price and the rest at the regular price, or a bulk price the whole quantity
+  reaches (`Pricing\Stages\UnitPrices`, `CalcLine::$splitOf` / `$split`, key `{line}~regular`). Before, the whole
+  line lost the sale price and a toast said "You can buy 2 more … at the sale price" while nothing was added. Cart,
+  drawer and checkout show one line with "2 × Rp2.137.500 sale + 1 × Rp2.850.000" (`partials.line-split`); the order
+  gets two items (sale units reserved against the cap). Vouchers and bulk prices apply to each part; "not for sale
+  items" leaves out only the sale units. A changed allowance at Place order gives the usual "Your total is now …".
+- **Clear wording.** Product page: "Sale price for up to 2 per customer." and, live with the stepper, "Subtotal 2 ×
+  Rp2.137.500 + 1 × Rp2.850.000 = Rp7.125.000" with "2 at the sale price, 1 at the regular price", or "You've used
+  your sale limit — more will be at the regular price." (`ProductView::flashAllowance()`). Add-to-cart toast: "Added
+  3. 2 at the sale price, 1 at the regular price." (`Cart\AddedMessage`). English and Indonesian.
+- **Toasts keep clear of the buy row on phones.** A bottom toast that would cover the buy controls, the quantity line,
+  the subtotal or an inline error moves to the top edge (`commerce-toast--clear-top`); a refused add shows its reason
+  under the buy row (`[data-commerce-add-error]` in `product.buy-controls`) instead of a toast. Themes overriding
+  `product/buy-controls` can add that element.
+
 ## 0.6.76 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (theme + admin bundle). Nothing to
