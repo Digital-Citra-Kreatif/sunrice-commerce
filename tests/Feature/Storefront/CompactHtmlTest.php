@@ -26,6 +26,13 @@ it('drops indentation, tidies tags and makes the site\'s own links relative in t
         ->not->toContain("\n        <a");
 });
 
+it('drops trailing spaces and blank lines between tags, and tidies a script\'s start tag only', function () {
+    $html = "<!doctype html>\n<body>\n<p>Hi   </p>\n\n\n<a href=\"https://shop.test/x\">X</a>   \n<script src=\"https://shop.test/app.js\"   data-x=\"{&quot;a&quot;:1}\">var a = '  keep  ';\n\n</script>\n</body>";
+
+    expect(CompactHtml::compact($html, 'https://shop.test'))
+        ->toContain("<p>Hi </p>\n<a href=\"/x\">X</a>\n<script src=\"/app.js\" data-x='{\"a\":1}'>var a = '  keep  ';\n\n</script>");
+});
+
 it('compacts storefront pages, and can be switched off', function () {
     config(['commerce.storefront.compact_html' => true]);
     $route = Route::middleware('web')->get('/_compact', fn () => response("<!doctype html>\n<html>\n<body>\n        <p>Hi</p>\n</body>\n</html>"));
