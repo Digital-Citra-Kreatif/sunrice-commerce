@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Serves the E2E store (tests/E2E/bin/install) on 127.0.0.1:$E2E_PORT with a fresh copy of its
+# demo database, so every run starts from the same stock, prices, orders and mail.
+#
+#   tests/E2E/bin/serve [app-directory]      (default: .e2e/app)
+set -euo pipefail
+
+commerce="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+app="${1:-${E2E_APP:-$commerce/.e2e/app}}"
+port="${E2E_PORT:-8790}"
+php="${PHP:-php}"
+
+if [[ ! -f "$app/database/e2e-pristine.sqlite" ]]; then
+    printf 'No E2E store in %s: run tests/E2E/bin/install first.\n' "$app" >&2
+    exit 1
+fi
+cd "$app"
+rm -f database/database.sqlite-wal database/database.sqlite-shm storage/e2e-mail.jsonl
+cp database/e2e-pristine.sqlite database/database.sqlite
+rm -rf storage/framework/sessions/* storage/framework/cache/data/*
+"$php" artisan optimize:clear --quiet
+# The published storefront theme (commerce.js/css) from this checkout, as edited.
+"$php" artisan sunrice:assets --quiet
+
+# php -S handles one request at a time per worker; the suite runs a few browsers at once.
+# Laravel's router script serves public/ from the working directory.
+cd public
+exec 2>>"$app/storage/logs/e2e-server.log"
+exec env PHP_CLI_SERVER_WORKERS="${E2E_SERVER_WORKERS:-8}" "$php" -d variables_order=EGPCS \
+    -S "127.0.0.1:$port" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php

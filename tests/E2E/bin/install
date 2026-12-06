@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Builds the disposable store the browser suite runs against: a fresh Laravel app with this
+# Commerce checkout (path repository, so the suite tests this code, not a release), Sunrice Account
+# and the Furnishop starter with its demo data. See docs/testing-e2e.md.
+#
+#   tests/E2E/bin/install [app-directory]      (default: .e2e/app; must not exist)
+#
+# Environment:
+#   E2E_STARTER_PATH  a local sunrice-commerce-starter checkout (default: a shallow clone of
+#                     github.com/Digital-Citra-Kreatif/sunrice-commerce-starter main in .e2e/starter)
+#   E2E_STARTER_REF   branch or tag to clone (default: main)
+#   E2E_PORT          port the app is served on (default: 8790)
+#   PHP / COMPOSER    binaries (default: php / composer on PATH)
+set -euo pipefail
+
+commerce="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+app="${1:-$commerce/.e2e/app}"
+port="${E2E_PORT:-8790}"
+php="${PHP:-php}"
+composer="${COMPOSER_BIN:-composer}"
+support="$commerce/tests/E2E/support"
+
+if [[ -e "$app" ]]; then
+    printf 'Already exists: %s (remove it or pass another directory)\n' "$app" >&2
+    exit 1
+fi
+mkdir -p "$commerce/.e2e"
+
+starter="${E2E_STARTER_PATH:-}"
+if [[ -z "$starter" ]]; then
+    starter="$commerce/.e2e/starter"
+    rm -rf "$starter"
+    git clone --quiet --depth 1 --branch "${E2E_STARTER_REF:-main}" \
+        https://github.com/Digital-Citra-Kreatif/sunrice-commerce-starter.git "$starter"
+fi
+starter="$(cd "$starter" && pwd)"
+
+# The version this checkout poses as: its newest tag, or the starter's minimum when that is newer
+# (the starter's main may already require the next release; a shallow CI clone has no tags).
+version="$(git -C "$commerce" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)"
+version="$("$php" -r '
+    $tag = $argv[1] !== "" ? $argv[1] : "0.0.0";
+    $starter = json_decode((string) file_get_contents($argv[2]."/composer.json"), true)["require"]["sunrice/commerce"] ?? "";
+    $min = preg_match("/(\d+\.\d+\.\d+)/", $starter, $m) ? $m[1] : "0.0.0";
+    echo version_compare($tag, $min, ">=") ? $tag : $min;
+' "$version" "$starter")"
+
+"$composer" create-project laravel/laravel:^13.0 "$app" --no-interaction --quiet
+cd "$app"
+sed -i -e 's/^APP_NAME=.*/APP_NAME="Furnishop"/' \
+    -e 's/^APP_LOCALE=.*/APP_LOCALE=en/' \
+    -e 's/^APP_DEBUG=.*/APP_DEBUG=true/' \
+    -e 's/^CACHE_STORE=.*/CACHE_STORE=file/' \
+    -e 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/' \
+    -e 's/^QUEUE_CONNECTION=.*/QUEUE_CONNECTION=sync/' \
+    -e 's/^MAIL_MAILER=.*/MAIL_MAILER=log/' \
+    -e "s#^APP_URL=.*#APP_URL=http://127.0.0.1:$port#" .env
+cat >> .env <<'ENV'
+
+SUNRICE_LOCALES=en
+FURNISHOP_STOREFRONT=true
+SUNRICE_PASSWORD_UNCOMPROMISED=false
+COMMERCE_TIMEZONE=Asia/Jakarta
+HONEYPOT_ENABLED=false
+LOG_CHANNEL=single
+COMMERCE_E2E=true
+ENV
+
+"$composer" config repositories.sunrice-commerce \
+    "{\"type\":\"path\",\"url\":\"$commerce\",\"options\":{\"symlink\":true,\"versions\":{\"sunrice/commerce\":\"$version\"}}}"
+"$composer" config repositories.sunrice-starter path "$starter"
+"$composer" require "sunrice/commerce:$version" 'sunrice/account:^0.3' \
+    digital-citra-kreatif/sunrice-commerce-starter:@dev --no-interaction --quiet -W
+
+cp "$starter/demo/stubs/User.php" app/Models/User.php
+cp "$starter/demo/stubs/StorePanelProvider.php" app/Providers/StorePanelProvider.php
+cp "$starter/demo/stubs/web.php" routes/web.php
+cp "$starter/demo/stubs/providers.php" bootstrap/providers.php
+# Test-only hooks (frozen clock, sign-in codes, stock and price changes): never ship these.
+cp "$support/E2eServiceProvider.php" app/Providers/E2eServiceProvider.php
+sed -i 's/App\\Providers\\StorePanelProvider::class,/App\\Providers\\StorePanelProvider::class,\n    App\\Providers\\E2eServiceProvider::class,/' bootstrap/providers.php
+
+"$php" artisan migrate --force --quiet
+"$php" artisan sunrice:assets --quiet
+"$php" artisan sunrice:roles --quiet
+"$php" artisan account:install --no-interaction --quiet
+"$php" artisan commerce:install --no-interaction --quiet
+rm -f config/commerce/store-portal.php
+"$php" artisan storage:link --quiet
+"$php" artisan commerce:starter furnishop --demo --no-interaction
+
+# A pristine copy of the database: tests/E2E/bin/serve restores it before every run.
+cp database/database.sqlite database/e2e-pristine.sqlite
+printf '\nE2E store ready in %s. Run: npm run test:e2e\n' "$app"

@@ -9,7 +9,7 @@ const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.
 // "Your order total is up to date": the click came while the total was being updated and was dropped.
 // Now it waits for the update and places the order when the total on screen didn't change, or stops and
 // names the new total.
-function checkout({ summaryTotal = '110000' } = {}) {
+function checkout({ summaryTotal = '110000', typedCode = '' } = {}) {
     const listeners = new Map();
     const requests = [];
     const submitted = [];
@@ -51,6 +51,8 @@ function checkout({ summaryTotal = '110000' } = {}) {
         '[data-commerce-checkout-status]': status,
         '[data-commerce-summary]': summary,
         'button[name=action][value=place]': button,
+        // The voucher field. Store voucher "Use" buttons share its name, so namedItem() is a list whose value is ''.
+        'input[name=voucher_code]:not([type=submit])': { value: typedCode },
     };
     const form = {
         dataset: { refresh: '/checkout/refresh' },
@@ -107,9 +109,13 @@ function checkout({ summaryTotal = '110000' } = {}) {
         name: 'voucher_code', value: 'HEMAT', formAction: '/checkout/voucher',
         hasAttribute: (attribute) => attribute === 'data-commerce-voucher-submit',
     };
+    const voucherApply = {
+        name: 'apply_voucher', value: '1', formAction: '/checkout/voucher',
+        hasAttribute: (attribute) => attribute === 'data-commerce-voucher-submit',
+    };
     const leaveField = () => listeners.get('change')({ target: { name: 'phone', matches: () => false } });
 
-    return { submit, reply, waitFor, settle, requests, submitted, scrolled, button, label, status, hash, voucherUse, leaveField };
+    return { submit, reply, waitFor, settle, requests, submitted, scrolled, button, label, status, hash, voucherUse, voucherApply, leaveField };
 }
 
 test('Place order pressed while a field change is being saved places the order once the total is confirmed', async () => {
@@ -170,6 +176,17 @@ test('a voucher whose total was already shown places the order on the first pres
 
     assert.equal(c.submit(c.button), false);
     assert.equal(c.requests.length, 1);
+});
+
+// Reported by the browser suite (tests/E2E): with store vouchers offered ("Use" buttons named voucher_code), a
+// typed code + Apply sent an empty code and the shopper saw "The voucher code field is required.".
+test('Apply sends the typed code when store voucher Use buttons share the field name', async () => {
+    const c = checkout({ typedCode: 'FURNI10' });
+    assert.equal(c.submit(c.voucherApply), true);
+    await c.waitFor(1);
+    assert.equal(c.requests[0].url, '/checkout/voucher');
+    assert.equal(c.requests[0].body.get('apply_voucher'), '1');
+    assert.equal(c.requests[0].body.get('voucher_code'), 'FURNI10');
 });
 
 test('a held Place order is not sent when the update fails', async () => {

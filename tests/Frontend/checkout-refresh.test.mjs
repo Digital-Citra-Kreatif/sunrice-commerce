@@ -43,7 +43,7 @@ test('checkout reveals the payment step and confirms the auto-selected fee befor
         querySelectorAll: () => [],
         querySelector: (selector) => selector.endsWith(':checked') && selector.includes('payment_method')
             ? selectedMethod()
-            : elements[selector],
+            : selector === 'input[name=voucher_code]:not([type=submit])' ? voucherCode : elements[selector],
         addEventListener: (name, listener) => listeners.set(name, listener),
     };
     runInNewContext(theme, {

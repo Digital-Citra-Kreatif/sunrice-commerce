@@ -6,9 +6,12 @@
         "dev": "vite build --watch",
         "build": "tsc --noEmit && vite build",
         "typecheck": "tsc --noEmit",
-        "test:frontend": "node --test tests/Frontend/*.test.mjs"
+        "test:frontend": "node --test tests/Frontend/*.test.mjs",
+        "test:e2e": "playwright test --config tests/E2E/playwright.config.mjs",
+        "test:e2e:install": "tests/E2E/bin/install"
     },
     "devDependencies": {
+        "@playwright/test": "1.65.1",
         "@tailwindcss/vite": "^4.0.0",
         "@types/node": "^22.9.0",
         "@types/react": "^19.0.0",
