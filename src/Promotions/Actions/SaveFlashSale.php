@@ -135,8 +135,11 @@ class SaveFlashSale
             throw SchemaForm::prefixed(ValidationException::withMessages(['items' => 'Choose at most 200 products and variants.']));
         }
         $items = array_values($items);
-        $starts = Carbon::parse($values['dates']['start']);
-        $ends = Carbon::parse($values['dates']['end']);
+        // 0.6.37: in the store's timezone. Stored times are local (app.timezone), and Eloquent writes a date's
+        // wall-clock time without converting it: a UTC "…Z" from the admin form was kept as if it were local,
+        // so a store on Asia/Jakarta started its sales 7 hours late.
+        $starts = Carbon::parse($values['dates']['start'])->setTimezone((string) config('app.timezone'));
+        $ends = Carbon::parse($values['dates']['end'])->setTimezone((string) config('app.timezone'));
         if ((bool) $values['active'] && ($other = OverlapCheck::conflict($items, $starts, $ends, $sale->id)) !== null) {
             throw SchemaForm::prefixed(ValidationException::withMessages(['items' => "Some of these products are in \"{$other}\" at the same time. A product can be in one flash sale at a time."]));
         }
