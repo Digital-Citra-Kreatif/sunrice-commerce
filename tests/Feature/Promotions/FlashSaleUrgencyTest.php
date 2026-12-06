@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\ViewErrorBag;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Cart\CartView;
 use Sunrice\Commerce\Catalog\Models\Product;
@@ -21,9 +23,6 @@ use Sunrice\Commerce\Promotions\FlashSales\FlashSaleBoundaries;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleDates;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleReminder;
 use Sunrice\Commerce\Settings\StoreSettings;
-
-use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\ViewErrorBag;
 
 use function Pest\Laravel\get;
 
@@ -54,7 +53,7 @@ function mugSale(Product $product, array $sale = [], array $item = []): FlashSal
 
 it('renders a countdown that is cache-safe and quiet for screen readers', function () {
     $this->travelTo(Carbon::parse('2026-12-10T10:00:00Z'));
-    mugSale($this->product, [], ['quantity_limit' => 10]);
+    mugSale($this->product, [], ['quantity_limit' => 10, 'sold_quantity' => 2]);
 
     $html = get('/products/mug')->assertOk()->getContent();
     $flash = str($html)->after('data-commerce-flash>')->before('<form');
@@ -64,7 +63,7 @@ it('renders a countdown that is cache-safe and quiet for screen readers', functi
         ->toContain('Berakhir 10 Des, 12:14 UTC')
         // The struck-through regular price and the % off.
         ->toContain('Rp50.000')->toContain('Rp40.000')->toContain('-20%');
-    expect((string) $flash)->not->toContain('aria-live')->not->toContain('role="timer"')->toContain('Terjual 0 · sisa 5');
+    expect((string) $flash)->not->toContain('aria-live')->not->toContain('role="timer"')->toContain('Terjual 2 · sisa 5');
 });
 
 it('counts days in the clock and labels times in the store timezone', function () {
@@ -93,6 +92,7 @@ it('says the sale price sold out and shows the regular price once the cap is use
 });
 
 it('announces an upcoming sale on the product page and cards without changing the price', function () {
+    $this->freezeSecond();
     mugSale($this->product, ['starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(3)]);
 
     $page = get('/products/mug')->assertOk()->assertSee('Dimulai dalam')->assertSee('2 hari 00:00:00')->assertSee('Ingatkan saya')
@@ -204,4 +204,10 @@ it('shows the next announced sale in <x-commerce::flash-sale upcoming> when none
 
 it('keeps the product view of an entry free of flash data without a sale', function () {
     expect(app(ProductViewFactory::class)->forEntry(Entry::query()->findOrFail($this->product->entry_id))?->flashSale)->toBeNull();
+});
+
+it('says what is left rather than "0 sold" before the first sale', function () {
+    mugSale($this->product, [], ['quantity_limit' => 10]);
+
+    get('/products/mug')->assertOk()->assertSee('Tinggal 5 dengan harga ini')->assertDontSee('Terjual 0');
 });

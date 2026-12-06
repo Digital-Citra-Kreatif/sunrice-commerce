@@ -49,7 +49,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::product-card>` | `entry` | `partials.product-card` | No product |
 | `<x-commerce::products>` | `category`, `brand`, `tag`, `sort`, `featured`, `on-sale`, `limit`, `paginate`, `filters`, `query`, `table`, `pagination`, `listing` | `partials.products` | — (an empty message) |
 | `<x-commerce::product-filter>` | `query`, `without`, `sort`, `open`, `instant` | `partials.filters` | — |
-| `<x-commerce::flash-sale>` | `slug`, `limit` | `partials.flash-sale` | `flash_sales` is off, or no sale runs |
+| `<x-commerce::flash-sale>` | `slug`, `limit`, `upcoming` | `partials.flash-sale` | `flash_sales` is off, or no sale runs (and, with `upcoming`, none is announced) |
 | `<x-commerce::vouchers>` | `entry` or `product`, `compact`, `limit` | `partials.vouchers` | `vouchers` is off, or the visitor can use no listed voucher on the product |
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
 | `<x-commerce::mini-cart>` | `drawer` | `partials.mini-cart` | `cart` is off |
@@ -89,7 +89,7 @@ extensions register partials for them with `Commerce::registerStorefrontSlot()`.
 The buying block of a product, as on the product page:
 
 - badges and the price;
-- the flash sale strip (its badge or name, the countdown, the sold progress);
+- the flash sale block (`partials.flash-block`: its badge or name, the countdown, sold · left, the per-customer limit; "Starts in" and Remind me for an announced sale);
 - the bulk price table;
 - for products sold by cart: the add-to-cart form with the variant picker and quantity (minimum,
   step and maximum from the variant), and the add button, or "Sign in to see prices";
@@ -322,14 +322,19 @@ The running flash sale with its countdown and products, linking to its page. Not
 | --- | --- | --- | --- |
 | `slug` | `?string` | `null` | A particular sale; without it, the running sale that ends first |
 | `limit` | int | `8` | How many products to show |
+| `upcoming` | bool | `false` | 0.6.37: with no sale running, the next sale announced before it starts ("Starts in" and "Remind me") |
 
 ```blade
 <x-commerce::flash-sale />
 <x-commerce::flash-sale slug="payday" :limit="4" />
+{{-- A home page section that is never empty between sales: --}}
+<x-commerce::flash-sale :upcoming="true" :limit="4" />
 ```
 
-The countdown shows only when the sale has it on. The partial gets `$sale`, `$products` (product
-entries) and `$limit`. See [pricing.md](pricing.md) for flash sales.
+The countdown shows only when the sale has it on; at zero the words change ("Sale ended", "On now")
+and a kept copy of the page expires that second, so the next visitor gets the new state. The partial
+gets `$sale` (`$sale->starts_at->isFuture()` for an announced one), `$products` (product entries) and
+`$limit`. See [pricing.md](pricing.md#flash-sales) for flash sales and countdowns.
 
 ## commerce::vouchers
 

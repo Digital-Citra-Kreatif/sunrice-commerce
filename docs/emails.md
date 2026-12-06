@@ -41,6 +41,7 @@ table) is on and the email is switched on.
 | `customer_note` | Note to the customer | `orders` | Staff add a note "to the customer" on the order page |
 | `return_updated` | Return updated | `returns` | Staff change a return's status, with their note |
 | `back_in_stock` | Back in stock | `stock_alerts` | A sold-out variant someone asked about can be ordered again |
+| `flash_sale_reminder` | Flash sale starting | `flash_sales` | A flash sale someone asked to be reminded of starts ("Remind me"): once, with when it ends and a link to it. `:sale` and `:ends` in the texts |
 | `downloads_ready` | Downloads ready | `digital` | Digital access is granted: links or files |
 | `gift_card_issued` | Gift card codes | `loyalty` | A gift card product is paid: its codes, to redeem for points |
 | `gift_card_received` | Gift card for a recipient | `loyalty` | To the person a gift card was bought for: the code, from whom, the message |

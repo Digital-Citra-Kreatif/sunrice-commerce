@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
+use Sunrice\Cms\Site\PageCache as SitePageCache;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
@@ -15,7 +16,6 @@ use Sunrice\Commerce\Promotions\FlashSales\Events\FlashSaleStarted;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleBoundaries;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleSchedule;
-use Sunrice\Cms\Site\PageCache as SitePageCache;
 
 /*
  * Start and end on time whatever the store's timezone (app.timezone, from Sunrice's settings):

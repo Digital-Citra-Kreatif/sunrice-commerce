@@ -34,11 +34,14 @@
         @if ($running && $flash['sold_out'])
             <p class="commerce-flash__note">{{ __('commerce::storefront.flash.sold_out') }}</p>
         @elseif ($running)
-            @if ($flash['progress'] && $flash['left'] !== null)
+            @if ($flash['progress'] && $flash['left'] !== null && $flash['sold'] > 0)
                 <div class="commerce-flash__progress">
                     <span class="commerce-flash__bar" aria-hidden="true"><span style="width: {{ max(4, (int) $flash['sold_percent']) }}%"></span></span>
                     <span class="commerce-flash__stock">{{ __('commerce::storefront.flash.sold_left', ['sold' => $flash['sold'], 'left' => $flash['left']]) }}</span>
                 </div>
+            @elseif ($flash['progress'] && $flash['left'] !== null)
+                {{-- Nothing sold yet: "0 sold" and an empty bar would argue against buying; say what's left. --}}
+                <p class="commerce-flash__stock">{{ __('commerce::storefront.flash.left', ['count' => $flash['left']]) }}</p>
             @endif
             @if ($flash['per_customer'])
                 <p class="commerce-flash__note">{{ __('commerce::storefront.flash.per_customer', ['count' => $flash['per_customer']]) }}</p>

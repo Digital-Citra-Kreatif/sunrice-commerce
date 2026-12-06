@@ -16,9 +16,9 @@ use Sunrice\Commerce\Customers\CurrentCustomer;
 use Sunrice\Commerce\Promotions\Actions\RemindOfFlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\EndedSales;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
-use Sunrice\Commerce\Support\ValidationMessages;
 use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Storefront\Layout;
+use Sunrice\Commerce\Support\ValidationMessages;
 
 /**
  * GET /flash-sale (running and upcoming sales) and /flash-sale/{slug};
