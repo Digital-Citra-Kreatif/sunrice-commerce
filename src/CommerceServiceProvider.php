@@ -632,7 +632,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Event::listen($event, fn () => Storefront\PageCache::forget('stock_changed'));
         }
         $health = $this->app->make(Health\HealthRegistry::class);
-        foreach ([Health\Checks\MailCheck::class, Health\Checks\QueueCheck::class, Health\Checks\SchedulerCheck::class, Health\Checks\FullPageCacheCheck::class, Health\Checks\StoreReadinessCheck::class, Health\Checks\CatalogDataCheck::class, Health\Checks\ProductFeedCheck::class, Health\Checks\StorefrontAssetsCheck::class] as $check) {
+        foreach ([Health\Checks\MailCheck::class, Health\Checks\QueueCheck::class, Health\Checks\SchedulerCheck::class, Health\Checks\FullPageCacheCheck::class, Health\Checks\StoreReadinessCheck::class, Health\Checks\CatalogDataCheck::class, Health\Checks\ProductFeedCheck::class, Health\Checks\StorefrontAssetsCheck::class, Health\Checks\SecurityDefaultsCheck::class] as $check) {
             $health->register($check);
         }
 

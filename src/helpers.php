@@ -17,6 +17,7 @@ use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
+use Sunrice\Commerce\Support\MailText;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\StoreTime;
 
@@ -108,6 +109,17 @@ if (! function_exists('commerce_store_name')) {
     function commerce_store_name(): string
     {
         return (string) (app(StoreSettings::class)->get('general.name') ?: config('app.name'));
+    }
+}
+
+if (! function_exists('commerce_mail_text')) {
+    /**
+     * Text someone typed (a shopper's name, note, reason, gift card message), safe inside a Markdown
+     * email: `{{ commerce_mail_text($order->customer_name) }}` can't add links or formatting (Support\MailText).
+     */
+    function commerce_mail_text(mixed $value): HtmlString
+    {
+        return MailText::escape($value);
     }
 }
 

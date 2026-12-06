@@ -1,3 +1,3 @@
 @if (! empty($context['reason']))
-> {{ $context['reason'] }}
+> {{ commerce_mail_text($context['reason']) }}
 @endif

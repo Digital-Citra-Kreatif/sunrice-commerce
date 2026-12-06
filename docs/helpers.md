@@ -15,6 +15,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 - [`commerce_customer`](#commerce_customer)
 - [`commerce_product`](#commerce_product)
 - [`commerce_store_name`](#commerce_store_name)
+- [`commerce_mail_text`](#commerce_mail_text)
 - [`commerce_values`](#commerce_values)
 - [`commerce_body_classes`](#commerce_body_classes)
 - [`commerce_field_error_id` and `commerce_field_error_attributes`](#commerce_field_error_id-and-commerce_field_error_attributes)
@@ -34,6 +35,7 @@ Global functions for templates, defined in `src/helpers.php`. Each is wrapped in
 | `commerce_customer()` | `?Authenticatable`: the account signed in to the storefront |
 | `commerce_product(EntryTranslation\|Entry\|int $entry)` | `?ProductView`: what templates show for a product |
 | `commerce_store_name()` | `string`: the store's name |
+| `commerce_mail_text(mixed $value)` | `HtmlString`: typed text made safe inside a Markdown email |
 | `commerce_values(EntryTranslation\|Term\|TermTranslation $item)` | `array`: an entry's or term's fields as templates get them |
 | `commerce_body_classes()` | `list<string>`: the store's `<body>` classes on its own pages |
 | `commerce_field_error_id(string $name)` | `string`: the id of a field's validation message |
@@ -184,6 +186,29 @@ The store's name from Settings → Store → General, or `config('app.name')` wh
 
 ```blade
 <p>© {{ date('Y') }} {{ commerce_store_name() }}</p>
+```
+
+## commerce_mail_text
+
+```php
+commerce_mail_text(mixed $value): HtmlString
+```
+
+Text a shopper (or anyone but the store) typed — a name, a note, a cancellation reason, a gift card
+message, a payment's sender — printed inside a Markdown email. It is escaped for HTML like `{{ }}`,
+and Markdown's punctuation (`[ ] ( ) ! * _ ~ # |`, backtick and backslash) becomes character references, so the text
+can't turn into a link, an image or formatting. Use it in your own email parts
+(`Commerce::emailTemplate()`) for every value you didn't write yourself; see [Security](security.md).
+
+```blade
+> {{ commerce_mail_text($context['reason']) }}
+```
+
+Inside a translated line, fill the placeholders with `Sunrice\Commerce\Support\MailText::fill()` instead
+(passing the escaped value to `__()` would escape it twice):
+
+```blade
+{{ \Sunrice\Commerce\Support\MailText::fill(fn (array $v): string => __('Note from :name', $v), ['name' => $order->customer_name]) }}
 ```
 
 ## commerce_values

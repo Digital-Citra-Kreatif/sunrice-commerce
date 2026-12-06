@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Analytics;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Sunrice\Commerce\Catalog\ProductQuery;
 use Sunrice\Commerce\Features\Features;
@@ -84,7 +85,15 @@ class SearchLog
     /** Whether this request may be counted: recording on, not a bot, staff or preview. */
     public function counts(?Request $request): bool
     {
-        return $this->enabled() && app(VisitorFilter::class)->counts($request);
+        if (! $this->enabled() || ! app(VisitorFilter::class)->counts($request)) {
+            return false;
+        }
+        // A budget per address and hour (search_log.per_visitor_hourly): the beacon needs no token, so a
+        // script could otherwise fill the Searches report (and the table) with made-up terms.
+        $budget = (int) config('commerce.analytics.search_log.per_visitor_hourly', 60);
+
+        return $request === null || $budget <= 0
+            || RateLimiter::attempt('commerce-search-log:'.$request->ip(), $budget, fn (): bool => true, 3600) !== false;
     }
 
     /**

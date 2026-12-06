@@ -2,5 +2,5 @@
 **{{ $context['return'] ?? '' }}**: {{ __('commerce::account.returns.statuses.'.($context['status'] ?? '')) }}
 @if (filled($context['note'] ?? null))
 
-{{ $context['note'] }}
+{{ commerce_mail_text($context['note']) }}
 @endif

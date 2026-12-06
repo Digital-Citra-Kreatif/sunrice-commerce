@@ -2071,5 +2071,14 @@
     "Zones are checked in order; the first that matches the address gives its methods.": "Zona dicek berurutan; zona pertama yang cocok dengan alamat memberikan metodenya.",
     "{tracking} is replaced with the tracking number. Empty: no tracking link.": "{tracking} diganti dengan nomor resi. Kosong: tanpa tautan lacak.",
     "{Y} year, {y} 2-digit year, {m} month, {d} day, {seq:4} counter with 4 digits.": "{Y} tahun, {y} tahun 2 digit, {m} bulan, {d} tanggal, {seq:4} penghitung 4 digit.",
-    "© OpenStreetMap": "© OpenStreetMap"
+    "© OpenStreetMap": "© OpenStreetMap",
+    "Security settings": "Pengaturan keamanan",
+    "Debug mode is on: any error page shows code, settings and customer data.": "Mode debug menyala: setiap halaman error menampilkan kode, pengaturan, dan data pelanggan.",
+    "Set APP_DEBUG=false in .env, then run php artisan config:cache.": "Atur APP_DEBUG=false di .env, lalu jalankan php artisan config:cache.",
+    "the sign-in cookie may also be sent over plain http (SESSION_SECURE_COOKIE=true)": "cookie masuk bisa ikut terkirim lewat http biasa (SESSION_SECURE_COOKIE=true)",
+    "scripts can read the sign-in cookie (SESSION_HTTP_ONLY=true)": "skrip bisa membaca cookie masuk (SESSION_HTTP_ONLY=true)",
+    "other sites can send the sign-in cookie along (SESSION_SAME_SITE=lax)": "situs lain bisa ikut mengirim cookie masuk (SESSION_SAME_SITE=lax)",
+    "Debug mode is off for the live store and the sign-in cookie is protected.": "Mode debug mati untuk toko live dan cookie masuk terlindungi.",
+    "Sign-in cookie: :problems.": "Cookie masuk: :problems.",
+    "Set these in .env, then run php artisan config:cache.": "Atur ini di .env, lalu jalankan php artisan config:cache."
 }

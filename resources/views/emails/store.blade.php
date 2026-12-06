@@ -17,7 +17,7 @@
 
 # {{ $heading }}
 
-@if ($intro !== '')
+@if ((string) $intro !== '')
 {{ $intro }}
 @endif
 
