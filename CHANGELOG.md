@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.41 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
+
+### Fixed
+
+- **A `?voucher=` link's notice shows.** The `commerce_notice` cookie was URL-encoded twice, so `commerce.js`
+  couldn't read it and the toast never appeared (the code itself was applied or kept).
+- **A buy X get Y code that frees nothing isn't applied.** With only a sofa in the bag, "LAMPU3" (lighting:
+  buy 2, get 1 free) was accepted as applied while taking nothing off, and the store vouchers list offered it
+  with Use. It now says what the offer needs ("Buy 2 and add 1 more of the eligible products to use this
+  code."), in the field and in the list.
+
 ## 0.6.40 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. No theme change.

@@ -237,8 +237,10 @@ return [
             [['get', 'product', $v['TEA']->product_id]]),
         'codes' => ['HEMAT'],
         'cart' => [['TEA', 1]],
-        // "Buy any 1, get a tea free": the tea can't be both the one bought and the one free.
-        'expect' => ['totals' => ['discount' => 0]],
+        // "Buy any 1, get a tea free": the tea can't be both the one bought and the one free. The code isn't
+        // applied (no code that takes off nothing): the shopper is told what the offer needs.
+        'expect' => ['totals' => ['discount' => 0], 'codes' => [], 'notices' => ['voucher_bxgy_incomplete'],
+            'check' => fn ($state) => expect($state->notices[0]['message'])->toBe('Buy 1 and add 1 more of the eligible products to use this code.')],
     ],
     'buy X get Y: any item bought, the "get" item free' => [
         'products' => $products,

@@ -435,6 +435,7 @@ Conditions are checked in this order, and the first that fails is the message:
 | `sign_in`, `audience`, `first_order` | Sign in to use this code. / This code isn't for your account. / This code is for a first order only. |
 | `usage_limit`, `customer_limit` | This code has been used up. / You have already used this code. |
 | `code_used` | This code has already been used. (a single-use code) |
+| `bxgy_incomplete` | Buy :buy and add :get more of the eligible products to use this code. (buy X get Y that frees nothing yet) |
 | `destination`, `payment_method`, `shipping_method` | This code isn't valid for your shipping address / with the chosen payment method / with the chosen shipping. |
 | `no_eligible_items` | No product in your cart qualifies for this code. |
 | `min_subtotal`, `max_subtotal`, `min_quantity` | Spend at least :amount to use this code (:missing more). / … |
