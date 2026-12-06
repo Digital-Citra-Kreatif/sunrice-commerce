@@ -17,9 +17,9 @@ use Sunrice\Commerce\Marketing\Automations\Triggers;
 use Sunrice\Commerce\Marketing\Consent;
 use Sunrice\Commerce\Marketing\MarketingMail;
 use Sunrice\Commerce\Marketing\MessageBuilder;
-use Sunrice\Commerce\Marketing\ProductBlock;
 use Sunrice\Commerce\Marketing\Models\Campaign;
 use Sunrice\Commerce\Marketing\Models\CampaignSend;
+use Sunrice\Commerce\Marketing\ProductBlock;
 use Sunrice\Commerce\Marketing\SendingRules;
 use Throwable;
 
