@@ -67,6 +67,7 @@ session id itself (`guestAddToCart`). Add a scenario method to `Scenarios` for a
 | … numbers the first orders of a new day | no daily counter yet, 10 checkouts at once: numbers 1–10, invoices unique, no error |
 | … keeps a voucher's total limit | a voucher with 2 uses, more checkouts at once: 2 redemptions |
 | … per-customer and first-order voucher limits | 4 carts of one account at once: the voucher once |
+| … a single-use code once | 8 shoppers check out with the same batch code at once: one order gets it, one redemption |
 | … flash sale allowance across one account's carts | per-customer limit 1, 4 carts at once: all 4 bought, 1 at the sale price, 3 at the regular price, 1 sold |
 | `CartAndWalletRaceTest` counts every tap | 8 taps of Add to cart: one line, quantity 8 |
 | … a guest's parallel first taps | 8 taps before any cart cookie: one cart, one line, quantity 8 |

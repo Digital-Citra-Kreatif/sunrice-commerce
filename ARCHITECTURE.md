@@ -945,7 +945,8 @@ price, are flagged `onSale` (used by `exclude_sale_items`).
   4. Destinations, payment methods and shipping methods (only once known; until then the cart shows
      "applies at checkout if …").
   5. Eligible lines: targets include/exclude, sale exclusion.
-  6. Minimum and maximum subtotal on the chosen basis, and minimum quantity.
+  6. Minimum and maximum subtotal on the chosen basis (line subtotals before discounts; the first
+     spend tier is a minimum too), and minimum quantity.
   7. Combination rules against what is already applied.
 - **Amounts by type**:
 
@@ -955,7 +956,7 @@ price, are flagged `onSale` (used by `exclude_sale_items`).
   | `fixed_cart` | `min(value, eligible remaining)` |
   | `fixed_item` | `value` × eligible quantity, capped per line |
   | `free_shipping` | Applied in the `ShippingDiscounts` stage |
-  | `buy_x_get_y` | Sorts eligible "get" units by price ascending; the number of free or discounted units is `floor(buy units ÷ buy_qty) × get_qty` |
+  | `buy_x_get_y` | Sorts eligible "get" units by price ascending; the most sets `k` whose `k × get_qty` cheapest "get" units leave `k × buy_qty` other "buy" units (each unit counts once) |
 
   Allocated to lines with `Allocator`.
 - **Redemption**: at placement, inside the order transaction:

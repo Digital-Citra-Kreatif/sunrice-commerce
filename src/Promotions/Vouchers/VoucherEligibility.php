@@ -103,15 +103,17 @@ class VoucherEligibility
             return new Eligibility('no_eligible_items');
         }
 
-        // 6. Subtotal and quantity
-        $basisLines = $voucher->subtotal_basis === 'eligible' ? $lines : array_keys($state->lines);
-        $subtotal = array_sum(array_map(fn (string $k) => $state->lines[$k]->net(), $basisLines));
-        if ($voucher->min_subtotal !== null && $subtotal < $voucher->min_subtotal) {
-            return new Eligibility('min_subtotal', params: ['amount' => $this->money->format($voucher->min_subtotal), 'missing' => $this->money->format($voucher->min_subtotal - $subtotal)]);
+        // 6. Subtotal and quantity. The spend is the items' prices (the cart's subtotal), not what is
+        // left after earlier discounts: a shopper who sees "Subtotal Rp100.000" meets a Rp100.000 minimum.
+        $subtotal = $this->spend($voucher, $state, $lines);
+        $minimum = $this->minimum($voucher);
+        if ($minimum !== null && $subtotal < $minimum) {
+            return new Eligibility('min_subtotal', params: ['amount' => $this->money->format($minimum), 'missing' => $this->money->format($minimum - $subtotal)]);
         }
         if ($voucher->max_subtotal !== null && $subtotal > $voucher->max_subtotal) {
             return new Eligibility('max_subtotal', params: ['amount' => $this->money->format($voucher->max_subtotal)]);
         }
+        $basisLines = $voucher->subtotal_basis === 'eligible' ? $lines : array_keys($state->lines);
         $quantity = array_sum(array_map(fn (string $k) => $state->lines[$k]->quantity, $basisLines));
         if ($voucher->min_quantity !== null && $quantity < $voucher->min_quantity) {
             return new Eligibility('min_quantity', params: ['count' => $voucher->min_quantity]);
@@ -136,7 +138,32 @@ class VoucherEligibility
             return new Eligibility('not_combinable', params: ['code' => $other->label()]);
         }
 
-        return new Eligibility(null, $lines, $pending);
+        return new Eligibility(null, $lines, $pending, value: Voucher::tierValue($voucher, $subtotal));
+    }
+
+    /**
+     * What counts towards the voucher's minimum spend and tiers: the subtotal of the whole cart or of
+     * the eligible lines (subtotal_basis), before discounts.
+     *
+     * @param  array<int, string>  $eligible  eligible line keys
+     */
+    public function spend(Voucher $voucher, CalculationState $state, array $eligible): int
+    {
+        $basis = $voucher->subtotal_basis === 'eligible' ? $eligible : array_keys($state->lines);
+
+        return array_sum(array_map(fn (string $k) => $state->lines[$k]->subtotal, $basis));
+    }
+
+    /** The spend the voucher starts at: its minimum spend, or its first tier's when higher. */
+    public function minimum(Voucher $voucher): ?int
+    {
+        $tiers = Voucher::normalTiers($voucher->tiers);
+        $first = $tiers === [] ? null : $tiers[0]['min_subtotal'];
+        if ($voucher->min_subtotal === null) {
+            return $first;
+        }
+
+        return $first === null ? $voucher->min_subtotal : max($first, $voucher->min_subtotal);
     }
 
     protected function forCustomer(Voucher $voucher, CalculationState $state): bool

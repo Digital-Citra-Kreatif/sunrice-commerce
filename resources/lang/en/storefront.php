@@ -34,6 +34,40 @@ return [
         'copied' => 'Code copied',
         'use_code' => 'Enter the code in your cart or at checkout.',
         'automatic' => 'Applied automatically in your cart when the conditions are met.',
+        'percent_off_tiered' => 'Up to :percent% off',
+        'amount_off_tiered' => 'Up to :amount off',
+        'item_off_tiered' => 'Up to :amount off each',
+        'tier' => 'Spend :amount: :discount.',
+        'ends_in' => 'Ends in :time',
+    ],
+    // The cart's nudge towards a bigger discount (<x-commerce::discount-progress>, DiscountProgress).
+    'discount_progress' => [
+        'label' => 'Progress towards a bigger discount',
+        'add' => 'Spend :amount more to get :discount.',
+        'next' => 'Spend :amount more to get :discount (now :current).',
+        'qualified' => 'You get :discount with :name.',
+        'bxgy' => 'a free item',
+    ],
+    // The store vouchers under the cart's and checkout's voucher field (VoucherOffers).
+    'voucher_offers' => [
+        'open' => 'See store vouchers (:count)',
+        'title' => 'Store vouchers',
+        'apply' => 'Use',
+        'applied' => 'Applied',
+        'best' => 'Best saving',
+        'save' => 'Save :amount',
+        'free_shipping' => 'Free shipping',
+        'unavailable' => 'Not available for this cart',
+        'suggestion' => 'Save :amount with :code',
+        'suggestion_apply' => 'Use :code',
+        'code' => 'Code :code',
+    ],
+    // ?voucher=CODE links (from emails, WhatsApp…): VoucherLinks.
+    'voucher_link' => [
+        'applied' => 'Code :code applied to your bag.',
+        'saved' => 'Code :code is saved: it applies when you add items to your bag.',
+        'pending' => 'Code :code from your link isn\'t applied yet: :reason',
+        'invalid' => 'Code :code from your link can\'t be used: :reason',
     ],
     'whatsapp' => [
         'ask' => 'Ask on WhatsApp',

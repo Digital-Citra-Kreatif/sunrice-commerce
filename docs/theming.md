@@ -717,6 +717,9 @@ underneath takes over.
 | `address-dialog` | `storefront.account_address_dialog` | My Account → Addresses: Add address and Edit go to the page's address form instead of the address popup |
 | `bulk-pricing` | `storefront.bulk_pricing` | The product page's bulk prices are a plain table (no row following the quantity, no live unit price, no "Add 2 more" note) and cart lines don't show their bulk saving or the next step |
 | `bulk-hint` | `storefront.bulk_hint` | Product cards don't say "Buy more, save up to 10%" |
+| `voucher-offers` | `storefront.voucher_offers` | No "See store vouchers" list and no best-voucher suggestion under the cart's and checkout's voucher field ([pricing.md](pricing.md#store-vouchers-in-the-cart-and-checkout)) |
+| `discount-progress` | `storefront.discount_progress.cart` (and `.checkout`) | No "Spend Rp… more to get 10% off" in the cart's and checkout's summary |
+| `voucher-links` | `storefront.voucher_links` | `?voucher=CODE` is ignored, and no link notice toast |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -774,6 +777,9 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Stock line and back-in-stock form | `inventory`, `stock_alerts` features; `catalog.show_stock` | `.commerce-stock*` (`--low`), `--commerce-stock-low`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`, `stock_message`, `low_stock`, `max`), `data-commerce-stock-alert*` | — | OK |
 | Cart page lines in place (0.6.2) | `cart_in_place`; `data-commerce-disable="cart-in-place"` | `[data-commerce-cart-lines][aria-busy]`, `--commerce-cart-busy-opacity` | `cart.lines`, `cart.line`, `cart.summary` | `PATCH`/`DELETE` `cart/items/{id}` with `Accept: application/json`, `commerce:cart-page`, `commerce:cart-updated`, `data-commerce-cart-lines` | — | Done: [Cart page lines](#cart-page-lines-in-place) |
 | Cart line message | Core | `.commerce-line-notice*`, `--commerce-line-notice-*` | `partials.cart-line-messages`; on phones its own full-width row under the line (`grid-column: 1 / -1`), or a theme's `notice` area | `data-commerce-line-message`, `aria-describedby` | — | OK |
+| Store vouchers list and best voucher (0.6.39) | `voucher_offers`; `data-commerce-disable="voucher-offers"` | `.commerce-voucher-offers*`, `.commerce-voucher-offer*` (`--best`, `--applied`, `--available`, `--unavailable`), `.commerce-voucher-suggestion*`, `--commerce-voucher*` | `partials.voucher-offers` (in `cart.vouchers` and `partials.checkout-vouchers`) | `CartView::voucherOffers()`, the voucher routes, `data-commerce-voucher-offers`, `data-commerce-voucher-offer`, `data-commerce-voucher-suggestion` | — | Done: [Store vouchers list](#store-vouchers-list) |
+| Discount progress (0.6.39) | `discount_progress.cart`, `.checkout`; `data-commerce-disable="discount-progress"` | `.commerce-discount-progress*` (`--qualified`), `--commerce-progress-*` | `<x-commerce::discount-progress>`, `partials.discount-progress`, `partials.cart-discount-progress` in the `cart.summary_before_totals` slot | `CartView::discountProgress()` (`DiscountGoal::toArray()`), `data-commerce-discount-progress` | Not live in the mini cart | Done |
+| Voucher link notice (0.6.39) | `voucher_links`; `data-commerce-disable="voucher-links"` | `.commerce-toast*` | — | The `commerce_notice` cookie (JSON `message`, `error`), `commerce:toast` | — | Done: [Voucher links](#voucher-links) |
 | Voucher "applied" line | Core | `.commerce-voucher-status*`, `--commerce-voucher-success` | `partials.voucher-status` | `data-commerce-voucher-status`, `-text`, `-icon` | — | OK |
 | Flash sale strip and countdown | `flash_sales` feature; per sale "show countdown" | `.commerce-flash*`, `.commerce-countdown` | `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time) | Countdown script inline in its partial | OK (the partial is the override point) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
@@ -1111,6 +1117,26 @@ document.addEventListener('commerce:toast', (event) => {
   error answer goes to that page of the reviews page instead. `commerce:reviews` follows each page.
 - **Your own:** leave `$dialogUrl` out of a copied `partials.reviews` (or switch the pattern off) and
   open the reviews page, or fetch `reviews/{product}/list` into your own panel.
+
+### Store vouchers list
+
+- **Off:** `'voucher_offers' => false`, or `data-commerce-disable="voucher-offers"` around the voucher
+  field (hidden by `commerce.css`).
+- **Data:** `CartView::voucherOffers()`: `VoucherOffer` (`voucher` a `StoreVoucher`, `status` applied /
+  available / unavailable, `saving`, `reason`, `best`), tried with the cart's codes and checkout choices.
+- **Keep:** the Use controls post `code` to `commerce.cart.voucher` inside `[data-commerce-voucher-form]`
+  (cart; the summary is swapped), or are `name="voucher_code"` buttons with `formaction` and
+  `data-commerce-voucher-submit` (checkout). `commerce.js` sets up the popup again after each swap.
+- **Your own:** render `$cart->voucherOffers()` in your template and post the code the same way.
+
+### Voucher links
+
+- **Off:** `'voucher_links' => false` (the parameter is ignored), or `data-commerce-disable="voucher-links"`
+  (no toast).
+- **Data:** the redirect sets the `commerce_notice` cookie (not encrypted, 2 minutes): URL-encoded JSON
+  `{"message": "…", "error": false}`; also set after an add that applied a kept code.
+- **Your own:** read and delete the cookie yourself and show the message your way; cancel `commerce:toast`
+  to replace only the toast.
 
 ### Deferred sections
 

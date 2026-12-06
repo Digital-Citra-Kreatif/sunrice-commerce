@@ -700,6 +700,48 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-free-shipping__track { position: relative; height: var(--commerce-progress-height); overflow: hidden; border-radius: var(--commerce-progress-height); background: var(--commerce-progress-track); }
 .commerce-free-shipping__fill { display: block; height: 100%; max-width: 100%; border-radius: inherit; background: var(--commerce-progress-fill); transition: width .3s ease; }
 @media (prefers-reduced-motion: reduce) { .commerce-free-shipping__fill { transition: none; } }
+/* Discount progress (discount-progress): "Spend Rp… more to get 10% off." over the progress bar's tokens. */
+.commerce-discount-progress { display: grid; gap: 8px; margin: 0 0 16px; font-size: 13px; }
+.commerce-discount-progress__message { margin: 0; }
+.commerce-discount-progress__message strong { font-weight: 800; }
+.commerce-discount-progress__message .commerce-icon { display: inline-block; width: 16px; height: 16px; margin-inline-end: 4px; vertical-align: -3px; }
+.commerce-discount-progress--qualified .commerce-discount-progress__message { color: var(--commerce-voucher-success); font-weight: 600; }
+.commerce-discount-progress__track { position: relative; height: var(--commerce-progress-height); overflow: hidden; border-radius: var(--commerce-progress-height); background: var(--commerce-progress-track); }
+.commerce-discount-progress__fill { display: block; height: 100%; max-width: 100%; border-radius: inherit; background: var(--commerce-progress-fill); transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .commerce-discount-progress__fill { transition: none; } }
+/* Store vouchers under the voucher field (voucher-offers): the best-voucher suggestion, the opener, the list. */
+.commerce-voucher-offers { display: grid; gap: 8px; min-width: 0; }
+.commerce-voucher-suggestion { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border: 1px dashed var(--commerce-voucher-success); border-radius: var(--commerce-radius); font-size: 13px; }
+.commerce-voucher-suggestion__text { min-width: 0; }
+.commerce-voucher-suggestion__text .commerce-icon { display: inline-block; width: 16px; height: 16px; margin-inline-end: 4px; vertical-align: -3px; color: var(--commerce-voucher-success); }
+.commerce-voucher-suggestion form { display: contents; }
+.commerce-voucher-suggestion__apply { flex: none; min-height: 36px; padding: 4px 12px; border: 0; border-radius: var(--commerce-radius); background: var(--commerce-voucher-success); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.commerce-voucher-offers__open { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.commerce-voucher-offers__open[hidden] { display: none; }
+.commerce-voucher-offers__open .commerce-icon { width: 16px; height: 16px; flex: none; }
+.commerce-voucher-offers__open .commerce-icon--arrow { margin-inline-start: auto; }
+.commerce-voucher-offers__open:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
+.commerce-voucher-offers__dialog { width: min(480px, calc(100% - 24px)); }
+.commerce-voucher-offers__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.commerce-voucher-offer { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--commerce-line); border-left: 4px solid var(--commerce-voucher); border-radius: var(--commerce-radius); }
+.commerce-voucher-offer--best { border-color: var(--commerce-voucher-success); border-left-color: var(--commerce-voucher-success); }
+.commerce-voucher-offer--unavailable { border-left-color: var(--commerce-line); }
+.commerce-voucher-offer--unavailable .commerce-voucher-offer__label { color: var(--commerce-muted); }
+.commerce-voucher-offer__main { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.commerce-voucher-offer__main > p { margin: 0; }
+.commerce-voucher-offer__label { font-weight: 800; color: var(--commerce-voucher); }
+.commerce-voucher-offer__min { margin-inline-start: 6px; font-weight: 600; font-size: 13px; }
+.commerce-voucher-offer__name { font-size: 13px; }
+.commerce-voucher-offer__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; }
+.commerce-voucher-offer__best { justify-self: start; padding: 1px 8px; border-radius: 999px; background: var(--commerce-voucher-success); color: #fff; font-size: 11px; font-weight: 700; }
+.commerce-voucher-offer__saving { color: var(--commerce-voucher-success); font-size: 13px; font-weight: 700; }
+.commerce-voucher-offer__reason, .commerce-voucher-offer__expiry { color: var(--commerce-muted); font-size: 12.5px; }
+.commerce-voucher-offer__expiry--soon { color: var(--commerce-accent); font-weight: 600; }
+.commerce-voucher-offer__action { flex: none; }
+.commerce-voucher-offer__action form { margin: 0; }
+.commerce-voucher-offer__apply { min-height: 36px; padding: 4px 14px; }
+.commerce-voucher-offer__applied { display: inline-flex; align-items: center; gap: 4px; color: var(--commerce-voucher-success); font-size: 13px; font-weight: 700; }
+.commerce-voucher-offer__applied .commerce-icon { width: 16px; height: 16px; }
 .commerce-cart__checkout { margin-top: 8px; }
 .commerce-cart__assurances { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; font-size: 12px; color: var(--commerce-muted); }
 .commerce-cart__assurances li { display: flex; gap: 8px; align-items: flex-start; }
@@ -1668,3 +1710,6 @@ html[data-commerce-disable~="bottom-nav"], html:has([data-commerce-disable~="bot
 @media (prefers-reduced-motion: reduce) {
     .commerce-mega__panel, .commerce-mega__drawer, .commerce-mega__image, .commerce-mega .commerce-icon--chevron { transition: none !important; }
 }
+/* Off on part of a page: data-commerce-disable="voucher-offers" / "discount-progress" (Patterns). */
+[data-commerce-disable~="voucher-offers"] [data-commerce-voucher-offers], html[data-commerce-disable~="voucher-offers"] [data-commerce-voucher-offers] { display: none; }
+[data-commerce-disable~="discount-progress"] [data-commerce-discount-progress], html[data-commerce-disable~="discount-progress"] [data-commerce-discount-progress] { display: none; }

@@ -8,6 +8,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
@@ -118,6 +120,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Promotions\FlashSales\ActiveSales::class);
         $this->app->scoped(Promotions\TargetMatcher::class);
         $this->app->scoped(Promotions\Vouchers\StoreVouchers::class);
+        $this->app->scoped(Promotions\Vouchers\VoucherOffers::class);
         $this->app->scoped(Cart\CartManager::class);
         $this->app->scoped(Customers\CurrentCustomer::class);
         $this->app->scoped(Wishlist\WishlistManager::class);
@@ -226,6 +229,10 @@ class CommerceServiceProvider extends PackageServiceProvider
     {
         $router = $this->app['router'];
         $router->aliasMiddleware('commerce.noindex', Http\Middleware\NoIndex::class);
+        // ?voucher=CODE links on any page (Promotions\Vouchers\VoucherLinks); their notice cookie is read by commerce.js.
+        // Through the HTTP kernel, which keeps its own copy of the groups and syncs the router's from it.
+        $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\ApplyVoucherLink::class);
+        EncryptCookies::except(Promotions\Vouchers\VoucherLinks::COOKIE);
         // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
         Seo\StoreSeo::register();
         // One address per category, brand and tag page; no hidden sold-out products in the sitemap.
@@ -264,9 +271,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\Deferred::class, 'commerce::deferred');
         Blade::component(View\Components\Vouchers::class, 'commerce::vouchers');
         Blade::component(View\Components\FreeShippingProgress::class, 'commerce::free-shipping-progress');
+        Blade::component(View\Components\DiscountProgress::class, 'commerce::discount-progress');
         Blade::component(View\Components\WhatsApp::class, 'commerce::whatsapp');
         if (config('commerce.storefront.free_shipping_progress.cart', true)) {
             app(Storefront\Slots::class)->register('cart.summary_before_totals', 'commerce::storefront.partials.cart-free-shipping', 'shipping');
+        }
+        if (config('commerce.storefront.discount_progress.cart', true)) {
+            app(Storefront\Slots::class)->register('cart.summary_before_totals', 'commerce::storefront.partials.cart-discount-progress', 'vouchers');
         }
         if (config('commerce.storefront.free_shipping_progress.buy_bar', false)) {
             app(Storefront\Slots::class)->register('product.buy_bar', 'commerce::storefront.partials.cart-free-shipping', 'shipping');
@@ -291,6 +302,7 @@ class CommerceServiceProvider extends PackageServiceProvider
     protected function registerCustomers(): void
     {
         Event::listen(SignedIn::class, Customers\Listeners\MergeOnSignIn::class);
+        Event::listen([Cart\Events\CartItemAdded::class, Cart\Events\CartItemUpdated::class, Cart\Events\CartMerged::class], Promotions\Vouchers\Listeners\ApplyPendingVoucher::class);
         // An account is a customer from the start, and its record follows the account's profile.
         Event::listen([Registered::class, ProfileUpdated::class,
             SignedIn::class, DeletionRequested::class], Customers\Listeners\SyncCustomerFromAccount::class);
@@ -632,6 +644,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Console\InstallCommand::class,
             Console\StarterCommand::class,
             Console\OverridesCommand::class,
+            Console\VoucherCodesCommand::class,
         ]);
     }
 

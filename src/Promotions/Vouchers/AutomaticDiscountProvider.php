@@ -24,6 +24,8 @@ class AutomaticDiscountProvider implements DiscountProvider
             return;
         }
         $vouchers = Voucher::query()->with('targets')->where('automatic', true)->where('active', true)->orderByDesc('priority')->orderBy('id')->get();
+        // Read again by the discount progress (DiscountProgress) without another query.
+        $state->data['automatic_vouchers'] = $vouchers->all();
         foreach ($vouchers as $voucher) {
             $this->discounts->apply($voucher, $state);
         }

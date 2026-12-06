@@ -27,6 +27,10 @@ use Sunrice\Commerce\Pricing\Calculator;
 use Sunrice\Commerce\Pricing\PricingContext;
 use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
 use Sunrice\Commerce\Promotions\TierLadder;
+use Sunrice\Commerce\Promotions\Vouchers\DiscountGoal;
+use Sunrice\Commerce\Promotions\Vouchers\DiscountProgress;
+use Sunrice\Commerce\Promotions\Vouchers\VoucherOffer;
+use Sunrice\Commerce\Promotions\Vouchers\VoucherOffers;
 use Sunrice\Commerce\Shipping\FreeShippingGoal;
 use Sunrice\Commerce\Shipping\FreeShippingProgress;
 use Sunrice\Commerce\Storefront\Patterns;
@@ -46,6 +50,10 @@ class CartView implements JsonSerializable
     protected ?FreeShippingGoal $freeShipping = null;
 
     protected bool $freeShippingResolved = false;
+
+    protected ?DiscountGoal $discountGoal = null;
+
+    protected bool $discountGoalResolved = false;
 
     public function __construct(public readonly ?Cart $cart, public readonly CalculationState $state) {}
 
@@ -142,6 +150,27 @@ class CartView implements JsonSerializable
         }
 
         return $this->freeShipping;
+    }
+
+    /** How far the cart is from a bigger discount (<x-commerce::discount-progress>); null when there is no step to reach. */
+    public function discountProgress(): ?DiscountGoal
+    {
+        if (! $this->discountGoalResolved) {
+            $this->discountGoalResolved = true;
+            $this->discountGoal = app(DiscountProgress::class)->for($this->state);
+        }
+
+        return $this->discountGoal;
+    }
+
+    /**
+     * The store vouchers this visitor can use, tried on this cart (the voucher list and the best-voucher suggestion).
+     *
+     * @return array<int, VoucherOffer>
+     */
+    public function voucherOffers(): array
+    {
+        return commerce_feature('vouchers') && $this->cart !== null ? app(VoucherOffers::class)->for($this) : [];
     }
 
     /**
