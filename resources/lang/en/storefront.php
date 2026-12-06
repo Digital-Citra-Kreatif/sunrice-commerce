@@ -368,6 +368,8 @@ return [
         'colors' => '{1} :count colour|[2,*] :count colours',
         'images' => 'Product images',
         'image_n' => 'Image :n',
+        'image_alt_variant' => ':title — :variant',
+        'image_alt_n' => ':title, image :n of :count',
         'description' => 'Description',
         'upsells' => 'Upgrade your pick',
         'bundle_contents' => 'In this set',

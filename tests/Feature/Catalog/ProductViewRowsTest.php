@@ -86,7 +86,7 @@ it('reads the same picker rows, JSON and offer count as when they were built up 
 
     expect($view->variants)->toBe($rows)
         ->and($view->options)->toBe($options)
-        ->and($view->variantsJson())->toBe((string) json_encode(['options' => $options, 'variants' => $rows], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE))
+        ->and($view->variantsJson())->toBe((string) json_encode(['options' => $options, 'variants' => $rows], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
         ->and($view->jsonSerialize()['variants'])->toBe($rows)
         ->and($view->structuredData()['offers'])->toMatchArray(['@type' => 'AggregateOffer', 'lowPrice' => '99000', 'highPrice' => '109000', 'offerCount' => 5])
         ->and($view->price)->toMatchArray(['isRange' => true, 'from' => 99000, 'to' => 109000, 'formatted' => 'Rp99.000 – Rp109.000'])

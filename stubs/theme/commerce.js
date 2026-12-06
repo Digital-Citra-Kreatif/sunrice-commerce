@@ -68,55 +68,127 @@
     }
 
     var storefrontDialogs = new Map();
-    document.querySelectorAll('dialog[data-commerce-dialog]').forEach(function (dialog) {
-        if (typeof dialog.showModal !== 'function') return;
+    // The elements matching `selector` in `root` (a document, or a part a deferred section brought in), itself included.
+    function within(root, selector) {
+        var found = Array.from(root.querySelectorAll(selector));
+        if (root.matches?.(selector)) found.unshift(root);
+        return found;
+    }
+    // Dialogs, their openers and All reviews in `root`: the page at start, then each deferred part as it arrives.
+    function initDialogs(root) {
+        within(root, 'dialog[data-commerce-dialog]').forEach(function (dialog) {
+            if (typeof dialog.showModal !== 'function') return;
 
-        var opener;
-        dialog.querySelector('[data-commerce-dialog-close]').addEventListener('click', function () { dialog.close(); });
-        dialog.addEventListener('close', function () {
-            if (!dialog.open) opener?.focus({ preventScroll: true });
+            var opener;
+            dialog.querySelector('[data-commerce-dialog-close]').addEventListener('click', function () { dialog.close(); });
+            dialog.addEventListener('close', function () {
+                if (!dialog.open) opener?.focus({ preventScroll: true });
+            });
+            dialog.addEventListener('keydown', function (event) {
+                if (event.key !== 'Tab' || event.defaultPrevented) return;
+
+                var tabbable = Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'))
+                    .filter(function (element) {
+                        return element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[inert]')
+                            && element.getClientRects().length && getComputedStyle(element).visibility === 'visible';
+                    });
+                var first = tabbable[0];
+                var last = tabbable[tabbable.length - 1];
+                if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first).focus();
+                }
+            });
+            dismissOnBackdrop(dialog);
+            storefrontDialogs.set(dialog.id, function (trigger) {
+                if (dialog.open) return;
+                opener = trigger;
+                dialog.showModal();
+            });
         });
-        dialog.addEventListener('keydown', function (event) {
-            if (event.key !== 'Tab' || event.defaultPrevented) return;
 
-            var tabbable = Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'))
-                .filter(function (element) {
-                    return element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[inert]')
-                        && element.getClientRects().length && getComputedStyle(element).visibility === 'visible';
-                });
-            var first = tabbable[0];
-            var last = tabbable[tabbable.length - 1];
-            if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
-                event.preventDefault();
-                (event.shiftKey ? last : first).focus();
+        within(root, '[data-commerce-dialog-fallback]').forEach(function (fallback) {
+            var id = fallback.dataset.commerceDialogFallback;
+            if (!storefrontDialogs.has(id)) return;
+
+            var content = fallback.querySelector('[data-commerce-dialog-content]');
+            var body = document.getElementById(id).querySelector('[data-commerce-dialog-body]');
+            body.append(content);
+            fallback.hidden = true;
+        });
+
+        within(root, '[data-commerce-dialog-open]').forEach(function (trigger) {
+            var id = trigger.dataset.commerceDialogOpen;
+            if (!storefrontDialogs.has(id)) return;
+
+            trigger.setAttribute('aria-haspopup', 'dialog');
+            trigger.setAttribute('aria-controls', id);
+            trigger.hidden = false;
+        });
+
+
+        // All reviews (reviews-dialog, commerce.storefront.reviews_dialog): "See all reviews (23)" under the product
+        // page's reviews ([data-commerce-reviews-all], a link to the reviews page) opens its <dialog>
+        // ([data-commerce-reviews-dialog], the fragment endpoint) on the shared dialog code above (focus trap, Escape,
+        // backdrop tap, focus back to the link) and loads page 1 from the server: GET reviews/{product}/list?page=N
+        // answers partials.reviews-page, swapped into [data-commerce-reviews-dialog-content] (aria-busy meanwhile).
+        // Previous and Next ([data-commerce-reviews-page]) load their page in place, back at the top of the list with
+        // focus on it. A failed request follows the link to that page of the reviews page.
+        within(root, '[data-commerce-reviews-all]').forEach(function (link) {
+            var dialog = link.dataset.commerceReviewsAll ? document.getElementById(link.dataset.commerceReviewsAll) : null;
+            var open = dialog && storefrontDialogs.get(dialog.id);
+            var content = dialog?.querySelector('[data-commerce-reviews-dialog-content]');
+            if (!open || !content || !dialog.dataset.commerceReviewsDialog || patternOff('reviews-dialog', link)) return;
+
+            var body = dialog.querySelector('[data-commerce-dialog-body]') || content;
+            var shown = 0;
+            var latest = 0;
+            link.setAttribute('aria-haspopup', 'dialog');
+            link.setAttribute('aria-controls', dialog.id);
+
+            function pageUrl(base, page) {
+                var url = new URL(base, window.location.href);
+                if (page > 1) url.searchParams.set('page', String(page)); else url.searchParams.delete('page');
+                return url.toString();
             }
+            function load(page, focusList) {
+                var request = ++latest;
+                content.setAttribute('aria-busy', 'true');
+                return fetch(pageUrl(dialog.dataset.commerceReviewsDialog, page), { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (response) {
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        return response.text();
+                    })
+                    .then(function (html) {
+                        if (request !== latest) return;
+                        content.innerHTML = html;
+                        content.removeAttribute('aria-busy');
+                        shown = page;
+                        body.scrollTop = 0;
+                        if (focusList) (content.querySelector('[data-commerce-reviews-list]') || body).focus({ preventScroll: true });
+                        dialog.dispatchEvent(new CustomEvent('commerce:reviews', { bubbles: true, detail: { page: page } }));
+                    })
+                    .catch(function () {
+                        if (request !== latest) return;
+                        window.location.href = pageUrl(link.href, page);
+                    });
+            }
+
+            link.addEventListener('click', function (event) {
+                if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                open(link);
+                if (shown !== 1) load(1, false);
+            });
+            dialog.addEventListener('click', function (event) {
+                var button = event.target.closest?.('[data-commerce-reviews-page]');
+                if (!button || button.disabled || content.getAttribute('aria-busy') === 'true') return;
+                event.preventDefault();
+                load(Number(button.dataset.commerceReviewsPage) || 1, true);
+            });
         });
-        dismissOnBackdrop(dialog);
-        storefrontDialogs.set(dialog.id, function (trigger) {
-            if (dialog.open) return;
-            opener = trigger;
-            dialog.showModal();
-        });
-    });
-
-    document.querySelectorAll('[data-commerce-dialog-fallback]').forEach(function (fallback) {
-        var id = fallback.dataset.commerceDialogFallback;
-        if (!storefrontDialogs.has(id)) return;
-
-        var content = fallback.querySelector('[data-commerce-dialog-content]');
-        var body = document.getElementById(id).querySelector('[data-commerce-dialog-body]');
-        body.append(content);
-        fallback.hidden = true;
-    });
-
-    document.querySelectorAll('[data-commerce-dialog-open]').forEach(function (trigger) {
-        var id = trigger.dataset.commerceDialogOpen;
-        if (!storefrontDialogs.has(id)) return;
-
-        trigger.setAttribute('aria-haspopup', 'dialog');
-        trigger.setAttribute('aria-controls', id);
-        trigger.hidden = false;
-    });
+    }
+    initDialogs(document);
 
     document.addEventListener('click', function (event) {
         var trigger = event.target.closest?.('[data-commerce-dialog-open]');
@@ -127,66 +199,78 @@
         open(trigger);
     });
 
-    // All reviews (reviews-dialog, commerce.storefront.reviews_dialog): "See all reviews (23)" under the product
-    // page's reviews ([data-commerce-reviews-all], a link to the reviews page) opens its <dialog>
-    // ([data-commerce-reviews-dialog], the fragment endpoint) on the shared dialog code above (focus trap, Escape,
-    // backdrop tap, focus back to the link) and loads page 1 from the server: GET reviews/{product}/list?page=N
-    // answers partials.reviews-page, swapped into [data-commerce-reviews-dialog-content] (aria-busy meanwhile).
-    // Previous and Next ([data-commerce-reviews-page]) load their page in place, back at the top of the list with
-    // focus on it. A failed request follows the link to that page of the reviews page.
-    document.querySelectorAll('[data-commerce-reviews-all]').forEach(function (link) {
-        var dialog = link.dataset.commerceReviewsAll ? document.getElementById(link.dataset.commerceReviewsAll) : null;
-        var open = dialog && storefrontDialogs.get(dialog.id);
-        var content = dialog?.querySelector('[data-commerce-reviews-dialog-content]');
-        if (!open || !content || !dialog.dataset.commerceReviewsDialog || patternOff('reviews-dialog', link)) return;
+    // Deferred sections (deferred-sections, commerce.storefront.deferred_sections; <x-commerce::deferred>): parts
+    // far below the fold (reviews, related products) arrive as empty [data-commerce-deferred="name"] placeholders.
+    // When one comes within ~1000px of the screen, or the address's #hash names one, the page's own address with
+    // ?deferred=1 (data-commerce-deferred-url) is fetched once; it answers every deferred part between
+    // <!--commerce:deferred:name--> and <!--/commerce:deferred--> marks, and each placeholder is swapped for its
+    // part (its scripts run). Then `commerce:deferred` (detail: name, nodes) fires on document, after this
+    // script has set up the part's dialogs and All reviews link. A failed request tries again on the next
+    // approach; the page works without them meanwhile.
+    (function () {
+        var holders = Array.from(document.querySelectorAll('[data-commerce-deferred]'));
+        if (!holders.length || typeof fetch !== 'function') return;
+        var loading = null;
 
-        var body = dialog.querySelector('[data-commerce-dialog-body]') || content;
-        var shown = 0;
-        var latest = 0;
-        link.setAttribute('aria-haspopup', 'dialog');
-        link.setAttribute('aria-controls', dialog.id);
-
-        function pageUrl(base, page) {
-            var url = new URL(base, window.location.href);
-            if (page > 1) url.searchParams.set('page', String(page)); else url.searchParams.delete('page');
-            return url.toString();
+        function partOf(html, name) {
+            var start = '<!--commerce:deferred:' + name + '-->';
+            var from = html.indexOf(start);
+            var to = from === -1 ? -1 : html.indexOf('<!--/commerce:deferred-->', from);
+            return from === -1 || to === -1 ? null : html.slice(from + start.length, to);
         }
-        function load(page, focusList) {
-            var request = ++latest;
-            content.setAttribute('aria-busy', 'true');
-            return fetch(pageUrl(dialog.dataset.commerceReviewsDialog, page), { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        function place(holder, html) {
+            var range = document.createRange();
+            range.selectNode(holder);
+            // A contextual fragment's scripts run once inserted (innerHTML's don't).
+            var fragment = range.createContextualFragment(html);
+            var nodes = Array.from(fragment.children);
+            holder.replaceWith(fragment);
+            nodes.forEach(initDialogs);
+            document.dispatchEvent(new CustomEvent('commerce:deferred', { detail: { name: holder.dataset.commerceDeferred, nodes: nodes } }));
+        }
+        function load() {
+            if (loading) return loading;
+            loading = fetch(holders[0].dataset.commerceDeferredUrl, { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
                 .then(function (response) {
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     return response.text();
                 })
                 .then(function (html) {
-                    if (request !== latest) return;
-                    content.innerHTML = html;
-                    content.removeAttribute('aria-busy');
-                    shown = page;
-                    body.scrollTop = 0;
-                    if (focusList) (content.querySelector('[data-commerce-reviews-list]') || body).focus({ preventScroll: true });
-                    dialog.dispatchEvent(new CustomEvent('commerce:reviews', { bubbles: true, detail: { page: page } }));
+                    var hash = window.location.hash.slice(1);
+                    holders.forEach(function (holder) {
+                        var part = partOf(html, holder.dataset.commerceDeferred);
+                        if (part === null) holder.remove(); else place(holder, part);
+                    });
+                    holders = [];
+                    // The address named something inside a part: go to it now it's there.
+                    var target = hash ? document.getElementById(decodeURIComponent(hash)) : null;
+                    if (target && target.closest('main, body')) target.scrollIntoView({ block: 'start' });
                 })
-                .catch(function () {
-                    if (request !== latest) return;
-                    window.location.href = pageUrl(link.href, page);
-                });
+                .catch(function () { loading = null; });
+
+            return loading;
         }
 
-        link.addEventListener('click', function (event) {
-            if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-            event.preventDefault();
-            open(link);
-            if (shown !== 1) load(1, false);
+        var hash = window.location.hash.slice(1);
+        if (hash && holders.some(function (holder) { return holder.id === decodeURIComponent(hash); })) {
+            load();
+        }
+        if (typeof IntersectionObserver !== 'function') {
+            load();
+            return;
+        }
+        var observer = new IntersectionObserver(function (entries) {
+            if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+            var request = load();
+            if (request) request.then(function () { if (!holders.length) observer.disconnect(); });
+        }, { rootMargin: '1000px 0px' });
+        holders.forEach(function (holder) { observer.observe(holder); });
+        // Following a link to a placeholder (★ 4.6 → #reviews) loads it too.
+        window.addEventListener('hashchange', function () {
+            var id = decodeURIComponent(window.location.hash.slice(1));
+            if (holders.some(function (holder) { return holder.id === id; })) load();
         });
-        dialog.addEventListener('click', function (event) {
-            var button = event.target.closest?.('[data-commerce-reviews-page]');
-            if (!button || button.disabled || content.getAttribute('aria-busy') === 'true') return;
-            event.preventDefault();
-            load(Number(button.dataset.commerceReviewsPage) || 1, true);
-        });
-    });
+    })();
 
     // "Code … applied." under the voucher field (cart.vouchers, partials.checkout-vouchers): a visible
     // role=status line, its text in [data-commerce-voucher-status-text] and a check icon shown with it.

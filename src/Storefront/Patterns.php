@@ -33,6 +33,7 @@ class Patterns
         'mega-menu' => 'mega_menu.enabled',
         'cart-in-place' => 'cart_in_place',
         'reviews-dialog' => 'reviews_dialog',
+        'deferred-sections' => 'deferred_sections',
         'address-dialog' => 'account_address_dialog',
     ];
 

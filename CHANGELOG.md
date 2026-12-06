@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.6.36 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
+A theme that overrides the product page should wrap its reviews and recommendations in
+`<x-commerce::deferred>` (see below) to get the smaller page; one that overrides
+`product.information-block` should add `commerce-dialog--compact` to its `<x-commerce::dialog>`.
+
+### Fixed
+
+- **A guest's first taps of the wishlist heart make one wishlist.** Like the cart in 0.6.34, parallel
+  taps before any wishlist cookie existed each made a wishlist, and only the last cookie survived. A
+  guest's new wishlist now takes its token from the session (a keyed hash of its id and a counter),
+  inserted once (`INSERT IGNORE`) and read with a locking read; an account's first wishlist is made
+  under a lock on its customer row.
+- **A double-tapped heart ends saved once or not at all.** Adding locks the wishlist row, and the new
+  `variant_key` column (the variant id, or 0 for the product alone) is unique with the wishlist and
+  product: the old unique key let a product without a variant in twice (NULLs never collide), and a
+  parallel add of a variant answered with a 500 (duplicate key). The migration folds existing
+  duplicates into the oldest row first. The compare list lives in the session and can't duplicate.
+- **Product photo alt text.** The gallery, lightbox and share image (`og:image:alt`) use the photo's own
+  alt text when it says something; when it's empty or generic (file name, `IMG_1234`, the category or
+  brand name) they use the product title and the variant the photo shows ("Senja Sofa — Sage Linen"),
+  else "Senja Sofa, image 2 of 4" (`Catalog\ProductImageAlt`). Product cards leave the photo's alt empty:
+  the title link already names the card, so screen readers no longer read it twice.
+
+### Changed
+
+- **Product page HTML ~2 KB smaller compressed** (docs/performance.md, new). `<x-commerce::deferred>`
+  (pattern `deferred-sections`, `commerce.storefront.deferred_sections`) leaves the reviews, upsells and
+  related products out of the first HTML; `commerce.js` loads them (`?deferred=1`, one request) when the
+  shopper scrolls within ~1000px or follows `#reviews`, and fires `commerce:deferred`. They render in
+  place after a form post (errors and messages), with the pattern off, and on `data-commerce-disable`.
+  The picker's and buy bar's JSON drop escaped slashes, and the buy bar's images skip variants that
+  show the default photo. The whole-page cache keys on `deferred`.
+- **Product information and size guide popups are a compact card on phones again** (the look before
+  0.6.30, sized to the content, title left and × right), not a full screen that left a short table
+  floating on an empty page: `.commerce-dialog--compact` (docs/dialogs.md).
+
+### Tests
+
+- Concurrency (MySQL): a guest's 8 parallel first hearts → one wishlist (8 before); an account's 8 → one
+  wishlist, no duplicate-key errors; 10 alternating add/remove taps → at most one row (3 before).
+
 ## 0.6.35 (2026-12-06)
 
 - Free shipping reads **Free** ("Gratis") instead of Rp0 in the cart, checkout summary, order page and order emails, and the chosen option's name shows under Shipping (e.g. "Free delivery and placement · 3–5 days"). New classes `commerce-totals__shipping`, `commerce-totals__shipping--free`, `commerce-totals__method`.

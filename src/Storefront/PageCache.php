@@ -12,6 +12,7 @@ use Sunrice\Commerce\Cart\CompareList;
 use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Customers\CurrentCustomer;
 use Sunrice\Commerce\Feeds\ProductFeed;
+use Sunrice\Commerce\Http\Middleware\DeferredSections;
 use Sunrice\Commerce\Wishlist\WishlistManager;
 
 /**
@@ -55,7 +56,8 @@ final class PageCache
         $query = is_array($query) ? $query : [];
         // 0.6.21: and `variant`, which product pages open on (?variant=<uid>, read by ProductView::defaultVariant()):
         // without it a kept product page would be served for every variant's link.
-        $missing = array_diff([...app(FilterUrls::class)->cacheParams(), 'variant'], $query);
+        // 0.6.36: and `deferred`, the address a page's deferred parts load from (Http\Middleware\DeferredSections).
+        $missing = array_diff([...app(FilterUrls::class)->cacheParams(), 'variant', DeferredSections::PARAM], $query);
         if ($missing !== []) {
             config(['sunrice-cms.cache.query' => array_values([...$query, ...$missing])]);
         }

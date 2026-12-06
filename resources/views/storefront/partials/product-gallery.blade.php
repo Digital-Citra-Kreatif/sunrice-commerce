@@ -14,7 +14,10 @@
     that slide is the eager one, the counters, thumbnail and lightbox start there, the track starts
     scrolled to it (scroll-initial-target, and a one-line script where that isn't supported) and
     data-commerce-gallery-start tells commerce.js.
+    0.6.36: each photo's alt text is its own when it says something, else the product's title and the
+    variant it shows (\Sunrice\Commerce\Catalog\ProductImageAlt), the same in the lightbox.
 --}}
+@php($galleryAlts = \Sunrice\Commerce\Catalog\ProductImageAlt::forGallery($gallery, $variantImages ?? [], (string) $entry->title, $product ?? null))
 @php($galleryStart = min(\Sunrice\Commerce\Catalog\ProductGallery::start($variantImages ?? [], $product ?? null), max(0, $gallery->count() - 1)))
 <div class="commerce-product__gallery" data-commerce-gallery="{{ json_encode((object) $variantImages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}" @if ($galleryStart > 0) data-commerce-gallery-start="{{ $galleryStart }}" style="--commerce-gallery-index: {{ $galleryStart }}" @endif>
     @if ($gallery->isNotEmpty())
@@ -22,7 +25,7 @@
             <div class="commerce-gallery__main">
                 @foreach ($gallery as $image)
                     <a href="{{ $image->url() }}" class="commerce-gallery__slide" id="commerce-image-{{ $loop->index }}" data-commerce-gallery-image @if ($galleryStart > 0 && $loop->index === $galleryStart) data-commerce-gallery-initial @endif>
-                        <img src="{{ $image->url() }}" alt="{{ $image->altIn() ?: $entry->title }}" loading="{{ $loop->index === $galleryStart ? 'eager' : 'lazy' }}" @if ($loop->index === $galleryStart) fetchpriority="high" @endif width="600" height="750">
+                        <img src="{{ $image->url() }}" alt="{{ $galleryAlts[$loop->index] ?? $entry->title }}" loading="{{ $loop->index === $galleryStart ? 'eager' : 'lazy' }}" @if ($loop->index === $galleryStart) fetchpriority="high" @endif width="600" height="750">
                     </a>
                 @endforeach
             </div>
@@ -52,7 +55,7 @@
             <div class="commerce-gallery__lightbox-track" data-commerce-gallery-track>
                 @foreach ($gallery as $image)
                     <div class="commerce-gallery__lightbox-slide" data-commerce-gallery-lightbox-slide>
-                        <img src="{{ $image->url() }}" alt="{{ $image->altIn() ?: $entry->title }}" loading="lazy" decoding="async" @if ($loop->index === $galleryStart) data-commerce-gallery-zoom @endif>
+                        <img src="{{ $image->url() }}" alt="{{ $galleryAlts[$loop->index] ?? $entry->title }}" loading="lazy" decoding="async" @if ($loop->index === $galleryStart) data-commerce-gallery-zoom @endif>
                     </div>
                 @endforeach
             </div>

@@ -57,8 +57,11 @@
                 @include($L::view('partials.inquiry-form'))
             </section>
         @endif
-        <x-commerce::reviews :entry="$entry" :projected-product="$projectedProduct" />
-        @include($L::view('product.upsells'))
-        @include($L::view('product.related'))
+        {{-- 0.6.36: far below the fold, loaded when the visitor scrolls near (deferred-sections). --}}
+        <x-commerce::deferred name="reviews" id="reviews"><x-commerce::reviews :entry="$entry" :projected-product="$projectedProduct" /></x-commerce::deferred>
+        <x-commerce::deferred name="recommendations">
+            @include($L::view('product.upsells'))
+            @include($L::view('product.related'))
+        </x-commerce::deferred>
     </article>
 @endsection

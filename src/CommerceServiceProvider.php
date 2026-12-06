@@ -86,6 +86,10 @@ class CommerceServiceProvider extends PackageServiceProvider
         if (! in_array(Http\Middleware\ListingFragment::class, $site, true)) {
             $site = [...$site, Http\Middleware\ListingFragment::class];
         }
+        // Parts a page loads when they come near (<x-commerce::deferred>): ?deferred=1 answers with those parts only.
+        if (! in_array(Http\Middleware\DeferredSections::class, $site, true)) {
+            $site = [...$site, Http\Middleware\DeferredSections::class];
+        }
         config(['sunrice-cms.site.middleware' => $site]);
         $this->app->singleton(Cart\LineDetails::class);
         $this->app->singleton(Health\HealthRegistry::class);
@@ -257,6 +261,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         Blade::component(View\Components\WishlistButton::class, 'commerce::wishlist-button');
         Blade::component(View\Components\CompareButton::class, 'commerce::compare-button');
         Blade::component(View\Components\Reviews::class, 'commerce::reviews');
+        Blade::component(View\Components\Deferred::class, 'commerce::deferred');
         Blade::component(View\Components\Vouchers::class, 'commerce::vouchers');
         Blade::component(View\Components\FreeShippingProgress::class, 'commerce::free-shipping-progress');
         Blade::component(View\Components\WhatsApp::class, 'commerce::whatsapp');

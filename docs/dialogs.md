@@ -46,11 +46,18 @@ One rule under 600px:
 
 | Content | Phones | Wider screens |
 | --- | --- | --- |
-| A form or long text (address, terms, product information, size guide, all reviews) | Full screen, square, no border | Centred panel |
+| A form or long text to read through (address, terms, all reviews) | Full screen, square, no border | Centred panel |
+| Reference content opened from the product page (product information, size guide) | Compact centred card (`.commerce-dialog--compact`) sized to its content; the body scrolls inside when it's taller than the screen | Centred panel |
 | Short content (share a wishlist, the voucher list) | Bottom sheet (`.commerce-dialog--sheet`, top corners `--commerce-sheet-radius`) | Centred panel |
 | A confirmation (remove from cart, cancel order) | Bottom sheet, Cancel + action in one row | Small centred box |
 
 Full-screen popups keep the footer above the home indicator (`env(safe-area-inset-bottom)`).
+
+Product information and the size guide are short reference content the shopper glances at and closes:
+full screen left a size table of a few rows floating on an empty page, so since 0.6.36 they are the
+compact card again (the look before 0.6.30), with the shell's header (title left, × right), the
+store's radius and shadow, and a backdrop tap to close. A long information block still works: the
+card stops 24px from the screen's edges and its body scrolls.
 
 ## The popups Commerce ships
 
@@ -58,7 +65,7 @@ Full-screen popups keep the footer above the home indicator (`env(safe-area-inse
 | --- | --- | --- | --- |
 | Checkout terms | `checkout.terms-dialog` | `commerce-checkout-address-dialog commerce-checkout-terms-dialog` + shell header/footer | Full screen |
 | Address (checkout and My Account) | `partials.address-dialog` | `commerce-checkout-address-dialog commerce-address-dialog` + shell header/footer | Full screen |
-| Product information / size guide | `product.information-block` (`<x-commerce::dialog>`) | `commerce-dialog` | Full screen |
+| Product information / size guide | `product.information-block` (`<x-commerce::dialog>`) | `commerce-dialog commerce-dialog--compact` | Compact card |
 | All reviews | `partials.reviews-dialog` | `commerce-dialog commerce-reviews-dialog` | Full screen |
 | Vouchers | `partials.vouchers` | `commerce-dialog commerce-dialog--sheet commerce-vouchers__dialog` | Bottom sheet |
 | Wishlist share | `partials.wishlist-share` | `commerce-dialog commerce-dialog--sheet commerce-wishlist-share__dialog` | Bottom sheet |
@@ -95,7 +102,8 @@ Use the component; it brings the shell and the behaviour (`commerce.js` opens it
 </x-commerce::dialog>
 ```
 
-Add `class="commerce-dialog--sheet"` for short content that should be a bottom sheet on phones.
+Add `class="commerce-dialog--sheet"` for short content that should be a bottom sheet on phones, or
+`class="commerce-dialog--compact"` for reference content that should stay a card sized to its content.
 Without JavaScript, pair it with a `<details data-commerce-dialog-fallback="care-dialog">` holding
 `data-commerce-dialog-content`, as `product.information-block` does: the script moves that content
 into the popup and hides the fallback.

@@ -17,6 +17,8 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use Workbench\App\Models\User;
 
 beforeEach(function () {
+    // The reviews as the page renders them in place (deferred-sections is covered by DeferredSectionsTest).
+    config(['commerce.storefront.deferred_sections' => false]);
     config(['honeypot.enabled' => false]);
     checkoutStore(['price' => 50000]);
     $this->product = Product::query()->sole();
