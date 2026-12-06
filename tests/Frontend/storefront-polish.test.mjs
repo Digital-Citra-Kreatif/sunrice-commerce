@@ -8,7 +8,8 @@ import { runInNewContext } from 'node:vm';
 // line's message is a band of its own on phones.
 const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
-const picker = readFileSync(new URL('../../resources/views/storefront/partials/variant-picker.blade.php', import.meta.url), 'utf8');
+// The picker's script is in commerce.js since 0.6.67 (it was an inline script in partials.variant-picker).
+const picker = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
 
 function element(props = {}) {
     const listeners = {};

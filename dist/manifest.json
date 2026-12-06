@@ -1,27 +1,27 @@
 {
-  "_DataTable-L4L0daeu.js": {
-    "file": "DataTable-L4L0daeu.js",
+  "_DataTable-CwAZCuI7.js": {
+    "file": "DataTable-CwAZCuI7.js",
     "name": "DataTable",
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
-  "_InputError-DsTtBYQr.js": {
-    "file": "InputError-DsTtBYQr.js",
+  "_InputError-DXTFNuml.js": {
+    "file": "InputError-DXTFNuml.js",
     "name": "InputError",
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
-  "_PaymentConfirmationDialog-Dha6Tt7c.js": {
-    "file": "PaymentConfirmationDialog-Dha6Tt7c.js",
+  "_PaymentConfirmationDialog-DkXeNs2h.js": {
+    "file": "PaymentConfirmationDialog-DkXeNs2h.js",
     "name": "PaymentConfirmationDialog",
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
-  "_main-CWMEYPfi.js": {
-    "file": "main-CWMEYPfi.js",
+  "_main-Dbrx2VDs.js": {
+    "file": "main-Dbrx2VDs.js",
     "name": "main",
     "dynamicImports": [
       "resources/js/admin/pages/Confirmations/Index.tsx",
@@ -52,21 +52,21 @@
     "name": "marketing"
   },
   "resources/js/admin/components/ChartImpl.tsx": {
-    "file": "ChartImpl-Ck0vrdB9.js",
+    "file": "ChartImpl-Bhwt1ljW.js",
     "name": "ChartImpl",
     "src": "resources/js/admin/components/ChartImpl.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/fields/product/ProductEditor.tsx": {
-    "file": "ProductEditor-d3lM9DjM.js",
+    "file": "ProductEditor-BjMD8sb6.js",
     "name": "ProductEditor",
     "src": "resources/js/admin/fields/product/ProductEditor.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/main.tsx": {
@@ -75,189 +75,189 @@
     "src": "resources/js/admin/main.tsx",
     "isEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Confirmations/Index.tsx": {
-    "file": "Index-BFUYRDff.js",
+    "file": "Index-CzDGuI_C.js",
     "name": "Index",
     "src": "resources/js/admin/pages/Confirmations/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_DataTable-L4L0daeu.js",
-      "_PaymentConfirmationDialog-Dha6Tt7c.js"
+      "_main-Dbrx2VDs.js",
+      "_DataTable-CwAZCuI7.js",
+      "_PaymentConfirmationDialog-DkXeNs2h.js"
     ]
   },
   "resources/js/admin/pages/Customers/Show.tsx": {
-    "file": "Show-DlxxxXVe.js",
+    "file": "Show-Bl39zWq1.js",
     "name": "Show",
     "src": "resources/js/admin/pages/Customers/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Dashboard.tsx": {
-    "file": "Dashboard-C7523Ocb.js",
+    "file": "Dashboard-CRSpiKdV.js",
     "name": "Dashboard",
     "src": "resources/js/admin/pages/Dashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Inventory/Index.tsx": {
-    "file": "Index-DQs2gbbq.js",
+    "file": "Index-CD98HOCh.js",
     "name": "Index",
     "src": "resources/js/admin/pages/Inventory/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_DataTable-L4L0daeu.js"
+      "_main-Dbrx2VDs.js",
+      "_DataTable-CwAZCuI7.js"
     ]
   },
   "resources/js/admin/pages/Loyalty/Show.tsx": {
-    "file": "Show-BTYqJ9G4.js",
+    "file": "Show-KrL2xSGn.js",
     "name": "Show",
     "src": "resources/js/admin/pages/Loyalty/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_DataTable-L4L0daeu.js"
+      "_main-Dbrx2VDs.js",
+      "_DataTable-CwAZCuI7.js"
     ]
   },
   "resources/js/admin/pages/Marketing/Editor.tsx": {
-    "file": "Editor-33sKeKxi.js",
+    "file": "Editor-DDhM2Zrq.js",
     "name": "Editor",
     "src": "resources/js/admin/pages/Marketing/Editor.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_InputError-DsTtBYQr.js",
+      "_main-Dbrx2VDs.js",
+      "_InputError-DXTFNuml.js",
       "_marketing-YE-fSu4F.js"
     ]
   },
   "resources/js/admin/pages/Marketing/Report.tsx": {
-    "file": "Report-rdLSX9hJ.js",
+    "file": "Report-BesmkfHy.js",
     "name": "Report",
     "src": "resources/js/admin/pages/Marketing/Report.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
+      "_main-Dbrx2VDs.js",
       "_marketing-YE-fSu4F.js"
     ]
   },
   "resources/js/admin/pages/Orders/Editor.tsx": {
-    "file": "Editor-DJdZZ0Ii.js",
+    "file": "Editor-BS6gpKLz.js",
     "name": "Editor",
     "src": "resources/js/admin/pages/Orders/Editor.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Orders/Show.tsx": {
-    "file": "Show-WWcwtKoc.js",
+    "file": "Show-CwsppkQ6.js",
     "name": "Show",
     "src": "resources/js/admin/pages/Orders/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_PaymentConfirmationDialog-Dha6Tt7c.js"
+      "_main-Dbrx2VDs.js",
+      "_PaymentConfirmationDialog-DkXeNs2h.js"
     ]
   },
   "resources/js/admin/pages/Products/Import.tsx": {
-    "file": "Import-BGj_cSa1.js",
+    "file": "Import-BsTtMv9r.js",
     "name": "Import",
     "src": "resources/js/admin/pages/Products/Import.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_InputError-DsTtBYQr.js"
+      "_main-Dbrx2VDs.js",
+      "_InputError-DXTFNuml.js"
     ]
   },
   "resources/js/admin/pages/Products/Index.tsx": {
-    "file": "Index-CUXVgUhU.js",
+    "file": "Index-4SkfXUTk.js",
     "name": "Index",
     "src": "resources/js/admin/pages/Products/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_DataTable-L4L0daeu.js"
+      "_main-Dbrx2VDs.js",
+      "_DataTable-CwAZCuI7.js"
     ]
   },
   "resources/js/admin/pages/Reports/Show.tsx": {
-    "file": "Show-BEGNQKze.js",
+    "file": "Show-CTQci16a.js",
     "name": "Show",
     "src": "resources/js/admin/pages/Reports/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Settings/Emails.tsx": {
-    "file": "Emails-Bsoj8jq9.js",
+    "file": "Emails-DpgyVO7k.js",
     "name": "Emails",
     "src": "resources/js/admin/pages/Settings/Emails.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Settings/Features.tsx": {
-    "file": "Features-B2t44vrW.js",
+    "file": "Features-RbOcveO1.js",
     "name": "Features",
     "src": "resources/js/admin/pages/Settings/Features.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Settings/Payments.tsx": {
-    "file": "Payments-Bga8apSA.js",
+    "file": "Payments-ZLJJsjcp.js",
     "name": "Payments",
     "src": "resources/js/admin/pages/Settings/Payments.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Settings/Section.tsx": {
-    "file": "Section-CrQYkPc5.js",
+    "file": "Section-ByGnYNFs.js",
     "name": "Section",
     "src": "resources/js/admin/pages/Settings/Section.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Settings/Shipping.tsx": {
-    "file": "Shipping-CEn8tUmm.js",
+    "file": "Shipping-BTkm-Zl3.js",
     "name": "Shipping",
     "src": "resources/js/admin/pages/Settings/Shipping.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "resources/js/admin/pages/Shared/ResourceIndex.tsx": {
-    "file": "ResourceIndex-CiQgJ6yc.js",
+    "file": "ResourceIndex-BRVzW6ah.js",
     "name": "ResourceIndex",
     "src": "resources/js/admin/pages/Shared/ResourceIndex.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js",
-      "_DataTable-L4L0daeu.js"
+      "_main-Dbrx2VDs.js",
+      "_DataTable-CwAZCuI7.js"
     ]
   },
   "resources/js/admin/pages/Shared/SchemaForm.tsx": {
-    "file": "SchemaForm-7ouHOX8Q.js",
+    "file": "SchemaForm-TuC6qt4f.js",
     "name": "SchemaForm",
     "src": "resources/js/admin/pages/Shared/SchemaForm.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_main-CWMEYPfi.js"
+      "_main-Dbrx2VDs.js"
     ]
   },
   "style.css": {

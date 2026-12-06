@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.6.67 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate. After updating, run `php artisan commerce:stats --rebuild` once: it recounts net sales and every customer's orders and spend with the rules below.
+
+### Fixed
+
+- **A set's "Earn N points" follows its finishes.** On a set's product page the points stayed at the first
+  combination's figure when the shopper chose another finish (the price changed, the points didn't). The line now
+  carries each combination's points (`data-combinations`, `Loyalty\ProductPoints::for($product, $bundleOffer)`) and
+  commerce.js follows `commerce:bundle`.
+- **A set's piece names in the bag are small again.** `.commerce-cart__info a` (the line's name, bold) also hit the
+  piece links inside "7 pieces in this set", so "Surya Dining Table" was bolder than the set's own name. The rule is
+  `.commerce-cart__info > a` now.
+- **A voucher's destinations are named by place** ("Kota Bandung, Jawa Barat"), not "Destination 1, 2…", in the
+  folded rows of Only for shipping to. The region field keeps the place's name beside its codes (`label`).
+- **Net sales no longer go below zero when a whole order is refunded.** A refund counted in full against net sales,
+  shipping, fees and the bank transfer's unique code included, so a refunded order took net sales below zero. Now an
+  order's refunds count for goods first, up to what its goods sold for (subtotal less discounts); the rest comes off
+  total sales only. The Refunds column shows the part for goods, so gross − discounts − refunds = net sales.
+- **The Customers list counts orders as the reports do.** Orders and Spent counted only paid orders, so a cash on
+  delivery customer had 0 orders in the list but showed in the Customers report. Both now count the reports' orders
+  (paid, or Processing/Completed) and spend (what was paid, points included, less refunds); the list updates on placing
+  and status changes too, and `commerce:stats --rebuild` recounts every customer.
+- **Cart lines show when a flash sale ends**, in the store's time ("Ends in 2 days 04:10:00 · 14 Dec, 05:00 WIB"); the
+  moment was only there for screen readers. `partials.countdown` takes `date => true`.
+- **Indonesian admin:** "Melihat pesanan" and the other "Melihat …" permission/button labels read "Lihat …";
+  "Marketing" is "Pemasaran"; the product editor's Commerce fields (specifications and questions switches, size guide
+  presentation, related products, upsells, cross-sells and their help) have Indonesian lines (shown with Sunrice ≥ 0.8.9,
+  which says blueprint fields in the panel's language).
+
+### Moved from Furnishop
+
+- **Smaller storefront HTML** (`Http\Middleware\CompactHtml`, `commerce.storefront.compact_html`, on by default): pages
+  are sent and kept without the templates' indentation, with tidy tags, the site's own links relative in the body
+  (href/src/srcset/action) and JSON attributes in plain quotes. `<pre>`, `<textarea>`, `<script>`, `<style>` and the
+  `<head>` are left as they are. Furnishop's own copy (indentation only) is gone.
+- **The variant picker's script is in commerce.js**, not printed inline on every product page (~1.5 KB less HTML).
+- **Icons carry their line style once**, in commerce.css (`:where(.commerce-icon)`), not on every `<svg>`; a wishlist
+  button's toast link takes the button's icon instead of a second copy in the page.
+- **A cart line's faded "updated" note is taken out of the layout** (`hidden`) when its animation ends, on every
+  browser (Furnishop's stopgap for cached older CSS).
+
 ## 0.6.66 (2026-12-06)
 
 Update with `composer update sunrice/commerce sunrice/cms sunrice/admin`, then `php artisan migrate`

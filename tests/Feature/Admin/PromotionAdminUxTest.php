@@ -15,6 +15,7 @@ use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleDates;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Regions\Countries;
+use Sunrice\Commerce\Regions\RegionImporter;
 use Sunrice\Commerce\Settings\StoreSettings;
 
 /*
@@ -175,4 +176,14 @@ it('frees a deleted voucher\'s code for a new voucher', function () {
     // Restored while its code is taken: it keeps the freed one.
     Voucher::withTrashed()->find($old->id)->restore();
     expect($old->fresh()->code)->toBe("WELCOME10~{$old->id}");
+});
+
+it('names a voucher\'s destinations by their places, not "Destination 2"', function () {
+    (new RegionImporter(dirname(__DIR__, 2).'/Fixtures/regions'))->import(2);
+    actingAsSuperAdmin();
+    $voucher = Voucher::query()->create(['name' => 'Bandung', 'code' => 'BDG', 'type' => 'percent', 'value' => 500,
+        'destinations' => [['country' => 'ID', 'region_code' => '32.73'], ['country' => 'ID', 'region_code' => '32'], ['country' => 'SG']]]);
+
+    $this->get("/admin/commerce/vouchers/{$voucher->id}/edit")->assertInertia(fn ($page) => $page
+        ->where('form.values.destinations', fn ($rows) => collect($rows)->pluck('region.label')->all() === ['Kota Bandung, Jawa Barat', 'Jawa Barat', Countries::name('SG')]));
 });

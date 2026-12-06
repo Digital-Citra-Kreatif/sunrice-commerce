@@ -125,8 +125,9 @@ it('counts only paid, processing and completed orders, with discounts, shipping,
     expect($totals)->toMatchArray([
         'orders' => 3, 'items_sold' => 4,
         'gross_sales' => 3_900_000 + 1_950_000 + 10_950_000,
-        'discounts' => 390_000, 'shipping' => 150_000, 'taxes' => 357_748, 'refunds' => 10_950_454,
-        'net_sales' => 3_900_000 + 1_950_000 + 10_950_000 - 390_000 - 10_950_454,
+        // Refunds for goods: the sofa's 10.950.000; its unique code (454) given back wasn't a sale (0.6.67).
+        'discounts' => 390_000, 'shipping' => 150_000, 'taxes' => 357_748, 'refunds' => 10_950_000,
+        'net_sales' => 3_900_000 + 1_950_000 + 10_950_000 - 390_000 - 10_950_000,
         // What customers paid, less refunds: the included tax isn't added again.
         'total_sales' => (3_660_119 + 1_950_000 + 10_950_454) - 10_950_454,
     ])->and($totals['aov'])->toBe(intdiv($totals['net_sales'], 3))

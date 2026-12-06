@@ -13,6 +13,8 @@ use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Http\Controllers\Admin\TargetLabels;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherCode;
+use Sunrice\Commerce\Regions\Countries;
+use Sunrice\Commerce\Regions\Region;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\Staff;
 
@@ -130,7 +132,9 @@ class SaveVoucher
             'emails' => $voucher->exists ? $voucher->customers->pluck('email')->filter()->implode("\n") : '',
             'payment_methods' => array_values((array) $voucher->payment_methods), 'shipping_methods' => array_values((array) $voucher->shipping_methods),
             'destinations' => array_map(fn (array $d) => ['region' => ['country' => $d['country'], 'province_code' => strlen((string) ($d['region_code'] ?? '')) === 2 ? $d['region_code'] : null,
-                'city_code' => strlen((string) ($d['region_code'] ?? '')) === 5 ? $d['region_code'] : null]], (array) $voucher->destinations),
+                'city_code' => strlen((string) ($d['region_code'] ?? '')) === 5 ? $d['region_code'] : null,
+                // A folded row's name ("Kota Bandung, Jawa Barat"), not "Destination 2" (0.6.67).
+                'label' => self::placeName((string) $d['country'], isset($d['region_code']) ? (string) $d['region_code'] : null)]], (array) $voucher->destinations),
             'usage_limit' => $voucher->usage_limit, 'usage_limit_per_customer' => $voucher->usage_limit_per_customer,
             'combinable' => $voucher->combinable, 'exclusive' => $voucher->exclusive, 'priority' => $voucher->priority,
         ];
@@ -246,5 +250,16 @@ class SaveVoucher
         app(ActivityRecorder::class)->record($voucher->wasRecentlyCreated ? 'created' : 'updated', 'Voucher: '.$voucher->label(), [], 'voucher');
 
         return $voucher;
+    }
+
+    /** A destination's name, smallest place first ("Kota Bandung, Jawa Barat"); a country without a region by its name. */
+    private static function placeName(string $country, ?string $region): ?string
+    {
+        if ($region === null || $region === '') {
+            return $country === '' ? null : Countries::name($country);
+        }
+        $names = Region::query()->whereIn('code', Region::lineage($region))->orderByDesc('level')->pluck('name')->all();
+
+        return $names === [] ? $region : implode(', ', $names);
     }
 }

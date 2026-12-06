@@ -28,8 +28,12 @@ class ProductPoints
         return $this->features->active('loyalty') && (bool) $this->settings->get('loyalty.show_on_product', true) && Patterns::enabled('points-earn');
     }
 
-    /** @return array{points: array<int, int>, max: int}|null points per unit by variant id; null: nothing to show */
-    public function for(ProductView $product): ?array
+    /**
+     * @param  array<string, mixed>|null  $bundle  a set's offer (BundleOffers::for()): its price and each combination's
+     * @return array{points: array<int, int>, max: int, combinations?: array<string, int>}|null points per unit by variant id
+     *                                                                                          (and per set by combination key); null: nothing to show
+     */
+    public function for(ProductView $product, ?array $bundle = null): ?array
     {
         if (! $this->shown() || $product->price['hidden'] || $product->product->gift_card || ! $this->rules->earnsAnything()) {
             return null;
@@ -50,11 +54,29 @@ class ProductPoints
         if ($points === [] && ! $product->isVariable() && ($variant = $product->defaultVariant()) !== null && is_int($product->price['amount'] ?? null)) {
             $points[$variant->id] = intdiv($this->net((int) $product->price['amount'], $product->product->tax_class) * $this->rules->rate($variant, $now, $roles), 10000);
         }
-        if (array_filter($points) === []) {
+        if (array_filter($points) === [] && $bundle === null) {
             return null;
         }
+        // A set: what one set earns at each combination of finishes (its price follows the choices), by
+        // combination key (BundleOffers), and at the choices on show now.
+        $combinations = null;
+        if ($bundle !== null && ($variant = $product->defaultVariant()) !== null) {
+            $rate = $this->rules->rate($variant, $now, $roles);
+            $earn = fn (int $price): int => intdiv($this->net($price, $product->product->tax_class) * $rate, 10000);
+            foreach ((array) ($bundle['combinations'] ?? []) as $key => $combination) {
+                if (is_int($combination['price'] ?? null)) {
+                    $combinations[(string) $key] = $earn($combination['price']);
+                }
+            }
+            if (is_int($bundle['price'] ?? null)) {
+                $points[$variant->id] = $earn($bundle['price']);
+            }
+            if (array_filter($points) === [] && array_filter((array) $combinations) === []) {
+                return null;
+            }
+        }
 
-        return ['points' => $points, 'max' => max(0, (int) $this->settings->get('loyalty.max_points', 0))];
+        return ['points' => $points, 'max' => max(0, (int) $this->settings->get('loyalty.max_points', 0))] + ($combinations !== null ? ['combinations' => $combinations] : []);
     }
 
     /** A price without the tax it includes (catalog prices: the store address's rates). */

@@ -86,8 +86,8 @@ Completed (for example cash on delivery). It counts on the day it was **placed**
 | --- | --- |
 | Gross sales | The orders' subtotals: item totals before order-level discounts |
 | Discounts | The orders' discount totals |
-| Refunds | Completed refunds of counted orders, on the day each refund was made |
-| Net sales | Gross − discounts − refunds |
+| Refunds | Completed refunds of counted orders for goods, on the day each refund was made (an order's refunds count for goods first, up to its subtotal less discounts; shipping, fees and the unique code given back come off Total sales only) |
+| Net sales | Gross − discounts − refunds (a whole order refunded brings it to zero, not below) |
 | Shipping, Taxes, Fees | The orders' shipping, tax and fee totals |
 | Total sales | The orders' totals − refunds: what customers paid. Taxes included in prices aren't added again |
 | Average order value | Net sales ÷ orders (in the period's totals) |

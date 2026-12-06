@@ -155,6 +155,8 @@
 
 /* 3. Header links ------------------------------------------------------ */
 .commerce-icon { display: block; width: 24px; height: 24px; flex: none; }
+/* The line style partials.icon used to repeat on each <svg> (0.6.67); :where() keeps it as weak as those attributes were. */
+:where(.commerce-icon) { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
 /* In a sticky site header with the class `commerce-header`, the links are icons with hidden labels. */
 .commerce-header .commerce-header-links { margin-left: auto; gap: 0; }
 .commerce-header .commerce-header-links__label, .commerce-header .commerce-header-links > .commerce-mini-cart .commerce-mini-cart__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -629,8 +631,9 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-cart__thumb { display: block; width: 64px; flex: none; aspect-ratio: 4 / 5; background: var(--commerce-surface); }
 .commerce-cart__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .commerce-cart__info { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.commerce-cart__info a { font-weight: 700; text-decoration: none; }
-@media (hover: hover) { .commerce-cart__info a:hover { text-decoration: underline; } }
+/* The line's name only (> a): a set's piece links inside (partials.bundle-contents) stay small, 0.6.67. */
+.commerce-cart__info > a { font-weight: 700; text-decoration: none; }
+@media (hover: hover) { .commerce-cart__info > a:hover { text-decoration: underline; } }
 .commerce-cart__variant, .commerce-cart__detail { color: var(--commerce-muted); font-size: 13px; }
 .commerce-cart__detail { display: block; }
 .commerce-summary__detail, .commerce-order__detail { display: block; color: var(--commerce-muted); }
@@ -1260,6 +1263,10 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 /* Countdowns (0.6.43, partials.countdown): words and a tabular clock in one line, so ticking moves nothing. */
 .commerce-countdown { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .commerce-countdown__clock { font-weight: 800; letter-spacing: .02em; }
+/* 0.6.67: the moment beside the clock on cart lines ("· 14 Dec, 05:00 WIB"); it wraps as a whole under a narrow line. */
+.commerce-countdown__date { display: inline-block; white-space: nowrap; font-weight: 400; color: var(--commerce-muted); }
+.commerce-cart__flash .commerce-countdown { white-space: normal; }
+.commerce-cart__flash .commerce-countdown__clock { white-space: nowrap; }
 .commerce-countdown.is-done .commerce-countdown__label { font-weight: 700; }
 .commerce-flash-sale__banner { padding: 32px 24px; margin-bottom: 32px; background: var(--commerce-sale); color: #fff; }
 .commerce-flash-sale__banner .commerce-eyebrow { color: rgba(255, 255, 255, .8); }

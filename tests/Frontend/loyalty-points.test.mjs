@@ -30,7 +30,7 @@ function element(extra = {}) {
     };
 }
 
-function page({ disabled = '', max = '0', around = null } = {}) {
+function page({ disabled = '', max = '0', around = null, combinations = null } = {}) {
     const quantity = element({ value: '1', name: 'quantity' });
     const variantInput = { value: '12' };
     const root = element({
@@ -44,6 +44,7 @@ function page({ disabled = '', max = '0', around = null } = {}) {
     });
     line.setAttribute('data-points', JSON.stringify({ 12: 1095, 31: 0, 40: 250000 }));
     line.setAttribute('data-max', max);
+    if (combinations) line.setAttribute('data-combinations', JSON.stringify(combinations));
     const documentListeners = {};
     const document = element({
         currentScript: { getAttribute: (name) => (name === 'data-commerce-disable' ? disabled : null) },
@@ -77,6 +78,19 @@ test('follows the chosen variant and the quantity, hiding when the variant earns
     root.dispatchEvent({ type: 'commerce:variant', detail: { id: 12 } });
     assert.equal(line.hidden, false);
     assert.equal(amount.textContent, '3.285');
+});
+
+test('a set follows its chosen finishes (commerce:bundle), times the quantity', () => {
+    const { root, quantity, amount } = page({ combinations: { '14-20': 362560, '15-20': 388960 } });
+    root.dispatchEvent({ type: 'commerce:variant', detail: { id: 12 } });
+    root.dispatchEvent({ type: 'commerce:bundle', detail: { key: '15-20' } });
+    assert.equal(amount.textContent, '388.960');
+    quantity.value = '2';
+    root.dispatchEvent({ type: 'input', target: quantity });
+    assert.equal(amount.textContent, '777.920');
+    // An unknown combination keeps the last figure.
+    root.dispatchEvent({ type: 'commerce:bundle', detail: { key: '99-99' } });
+    assert.equal(amount.textContent, '777.920');
 });
 
 test('stops at the order maximum', () => {

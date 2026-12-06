@@ -15,9 +15,6 @@
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => $icon])
         <span @class(['commerce-wishlist-button__label' => $collection === 'wishlist']) data-commerce-collection-label>{{ $selected ? $removeLabel : $addLabel }}</span>
     </button>
-    <template data-commerce-collection-success-action>
-        <a class="commerce-toast__action" href="{{ commerce_url("commerce.$collection") }}" aria-label="{{ __("commerce::storefront.$collection.view") }}">
-            @include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => $icon])
-        </a>
-    </template>
+    {{-- The toast's link; commerce.js gives it the button's icon (0.6.67: the page doesn't carry the icon twice). --}}
+    <template data-commerce-collection-success-action><a class="commerce-toast__action" href="{{ commerce_url("commerce.$collection") }}" aria-label="{{ __("commerce::storefront.$collection.view") }}"></a></template>
 </form>

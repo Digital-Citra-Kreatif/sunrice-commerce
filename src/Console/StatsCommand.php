@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Analytics\Day;
 use Sunrice\Commerce\Analytics\StatsRecorder;
+use Sunrice\Commerce\Orders\Listeners\UpdateCustomerStats;
 
 /**
  * commerce:stats — recompute the daily stats. Without options: yesterday
@@ -50,6 +51,18 @@ class StatsCommand extends Command
         }
         if ($older->isNotEmpty()) {
             $this->components->info("Recomputed {$older->count()} earlier day(s) with changed orders.");
+        }
+        // --rebuild: each customer's order count and spend too (the Customers list), counted as the reports count.
+        if ($this->option('rebuild')) {
+            $customers = app(UpdateCustomerStats::class);
+            $count = 0;
+            DB::table('commerce_customers')->orderBy('id')->select('id')->chunk(500, function ($rows) use ($customers, &$count): void {
+                foreach ($rows as $row) {
+                    $customers->refresh((int) $row->id);
+                    $count++;
+                }
+            });
+            $this->components->info("Recounted {$count} customer(s).");
         }
 
         return self::SUCCESS;

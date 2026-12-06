@@ -215,6 +215,96 @@
             || (document.documentElement?.getAttribute?.('data-commerce-disable') || '').split(/\s+/).indexOf(name) !== -1;
     }
 
+    // Variant picker (partials.variant-picker; before 0.6.67 an inline script the partial pushed onto the page's
+    // scripts): picks the variant from the chosen options, updates price, stock, quantity limits and the stock alert,
+    // and announces commerce:variant ({initial: true} first). It runs first here, as the inline script ran before
+    // this file, so the rest of this file starts from the chosen variant. Moving it here keeps ~1.5 KB of script out
+    // of every product page's HTML.
+    document.querySelectorAll('[data-commerce-picker]').forEach(function (picker) {
+        // Once per picker (a page that still prints the old inline copy runs it first).
+        if (picker.hasAttribute('data-commerce-picker-ready')) return;
+        picker.setAttribute('data-commerce-picker-ready', '');
+        var data = JSON.parse(picker.dataset.commercePicker);
+        var root = picker.closest('[data-commerce-product]');
+        function chosen() {
+            var out = {};
+            data.options.forEach(function (o) {
+                var checked = picker.querySelector('input[data-commerce-option="' + o.id + '"]:checked');
+                out[o.id] = checked ? checked.value : '';
+            });
+            return out;
+        }
+        function update(initial) {
+            var c = chosen();
+            var match = data.variants.find(function (v) { return Object.keys(c).every(function (k) { return v.options[k] === c[k]; }); });
+            var input = root.querySelector('[data-commerce-variant]');
+            if (input) input.value = match ? match.id : '';
+            var none = picker.querySelector('[data-commerce-unavailable]');
+            none.hidden = !!match || Object.values(c).some(function (v) { return !v; });
+            var amount = root.querySelector('[data-commerce-amount]');
+            if (match && amount && match.price_formatted) amount.textContent = match.price_formatted;
+            var compare = root.querySelector('[data-commerce-compare]');
+            if (compare) compare.hidden = !(match && match.compare_at);
+            if (match && compare && match.compare_at) compare.textContent = match.compare_at;
+            var sku = root.querySelector('[data-commerce-sku]');
+            if (sku && match) sku.textContent = match.sku || '';
+            var alert = root.querySelector('[data-commerce-stock-alert]');
+            var variantField = alert?.querySelector('[data-commerce-stock-alert-variant]');
+            var alertSelect = variantField?.querySelector('select');
+            var needsAlert = false;
+            if (alertSelect) {
+                alertSelect.value = match ? String(match.id) : '';
+                needsAlert = alertSelect.value !== '';
+                alert.hidden = !needsAlert;
+                variantField.hidden = true;
+            }
+            var status = needsAlert ? 'out_of_stock' : match?.stock;
+            var stock = root.querySelector('[data-commerce-stock]');
+            if (stock?.dataset.inStock) {
+                stock.hidden = !status;
+                stock.classList.remove('commerce-stock--in_stock', 'commerce-stock--out_of_stock', 'commerce-stock--backorder', 'commerce-stock--low');
+                if (status) stock.classList.add('commerce-stock--' + status);
+                // The variant's own line ("Only 2 left"), worked out by the server as catalog.show_stock allows.
+                var own = match && status === match.stock && typeof match.stock_message === 'string';
+                if (own && match.low_stock) stock.classList.add('commerce-stock--low');
+                var text = own ? match.stock_message : ({ in_stock: stock.dataset.inStock, out_of_stock: stock.dataset.outOfStock, backorder: stock.dataset.backorder })[status] || '';
+                if (stock.textContent !== text) stock.textContent = text;
+            }
+            var quantity = root.querySelector('input[name=quantity]');
+            if (quantity && match) {
+                // max: what one add can take (the per-order maximum, or the stock left without backorders).
+                var max = 'max' in match ? match.max : match.max_qty;
+                quantity.min = match.min_qty;
+                quantity.step = match.qty_step;
+                if (max == null) quantity.removeAttribute('max');
+                else quantity.max = max;
+                if (max != null && Number(quantity.value) > max) quantity.value = Math.max(max, match.min_qty);
+                if (!quantity.value || !quantity.validity.valid) quantity.value = match.min_qty;
+            }
+            var button = root.querySelector('button.commerce-add__button');
+            if (button) button.disabled = !match || status === 'out_of_stock';
+            root.dispatchEvent(new CustomEvent('commerce:variant', { detail: match ? { ...match, initial: Boolean(initial) } : null, bubbles: true }));
+        }
+        picker.addEventListener('change', function (event) {
+            var input = event.target;
+            var chosen = input.closest('fieldset') && input.closest('fieldset').querySelector('[data-commerce-chosen]');
+            if (chosen && input.dataset.label) chosen.textContent = input.dataset.label;
+            update();
+        });
+        update(true);
+    });
+
+    // 0.6.67 (from Furnishop): when a cart line's "updated" note has faded (commerce-line-notice-out), take it out
+    // of the layout for good, so the line closes up on every browser, also where the fold-away doesn't animate
+    // height or a cached older commerce.css only fades it.
+    document.addEventListener('animationend', function (event) {
+        if (event.animationName !== 'commerce-line-notice-out') return;
+        var el = event.target;
+        if (!(el instanceof HTMLElement)) return;
+        if (el.matches('.commerce-line-notice')) el.hidden = true;
+        else if (el.matches('.commerce-line-notice__message--done')) el.remove();
+    });
+
     function csrf() {
         var meta = document.querySelector('meta[name="csrf-token"]');
         if (meta) return meta.content;
@@ -694,6 +784,11 @@
         var actionSelector = form?.dataset.commerceCollection
             ? '[data-commerce-collection-success-action]' : '[data-commerce-add-success-action]';
         var action = form?.querySelector(actionSelector)?.content.firstElementChild;
+        // 0.6.67: a collection's toast link takes the button's icon (its template has none).
+        if (action && form?.dataset?.commerceCollection && typeof action.querySelector === 'function' && !action.querySelector('svg')) {
+            var icon = form.querySelector('button svg');
+            if (icon) { action = action.cloneNode(true); action.appendChild(icon.cloneNode(true)); }
+        }
         if (!action) {
             el.setAttribute('role', isError ? 'alert' : 'status');
             el.textContent = message;
@@ -4404,9 +4499,14 @@
         try { perUnit = JSON.parse(line.getAttribute('data-points') || '{}'); } catch (e) { perUnit = {}; }
         var max = parseInt(line.getAttribute('data-max') || '0', 10) || 0;
         var chosen = root?.querySelector('[data-commerce-variant]')?.value || Object.keys(perUnit)[0];
+        // 0.6.67: a set's points follow its chosen finishes (data-combinations: points per set by combination key).
+        var combos = null;
+        try { combos = JSON.parse(line.getAttribute('data-combinations') || 'null'); } catch (e) { combos = null; }
+        var setPoints = null;
         function show() {
             var quantity = parseInt(root?.querySelector('input[name=quantity]')?.value || '1', 10);
-            var points = (Number(perUnit[chosen]) || 0) * (quantity > 0 ? quantity : 1);
+            var each = setPoints !== null ? setPoints : (Number(perUnit[chosen]) || 0);
+            var points = each * (quantity > 0 ? quantity : 1);
             if (max > 0) points = Math.min(points, max);
             line.hidden = points <= 0;
             if (amount) amount.textContent = String(points).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -4414,6 +4514,13 @@
         root?.addEventListener('commerce:variant', function (event) {
             if (event.detail && event.detail.id != null) chosen = String(event.detail.id);
             show();
+        });
+        root?.addEventListener('commerce:bundle', function (event) {
+            var key = event.detail?.key;
+            if (combos && key != null && Object.prototype.hasOwnProperty.call(combos, key)) {
+                setPoints = Number(combos[key]) || 0;
+                show();
+            }
         });
         root?.addEventListener('input', function (event) {
             if (event.target?.name === 'quantity') show();

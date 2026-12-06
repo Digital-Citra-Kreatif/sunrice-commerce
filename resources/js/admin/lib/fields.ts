@@ -97,7 +97,7 @@ export function fromSelect(next: string, numeric: boolean): string | number | nu
 }
 
 /** Fields whose values say nothing in a folded card's summary: switches, secrets, and codes or ids only their inputs can name. */
-const UNSUMMED = new Set(['toggle', 'password', 'secret', 'commerce_region', 'commerce_targets', 'entries', 'terms', 'media', 'asset']);
+const UNSUMMED = new Set(['toggle', 'password', 'secret', 'commerce_targets', 'entries', 'terms', 'media', 'asset']);
 
 /**
  * What a folded card says it holds (the panel's cardSummary() joins them):
@@ -111,6 +111,11 @@ export function summaryValues(fields: readonly FieldDef[], values: Record<string
     return fields.filter((field) => isShown(field, context) && !UNSUMMED.has(field.type) && !field.config?.secret).flatMap((field): unknown[] => {
         const value = values[field.handle];
         if (field.type === 'group') return summaryValues(field.fields ?? [], value as Record<string, unknown>, context, money);
+        // A place by its name ("Kota Bandung, Jawa Barat"; RegionField and the server keep `label` beside the codes), never codes.
+        if (field.type === 'commerce_region') {
+            const name = value && typeof value === 'object' ? (value as { label?: unknown }).label : null;
+            return typeof name === 'string' && name !== '' ? [name] : [];
+        }
         // Money as the store writes it ("Rp5.000.000", not 5000000); a value with its words ("From 10 units", "5%").
         const prefix = typeof field.config?.summary_prefix === 'string' ? field.config.summary_prefix : '';
         const suffix = typeof field.config?.summary_suffix === 'string' ? field.config.summary_suffix : '';

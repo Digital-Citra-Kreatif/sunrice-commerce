@@ -2,7 +2,7 @@ import { React, fetchJson, ui, t } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
 import { SELECT_NONE } from '../lib/fields';
 
-type Region = { country: string; province_code: string | null; city_code: string | null; district_code: string | null; village_code: string | null };
+type Region = { country: string; province_code: string | null; city_code: string | null; district_code: string | null; village_code: string | null; label?: string | null };
 type Option = { code: string; name: string };
 
 const LEVELS = [
@@ -49,6 +49,9 @@ export default function RegionField({ field, value, onChange, id }: FieldProps<P
         next[levels[index].key] = code || null;
         // A new choice clears the levels below it.
         LEVELS.slice(index + 1).forEach((l) => { next[l.key] = null; });
+        // The place's name, smallest first ("Kota Bandung, Jawa Barat"): what a folded row says it is.
+        const names = levels.slice(0, index + 1).map((l) => (options[l.key] ?? []).find((o) => o.code === next[l.key])?.name).filter((n): n is string => Boolean(n));
+        next.label = names.length > 0 ? names.reverse().join(', ') : null;
         onChange(next);
     };
 
@@ -58,7 +61,7 @@ export default function RegionField({ field, value, onChange, id }: FieldProps<P
                 <div className="cm:grid cm:gap-1.5">
                     <Label htmlFor={`${id}-country`}>{t('Country')}</Label>
                     <Select value={region.country}
-                        onValueChange={(country: string) => onChange({ country, province_code: null, city_code: null, district_code: null, village_code: null })}>
+                        onValueChange={(country: string) => onChange({ country, province_code: null, city_code: null, district_code: null, village_code: null, label: country === 'ID' ? null : (countries.find((c) => c.value === country)?.label ?? country) })}>
                         <SelectTrigger id={`${id}-country`} className="cm:w-full"><SelectValue /></SelectTrigger>
                         <SelectContent>
                             {countries.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}

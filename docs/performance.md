@@ -7,6 +7,7 @@ icons, images, server); this page is about the HTML Commerce renders.
 ## Contents
 
 - [The HTML budget](#the-html-budget)
+- [Compact HTML](#compact-html)
 - [Deferred sections](#deferred-sections)
 - [Product photos' alt text](#product-photos-alt-text)
 
@@ -35,6 +36,25 @@ Where the bytes go on a product page, and what to do:
 | Template indentation | Strip it on the way out (Furnishop's `CompactHtml` middleware) |
 | Utility classes repeated on every page (header, footer) | Give the element one class and set the styles in the theme's CSS |
 | The JSON data attributes (`data-commerce-picker`, the buy bar's images) | Commerce writes them without escaped slashes and without entries that repeat the default |
+
+
+## Compact HTML
+
+Storefront pages are sent (and kept by the whole-page cache) smaller, rendered the same: `Http\Middleware\CompactHtml`
+is the last middleware of the `web` group. It drops the templates' indentation, makes whitespace between a tag's
+attributes one space, writes JSON in data attributes with plain quotes (`data-x='{"a":1}'` instead of
+`data-x="{&quot;a&quot;:1}"`) and, in the `<body>`, drops the site's own scheme and host from `href`, `src`,
+`srcset`, `action` and `poster` (`https://shop.test/cart` → `/cart`). Data attributes keep full addresses (scripts
+share or copy them), and `<pre>`, `<textarea>`, `<script>`, `<style>` and the `<head>` (canonical, share tags) are
+left as written. Only GET pages with status 200 and an HTML body are touched, never the admin. On a product page
+this is ~0.3–0.5 KB compressed.
+
+```php
+// config/commerce.php — off: pages are sent as the templates print them.
+'storefront' => ['compact_html' => env('COMMERCE_COMPACT_HTML', true)],
+```
+
+`CompactHtml::compact($html, 'https://shop.test')` is the same as a function, for HTML you send another way.
 
 ## Deferred sections
 
