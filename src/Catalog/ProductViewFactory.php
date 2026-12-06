@@ -327,6 +327,9 @@ class ProductViewFactory
                 'price_formatted' => $priced ? $this->money->format($current[$v->uid]) : null,
                 // Before discounts (flash sales, rules), as shown: what a sale price is compared with.
                 'regular' => $regular,
+                // 0.6.44: the variant's own price, as shown (no compare-at, no discount): the product page's live
+                // subtotal says what a quantity saves against it ("You save Rp1.365.000").
+                'base' => $priced ? $this->shown($product, $this->basePrice($product, $v)) : null,
                 'compare_at' => $regular !== null && $regular > $current[$v->uid] ? $this->money->format($regular) : null,
                 'stock' => $statuses[$i],
                 // What the stock line says for this variant ("Only 2 left"), as catalog.show_stock allows.

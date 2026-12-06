@@ -95,6 +95,10 @@ return [
     ],
     'product' => [
         'quantity' => 'Jumlah',
+        // 0.6.44: subtotal langsung di bawah jumlah dan Tambah ke keranjang (partials.buy-subtotal).
+        'subtotal' => 'Subtotal',
+        'subtotal_many' => ':count × :price = :total',
+        'subtotal_saving' => 'Anda hemat :amount',
         'quantity_limit' => 'Hanya tersedia :count',
         // 0.6.5: the product page's quantity limit when the cart already holds some of the variant.
         'quantity_in_cart' => 'Sudah ada :in_cart di keranjang · tersisa :count lagi',
@@ -189,6 +193,12 @@ return [
         // 0.6.37: harga grosir di baris keranjang (partials.cart-line-tier).
         'tier_saving' => 'Harga grosir -:percent · hemat :amount',
         'tier_saving_amount' => 'Harga grosir · hemat :amount',
+        // 0.6.44: baris ringkas yang tampil (kalimat di atas tetap untuk pembaca layar).
+        'tier_tag' => 'Grosir −:percent',
+        'tier_tag_plain' => 'Harga grosir',
+        'tier_saved' => 'Hemat :amount',
+        'tier_next_short' => 'Tambah :count lagi, hemat :percent',
+        'tier_next_short_price' => 'Tambah :count lagi, jadi :price per pcs',
         'close' => 'Tutup',
         'view' => 'Lihat keranjang',
         'title' => 'Keranjang',

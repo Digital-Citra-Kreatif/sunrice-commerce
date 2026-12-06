@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.6.44 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. No migration. A theme that
+overrides `product.buy-controls` should add `@include(Layout::view('partials.buy-subtotal'))` under its
+controls; one that overrides `partials.cart-line-tier` keeps working (the new copy is optional).
+
+### Added
+
+- **Live subtotal on the product page** (`partials.buy-subtotal`, `ProductView::subtotal()`), right under the
+  quantity and Add to cart: "Subtotal Rp1.950.000" for one, "Subtotal 7 × Rp1.755.000 = Rp12.285.000" and a green
+  "You save Rp1.365.000" (against the variant's own price × the quantity) once a bulk price, flash sale or
+  pricing rule lowers it. The cart's math: the ladder step reached by the quantity plus what the cart holds
+  (per product or per variant, as checkout counts), the per-unit price already rounded like the cart, times
+  the quantity. commerce.js follows the stepper, typing, the variant (picker rows now carry `base`) and the
+  cart, and announces it politely, debounced. The saving line keeps its room on products that can save, so
+  nothing shifts; nothing shows when prices are hidden or on request, or while the variant is sold out.
+
+### Changed
+
+- **Cart line bulk info is compact** (`partials.cart-line-tier`, cart page and drawer): a small green tag and
+  the saving ("[Bulk −5%] Saved Rp390.000") then a short nudge with a tag icon ("Add 2 more to save 10%"), at
+  most two short lines with room above the stepper; screen readers still get the full sentences. New strings
+  `cart.tier_tag`, `tier_tag_plain`, `tier_saved`, `tier_next_short`, `tier_next_short_price` (en, id).
+- The product page's "Bulk price: Rp1.755.000 each (save 10%)" note under the ladder is gone (the subtotal
+  says it; the active row stays marked). `price.tier_reached` is no longer used.
+
 ## 0.6.43 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.

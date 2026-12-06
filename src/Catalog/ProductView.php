@@ -122,6 +122,76 @@ final class ProductView implements JsonSerializable
         return collect($this->variants)->contains(fn (array $row) => ($row['tiers'] ?? []) !== []);
     }
 
+    /**
+     * 0.6.44: the product page's live subtotal for a quantity of a variant (partials.buy-subtotal), with the
+     * cart's tier math: the unit price is the variant's ladder step reached by the quantity plus what the cart
+     * already holds (basis `product`: every variant of the product, else the variant), or its current price
+     * (a flash sale's or pricing rule's included) without a ladder; the total is that unit price × the
+     * quantity, as the cart's line subtotal; the saving is against the variant's own price × the quantity.
+     * Null when prices are hidden, the variant has no price (price on request) or there is no variant.
+     *
+     * @param  array<int, int>|null  $inCart  variant id => quantity in the cart (default: the current cart)
+     * @return array{quantity: int, counted: int, unit: int, total: int, base: int, saving: int, tier: bool, basis: string, variants: array<int, int>}|null
+     */
+    public function subtotal(?Variant $variant = null, ?int $quantity = null, ?array $inCart = null): ?array
+    {
+        $variant ??= $this->defaultVariant();
+        if ($variant === null || $this->price['hidden']) {
+            return null;
+        }
+        $row = collect($this->variants)->firstWhere('id', $variant->id);
+        if (! is_array($row) || ! isset($row['price'])) {
+            return null;
+        }
+        $inCart ??= $this->inCart();
+        $quantity = max(1, $quantity ?? $this->addMin($variant, $inCart));
+        $steps = (array) ($row['tiers'] ?? []);
+        $basis = self::tierBasis($steps);
+        $variantIds = $this->product->variants->where('active', true)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+        $held = $basis === 'product'
+            ? array_sum(array_map(fn (int $id): int => (int) ($inCart[$id] ?? 0), $variantIds))
+            : (int) ($inCart[$variant->id] ?? 0);
+        $counted = $quantity + $held;
+        $unit = (int) $row['price'];
+        $tier = false;
+        foreach (array_values($steps) as $i => $step) {
+            if ($counted >= (int) $step['min_qty'] && isset($step['amount'])) {
+                $unit = (int) $step['amount'];
+                $tier = $i > 0;
+            }
+        }
+        $base = (int) ($row['base'] ?? $row['price']);
+        $total = $unit * $quantity;
+
+        return ['quantity' => $quantity, 'counted' => $counted, 'unit' => $unit, 'total' => $total, 'base' => $base,
+            'saving' => max(0, $base * $quantity - $total), 'tier' => $tier, 'basis' => $basis, 'variants' => $variantIds];
+    }
+
+    /**
+     * 0.6.44: whether any variant can show a saving in the live subtotal (a ladder, or a current price below its own
+     * price): the line then keeps room for "You save …" so it never shifts the page.
+     */
+    public function subtotalCanSave(): bool
+    {
+        if ($this->price['hidden']) {
+            return false;
+        }
+
+        return collect($this->variants)->contains(fn (array $row): bool => ($row['tiers'] ?? []) !== []
+            || (isset($row['price'], $row['base']) && (int) $row['price'] < (int) $row['base']));
+    }
+
+    /**
+     * How the ladder counts a quantity on the product page (0.6.37): `product` when a step counts more than the
+     * variant (every variant of the product in the cart together), else `variant`.
+     *
+     * @param  array<int, array<string, mixed>>  $steps
+     */
+    public static function tierBasis(array $steps): string
+    {
+        return collect($steps)->pluck('basis')->filter()->contains(fn ($b) => $b !== 'variant') ? 'product' : 'variant';
+    }
+
     /** 0.6.37: the largest bulk saving on this product for the visitor, in percent (cards: "Buy more, save up to 10%"), or null. */
     public function bulkSaving(): ?float
     {

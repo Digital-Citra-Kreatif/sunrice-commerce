@@ -55,7 +55,6 @@ function page({ disabled = '', inCart = {}, basis = 'product', variants = [20, 2
     [['data-commerce-tiers', JSON.stringify({ basis, variants, steps })],
         ['data-message-next', 'Add :count more to pay :price each (save :percent)'],
         ['data-message-next-any', 'Add :count more, in any option, to pay :price each (save :percent)'],
-        ['data-message-reached', 'Bulk price: :price each (save :percent)'],
         ['data-label-range', ':min–:max pcs'], ['data-label-from', ':min+ pcs'], ['data-label-one', ':count pc|:count pcs']]
         .forEach(([name, value]) => block.setAttribute(name, value));
     const quantity = element({ value: '1', name: 'quantity' });
@@ -114,7 +113,9 @@ test('the quantity marks its row, shows that unit price and what the next step n
     p.type(7);
     assert.equal(p.active(), 2);
     assert.equal(p.amount.textContent, 'Rp1.755.000');
-    assert.equal(p.note.textContent, 'Bulk price: Rp1.755.000 each (save 10%)');
+    // 0.6.44: nothing under the table at the last step (the marked row and the live subtotal say it).
+    assert.equal(p.note.hidden, true);
+    assert.equal(p.note.textContent, '');
 
     // Back below the first step: the variant's own price again, nothing struck through.
     p.type(2);
