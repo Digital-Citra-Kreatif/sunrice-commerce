@@ -1454,6 +1454,9 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 /* Product cards: one quiet line under the price; cart and checkout lines: the sale and its countdown. */
 .commerce-card__flash { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--commerce-sale); }
 .commerce-card__flash--upcoming { color: var(--commerce-muted); }
+/* In the sale's own section the header has the countdown: its cards don't repeat it. */
+.commerce-flash-sale .commerce-card__flash { display: none; }
+.commerce-flash-remind .commerce-field { margin: 0; }
 .commerce-cart__flash { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--commerce-sale); }
 .commerce-summary__flash { display: block; font-size: 12px; color: var(--commerce-sale); }
 .commerce-cta { display: grid; gap: 8px; }

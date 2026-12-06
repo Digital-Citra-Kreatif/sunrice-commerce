@@ -175,7 +175,7 @@ return [
         'ended_line' => 'Flash sale :sale sudah berakhir: :product kembali ke harga normal :to (sebelumnya :from).',
         'updating' => 'Memperbarui harga…',
         'view' => 'Lihat flash sale',
-        'upcoming_note' => 'Harga flash sale mulai :date',
+        'upcoming_note' => 'Harga flash sale berlaku mulai :date.',
         'remind' => [
             'title' => 'Dapatkan pengingat',
             'submit' => 'Ingatkan saya',

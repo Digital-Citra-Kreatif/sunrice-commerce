@@ -47,6 +47,7 @@
                 <p class="commerce-flash__note">{{ __('commerce::storefront.flash.per_customer', ['count' => $flash['per_customer']]) }}</p>
             @endif
         @else
+            <p class="commerce-flash__note">{{ __('commerce::storefront.flash.upcoming_note', ['date' => $flash['starts_label']]) }}</p>
             @include(\Sunrice\Commerce\Storefront\Layout::view('partials.flash-remind'), ['saleId' => $flash['id'], 'startsLabel' => $flash['starts_label']])
         @endif
     </div>

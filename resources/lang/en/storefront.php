@@ -178,7 +178,7 @@ return [
         'ended_line' => 'The :sale flash sale has ended: :product is back at its regular price, :to (was :from).',
         'updating' => 'Updating prices…',
         'view' => 'See the sale',
-        'upcoming_note' => 'On sale from :date',
+        'upcoming_note' => 'Sale prices from :date.',
         'remind' => [
             'title' => 'Get a reminder',
             'submit' => 'Remind me',
