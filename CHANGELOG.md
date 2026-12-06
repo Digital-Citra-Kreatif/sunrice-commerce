@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.40 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. No theme change.
+
+### Fixed
+
+- **No "price changed" warning when the quantity moves a line along its bulk prices.** Adding the
+  4th chair (2 + 2 finishes) to reach the 4+ price, or taking one away, warned on every line "The
+  price of Aruna Dining Chair changed from Rp1.950.000 to Rp1.852.500", as if the store had changed
+  it. A move between two prices of the line's quantity ladder is now left to the line's bulk note;
+  a price the store changed is still announced.
+- **A customer's role price is not a "Sale".** A pricing rule for a role from 1 unit (0.6.37 shows it
+  on product pages and cards) also added the Sale badge, while the cart rightly doesn't count it as
+  on sale. The badge is again for prices below the compare-at price and flash sales.
+- The bulk table's first row shows its saving when it is already below the regular price (a role
+  price or a flash sale: "1–5 pcs Rp1.794.000 -8%").
 ## 0.6.39 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` (voucher tiers and single-use

@@ -127,7 +127,7 @@ it('leaves out steps a running flash sale already beats', function () {
     $sale->items()->create(['product_id' => bulkVariant('CHAIR-N')->product_id, 'discount_type' => 'percent_off', 'discount_value' => 700]);
 
     expect(bulkTable($this->get('/products/aruna-dining-chair')->getContent()))->toBe([
-        ['1–5 pcs', 'Rp1.813.500', '', true],
+        ['1–5 pcs', 'Rp1.813.500', '-7%', true],
         ['6+ pcs', 'Rp1.755.000', '-10%', false],
     ]);
 });
@@ -140,7 +140,9 @@ it('shows a role\'s wholesale price on the product page and cards, only to that 
 
     buyer('trade@example.com')->assignRole(Role::findOrCreate('Trade', 'web'));
     app()->forgetScopedInstances();
-    $this->get('/products/aruna-dining-chair')->assertOk()->assertSeeInOrder(['Rp1.560.000', 'Rp1.950.000']);
+    $this->get('/products/aruna-dining-chair')->assertOk()->assertSeeInOrder(['Rp1.560.000', 'Rp1.950.000'])
+        // Their price, not a sale: no Sale badge (the cart doesn't count it as on sale either).
+        ->assertDontSee('commerce-badge--sale', false);
     $this->get('/products')->assertOk()->assertSee('Rp1.560.000');
 });
 
@@ -188,6 +190,20 @@ it('nudges a line still at the regular price, but never past the stock left', fu
     Variant::query()->where('sku', 'CHAIR-N')->update(['stock_quantity' => 10]);
     app()->forgetScopedInstances();
     $this->get('/cart')->assertOk()->assertSeeText('Tambah 3 lagi, jadi Rp1.852.500 per pcs (hemat 5%)');
+});
+
+it('doesn\'t warn that a price changed when the quantity moved it along the ladder', function () {
+    publishProduct(bulkChair(), title: 'Aruna Dining Chair');
+    $cart = cartWith([[bulkVariant('CHAIR-N'), 2], [bulkVariant('CHAIR-S'), 2]]);
+    // Seen at 2 + 1 chairs (the regular price), now 2 + 2: the 4-chair price, the shopper's own doing.
+    $cart->items()->update(['unit_price_seen' => 1950000]);
+
+    $this->get('/cart')->assertOk()->assertSee('Rp1.852.500')->assertDontSee('commerce-line-notice__message--price_changed', false);
+
+    // A price that isn't on the ladder (the store changed it) is still said.
+    $cart->items()->update(['unit_price_seen' => 1900000]);
+    app()->forgetScopedInstances();
+    $this->get('/cart')->assertOk()->assertSee('commerce-line-notice__message--price_changed', false);
 });
 
 it('says nothing on cart lines without the bulk-pricing pattern', function () {

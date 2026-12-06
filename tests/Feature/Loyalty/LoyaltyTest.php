@@ -9,6 +9,7 @@ use Sunrice\Commerce\Analytics\Reports\CustomersReport;
 use Sunrice\Commerce\Analytics\Stats;
 use Sunrice\Commerce\Analytics\StatsRecorder;
 use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Catalog\Models\PriceTier;
 use Sunrice\Commerce\Checkout\CheckoutRefused;
 use Sunrice\Commerce\Customers\Actions\AnonymizeCustomer;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -284,4 +285,19 @@ it('earns at most the maximum points per order, and says so on the points page',
 
     app(StoreSettings::class)->saveSection('loyalty', ['earn_percent' => 5, 'max_points' => 3000]);
     $this->get('/account/points')->assertOk()->assertSee('3.000');
+});
+
+it('earns on the bulk price, and a refund takes back its share of what was earned', function () {
+    // 4+ mugs at 10% off: 4 × 45000 = 180000 of products (0.6.37 bulk prices campaign).
+    PriceTier::query()->create(['product_id' => $this->mug->product_id, 'min_qty' => 4, 'type' => 'percent_off', 'value' => 1000, 'position' => 0]);
+    app()->forgetScopedInstances();
+    $order = completeOrder(placeAsRina(cartWith([[$this->mug, 4]])));
+    expect($order->items->first())->unit_price->toBe(45000)->regular_unit_price->toBe(50000)
+        ->and($order->items->first()->price_source['type'])->toBe('tier')
+        ->and($order->meta('loyalty.earned'))->toBe(9000)
+        ->and($this->customer->fresh()->loyalty_points)->toBe(9000);
+
+    // Two mugs back, at what they cost (2 × 45000 of 190000 paid with shipping): their share of the points goes.
+    app(RecordRefund::class)->handle($order, 90000, [], null, false, Actor::system());
+    expect($this->customer->fresh()->loyalty_points)->toBe(9000 - intdiv(9000 * 90000, 190000));
 });
