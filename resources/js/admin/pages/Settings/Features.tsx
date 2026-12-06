@@ -63,7 +63,7 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
                                     </div>
                                     <p className="cm:text-sm cm:text-muted-foreground">{feature.description}</p>
                                     {feature.requires.length > 0 && (
-                                        <p className="cm:text-xs cm:text-muted-foreground">Needs: {feature.requires.join(', ')}</p>
+                                        <p className="cm:text-xs cm:text-muted-foreground">{t('Needs: :features', { features: feature.requires.join(', ') })}</p>
                                     )}
                                 </div>
                                 <Switch
@@ -82,7 +82,7 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
                     <DialogHeader>
                         <DialogTitle>{t('Switch off :feature?', { feature: confirm?.label ?? '' })}</DialogTitle>
                         <DialogDescription>
-                            These are switched off with it: {confirm?.dependents.map((d) => d.label).join(', ')}. Their data is kept.
+                            {t('These are switched off with it: :features. Their data is kept.', { features: confirm?.dependents.map((d) => d.label).join(', ') ?? '' })}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

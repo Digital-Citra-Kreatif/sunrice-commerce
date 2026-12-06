@@ -1,8 +1,8 @@
-import { i as j, d as A, u as B, a as d, t as r, R as E, j as i, b as e, P as H, F as k, S as b, c as R, g as o, n as D } from "./main-BQM1NgpQ.js";
+import { i as $, d as A, u as B, a as d, t as r, R as E, j as i, b as e, P as H, F as k, S as b, c as R, g as o, n as D } from "./main-Cr_6RyVE.js";
 import { s as T, r as u } from "./marketing-YE-fSu4F.js";
-const g = (c) => c === 1 ? r(":count person", { count: c.toLocaleString() }) : r(":count people", { count: c.toLocaleString() }), s = (c) => D(c), $ = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info" };
+const g = (c) => c === 1 ? r(":count person", { count: c.toLocaleString() }) : r(":count people", { count: c.toLocaleString() }), s = (c) => D(c), j = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info" };
 function U({ campaign: c, stats: n, links: f, recipients: x }) {
-  const { Card: w, CardContent: y, CardHeader: v, CardTitle: N, CardDescription: S, Button: h, Table: C, TableBody: L, TableCell: l, TableHead: a, TableHeader: q, TableRow: m } = R, { router: p, Link: O } = j, _ = c.type === "automation";
+  const { Card: w, CardContent: y, CardHeader: v, CardTitle: N, CardDescription: S, Button: h, Table: C, TableBody: L, TableCell: l, TableHead: a, TableHeader: q, TableRow: m } = R, { router: p, Link: O } = $, _ = c.type === "automation";
   return A(), B([
     { label: r("Shop"), href: d("commerce") },
     { label: r("Marketing"), href: d("commerce/marketing") },
@@ -18,14 +18,13 @@ function U({ campaign: c, stats: n, links: f, recipients: x }) {
       {
         title: c.name,
         description: /* @__PURE__ */ i(k, { children: [
-          "Subject: ",
-          c.subject,
+          r("Subject: :subject", { subject: c.subject }),
           c.trigger ? ` · ${c.trigger}` : "",
-          c.started_at ? ` · started ${s(c.started_at)}` : "",
-          c.finished_at ? `, finished ${s(c.finished_at)}` : ""
+          c.started_at ? " · " + r("started :date", { date: s(c.started_at) }) : "",
+          c.finished_at ? ", " + r("finished :date", { date: s(c.finished_at) }) : ""
         ] }),
         actions: /* @__PURE__ */ i(k, { children: [
-          /* @__PURE__ */ e(b, { tone: $[c.status] ?? "neutral", children: T(c.status) }),
+          /* @__PURE__ */ e(b, { tone: j[c.status] ?? "neutral", children: T(c.status) }),
           c.status === "sending" && /* @__PURE__ */ e(h, { variant: "outline", onClick: () => window.confirm(r("Stop sending? Emails not yet sent won't go out.")) && p.post(d(`commerce/marketing/${c.id}/cancel`), {}, { preserveScroll: !0 }), children: r("Stop sending") }),
           c.editable && /* @__PURE__ */ e(h, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e(O, { href: d(`commerce/marketing/${c.id}/edit`), children: r("Edit") }) }),
           /* @__PURE__ */ e(h, { variant: "outline", onClick: () => p.post(d(`commerce/marketing/${c.id}/duplicate`)), children: r("Duplicate") })
@@ -43,7 +42,9 @@ function U({ campaign: c, stats: n, links: f, recipients: x }) {
       /* @__PURE__ */ e(o, { kpi: { key: "orders", label: r("Orders"), value: n.converted.toLocaleString(), hint: n.converted > 0 ? n.revenue : r("After a click") } })
     ] }),
     /* @__PURE__ */ i("p", { className: "cm:text-xs cm:text-muted-foreground", children: [
-      "Opens are counted when the email's images load, so they are approximate: some inboxes load images for everyone, others never. A click also counts as an open. An order placed within a few days of clicking counts as the email's order.",
+      r("Opens are counted when the email's images load, so they are approximate: some inboxes load images for everyone, others never. A click also counts as an open."),
+      " ",
+      r("An order placed within a few days of clicking counts as the email's order."),
       n.skipped > 0 && " " + r(":count not sent: they unsubscribed, already ordered, or got enough marketing emails lately (hover a status for the reason).", { count: n.skipped.toLocaleString() })
     ] }),
     /* @__PURE__ */ i(w, { children: [
@@ -87,7 +88,7 @@ function U({ campaign: c, stats: n, links: f, recipients: x }) {
             ] })
           ] }),
           /* @__PURE__ */ i(l, { children: [
-            /* @__PURE__ */ e("span", { title: t.error ?? void 0, children: /* @__PURE__ */ e(b, { tone: $[t.status] ?? "neutral", children: T(t.status) }) }),
+            /* @__PURE__ */ e("span", { title: t.error ?? void 0, children: /* @__PURE__ */ e(b, { tone: j[t.status] ?? "neutral", children: T(t.status) }) }),
             t.error && /* @__PURE__ */ e("span", { className: "cm:ml-2 cm:text-xs cm:text-muted-foreground", children: t.error })
           ] }),
           /* @__PURE__ */ e(l, { className: "cm:whitespace-nowrap", children: s(t.sent_at) }),

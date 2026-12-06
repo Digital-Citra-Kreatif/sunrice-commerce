@@ -49,7 +49,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
 
     return (
         <div className="commerce-dashboard cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title={t('Store')} description={<>Selling mode: {mode.label}</>} />
+            <PageHeader title={t('Store')} description={t('Selling mode: :mode', { mode: mode.label })} />
 
             {remaining.length > 0 && (
                 <Card>

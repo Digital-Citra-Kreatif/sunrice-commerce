@@ -584,8 +584,12 @@ The Shop admin speaks the panel's language, the same way Sunrice Admin does: Eng
   admin bundle `t('Order :number', { number })` from `lib/sunrice`.
 - Dates and numbers use the panel's locale (`panelLocale()`).
 
-`tests/Feature/Admin/AdminTranslationsTest.php` fails when a word in the admin's code or on any of
-its pages has no Indonesian line. An app overrides lines, or adds a
+`tests/Feature/Admin/AdminTranslationsTest.php` fails when a word in the admin's code (every
+`t('…')` in the bundle, `__('…')` in PHP) or on any of its pages has no Indonesian line, and
+`tests/Frontend/admin-words.test.mjs` fails when English is typed into the bundle without `t()`:
+JSX text, `label`/`placeholder`/`aria-label`/`title` values, template literals, toasts and confirm
+dialogs. Build sentences with placeholders (`t('Prices from :min to :max.', { min, max })`), never
+by gluing words to values, so each language can order them. An app overrides lines, or adds a
 language, in its own `lang/{code}.json`; an extension adds its lines with Laravel's
 `loadJsonTranslationsFrom()`.
 

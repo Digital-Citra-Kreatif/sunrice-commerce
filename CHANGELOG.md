@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.60 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Fixed
+
+- **Indonesian admin: the last English bits and wrong words.** Sentences that were still glued
+  together in English now go through the panel language: the product editor ("Prices from … to …",
+  "Variants (3)", "(they save …)", the inherited purchase-button source, gallery/option remove and
+  move buttons), the dashboard's selling mode, settings titles and
+  the "switched off with it" dialog, campaign results, the CSV import's Apply button, the parcel
+  dialog's "(2 left)", payment/email switches' screen-reader labels and the "Last 90 days" period.
+  Wording fixed to what an Indonesian shop owner says, matching the storefront: Quote → **Penawaran
+  harga** (was "Kutipan"), Order → Pesanan (the dashboard, returns and confirmations columns said
+  "Urutan"), Number → Nomor, Fulfillment → Pengiriman, Inventory → Stok, Refunded → Dana
+  dikembalikan, Abandoned cart → Keranjang ditinggalkan, Terms → Syarat & ketentuan, Spent → Total
+  belanja, Trashed → Di tempat sampah. A new frontend test fails when English is typed into the
+  admin bundle without `t()` (JSX text, labels, placeholders, aria-labels, template literals, toasts,
+  confirm dialogs), and the Indonesian-lines test also covers the report period names. See
+  [Admin languages](docs/extending.md#admin-languages).
+
 ## 0.6.59 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate. Themes that override

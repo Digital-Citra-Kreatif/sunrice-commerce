@@ -52,7 +52,7 @@ export function DigitalTab({ value, update, path }: TabProps) {
                         <Row label={t('Name')} htmlFor={`${path}-dl-${i}`}><TextInput id={`${path}-dl-${i}`} value={d.name} onChange={(name) => setDownload(i, { name: name ?? '' })} /></Row>
                         {d.type === 'url'
                             ? <Row label={t('Link')} htmlFor={`${path}-dl-${i}-url`}><TextInput id={`${path}-dl-${i}-url`} value={d.url} placeholder="https://" onChange={(url) => setDownload(i, { url })} /></Row>
-                            : <Row label={t('File')}><p className="cm:truncate cm:text-sm cm:text-muted-foreground">{d.file?.filename ?? `File #${d.file_id}`}</p></Row>}
+                            : <Row label={t('File')}><p className="cm:truncate cm:text-sm cm:text-muted-foreground">{d.file?.filename ?? t('File #:id', { id: d.file_id })}</p></Row>}
                         <Button type="button" variant="ghost" size="sm" onClick={() => update({ downloads: value.downloads.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
                     </div>
                 ))}

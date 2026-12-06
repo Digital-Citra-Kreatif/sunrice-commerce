@@ -32,7 +32,7 @@ export default function Emails({ sections, emails }: { sections: MenuItem[]; ema
                                             </>
                                         )}
                                         {e.locked ? <StatusBadge>{t('Always sent')}</StatusBadge> : (
-                                            <Switch checked={e.enabled} aria-label={`Send ${e.label}`}
+                                            <Switch checked={e.enabled} aria-label={t('Send :email', { email: e.label })}
                                                 onCheckedChange={(on: boolean) => router.put(adminUrl(`commerce/settings/emails/${e.key}/enabled`), { enabled: on }, { preserveScroll: true })} />
                                         )}
                                     </div>

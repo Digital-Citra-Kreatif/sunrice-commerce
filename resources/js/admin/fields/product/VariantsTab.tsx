@@ -63,7 +63,7 @@ function OptionEditor({ option, onChange, onRemove, config, path }: { option: Pr
                         {option.values.map((v) => (
                             <Badge key={v.id} variant="secondary" className="cm:gap-1">
                                 {v.label}
-                                <button type="button" aria-label={`Remove ${v.label}`} onClick={() => onChange({ ...option, values: option.values.filter((x) => x.id !== v.id) })}>×</button>
+                                <button type="button" aria-label={t('Remove :name', { name: v.label })} onClick={() => onChange({ ...option, values: option.values.filter((x) => x.id !== v.id) })}>×</button>
                             </Badge>
                         ))}
                     </div>
@@ -147,7 +147,7 @@ export function VariantsTab(tab: TabProps) {
                 ))}
             </Section>
 
-            <Section title={`Variants (${value.variants.length})`} description={t('Each has its own SKU, price and stock. Switch one off to stop selling it without losing it.')}
+            <Section title={t('Variants (:count)', { count: value.variants.length })} description={t('Each has its own SKU, price and stock. Switch one off to stop selling it without losing it.')}
                 actions={<Button type="button" variant="outline" size="sm" onClick={() => generate()}>{t('Regenerate')}</Button>}>
                 {value.options.length === 0 ? (
                     <p className="cm:text-sm cm:text-muted-foreground">{t('Add an option with values to create variants.')}</p>
@@ -195,7 +195,7 @@ export function VariantsTab(tab: TabProps) {
                 )}
                 {priced(value.variants).length > 0 && (
                     <p className="cm:text-xs cm:text-muted-foreground">
-                        Prices from {formatMoney(Math.min(...priced(value.variants)))} to {formatMoney(Math.max(...priced(value.variants)))}.
+                        {t('Prices from :min to :max.', { min: formatMoney(Math.min(...priced(value.variants))), max: formatMoney(Math.max(...priced(value.variants))) })}
                         {priced(value.variants).length < value.variants.length && ' ' + t('Variants without a price are on request.')}
                     </p>
                 )}

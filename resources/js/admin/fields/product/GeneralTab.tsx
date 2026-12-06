@@ -22,7 +22,9 @@ export function GeneralTab({ value, update, updateVariant, config, purchaseDefau
     const hasLinks = value.external_links.some((link) => link.url);
     const inherited = hasLinks ? purchaseDefault?.with_links : purchaseDefault?.without_links;
     const inheritedLabel = PURCHASE_MODES.find(([mode]) => mode === inherited?.type)?.[1];
-    const inheritedSource = inherited?.source_name ? `${inherited.source} settings (${inherited.source_name})` : `${inherited?.source ?? 'store'} settings`;
+    const sourceSettings: Record<string, string> = { product: t('Product settings'), store: t('Store settings'), category: t('Category settings'), brand: t('Brand settings') };
+    const sourceWord = sourceSettings[inherited?.source ?? 'store'] ?? sourceSettings.store;
+    const inheritedSource = inherited?.source_name ? t(':settings (:name)', { settings: sourceWord, name: inherited.source_name }) : sourceWord;
     const inheritedOption = inheritedLabel ? t('Default · :value', { value: inheritedLabel }) : t('Default · Inherit settings');
     const hint = value.purchase_mode === 'default'
         ? inheritedLabel ? t('Inherited from :source.', { source: inheritedSource }) : t('Uses the closest saved setting in brand, category, or store.')
