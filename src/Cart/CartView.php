@@ -20,12 +20,16 @@ use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Contracts\Inventory;
+use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Pricing\CalcLine;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Calculator;
 use Sunrice\Commerce\Pricing\PricingContext;
+use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
+use Sunrice\Commerce\Promotions\TierLadder;
 use Sunrice\Commerce\Shipping\FreeShippingGoal;
 use Sunrice\Commerce\Shipping\FreeShippingProgress;
+use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Taxes\TaxDisplay;
 
@@ -186,6 +190,123 @@ class CartView implements JsonSerializable
     }
 
     /**
+     * 0.6.37: a line's bulk price, for the line's note: what its bulk price or pricing rule saves now
+     * (against the regular unit price), and the next step of its quantity ladder that the cart can still
+     * reach ("Add 2 more to pay Rp1.755.000 each"), counted as checkout counts it: the line, all the
+     * product's lines (`any`: any of its options counts) or every line of the pricing rule. Null when
+     * there is nothing to say, or the bulk-pricing pattern is off.
+     *
+     * @param  array{item: CartItem, line: CalcLine}  $row
+     * @return array{saving: int, unit_saving: int, percent: float|null, next: array{count: int, price: int, percent: float|null, any: bool}|null}|null
+     */
+    public function lineTier(array $row): ?array
+    {
+        $line = $row['line'];
+        if ($line->onRequest || ! Patterns::enabled('bulk-pricing') || ! app(Features::class)->active('pricing_rules')) {
+            return null;
+        }
+        $base = $line->basePrice();
+        $bulk = in_array($line->priceSource['type'], ['tier', 'price_rule'], true) && $line->unitPrice < $base;
+        $unitSaving = $bulk ? $base - $line->unitPrice : 0;
+        $ladder = app(TierLadder::class);
+        $steps = $ladder->steps($line->product(), $line->variant, $this->state->ctx, $base, $base);
+        $next = null;
+        foreach (array_slice($steps, 1) as $step) {
+            $counted = $this->countedFor($step, $line);
+            if ($counted >= $step['min_qty'] || $step['price'] >= $line->unitPrice) {
+                continue;
+            }
+            $more = $step['min_qty'] - $counted;
+            if (! $this->canAdd($row, $step['basis'] ?? 'variant', $counted, $more)) {
+                break;
+            }
+            $next = ['count' => $more, 'price' => $step['price'], 'percent' => TierLadder::percent($base, $step['price']),
+                'any' => $step['basis'] !== 'variant' && $line->product()->variants->where('active', true)->count() > 1];
+            break;
+        }
+        if ($unitSaving === 0 && $next === null) {
+            return null;
+        }
+
+        return ['saving' => $unitSaving * $line->quantity, 'unit_saving' => $unitSaving, 'percent' => $bulk ? TierLadder::percent($base, $line->unitPrice) : null, 'next' => $next];
+    }
+
+    /**
+     * @param  array{item: CartItem, line: CalcLine}  $row
+     * @param  callable(int): array{amount: int, formatted: string}  $format
+     * @return array<string, mixed>|null
+     */
+    protected function tierJson(array $row, callable $format, TaxDisplay $taxDisplay): ?array
+    {
+        $tier = $this->lineTier($row);
+        if ($tier === null) {
+            return null;
+        }
+        $line = $row['line'];
+
+        return [
+            'saving' => $format($taxDisplay->line($line, $tier['saving'])),
+            'percent' => $tier['percent'],
+            'next' => $tier['next'] === null ? null : [...$tier['next'], 'price' => $format($taxDisplay->line($line, $tier['next']['price']))],
+        ];
+    }
+
+    /** @param  array{min_qty: int, max_qty: int|null, price: int, basis: string|null, rule: int|null}  $step */
+    protected function countedFor(array $step, CalcLine $line): int
+    {
+        $lines = array_column($this->lines, 'line');
+
+        return match ($step['basis']) {
+            'product' => array_sum(array_map(fn (CalcLine $l) => $l->variant->product_id === $line->variant->product_id ? $l->quantity : 0, $lines)),
+            'rule' => $this->countedForRule((int) $step['rule'], $lines),
+            default => $line->quantity,
+        };
+    }
+
+    /** @param  array<int, CalcLine>  $lines */
+    protected function countedForRule(int $ruleId, array $lines): int
+    {
+        $matcher = app(RuleMatcher::class);
+        $rule = $matcher->active($this->state->ctx)->firstWhere('id', $ruleId);
+
+        return $rule === null ? 0 : array_sum(array_map(fn (CalcLine $l) => $matcher->targets($rule, $l->variant) ? $l->quantity : 0, $lines));
+    }
+
+    /**
+     * Whether $more units can still go into the cart for a step: the line's own room for a step counted per
+     * variant, the stock of the product's variants for one counted per product (a rule's mix is left to the
+     * shopper).
+     *
+     * @param  array{item: CartItem, line: CalcLine}  $row
+     */
+    protected function canAdd(array $row, string $basis, int $counted, int $more): bool
+    {
+        if ($basis === 'variant') {
+            $max = $this->lineMax($row);
+
+            return $max === null || $row['line']->quantity + $more <= $max;
+        }
+        if ($basis === 'product') {
+            $product = $row['line']->product();
+            if ($product->isBundle()) {
+                return true;
+            }
+            $room = 0;
+            foreach ($product->variants->where('active', true) as $variant) {
+                $available = app(Inventory::class)->available($variant);
+                if ($available === PHP_INT_MAX) {
+                    return true;
+                }
+                $room += max(0, $available);
+            }
+
+            return $counted + $more <= $room;
+        }
+
+        return true;
+    }
+
+    /**
      * What to say under one line: the answer to its last change ($feedback, or the session's) and the
      * calculation's notices about it (fewer left, a sale's limit, a new price).
      *
@@ -306,6 +427,8 @@ class CartView implements JsonSerializable
                 'unit_price' => $row['line']->onRequest ? $onRequest : $format($row['line']->unitPrice),
                 'regular_unit_price' => ! $row['line']->onRequest && $row['line']->regularUnitPrice > $row['line']->unitPrice ? $format($row['line']->regularUnitPrice) : null,
                 'price_source' => $row['line']->onRequest ? ['type' => 'on_request'] : $row['line']->priceSource,
+                // 0.6.37: its bulk saving and the next quantity step (lineTier()), amounts as the line shows them.
+                'tier' => $this->tierJson($row, $format, $taxDisplay),
                 'subtotal' => $row['line']->onRequest ? $onRequest : $format($row['line']->subtotal),
                 'discount' => $row['line']->onRequest ? $onRequest : $format($row['line']->discount()),
                 'total' => $row['line']->onRequest ? $onRequest : $format($row['line']->net()),

@@ -55,7 +55,8 @@ it('keeps the instructions as they were when the order was placed', function () 
         ->and($snapshot['confirmation'])->toBe('required')
         ->and($snapshot['instructions'])->toBe('Transfer ke rekening berikut.');
     actAsOwnerOf($order);
-    $this->get($order->url())->assertSee('1234567890')->assertDontSee('999');
+    // In the page's text: an asset's ?v=<mtime> could contain 999.
+    $this->get($order->url())->assertSee('1234567890')->assertDontSeeText('999');
 });
 
 it('starts cash on delivery as processing and unpaid, with its fee', function () {

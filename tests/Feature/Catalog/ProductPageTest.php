@@ -37,8 +37,9 @@ it('renders a product page through the fallback template', function () {
         ->assertSee('data-commerce-picker', false)
         ->assertSee('AggregateOffer', false)
         ->assertSee('"lowPrice":"99000"', false)
-        ->assertSee('Mulai 10 pcs')
-        ->assertSeeText('Rp89.100 per pcs');
+        // 0.6.37: the whole ladder of the default variant (S: Rp99.000), its first step marked.
+        ->assertSeeInOrder(['1–9 pcs', 'Rp99.000', '10+ pcs', 'Rp89.100', '-10%'])
+        ->assertSee('aria-current="true"', false);
 });
 
 it('shows a simple product with its sale price, stock and SKU', function () {

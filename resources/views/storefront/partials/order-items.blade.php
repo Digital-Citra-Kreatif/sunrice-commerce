@@ -22,7 +22,8 @@
                     <td>{{ $item->quantity }} ×</td>
                     <td>{{ __('commerce::storefront.quote.to_be_quoted') }}</td>
                 @else
-                    <td>{{ $item->quantity }} × {{ $money->format($item->unit_price) }}</td>
+                    {{-- 0.6.37: a lower unit price (a bulk price, a pricing rule, a sale) shows the regular price struck through, as in the cart. --}}
+                    <td>{{ $item->quantity }} × @if ((int) $item->regular_unit_price > (int) $item->unit_price)<del class="commerce-order__was">{{ $money->format($item->regular_unit_price) }}</del> @endif{{ $money->format($item->unit_price) }}</td>
                     <td>{{ $money->format($item->subtotal) }}</td>
                 @endif
             </tr>

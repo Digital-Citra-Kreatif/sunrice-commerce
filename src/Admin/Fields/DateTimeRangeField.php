@@ -41,9 +41,14 @@ class DateTimeRangeField extends FieldType
     {
         $value = is_array($value) ? $value : [];
 
+        // In the app's timezone: Eloquent stores a date's wall-clock time without converting it, so
+        // "2026-12-10T00:00:00+07:00" (an MCP tool, a script) would otherwise be saved as midnight UTC,
+        // 7 hours late (0.6.37).
+        $tz = (string) config('app.timezone', 'UTC');
+
         return [
-            'start' => $this->parse($value['start'] ?? null)?->toIso8601String(),
-            'end' => $this->parse($value['end'] ?? null)?->toIso8601String(),
+            'start' => $this->parse($value['start'] ?? null)?->setTimezone($tz)->toIso8601String(),
+            'end' => $this->parse($value['end'] ?? null)?->setTimezone($tz)->toIso8601String(),
         ];
     }
 

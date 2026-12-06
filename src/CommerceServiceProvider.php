@@ -504,6 +504,19 @@ class CommerceServiceProvider extends PackageServiceProvider
         };
         $this->app->make(Catalog\PriceIndex::class)->adjustUsing(fn (Catalog\Models\Product $product, Catalog\Models\Variant $variant, int $price) => $flashPrice($variant, $price));
         Catalog\ProductViewFactory::adjustPricesUsing($flashPrice);
+        // 0.6.37: a pricing rule's price from one unit (a role's wholesale price, a rule for everyone) is the
+        // visitor's price on product pages and cards too, not only in the cart. Signed-in visitors never get a
+        // kept page (Storefront\PageCache::personal()), so a role price is never shown to anyone else.
+        Catalog\ProductViewFactory::adjustPricesUsing(function (Catalog\Models\Variant $variant, int $price): int {
+            if (! $this->app->make(Features\Features::class)->active('pricing_rules')) {
+                return $price;
+            }
+            $product = $variant->product;
+            $base = $product->isBundle() ? $this->app->make(Catalog\Bundles::class)->price($product, $variant) : (int) $variant->price;
+            $single = $this->app->make(Promotions\TierLadder::class)->singleUnitPrice($product, $variant, Pricing\PricingContext::current(), $base);
+
+            return $single === null ? $price : min($price, $single);
+        });
         Catalog\ProductViewFactory::extendUsing(fn (Catalog\ProductView $view) => Promotions\FlashSales\FlashSaleView::extend($view));
         $commerce->registerDiscountProvider(Promotions\Vouchers\AutomaticDiscountProvider::class);
         $commerce->registerDiscountProvider(Promotions\Vouchers\VoucherDiscountProvider::class);

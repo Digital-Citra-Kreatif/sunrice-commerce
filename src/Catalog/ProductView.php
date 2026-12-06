@@ -14,6 +14,7 @@ use Sunrice\Cms\Site\PageCache;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
+use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Seo\ProductSchema;
 use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -65,7 +66,7 @@ final class ProductView implements JsonSerializable
      * @param  array<int, string>  $badges  sale | new | out_of_stock | backorder | featured
      * @param  array{status: string, quantity: int|null, message: string, low?: bool}  $stock  low: the message is a low count ("Only 2 left")
      * @param  array{type: string, label: string, url: string|null, links: array<int, array{label: string, url: string}>}  $cta
-     * @param  array<int, array{min_qty: int, label: string, price: string|null}>  $tiers
+     * @param  array<int, array{min_qty: int, label: string, price: string|null, max_qty?: int|null, amount?: int, was?: string|null, percent?: float|null, basis?: string|null}>  $tiers  the default variant's bulk steps (0.6.37: with max_qty, amount, was, percent and basis)
      * @param  array<int, array<string, mixed>>  $options
      * @param  array<int, array<string, mixed>>|Closure(): array<int, array<string, mixed>>  $variants  the rows, or a closure building them when first read
      * @param  array<string, mixed>|null  $flashSale
@@ -85,6 +86,48 @@ final class ProductView implements JsonSerializable
         public readonly bool $purchasable = true,
     ) {
         $this->variantRows = $variants;
+    }
+
+    /**
+     * 0.6.37: a variant's quantity price ladder as shown to this visitor (the default variant when
+     * none is given): one unit at the current price, then each bulk step, with its unit price and
+     * saving. Empty when no bulk price or pricing rule lowers the price.
+     *
+     * @return array<int, array{min_qty: int, max_qty: int|null, amount: int, price: string, was: string|null, percent: float|null, label: string, basis: string|null}>
+     */
+    public function tierLadder(?Variant $variant = null): array
+    {
+        $variant ??= $this->defaultVariant();
+        if ($variant === null || $this->price['hidden']) {
+            return [];
+        }
+        $row = collect($this->variants)->firstWhere('id', $variant->id);
+
+        return is_array($row) ? (array) ($row['tiers'] ?? []) : [];
+    }
+
+    /**
+     * 0.6.37: whether any variant has bulk prices for this visitor (the product page's table; it
+     * follows the chosen variant, so a variant with tiers of its own shows it too).
+     */
+    public function hasBulkPrices(): bool
+    {
+        if ($this->tiers !== []) {
+            return true;
+        }
+        if ($this->price['hidden'] || ! app(Features::class)->active('pricing_rules')) {
+            return false;
+        }
+
+        return collect($this->variants)->contains(fn (array $row) => ($row['tiers'] ?? []) !== []);
+    }
+
+    /** 0.6.37: the largest bulk saving on this product for the visitor, in percent (cards: "Buy more, save up to 10%"), or null. */
+    public function bulkSaving(): ?float
+    {
+        $percents = array_filter(array_column($this->tiers, 'percent'), fn ($p) => $p !== null);
+
+        return $percents === [] ? null : (float) max($percents);
     }
 
     /** A copy with some properties changed (for ProductViewFactory::extendUsing). Rows not yet built stay unbuilt. */

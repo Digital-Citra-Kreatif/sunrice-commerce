@@ -50,6 +50,16 @@ return [
         'tiers' => 'Beli banyak lebih hemat',
         'tier_row' => 'Mulai :qty pcs',
         'tier_unit' => 'per pcs',
+        // 0.6.37: tangga harga grosir (partials.bulk-pricing), catatannya, kartu produk dan baris keranjang.
+        'tier_range' => ':min–:max pcs',
+        'tier_from' => ':min+ pcs',
+        'tier_one' => ':count pcs|:count pcs',
+        'tier_unit_price' => 'Harga per pcs',
+        'tier_saving' => 'Hemat',
+        'tier_next' => 'Tambah :count lagi, jadi :price per pcs (hemat :percent)',
+        'tier_next_any' => 'Tambah :count lagi (pilihan apa saja), jadi :price per pcs (hemat :percent)',
+        'tier_reached' => 'Harga grosir: :price per pcs (hemat :percent)',
+        'tier_hint' => 'Beli banyak hemat s.d. :percent',
     ],
     'product' => [
         'quantity' => 'Jumlah',
@@ -122,6 +132,9 @@ return [
         'none' => 'Belum ada flash sale saat ini.',
     ],
     'cart' => [
+        // 0.6.37: harga grosir di baris keranjang (partials.cart-line-tier).
+        'tier_saving' => 'Harga grosir -:percent · hemat :amount',
+        'tier_saving_amount' => 'Harga grosir · hemat :amount',
         'close' => 'Tutup',
         'view' => 'Lihat keranjang',
         'title' => 'Keranjang',

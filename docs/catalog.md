@@ -484,8 +484,9 @@ A product's own bulk prices (the **Bulk prices** tab) apply to everyone, with th
   that variant only.
 
 Pricing rules for groups of products and customer roles are in
-[pricing.md](pricing.md#pricing-rules). The product page shows the tier table that applies to the
-visitor, for example "Buy 10+: Rp90.000 / pc".
+[pricing.md](pricing.md#pricing-rules). The product page shows the quantity ladder that applies to
+the visitor ("1–9 pcs Rp100.000, 10+ pcs Rp90.000 -10%"), following the quantity and the variant;
+cards and cart lines show it too: [Bulk prices on the storefront](pricing.md#bulk-prices-on-the-storefront).
 
 ## Price visibility
 
