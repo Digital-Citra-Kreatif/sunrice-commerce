@@ -1,4 +1,4 @@
-import { React, adminUrl, fetchJson, ui } from '../lib/sunrice';
+import { React, adminUrl, fetchJson, ui, t } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
 
 type MediaItem = { id: number; title?: string; filename: string; thumbnail: string | null; alt?: string };
@@ -38,9 +38,9 @@ export default function GalleryField({ field, id, value, errors, onChange }: Fie
                             <SortableHandle {...handle} label={`Move ${nameOf(fileId)}`} />
                             {files[fileId]?.thumbnail && <img src={files[fileId].thumbnail} alt="" className="cm:size-10 cm:rounded cm:object-cover" />}
                             <span className="cm:min-w-0 cm:flex-1 cm:truncate cm:text-sm">{nameOf(fileId)}</span>
-                            {ids[0] === fileId && <span className="cm:text-xs cm:text-muted-foreground">Cover</span>}
+                            {ids[0] === fileId && <span className="cm:text-xs cm:text-muted-foreground">{t('Cover')}</span>}
                             <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${nameOf(fileId)}`}
-                                onClick={() => onChange(ids.filter((other) => other !== fileId))}>Remove</Button>
+                                onClick={() => onChange(ids.filter((other) => other !== fileId))}>{t('Remove')}</Button>
                         </div>
                     )}
                 </SortableList>
@@ -48,7 +48,7 @@ export default function GalleryField({ field, id, value, errors, onChange }: Fie
             {(max === null || ids.length < max) && <MediaPickerInput id={id ? `${id}-picker` : undefined} value={null} multiple
                 max={max === null ? null : max - ids.length} types={['image']} invalid={Boolean(errors?.[''])}
                 onChange={(selected: number[] | null) => onChange(Array.from(new Set([...ids, ...(selected ?? [])])))} />}
-            {loadFailed && <p role="status" className="cm:text-sm cm:text-muted-foreground">Image previews could not be loaded.</p>}
+            {loadFailed && <p role="status" className="cm:text-sm cm:text-muted-foreground">{t('Image previews could not be loaded.')}</p>}
         </div>
     );
 }

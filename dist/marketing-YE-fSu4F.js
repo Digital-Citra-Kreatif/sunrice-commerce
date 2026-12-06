@@ -1,4 +1,5 @@
-function c(e) {
+const a = (e) => globalThis.Sunrice?.t?.(e) ?? e;
+function i(e) {
   switch (e?.input) {
     case "days":
       return 30;
@@ -17,7 +18,7 @@ function c(e) {
       return null;
   }
 }
-function i(e) {
+function l(e) {
   const r = [];
   for (const [t, n] of Object.entries(e)) {
     let u = r.find(([s]) => s === n.group);
@@ -25,34 +26,34 @@ function i(e) {
   }
   return r;
 }
-function l(e, r) {
+function f(e, r) {
   return e.rules.every((t) => {
     const n = r[t.rule];
     return n ? n.input === "none" ? !0 : n.input === "products" || n.input === "categories" ? Array.isArray(t.value) && t.value.length > 0 : n.input === "days" || n.input === "number" || n.input === "money" ? t.value !== "" && t.value !== null && Number(t.value) >= 0 : String(t.value ?? "").trim() !== "" : !1;
   });
 }
-function f(e, r, t, n) {
+function p(e, r, t, n) {
   const u = `{${r}}`, s = t ?? e.length, o = n ?? s;
   return { text: e.slice(0, s) + u + e.slice(o), cursor: s + u.length };
 }
-function p(e, r) {
+function g(e, r) {
   const t = /* @__PURE__ */ new Set();
   for (const n of e.matchAll(/\{([a-z_]+)(?:\|[^{}]*)?\}/g))
     r.includes(n[1]) || t.add(n[1]);
   return [...t];
 }
-function g(e, r) {
+function d(e, r) {
   return r > 0 ? `${Math.round(e / r * 1e3) / 10}%` : "—";
 }
-function d(e) {
-  return e === "" ? e : e.charAt(0).toUpperCase() + e.slice(1).replace(/_/g, " ");
+function h(e) {
+  return e === "" ? e : a(e.charAt(0).toUpperCase() + e.slice(1).replace(/_/g, " "));
 }
 export {
-  l as a,
-  c as d,
-  i as g,
-  f as i,
-  g as r,
-  d as s,
-  p as u
+  f as a,
+  i as d,
+  l as g,
+  p as i,
+  d as r,
+  h as s,
+  g as u
 };

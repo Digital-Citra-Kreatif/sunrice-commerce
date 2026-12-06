@@ -1,4 +1,4 @@
-import { React, fetchJson, ui } from '../lib/sunrice';
+import { React, fetchJson, ui, t } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
 
 type Target = { type: 'product' | 'variant' | 'term'; id: number; label: string; group?: string; hint?: string };
@@ -26,27 +26,27 @@ export default function TargetsField({ field, value, onChange, id }: FieldProps<
     }, [query, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const has = (t: Target) => targets.some((x) => x.type === t.type && x.id === t.id);
-    const typeLabel: Record<string, string> = { product: 'Product', variant: 'Variant', term: 'Category/brand' };
+    const typeLabel: Record<string, string> = { product: t('Product'), variant: t('Variant'), term: t('Category/brand') };
 
     return (
         <div className="cm:grid cm:gap-2">
             {targets.length > 0 && (
                 <div className="cm:flex cm:flex-wrap cm:gap-1.5">
-                    {targets.map((t) => (
-                        <Badge key={`${t.type}:${t.id}`} variant="secondary" className="cm:gap-1">
-                            <span className="cm:text-muted-foreground">{typeLabel[t.type]}:</span> {t.label}
-                            <button type="button" aria-label={`Remove ${t.label}`} onClick={() => onChange(targets.filter((x) => !(x.type === t.type && x.id === t.id)))}>×</button>
+                    {targets.map((target) => (
+                        <Badge key={`${target.type}:${target.id}`} variant="secondary" className="cm:gap-1">
+                            <span className="cm:text-muted-foreground">{typeLabel[target.type]}:</span> {target.label}
+                            <button type="button" aria-label={t('Remove :name', { name: target.label })} onClick={() => onChange(targets.filter((x) => !(x.type === target.type && x.id === target.id)))}>×</button>
                         </Badge>
                     ))}
                 </div>
             )}
             <div className="cm:relative">
-                <Input id={id} value={query} placeholder={productsOnly ? 'Search products…' : config.types && (config.types as string[]).every((type) => type !== 'term')
-                    ? 'Search products, variants or SKUs…' : 'Search products, SKUs, categories, brands…'} onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+                <Input id={id} value={query} placeholder={productsOnly ? t('Search products…') : config.types && (config.types as string[]).every((type) => type !== 'term')
+                    ? t('Search products, variants or SKUs…') : t('Search products, SKUs, categories, brands…')} onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
                     onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape' && open) { e.preventDefault(); setOpen(false); } }}
                     onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setQuery(e.target.value); setOpen(true); }} />
                 {open && results.length === 0 && query.trim() !== '' && answered === query && (
-                    <p role="status" className="cm:absolute cm:z-20 cm:mt-1 cm:w-full cm:rounded-md cm:border cm:bg-background cm:px-3 cm:py-2 cm:text-sm cm:text-muted-foreground cm:shadow">No matches for “{query.trim()}”.</p>
+                    <p role="status" className="cm:absolute cm:z-20 cm:mt-1 cm:w-full cm:rounded-md cm:border cm:bg-background cm:px-3 cm:py-2 cm:text-sm cm:text-muted-foreground cm:shadow">{t('No matches for “:query”.', { query: query.trim() })}</p>
                 )}
                 {open && results.length > 0 && (
                     <ul className="cm:absolute cm:z-20 cm:mt-1 cm:max-h-72 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow">

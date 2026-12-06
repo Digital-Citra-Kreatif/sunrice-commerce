@@ -1,4 +1,4 @@
-import { React, adminUrl, fetchJson, inertia } from '../../lib/sunrice';
+import { React, adminUrl, fetchJson, inertia, t } from '../../lib/sunrice';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import { useCommerceShared } from '../../lib/store';
@@ -55,13 +55,13 @@ export default function ProductEditor({ field, value: raw, onChange, errors, id 
     };
     const updateVariant = (index: number, patch: Partial<Variant>) => update({ variants: value.variants.map((v, i) => (i === index ? { ...v, ...patch } : v)) });
 
-    const tabs: Array<{ key: string; label: string; render: (p: TabProps) => React.ReactNode }> = [{ key: 'general', label: 'General', render: (p) => <GeneralTab {...p} /> }];
-    if (value.type === 'variable') tabs.push({ key: 'variants', label: 'Variants', render: (p) => <VariantsTab {...p} /> });
-    if (value.type === 'bundle') tabs.push({ key: 'bundle', label: 'Bundle', render: (p) => <BundleTab {...p} /> });
-    if (value.type !== 'variable' && (config.features?.inventory ?? true)) tabs.push({ key: 'inventory', label: 'Inventory', render: (p) => <InventoryTab {...p} /> });
-    if (value.requires_shipping) tabs.push({ key: 'shipping', label: 'Shipping', render: (p) => <ShippingTab {...p} /> });
-    if (config.features?.pricing_rules !== false || value.tiers.length > 0) tabs.push({ key: 'pricing', label: 'Bulk pricing', render: (p) => <PricingTab {...p} /> });
-    if (value.downloadable) tabs.push({ key: 'digital', label: 'Digital', render: (p) => <DigitalTab {...p} /> });
+    const tabs: Array<{ key: string; label: string; render: (p: TabProps) => React.ReactNode }> = [{ key: 'general', label: t('General'), render: (p) => <GeneralTab {...p} /> }];
+    if (value.type === 'variable') tabs.push({ key: 'variants', label: t('Variants'), render: (p) => <VariantsTab {...p} /> });
+    if (value.type === 'bundle') tabs.push({ key: 'bundle', label: t('Bundle'), render: (p) => <BundleTab {...p} /> });
+    if (value.type !== 'variable' && (config.features?.inventory ?? true)) tabs.push({ key: 'inventory', label: t('Inventory'), render: (p) => <InventoryTab {...p} /> });
+    if (value.requires_shipping) tabs.push({ key: 'shipping', label: t('Shipping'), render: (p) => <ShippingTab {...p} /> });
+    if (config.features?.pricing_rules !== false || value.tiers.length > 0) tabs.push({ key: 'pricing', label: t('Bulk pricing'), render: (p) => <PricingTab {...p} /> });
+    if (value.downloadable) tabs.push({ key: 'digital', label: t('Digital'), render: (p) => <DigitalTab {...p} /> });
     for (const [key, Tab] of Object.entries(api.productTabs())) {
         tabs.push({ key: `ext-${key}`, label: (Tab as { label?: string }).label ?? key, render: (p) => <Tab {...p} /> });
     }
@@ -83,11 +83,11 @@ export default function ProductEditor({ field, value: raw, onChange, errors, id 
         <div className="cm:grid cm:gap-5">
             {live?.sync_status === 'failed' && (
                 <div role="alert" className="cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-3 cm:py-2 cm:text-sm cm:text-destructive">
-                    The published version couldn't be applied to the store, so it can't be bought: {live.sync_error}. Fix it and publish again.
+                    {t('The published version couldn\'t be applied to the store, so it can\'t be bought: :error. Fix it and publish again.', { error: live.sync_error ?? '' })}
                 </div>
             )}
             {error && <p role="alert" className="cm:text-sm cm:text-destructive">{error}</p>}
-            <div role="tablist" aria-label="Product data" className="cm:flex cm:flex-wrap cm:gap-x-2 cm:border-b">
+            <div role="tablist" aria-label={t('Product data')} className="cm:flex cm:flex-wrap cm:gap-x-2 cm:border-b">
                 {tabs.map((tab) => (
                     <button key={tab.key} type="button" id={`${id}-tab-${tab.key}`} role="tab" aria-controls={`${id}-panel`} aria-selected={tab.key === active.key} onClick={() => setCurrent(tab.key)}
                         className={cn('cm:-mb-px cm:border-b-2 cm:px-3 cm:py-2 cm:text-sm', tab.key === active.key ? 'cm:border-primary cm:font-medium' : 'cm:border-transparent cm:text-muted-foreground cm:hover:text-foreground')}>

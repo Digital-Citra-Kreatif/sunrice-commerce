@@ -20,7 +20,7 @@ final class CreateManualReview
         $order = ReviewablePurchase::forProduct($product)->where('number', $number)->first();
         $customer = $order?->customer;
         if ($order === null || $customer === null || $customer->anonymized_at !== null) {
-            throw ValidationException::withMessages(['values.order_number' => 'Enter a paid order for this product with a customer record.']);
+            throw ValidationException::withMessages(['values.order_number' => __('Enter a paid order for this product with a customer record.')]);
         }
 
         $review = Review::query()->createOrFirst(['product_id' => $product->id, 'customer_id' => $customer->id], [
@@ -31,7 +31,7 @@ final class CreateManualReview
             'locale' => $order->locale ?? app()->getLocale(),
         ]);
         if (! $review->wasRecentlyCreated) {
-            throw ValidationException::withMessages(['values.order_number' => 'This buyer already reviewed the product. Edit their existing review.']);
+            throw ValidationException::withMessages(['values.order_number' => __('This buyer already reviewed the product. Edit their existing review.')]);
         }
 
         ProductRating::refresh($product->id);

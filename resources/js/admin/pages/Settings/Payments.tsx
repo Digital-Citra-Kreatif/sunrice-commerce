@@ -1,4 +1,4 @@
-import { adminUrl, inertia, ui } from '../../lib/sunrice';
+import { adminUrl, inertia, ui, t } from '../../lib/sunrice';
 import { SettingsLayout } from '../../components/SettingsLayout';
 import { StatusBadge } from '../../components/StatusBadge';
 import { EmptyState } from '../../components/EmptyState';
@@ -16,8 +16,8 @@ export default function Payments({ sections, methods, instanceTypes }: Props) {
     const move = (key: string, direction: 'up' | 'down') => router.post(adminUrl('commerce/settings/payments/move'), { key, direction }, { preserveScroll: true });
 
     return (
-        <SettingsLayout sections={sections} current="payments" title="Payments" description="Payment methods offered at checkout and on the pay page, in this order.">
-            {methods.length === 0 && <EmptyState title="No payment methods" description="Switch on Bank transfer, QRIS and cash on delivery in Features, or install a gateway package." />}
+        <SettingsLayout sections={sections} current="payments" title={t('Payments')} description={t('Payment methods offered at checkout and on the pay page, in this order.')}>
+            {methods.length === 0 && <EmptyState title={t('No payment methods')} description={t('Switch on Bank transfer, QRIS and cash on delivery in Features, or install a gateway package.')} />}
             {methods.length > 0 && (
                 <Card>
                     <CardContent className="cm:p-0">
@@ -29,9 +29,9 @@ export default function Payments({ sections, methods, instanceTypes }: Props) {
                                         <p className="cm:text-xs cm:text-muted-foreground">{m.type}{m.instance ? ` · ${m.key}` : ''}</p>
                                     </div>
                                     <div className="cm:flex cm:items-center cm:gap-2">
-                                        {!m.active && <StatusBadge>Off</StatusBadge>}
-                                        <Button variant="ghost" size="sm" aria-label="Move up" disabled={i === 0} onClick={() => move(m.key, 'up')}>↑</Button>
-                                        <Button variant="ghost" size="sm" aria-label="Move down" disabled={i === methods.length - 1} onClick={() => move(m.key, 'down')}>↓</Button>
+                                        {!m.active && <StatusBadge>{t('Off')}</StatusBadge>}
+                                        <Button variant="ghost" size="sm" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(m.key, 'up')}>↑</Button>
+                                        <Button variant="ghost" size="sm" aria-label={t('Move down')} disabled={i === methods.length - 1} onClick={() => move(m.key, 'down')}>↓</Button>
                                         <Switch checked={m.active} aria-label={`${m.title} active`}
                                             onCheckedChange={(on: boolean) => router.put(adminUrl(`commerce/settings/payments/${m.key}/active`), { active: on }, { preserveScroll: true })} />
                                     </div>
@@ -43,8 +43,8 @@ export default function Payments({ sections, methods, instanceTypes }: Props) {
             )}
             {instanceTypes.length > 0 && (
                 <div className="cm:flex cm:flex-wrap cm:gap-2">
-                    {instanceTypes.map((t) => (
-                        <Button key={t.key} variant="outline" onClick={() => router.post(adminUrl('commerce/settings/payments/instances'), { type: t.key })}>Add {t.label.toLowerCase()}</Button>
+                    {instanceTypes.map((type) => (
+                        <Button key={type.key} variant="outline" onClick={() => router.post(adminUrl('commerce/settings/payments/instances'), { type: type.key })}>{t('Add :method', { method: type.label.toLowerCase() })}</Button>
                     ))}
                 </div>
             )}

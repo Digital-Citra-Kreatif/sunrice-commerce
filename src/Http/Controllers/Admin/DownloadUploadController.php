@@ -41,14 +41,14 @@ class DownloadUploadController extends Controller
         $file = $request->file('file');
         $disk = (string) config('commerce.downloads.disk', 'local');
         if ($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public') {
-            throw ValidationException::withMessages(['file' => 'Digital downloads need a private disk: set commerce.downloads.disk to one that isn\'t public.']);
+            throw ValidationException::withMessages(['file' => __('Digital downloads need a private disk: set commerce.downloads.disk to one that isn\'t public.')]);
         }
 
         $clientExt = strtolower((string) pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
         $guessedExt = strtolower((string) ($file->guessExtension() ?? ''));
         $mime = strtolower((string) ($file->getMimeType() ?? ''));
         if (in_array($clientExt, self::BLOCKED_EXTENSIONS, true) || in_array($guessedExt, self::BLOCKED_EXTENSIONS, true) || in_array($mime, self::BLOCKED_MIMES, true)) {
-            throw ValidationException::withMessages(['file' => 'This file type is not allowed for digital downloads.']);
+            throw ValidationException::withMessages(['file' => __('This file type is not allowed for digital downloads.')]);
         }
 
         $ext = preg_replace('/[^a-z0-9]/', '', $guessedExt !== '' ? $guessedExt : $clientExt) ?: 'bin';

@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Cms\Support\Locales;
@@ -52,11 +51,11 @@ class MarketingController extends Controller
         $rows = $table->defaultPerPage(25)->paginate($request);
         $statuses = $automation ? ['draft', 'active', 'paused'] : ['draft', 'scheduled', 'sending', 'sent', 'cancelled'];
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => $automation ? 'Automations' : 'Campaigns',
             'description' => $automation
                 ? 'Emails sent by themselves when something happens: a cart left behind, a customer who hasn\'t ordered for a while…'
-                : 'Emails to customers who accept marketing ('.number_format(Audience::reachable()->count()).' now).',
+                : __('Emails to customers who accept marketing (:count now).', ['count' => number_format(Audience::reachable()->count())]),
             'createUrl' => $automation ? 'commerce/marketing/automations/create' : 'commerce/marketing/campaigns/create',
             'createLabel' => $automation ? 'New automation' : 'New campaign',
             ...$this->tableProps('commerce-marketing-'.$type, $table, [
@@ -72,14 +71,14 @@ class MarketingController extends Controller
                 'name' => $c->name,
                 'trigger' => $this->triggerSummary($c, $triggers->get($c->trigger)),
                 'when' => match ($c->status) {
-                    'scheduled' => 'Scheduled '.$c->scheduled_at?->isoFormat('D MMM YYYY HH:mm'),
+                    'scheduled' => __('Scheduled :date', ['date' => $c->scheduled_at?->isoFormat('D MMM YYYY HH:mm')]),
                     'sent', 'sending', 'cancelled' => $c->started_at?->isoFormat('D MMM YYYY HH:mm'),
                     default => null,
                 },
                 'sent_count' => $c->sent_count,
                 'opened' => $c->sent_count > 0 ? $c->openRate().'% ('.$c->opened_count.')' : '—',
                 'clicked' => $c->sent_count > 0 ? $c->clickRate().'% ('.$c->clicked_count.')' : '—',
-                'status' => ucfirst($c->status),
+                'status' => __(ucfirst($c->status)),
                 'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'cancelled' => 'danger'][$c->status] ?? 'neutral',
             ] : []), [[
                 'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => ucfirst($s)], $statuses),
@@ -133,7 +132,7 @@ class MarketingController extends Controller
     public function destroy(Campaign $campaign): RedirectResponse
     {
         $this->guard();
-        abort_if($campaign->status === 'sending', 422, 'Cancel the campaign before deleting it.');
+        abort_if($campaign->status === 'sending', 422, __('Cancel the campaign before deleting it.'));
         $campaign->delete();
         app(ActivityRecorder::class)->record('deleted', ($campaign->isAutomation() ? 'Automation: ' : 'Campaign: ').$campaign->name, [], 'marketing');
 
@@ -146,13 +145,13 @@ class MarketingController extends Controller
         $this->guard();
         $at = $request->filled('at') ? Carbon::parse((string) $request->input('at')) : null;
         if ($at !== null && $at->isPast()) {
-            throw ValidationException::withMessages(['at' => 'Choose a time in the future.']);
+            throw ValidationException::withMessages(['at' => __('Choose a time in the future.')]);
         }
         $launch->handle($campaign, $at);
         app(ActivityRecorder::class)->record($at ? 'scheduled' : 'sent', 'Campaign: '.$campaign->name, [], 'marketing');
 
         return $at !== null
-            ? back()->with('success', 'Scheduled for '.$at->isoFormat('D MMM YYYY HH:mm').'.')
+            ? back()->with('success', __('Scheduled for :date.', ['date' => $at->isoFormat('D MMM YYYY HH:mm')]))
             : redirect()->route('sunrice.admin.commerce.marketing.show', $campaign)->with('success', 'Sending. The emails go out in the background.');
     }
 
@@ -193,7 +192,7 @@ class MarketingController extends Controller
         $this->guard();
         $copy = $campaign->replicate(['status', 'scheduled_at', 'started_at', 'finished_at', 'last_run_at', 'recipients_count', 'sent_count',
             'failed_count', 'opened_count', 'clicked_count', 'unsubscribed_count', 'converted_count', 'revenue']);
-        $copy->forceFill(['name' => $campaign->name.' (copy)', 'status' => 'draft'])->save();
+        $copy->forceFill(['name' => __(':name (copy)', ['name' => $campaign->name]), 'status' => 'draft'])->save();
 
         return redirect()->route('sunrice.admin.commerce.marketing.edit', $copy)->with('success', 'Duplicated.');
     }
@@ -231,7 +230,7 @@ class MarketingController extends Controller
         Mail::mailer(config('commerce.marketing.mailer') ?: null)->to($to)
             ->send(new MarketingMail('[Test] '.$message['subject'], $message['html'], $message['text'], $message['unsubscribe_url']));
 
-        return back()->with('success', "Test email sent to {$to}.");
+        return back()->with('success', __('Test email sent to :email.', ['email' => $to]));
     }
 
     /** A campaign's results: totals, rates, links and the latest recipients. */
@@ -240,7 +239,7 @@ class MarketingController extends Controller
         $this->guard();
         $trigger = app(Triggers::class)->get($campaign->trigger);
 
-        return Inertia::render('Commerce/Marketing/Report', [
+        return $this->page('Commerce/Marketing/Report', [
             'campaign' => [
                 'id' => $campaign->id, 'name' => $campaign->name, 'type' => $campaign->type, 'status' => $campaign->status,
                 'editable' => $campaign->editable(), 'trigger' => $trigger !== null ? $this->triggerSummary($campaign, $trigger) : null,
@@ -277,7 +276,7 @@ class MarketingController extends Controller
                 array_map(fn ($v) => (string) $v, (array) (($campaign->content ?? [])[$locale] ?? [])));
         }
 
-        return Inertia::render('Commerce/Marketing/Editor', [
+        return $this->page('Commerce/Marketing/Editor', [
             'campaign' => [
                 'id' => $campaign->id, 'type' => $campaign->type, 'name' => $campaign->name, 'status' => $campaign->status,
                 'trigger' => $campaign->trigger, 'delay' => ($campaign->trigger_config ?? [])['delay'] ?? null,
@@ -345,10 +344,10 @@ class MarketingController extends Controller
         }
         $delay = (int) (($campaign->trigger_config ?? [])['delay'] ?? $trigger->delay()['default']);
 
-        return $trigger->label().' · '.match ($trigger->delay()['unit']) {
-            'percent' => $delay.'% cheaper',
-            'hours' => $delay.' '.($delay === 1 ? 'hour' : 'hours'),
-            default => $delay.' '.($delay === 1 ? 'day' : 'days'),
+        return __($trigger->label()).' · '.match ($trigger->delay()['unit']) {
+            'percent' => __(':count% cheaper', ['count' => $delay]),
+            'hours' => trans_choice(':count hour|:count hours', $delay, ['count' => $delay]),
+            default => trans_choice(':count day|:count days', $delay, ['count' => $delay]),
         };
     }
 

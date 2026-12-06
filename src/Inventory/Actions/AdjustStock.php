@@ -19,14 +19,14 @@ class AdjustStock
     public function handle(Variant $variant, int $quantity, bool $set = false, string $reason = 'manual', ?string $note = null, ?int $userId = null): Variant
     {
         if (! in_array($reason, self::REASONS, true)) {
-            throw ValidationException::withMessages(['reason' => 'Choose a reason.']);
+            throw ValidationException::withMessages(['reason' => __('Choose a reason.')]);
         }
         // Tracking is part of the product's data (the entry): switching it on here would be undone by the next save.
         if (! $variant->track_stock) {
-            throw ValidationException::withMessages(['quantity' => 'Stock isn\'t tracked for this variant: switch on "Track stock" in the product first.']);
+            throw ValidationException::withMessages(['quantity' => __('Stock isn\'t tracked for this variant: switch on "Track stock" in the product first.')]);
         }
         if ($set && $quantity < 0) {
-            throw ValidationException::withMessages(['quantity' => 'Stock can\'t be set below 0.']);
+            throw ValidationException::withMessages(['quantity' => __('Stock can\'t be set below 0.')]);
         }
         $before = (int) $variant->stock_quantity;
         $variant = $this->inventory->adjust($variant, $quantity, $set, $reason, $note, $userId);

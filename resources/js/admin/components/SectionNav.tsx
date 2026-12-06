@@ -1,9 +1,9 @@
-import { adminUrl, inertia } from '../lib/sunrice';
+import { adminUrl, inertia, t } from '../lib/sunrice';
 import { cn } from '../lib/cn';
 import type { MenuItem } from '../lib/store';
 
 /** A settings area's section links. */
-export function SectionNav({ items, current, label = 'Sections' }: { items: MenuItem[]; current: string; label?: string }) {
+export function SectionNav({ items, current, label = t('Sections') }: { items: MenuItem[]; current: string; label?: string }) {
     const { Link } = inertia;
 
     return (

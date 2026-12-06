@@ -152,7 +152,7 @@ class SaveVoucher
                 // 0.6.50: said "The code field format is invalid." (a regex rule) before.
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (is_string($value) && preg_match('/^[A-Za-z0-9_-]*$/', $value) !== 1) {
-                        $fail('Use only letters, numbers, - and _ in the code (no spaces).');
+                        $fail(__('Use only letters, numbers, - and _ in the code (no spaces).'));
                     }
                 }],
             'type' => ['in:'.implode(',', Voucher::TYPES)],
@@ -160,7 +160,7 @@ class SaveVoucher
             'roles' => ['required_if:audience,roles'],
             'emails' => ['required_if:audience,customers'],
         ]);
-        $fail = fn (string $key, string $message) => throw SchemaForm::prefixed(ValidationException::withMessages([$key => $message]));
+        $fail = fn (string $key, string $message) => throw SchemaForm::prefixed(ValidationException::withMessages([$key => __($message)]));
         $value = match ($values['type']) {
             'percent' => (int) round((float) ($values['percent'] ?? 0) * 100),
             'buy_x_get_y' => 0,

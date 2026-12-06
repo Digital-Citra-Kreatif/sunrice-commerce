@@ -33,14 +33,14 @@ class GenerateVoucherCodes
     public function handle(Voucher $voucher, int $count, ?string $prefix = null): array
     {
         if ($voucher->automatic) {
-            throw ValidationException::withMessages(['count' => 'Automatic discounts have no codes.']);
+            throw ValidationException::withMessages(['count' => __('Automatic discounts have no codes.')]);
         }
         if ($count < 1 || $count > self::MAX) {
-            throw ValidationException::withMessages(['count' => 'Make between 1 and '.self::MAX.' codes at a time.']);
+            throw ValidationException::withMessages(['count' => __('Make between 1 and :max codes at a time.', ['max' => self::MAX])]);
         }
         $prefix = mb_strtoupper(trim((string) ($prefix ?? $voucher->code)));
         if ($prefix !== '' && (preg_match('/^[A-Z0-9_-]{1,40}$/', $prefix) !== 1)) {
-            throw ValidationException::withMessages(['prefix' => 'Use letters, digits, - and _ (up to 40) for the prefix.']);
+            throw ValidationException::withMessages(['prefix' => __('Use letters, digits, - and _ (up to 40) for the prefix.')]);
         }
         $prefix = $prefix === '' ? '' : rtrim($prefix, '-').'-';
 

@@ -26,7 +26,7 @@ class UpdateReturn
             /** @var ReturnRequest $locked */
             $locked = ReturnRequest::query()->whereKey($return->id)->lockForUpdate()->firstOrFail();
             if (! in_array($status, $locked->allowedStatuses(), true)) {
-                throw ValidationException::withMessages(['values.status' => 'A '.$locked->status.' return can\'t be moved to '.$status.'.']);
+                throw ValidationException::withMessages(['values.status' => __('A :from return can\'t be moved to :to.', ['from' => __(ucfirst($locked->status)), 'to' => __(ucfirst($status))])]);
             }
             $changed = $status !== $locked->status;
             $locked->update(['status' => $status, 'note' => $note, 'resolved_at' => in_array($status, ['rejected', 'closed'], true) ? ($locked->resolved_at ?? now()) : null]);

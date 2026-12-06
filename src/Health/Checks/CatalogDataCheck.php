@@ -29,15 +29,15 @@ class CatalogDataCheck implements HealthCheck
     {
         $failed = DB::table('commerce_products')->where('sync_status', 'failed')->whereNull('removed_at')->count();
         if ($failed > 0) {
-            return HealthResult::warning("{$failed} product(s) couldn't be saved to the store and show old data.", 'Open them in Shop → Products (the error is shown there), or run php artisan commerce:sync-products.');
+            return HealthResult::warning(__(':count product(s) couldn\'t be saved to the store and show old data.', ['count' => $failed]), __('Open them in Shop → Products (the error is shown there), or run php artisan commerce:sync-products.'));
         }
         if (DB::table('commerce_regions')->doesntExist()) {
-            return HealthResult::warning('Indonesian regions aren\'t imported: addresses and shipping zones can\'t use them.', 'Run php artisan commerce:regions:import.');
+            return HealthResult::warning(__('Indonesian regions aren\'t imported: addresses and shipping zones can\'t use them.'), __('Run php artisan commerce:regions:import.'));
         }
         if (app(StoreSettings::class)->get('checkout.village_level') && DB::table('commerce_regions')->where('level', 4)->doesntExist()) {
-            return HealthResult::error('Checkout asks for the village, but villages aren\'t imported: Indonesian addresses can\'t be completed.', 'Run php artisan commerce:regions:import --level=village, or switch off "Ask for the village" in Settings → Store → Checkout.');
+            return HealthResult::error(__('Checkout asks for the village, but villages aren\'t imported: Indonesian addresses can\'t be completed.'), __('Run php artisan commerce:regions:import --level=village, or switch off "Ask for the village" in Settings → Store → Checkout.'));
         }
 
-        return HealthResult::ok('Products are in sync and regions are imported.');
+        return HealthResult::ok(__('Products are in sync and regions are imported.'));
     }
 }

@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
@@ -24,7 +23,7 @@ class TaxRatesController extends Controller
         $this->guard();
         $rates = TaxRate::query()->orderBy('tax_class')->orderByDesc('priority')->orderBy('id')->get();
 
-        return Inertia::render('Commerce/Settings/Section', [
+        return $this->page('Commerce/Settings/Section', [
             'section' => ['key' => 'tax-rates', 'label' => 'Tax rates'],
             'sections' => SettingsController::menu($request->user()),
             'form' => SchemaForm::make($this->fields(), ['rates' => self::grouped($rates->all())])
@@ -46,7 +45,7 @@ class TaxRatesController extends Controller
         }
         $values = SchemaForm::make($this->fields())->validate($input, ['rates.*.regions.*' => [function (string $attribute, mixed $value, \Closure $fail): void {
             if (! Region::query()->active()->whereKey((string) $value)->whereIn('level', [Region::LEVELS['province'], Region::LEVELS['city']])->exists()) {
-                $fail('Choose a province or city from the list.');
+                $fail(__('Choose a province or city from the list.'));
             }
         }]]);
         DB::transaction(function () use ($values): void {

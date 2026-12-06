@@ -29,12 +29,12 @@ class FullPageCacheCheck implements HealthCheck
     public function run(): HealthResult
     {
         if (! SitePageCache::enabled()) {
-            return HealthResult::ok('The full-page cache is off, so store pages are always fresh.');
+            return HealthResult::ok(__('The full-page cache is off, so store pages are always fresh.'));
         }
         $ttl = PageCache::productPagesTtl();
 
         return HealthResult::ok($ttl > 0
-            ? "The full-page cache is on; store pages and visitors with a cart, wishlist or account are left out of it, and product pages are kept for {$ttl} seconds at most."
-            : 'The full-page cache is on; store pages, product pages and visitors with a cart or account are left out of it.');
+            ? __('The full-page cache is on; store pages and visitors with a cart, wishlist or account are left out of it, and product pages are kept for :seconds seconds at most.', ['seconds' => $ttl])
+            : __('The full-page cache is on; store pages, product pages and visitors with a cart or account are left out of it.'));
     }
 }

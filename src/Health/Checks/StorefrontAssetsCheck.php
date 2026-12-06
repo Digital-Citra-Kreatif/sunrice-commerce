@@ -31,14 +31,14 @@ class StorefrontAssetsCheck implements HealthCheck
     {
         $missing = ThemeAssets::missing();
         if ($missing !== []) {
-            return HealthResult::error('Store pages are missing their theme ('.implode(', ', $missing).'): they render unstyled, and the cart, gallery and filters don\'t work.',
-                'Run `php artisan commerce:publish-assets` (or `php artisan sunrice:assets`) in the deploy.');
+            return HealthResult::error(__('Store pages are missing their theme (:files): they render unstyled, and the cart, gallery and filters don\'t work.', ['files' => implode(', ', $missing)]),
+                __('Run `php artisan commerce:publish-assets` (or `php artisan sunrice:assets`) in the deploy.'));
         }
         if (ThemeAssets::served() === ThemeAssets::DIRECTORY && ($outdated = ThemeAssets::outdated()) !== []) {
-            return HealthResult::warning('The published storefront theme is older than the installed Commerce ('.implode(', ', $outdated).').',
-                'Run `php artisan commerce:publish-assets` (or `php artisan sunrice:assets`) after upgrading.');
+            return HealthResult::warning(__('The published storefront theme is older than the installed Commerce (:files).', ['files' => implode(', ', $outdated)]),
+                __('Run `php artisan commerce:publish-assets` (or `php artisan sunrice:assets`) after upgrading.'));
         }
 
-        return HealthResult::ok('Store pages link commerce.css and commerce.js from public/'.ThemeAssets::served().'.');
+        return HealthResult::ok(__('Store pages link commerce.css and commerce.js from public/:path.', ['path' => ThemeAssets::served()]));
     }
 }

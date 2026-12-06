@@ -1,3 +1,4 @@
+import { t } from '../../lib/sunrice';
 import { Grid, Row, Section, UnitInput } from './controls';
 import { dimensionUnit, weightUnit } from '../../lib/units';
 import type { TabProps, Variant } from './types';
@@ -11,12 +12,12 @@ export function ShippingTab({ value, update, updateVariant, path }: TabProps) {
         : updateVariant(0, patch));
 
     return (
-        <Section title="Package" description={value.type === 'variable' ? 'Applies to every variant; a variant can have its own weight under More.' : 'Used for shipping rates.'}>
+        <Section title={t('Package')} description={value.type === 'variable' ? t('Applies to every variant; a variant can have its own weight under More.') : t('Used for shipping rates.')}>
             <Grid cols={4}>
-                <Row label={`Weight (${weightUnit()})`} htmlFor={`${path}-weight`}><UnitInput id={`${path}-weight`} unit={weightUnit()} value={first.weight} onChange={(weight) => set({ weight })} /></Row>
-                <Row label={`Length (${dimensionUnit()})`} htmlFor={`${path}-length`}><UnitInput id={`${path}-length`} unit={dimensionUnit()} value={first.length} onChange={(length) => set({ length })} /></Row>
-                <Row label={`Width (${dimensionUnit()})`} htmlFor={`${path}-width`}><UnitInput id={`${path}-width`} unit={dimensionUnit()} value={first.width} onChange={(width) => set({ width })} /></Row>
-                <Row label={`Height (${dimensionUnit()})`} htmlFor={`${path}-height`}><UnitInput id={`${path}-height`} unit={dimensionUnit()} value={first.height} onChange={(height) => set({ height })} /></Row>
+                <Row label={t('Weight (:unit)', { unit: weightUnit() })} htmlFor={`${path}-weight`}><UnitInput id={`${path}-weight`} unit={weightUnit()} value={first.weight} onChange={(weight) => set({ weight })} /></Row>
+                <Row label={t('Length (:unit)', { unit: dimensionUnit() })} htmlFor={`${path}-length`}><UnitInput id={`${path}-length`} unit={dimensionUnit()} value={first.length} onChange={(length) => set({ length })} /></Row>
+                <Row label={t('Width (:unit)', { unit: dimensionUnit() })} htmlFor={`${path}-width`}><UnitInput id={`${path}-width`} unit={dimensionUnit()} value={first.width} onChange={(width) => set({ width })} /></Row>
+                <Row label={t('Height (:unit)', { unit: dimensionUnit() })} htmlFor={`${path}-height`}><UnitInput id={`${path}-height`} unit={dimensionUnit()} value={first.height} onChange={(height) => set({ height })} /></Row>
             </Grid>
         </Section>
     );

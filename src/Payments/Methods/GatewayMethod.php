@@ -179,10 +179,10 @@ abstract class GatewayMethod extends PaymentMethodBase implements HandlesReturn,
      */
     protected function gatewayFields(array $keys): array
     {
-        $status = fn (array $names) => implode(', ', array_map(fn (string $config, string $env) => $env.' ('.(filled(config($config)) ? 'set' : 'missing').')', array_keys($names), $names));
+        $status = fn (array $names) => implode(', ', array_map(fn (string $config, string $env) => $env.' ('.__(filled(config($config)) ? 'set' : 'missing').')', array_keys($names), $names));
 
         return [
-            ['handle' => 'sandbox', 'type' => 'toggle', 'label' => 'Sandbox (test mode)', 'instructions' => 'On: uses '.$status($keys['sandbox']).'. Off: uses '.$status($keys['live']).'. Payment notification URL: '.route('commerce.webhooks', ['method' => static::key()])],
+            ['handle' => 'sandbox', 'type' => 'toggle', 'label' => 'Sandbox (test mode)', 'instructions' => __('On: uses :sandbox. Off: uses :live. Payment notification URL: :url', ['sandbox' => $status($keys['sandbox']), 'live' => $status($keys['live']), 'url' => route('commerce.webhooks', ['method' => static::key()])])],
             SchemaForm::perLanguage('instructions', 'Instructions on the order page and in the email', 'textarea', 3000),
         ];
     }

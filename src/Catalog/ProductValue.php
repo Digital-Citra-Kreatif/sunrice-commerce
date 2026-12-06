@@ -224,49 +224,49 @@ final class ProductValue
         $maxVariants = (int) config('commerce.catalog.max_variants', 100);
 
         if ($value['type'] === 'variable' && ! $features->active('variants')) {
-            $errors['type'] = 'Variable products are switched off (Settings → Store → Features).';
+            $errors['type'] = __('Variable products are switched off (Settings → Store → Features).');
         }
         if ($value['type'] === 'bundle' && ! $features->active('bundles')) {
-            $errors['type'] = 'Bundles are switched off (Settings → Store → Features).';
+            $errors['type'] = __('Bundles are switched off (Settings → Store → Features).');
         }
         if (! in_array($value['purchase_mode'], Product::PURCHASE_MODES, true)) {
-            $errors['purchase_mode'] = 'Choose a purchase mode.';
+            $errors['purchase_mode'] = __('Choose a purchase mode.');
         }
         if (count($value['external_links']) > 10) {
-            $errors['external_links'] = 'At most 10 links.';
+            $errors['external_links'] = __('At most 10 links.');
         }
         foreach ($value['external_links'] as $i => $link) {
             if ($link['url'] === null || ! preg_match('#^https?://[^\s]+$#i', $link['url'])) {
-                $errors["external_links.{$i}.url"] = 'Enter a link starting with https://.';
+                $errors["external_links.{$i}.url"] = __('Enter a link starting with https://.');
             }
             if ($link['preset'] === null && ($link['label'] === null || $link['label'] === '')) {
-                $errors["external_links.{$i}.label"] = 'Name the link.';
+                $errors["external_links.{$i}.label"] = __('Name the link.');
             }
         }
         if ($value['purchase_mode'] === 'external' && $value['external_links'] === []) {
-            $errors['external_links'] = 'Add at least one link for "Links to other shops".';
+            $errors['external_links'] = __('Add at least one link for "Links to other shops".');
         }
 
         // Options
         $valueIds = [];
         if (count($value['options']) > $maxOptions) {
-            $errors['options'] = "At most {$maxOptions} options.";
+            $errors['options'] = __('At most :max options.', ['max' => $maxOptions]);
         }
         foreach ($value['options'] as $i => $option) {
             if ($option['name'] === '' || mb_strlen($option['name']) > 60) {
-                $errors["options.{$i}.name"] = 'Name the option (up to 60 characters).';
+                $errors["options.{$i}.name"] = __('Name the option (up to 60 characters).');
             }
             if ($option['values'] === []) {
-                $errors["options.{$i}.values"] = "Add values to {$option['name']}.";
+                $errors["options.{$i}.values"] = __('Add values to :option.', ['option' => $option['name']]);
             }
             $labels = [];
             foreach ($option['values'] as $j => $v) {
                 if (($v['label'] ?? null) === null && ($v['term_id'] ?? null) === null) {
-                    $errors["options.{$i}.values.{$j}"] = 'Enter a value.';
+                    $errors["options.{$i}.values.{$j}"] = __('Enter a value.');
                 }
                 $key = mb_strtolower((string) ($v['label'] ?? 'term:'.($v['term_id'] ?? '')));
                 if (isset($labels[$key])) {
-                    $errors["options.{$i}.values.{$j}"] = "\"{$v['label']}\" is in {$option['name']} twice.";
+                    $errors["options.{$i}.values.{$j}"] = __('":value" is in :option twice.', ['value' => $v['label'], 'option' => $option['name']]);
                 }
                 $labels[$key] = true;
                 $valueIds[$option['id']][$v['id']] = true;
@@ -275,7 +275,7 @@ final class ProductValue
 
         // Variants
         if (count($value['variants']) > $maxVariants) {
-            $errors['variants'] = "At most {$maxVariants} variants.";
+            $errors['variants'] = __('At most :max variants.', ['max' => $maxVariants]);
         }
         $combinations = [];
         $skus = [];
@@ -287,41 +287,41 @@ final class ProductValue
                 foreach ($value['options'] as $option) {
                     $chosen = $v['options'][$option['id']] ?? null;
                     if ($chosen === null || ! isset($valueIds[$option['id']][$chosen])) {
-                        $errors["{$at}.options"] = 'Choose a value for every option.';
+                        $errors["{$at}.options"] = __('Choose a value for every option.');
                     }
                 }
                 $combination = $v['options'];
                 ksort($combination);
                 $key = json_encode($combination);
                 if (isset($combinations[$key])) {
-                    $errors["{$at}.options"] = 'Two variants have the same options.';
+                    $errors["{$at}.options"] = __('Two variants have the same options.');
                 }
                 $combinations[$key] = true;
             }
             foreach (['price', 'compare_at_price', 'cost', 'weight', 'length', 'width', 'height', 'initial_stock', 'low_stock_threshold'] as $key) {
                 if ($v[$key] !== null && $v[$key] < 0) {
-                    $errors["{$at}.{$key}"] = 'Enter 0 or more.';
+                    $errors["{$at}.{$key}"] = __('Enter 0 or more.');
                 }
             }
             if ($v['price'] > self::MAX_PRICE) {
-                $errors["{$at}.price"] = 'The price is too high.';
+                $errors["{$at}.price"] = __('The price is too high.');
             }
             if ($v['max_qty'] !== null && $v['max_qty'] < $v['min_qty']) {
-                $errors["{$at}.max_qty"] = 'The maximum is below the minimum.';
+                $errors["{$at}.max_qty"] = __('The maximum is below the minimum.');
             }
             if (! in_array($v['backorders'], Variant::BACKORDERS, true)) {
-                $errors["{$at}.backorders"] = 'Choose whether to allow backorders.';
+                $errors["{$at}.backorders"] = __('Choose whether to allow backorders.');
             }
             if (! in_array($v['stock_status'], Variant::STOCK_STATUSES, true)) {
-                $errors["{$at}.stock_status"] = 'Choose a stock status.';
+                $errors["{$at}.stock_status"] = __('Choose a stock status.');
             }
             if ($v['sku'] !== null && $v['sku'] !== '') {
                 if (mb_strlen($v['sku']) > 100) {
-                    $errors["{$at}.sku"] = 'The SKU is too long.';
+                    $errors["{$at}.sku"] = __('The SKU is too long.');
                 }
                 $sku = mb_strtolower($v['sku']);
                 if (isset($skus[$sku])) {
-                    $errors["{$at}.sku"] = "SKU {$v['sku']} is used twice.";
+                    $errors["{$at}.sku"] = __('SKU :sku is used twice.', ['sku' => $v['sku']]);
                 }
                 $skus[$sku] = $i;
             }
@@ -333,7 +333,7 @@ final class ProductValue
                 ->when($productId !== null, fn ($q) => $q->where('product_id', '!=', $productId), fn ($q) => $q->whereNotIn('uid', array_filter($uids)))
                 ->pluck('sku');
             foreach ($taken as $sku) {
-                $errors['variants.'.$skus[mb_strtolower((string) $sku)].'.sku'] = "SKU {$sku} is used by another product.";
+                $errors['variants.'.$skus[mb_strtolower((string) $sku)].'.sku'] = __('SKU :sku is used by another product.', ['sku' => $sku]);
             }
         }
 
@@ -341,18 +341,18 @@ final class ProductValue
         if ($value['type'] === 'bundle') {
             $bundle = $value['bundle'];
             if ($bundle['items'] === [] || count($bundle['items']) > 20) {
-                $errors['bundle.items'] = 'Add 1 to 20 products to the bundle.';
+                $errors['bundle.items'] = __('Add 1 to 20 products to the bundle.');
             }
             if ($bundle['pricing'] === 'percent_off' && $bundle['value'] > 10000) {
-                $errors['bundle.value'] = 'The discount is at most 100%.';
+                $errors['bundle.value'] = __('The discount is at most 100%.');
             }
             $components = Variant::query()->with('product:id,type')->whereIn('id', array_filter(array_column($bundle['items'], 'variant_id')))->get()->keyBy('id');
             foreach ($bundle['items'] as $i => $item) {
                 $component = $components->get($item['variant_id']);
                 if ($component === null) {
-                    $errors["bundle.items.{$i}"] = 'This product no longer exists.';
+                    $errors["bundle.items.{$i}"] = __('This product no longer exists.');
                 } elseif ($component->product->type === 'bundle' || $component->product_id === $productId) {
-                    $errors["bundle.items.{$i}"] = "Bundles can't contain bundles.";
+                    $errors["bundle.items.{$i}"] = __('Bundles can\'t contain bundles.');
                 }
             }
         }
@@ -369,32 +369,32 @@ final class ProductValue
         }
         foreach ($downloads as [$at, $d]) {
             if ($d['type'] === 'url' ? ! preg_match('#^https?://\S+$#i', (string) $d['url']) : $d['file_id'] === null) {
-                $errors[$at] = $d['type'] === 'url' ? 'Enter a link starting with https://.' : 'Upload a file.';
+                $errors[$at] = __($d['type'] === 'url' ? 'Enter a link starting with https://.' : 'Upload a file.');
             }
         }
         if ($value['delivery'] !== null) {
             foreach (['download_limit', 'expiry_days'] as $key) {
                 if ($value['delivery'][$key] !== null && $value['delivery'][$key] < 1) {
-                    $errors["delivery.{$key}"] = 'Enter 1 or more, or leave it empty.';
+                    $errors["delivery.{$key}"] = __('Enter 1 or more, or leave it empty.');
                 }
             }
         }
 
         // Tiers
         if (count($value['tiers']) > 20) {
-            $errors['tiers'] = 'At most 20 price tiers.';
+            $errors['tiers'] = __('At most 20 price tiers.');
         }
         foreach ($value['tiers'] as $i => $tier) {
             if ($tier['min_qty'] < 2) {
-                $errors["tiers.{$i}.min_qty"] = 'Tiers start at 2 or more.';
+                $errors["tiers.{$i}.min_qty"] = __('Tiers start at 2 or more.');
             }
             if (! in_array($tier['type'], PriceTier::TYPES, true)) {
-                $errors["tiers.{$i}.type"] = 'Choose a tier type.';
+                $errors["tiers.{$i}.type"] = __('Choose a tier type.');
             } elseif ($tier['value'] < 0 || ($tier['type'] === 'percent_off' && $tier['value'] > 10000)) {
-                $errors["tiers.{$i}.value"] = 'Enter a valid discount.';
+                $errors["tiers.{$i}.value"] = __('Enter a valid discount.');
             }
             if ($tier['variant'] !== null && ! in_array($tier['variant'], $uids, true)) {
-                $errors["tiers.{$i}.variant"] = 'This variant no longer exists.';
+                $errors["tiers.{$i}.variant"] = __('This variant no longer exists.');
             }
         }
 

@@ -82,7 +82,7 @@ class ChoicesField extends FieldType
                 $provinces = $regions->where('level', Region::LEVELS['province'])->pluck('name', 'code');
 
                 return PickerOptions::distinct($regions->map(fn (Region $r) => ['value' => (string) $r->code, 'label' => $r->level === Region::LEVELS['province']
-                    ? "{$r->name} (province)" : "{$r->name}, ".($provinces[$r->parent_code] ?? $r->parent_code)])->values()->all());
+                    ? "{$r->name} ".__('(province)') : "{$r->name}, ".($provinces[$r->parent_code] ?? $r->parent_code)])->values()->all());
             })(),
             'shipping_types' => PickerOptions::shippingTypes(),
             'payment_methods' => PickerOptions::paymentMethods(),

@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -45,7 +44,7 @@ class LoyaltyController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Loyalty points',
             'description' => 'What customers have to spend. How they earn and spend: Settings → Loyalty and Loyalty rules.',
             'createUrl' => null,
@@ -88,9 +87,9 @@ class LoyaltyController extends Controller
         $canViewOrders = commerce_feature('orders') && $request->user()->can('commerce.orders.view');
         $kinds = collect(self::HISTORY_TYPES)->map(fn (string $label, string $kind) => ['label' => $label, 'value' => $kind])->values()->all();
 
-        return Inertia::render('Commerce/Loyalty/Show', [
-            'title' => 'Points: '.($customer->name ?: $customer->email),
-            'description' => 'Balance '.number_format($customer->loyalty_points, 0, ',', '.').' points ('.$money->format($customer->loyalty_points).')',
+        return $this->page('Commerce/Loyalty/Show', [
+            'title' => __('Points: :customer', ['customer' => $customer->name ?: $customer->email]),
+            'description' => __('Balance :points points (:amount)', ['points' => number_format($customer->loyalty_points, 0, ',', '.'), 'amount' => $money->format($customer->loyalty_points)]),
             'balance' => $customer->loyalty_points,
             'history' => $this->tableProps('commerce-loyalty-history', $history, [
                 new Column('created_at', 'Date and time'),
@@ -108,14 +107,14 @@ class LoyaltyController extends Controller
                 return [
                     'id' => $transaction->id,
                     'created_at' => $transaction->created_at?->toIso8601String(),
-                    'kind' => self::HISTORY_TYPES[$transaction->kind] ?? ucfirst($transaction->kind),
+                    'kind' => __(self::HISTORY_TYPES[$transaction->kind] ?? ucfirst($transaction->kind)),
                     'points' => $transaction->points,
                     'balance_after' => (int) $transaction->getAttribute('balance_after'),
                     'order_number' => $order?->displayNumber(),
                     'order_url' => $canViewOrders && $order !== null ? route('sunrice.admin.commerce.orders.show', $order, false) : null,
                     'actor' => $transaction->user_id === null
-                        ? ($transaction->kind === 'redeem' ? 'Checkout' : 'System')
-                        : ($names->get($transaction->user_id) ?? 'Staff #'.$transaction->user_id),
+                        ? __($transaction->kind === 'redeem' ? 'Checkout' : 'System')
+                        : ($names->get($transaction->user_id) ?? __('Staff #:id', ['id' => $transaction->user_id])),
                     'expires_at' => $transaction->expires_at?->toIso8601String(),
                     'note' => $transaction->note,
                 ];
@@ -139,11 +138,11 @@ class LoyaltyController extends Controller
             'values.note' => ['nullable', 'string', 'max:500'],
         ], [
             // 0.6.50: Laravel's defaults named the field "values.points" ("The selected values.points is invalid.").
-            'values.points.required' => 'Enter how many points to add (or a negative number to deduct).',
-            'values.points.integer' => 'Enter a whole number of points.',
-            'values.points.not_in' => 'Enter a number other than 0: positive to add points, negative to deduct.',
-            'values.points.min' => 'That is more points than can be deducted at once.',
-            'values.points.max' => 'That is more points than can be added at once.',
+            'values.points.required' => __('Enter how many points to add (or a negative number to deduct).'),
+            'values.points.integer' => __('Enter a whole number of points.'),
+            'values.points.not_in' => __('Enter a number other than 0: positive to add points, negative to deduct.'),
+            'values.points.min' => __('That is more points than can be deducted at once.'),
+            'values.points.max' => __('That is more points than can be added at once.'),
         ]);
         $adjust->handle($customer, (int) $data['values']['points'], $data['values']['note'] ?? null, (int) $request->user()->getAuthIdentifier());
         app(ActivityRecorder::class)->record('updated', 'Points of '.($customer->email ?? $customer->name), ['points' => (int) $data['values']['points']], 'customer');

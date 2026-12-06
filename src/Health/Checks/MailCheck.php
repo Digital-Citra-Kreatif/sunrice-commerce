@@ -25,7 +25,7 @@ class MailCheck implements HealthCheck
         $transport = (string) config("mail.mailers.{$mailer}.transport", $mailer);
 
         return in_array($transport, ['log', 'array'], true)
-            ? HealthResult::warning("Emails aren't delivered: the mailer is \"{$transport}\". Order emails and sign-in codes won't reach anyone.", 'Set up SMTP (Sunrice docs: Mail).')
-            : HealthResult::ok("Mail is sent with {$transport}.");
+            ? HealthResult::warning(__('Emails aren\'t delivered: the mailer is ":mailer". Order emails and sign-in codes won\'t reach anyone.', ['mailer' => $transport]), __('Set up SMTP (Sunrice docs: Mail).'))
+            : HealthResult::ok(__('Mail is sent with :mailer.', ['mailer' => $transport]));
     }
 }

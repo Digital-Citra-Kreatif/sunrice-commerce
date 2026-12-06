@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
 use Sunrice\Commerce\Admin\SchemaForm;
@@ -31,7 +30,7 @@ class PricingRulesController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Pricing rules',
             'description' => 'Lower prices for some customers or from a quantity. The best price for the customer wins.',
             'createUrl' => 'commerce/pricing-rules/create',
@@ -47,13 +46,15 @@ class PricingRulesController extends Controller
                 'href' => "commerce/pricing-rules/{$rule->id}/edit",
                 'name' => $rule->name,
                 'applies' => match ($rule->audience) {
-                    'guests' => 'Guests', 'signed_in' => 'Signed-in customers', 'roles' => implode(', ', (array) $rule->roles), default => 'Everyone',
-                }.' · '.($rule->scope === 'all' ? 'all products' : $rule->targets_count.' '.$rule->scope),
+                    'guests' => __('Guests'), 'signed_in' => __('Signed-in customers'), 'roles' => implode(', ', (array) $rule->roles), default => __('Everyone'),
+                }.' · '.($rule->scope === 'all' ? __('all products') : __(match ($rule->scope) {
+                    'products' => ':count products', 'variants' => ':count variants', 'categories' => ':count categories', 'brands' => ':count brands', default => ':count '.$rule->scope,
+                }, ['count' => $rule->targets_count])),
                 'tiers' => collect($rule->tiers)->map(fn (array $t) => "{$t['min_qty']}+: ".match ($t['type']) {
                     'percent_off' => '-'.($t['value'] / 100).'%', 'amount_off' => '-'.$money->format((int) $t['value']), default => $money->format((int) $t['value']),
                 })->implode(', '),
-                'dates' => trim(($rule->starts_at?->isoFormat('D MMM YYYY') ?? '').' – '.($rule->ends_at?->isoFormat('D MMM YYYY') ?? ''), ' –') ?: 'Always',
-                'status' => $this->status($rule),
+                'dates' => trim(($rule->starts_at?->isoFormat('D MMM YYYY') ?? '').' – '.($rule->ends_at?->isoFormat('D MMM YYYY') ?? ''), ' –') ?: __('Always'),
+                'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
                     'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'
                 },
@@ -131,8 +132,8 @@ class PricingRulesController extends Controller
             $rule->exists ? 'put' : 'post',
         );
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $rule->exists ? $rule->name : 'New pricing rule',
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $rule->exists ? $rule->name : __('New pricing rule'),
             'form' => $form,
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Pricing rules', 'href' => 'commerce/pricing-rules']],
             'deleteUrl' => $rule->exists ? "commerce/pricing-rules/{$rule->id}" : null,

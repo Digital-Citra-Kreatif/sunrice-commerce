@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Regions\Countries;
@@ -51,7 +50,7 @@ class ShippingController extends Controller
             }
         }
 
-        return Inertia::render('Commerce/Settings/Shipping', [
+        return $this->page('Commerce/Settings/Shipping', [
             'sections' => SettingsController::menu($request->user()),
             'zones' => $zones->map(fn (ShippingZone $zone) => [
                 'id' => $zone->id,
@@ -79,7 +78,7 @@ class ShippingController extends Controller
         $rows = array_map(fn ($key, $c) => ['key' => $key, 'name' => $c['name'], 'tracking_url' => $c['tracking_url'], 'active' => $c['active']],
             array_keys($couriers->all()), $couriers->all());
 
-        return Inertia::render('Commerce/Settings/Section', [
+        return $this->page('Commerce/Settings/Section', [
             'section' => ['key' => 'shipping', 'label' => 'Courier'],
             'parent' => ['label' => 'Shipping', 'href' => 'commerce/settings/shipping'],
             'sections' => SettingsController::menu($request->user()),
@@ -93,7 +92,7 @@ class ShippingController extends Controller
         $this->guard();
         $trackingUrl = function (string $attribute, mixed $value, \Closure $fail): void {
             if (is_string($value) && trim($value) !== '' && (! preg_match('#^https?://#i', trim($value)) || ! str_contains($value, '{tracking}'))) {
-                $fail('Use a web address with {tracking} where the tracking number goes.');
+                $fail(__('Use a web address with {tracking} where the tracking number goes.'));
             }
         };
         $values = SchemaForm::make($this->courierFields())->validate((array) $request->input('values', []), ['couriers.*.tracking_url' => [$trackingUrl]]);
@@ -279,8 +278,8 @@ class ShippingController extends Controller
             ? route('sunrice.admin.commerce.settings.shipping.zones.store', [], false)
             : route('sunrice.admin.commerce.settings.shipping.zones.update', $zone, false), $zone === null ? 'post' : 'put');
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $zone === null ? 'New shipping zone' : $zone->name,
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $zone === null ? __('New shipping zone') : $zone->name,
             'description' => 'Zones are checked in order; the first that matches the address gives its methods.',
             'form' => $form,
             'breadcrumbs' => [['label' => 'Settings', 'href' => 'settings'], ['label' => 'Store', 'href' => 'commerce/settings'], ['label' => 'Shipping', 'href' => 'commerce/settings/shipping']],
@@ -344,9 +343,9 @@ class ShippingController extends Controller
             ? route('sunrice.admin.commerce.settings.shipping.methods.store', ['zone' => $zone, 'type' => $type::key()], false)
             : route('sunrice.admin.commerce.settings.shipping.methods.update', $method, false), $method === null ? 'post' : 'put');
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $method === null ? "New {$type->label()} method" : $method->titleFor(),
-            'description' => "{$type->label()} · {$zone->name}",
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $method === null ? __('New :type method', ['type' => __($type->label())]) : $method->titleFor(),
+            'description' => __($type->label())." · {$zone->name}",
             'form' => $form,
             'breadcrumbs' => [['label' => 'Settings', 'href' => 'settings'], ['label' => 'Store', 'href' => 'commerce/settings'], ['label' => 'Shipping', 'href' => 'commerce/settings/shipping']],
             'deleteUrl' => $method === null ? null : "commerce/settings/shipping/methods/{$method->id}",

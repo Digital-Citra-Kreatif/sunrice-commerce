@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Settings\Actions\SaveStoreSettings;
@@ -36,7 +35,7 @@ class SettingsController extends Controller
         $form = SchemaForm::make($definition->fields(), $settings->section($section))
             ->action(route('sunrice.admin.commerce.settings.update', $section, false), 'put');
 
-        return Inertia::render($definition->page ?? 'Commerce/Settings/Section', [
+        return $this->page($definition->page ?? 'Commerce/Settings/Section', [
             'section' => ['key' => $definition->key, 'label' => $definition->label],
             'sections' => static::menu($request->user()),
             'form' => $form,

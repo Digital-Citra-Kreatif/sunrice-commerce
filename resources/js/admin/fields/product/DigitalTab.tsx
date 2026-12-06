@@ -1,4 +1,4 @@
-import { React, adminUrl, toast, ui } from '../../lib/sunrice';
+import { React, adminUrl, toast, ui, t } from '../../lib/sunrice';
 import { newId } from '../../lib/variants';
 import { NumberInput, Row, Section, TextInput, Toggle } from './controls';
 import type { Download, TabProps } from './types';
@@ -26,12 +26,12 @@ export function DigitalTab({ value, update, path }: TabProps) {
                 body.append('file', file);
                 const response = await fetch(adminUrl('commerce/api/downloads'), { method: 'POST', body, headers: { 'X-XSRF-TOKEN': csrf(), Accept: 'application/json' }, credentials: 'same-origin' });
                 const json = await response.json();
-                if (!response.ok) throw new Error(json.message ?? 'Upload failed');
+                if (!response.ok) throw new Error(json.message ?? t('Upload failed'));
                 added.push({ id: newId(), type: 'file', file_id: json.data.id, url: null, name: file.name.replace(/\.[^.]+$/, ''), file: json.data });
             }
             update({ downloads: [...value.downloads, ...added] });
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Upload failed');
+            toast.error(error instanceof Error ? error.message : t('Upload failed'));
         } finally {
             setUploading(false);
             if (input.current) input.current.value = '';
@@ -40,33 +40,33 @@ export function DigitalTab({ value, update, path }: TabProps) {
 
     return (
         <div className="cm:grid cm:gap-6">
-            <Section title="Files and links" description="Files are stored privately and only served to customers who bought them."
+            <Section title={t('Files and links')} description={t('Files are stored privately and only served to customers who bought them.')}
                 actions={<div className="cm:flex cm:gap-2">
-                    <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>{uploading ? 'Uploading…' : 'Upload file'}</Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => update({ downloads: [...value.downloads, { id: newId(), type: 'url', file_id: null, url: null, name: '' }] })}>Add link</Button>
+                    <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>{uploading ? t('Uploading…') : t('Upload file')}</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => update({ downloads: [...value.downloads, { id: newId(), type: 'url', file_id: null, url: null, name: '' }] })}>{t('Add link')}</Button>
                     <input ref={input} type="file" multiple hidden onChange={(e) => upload(e.target.files)} />
                 </div>}>
-                {value.downloads.length === 0 && <p className="cm:text-sm cm:text-muted-foreground">No files yet.</p>}
+                {value.downloads.length === 0 && <p className="cm:text-sm cm:text-muted-foreground">{t('No files yet.')}</p>}
                 {value.downloads.map((d, i) => (
                     <div key={d.id ?? i} className="cm:grid cm:items-end cm:gap-3 cm:sm:grid-cols-[1fr_2fr_auto]">
-                        <Row label="Name" htmlFor={`${path}-dl-${i}`}><TextInput id={`${path}-dl-${i}`} value={d.name} onChange={(name) => setDownload(i, { name: name ?? '' })} /></Row>
+                        <Row label={t('Name')} htmlFor={`${path}-dl-${i}`}><TextInput id={`${path}-dl-${i}`} value={d.name} onChange={(name) => setDownload(i, { name: name ?? '' })} /></Row>
                         {d.type === 'url'
-                            ? <Row label="Link" htmlFor={`${path}-dl-${i}-url`}><TextInput id={`${path}-dl-${i}-url`} value={d.url} placeholder="https://" onChange={(url) => setDownload(i, { url })} /></Row>
-                            : <Row label="File"><p className="cm:truncate cm:text-sm cm:text-muted-foreground">{d.file?.filename ?? `File #${d.file_id}`}</p></Row>}
-                        <Button type="button" variant="ghost" size="sm" onClick={() => update({ downloads: value.downloads.filter((_, j) => j !== i) })}>Remove</Button>
+                            ? <Row label={t('Link')} htmlFor={`${path}-dl-${i}-url`}><TextInput id={`${path}-dl-${i}-url`} value={d.url} placeholder="https://" onChange={(url) => setDownload(i, { url })} /></Row>
+                            : <Row label={t('File')}><p className="cm:truncate cm:text-sm cm:text-muted-foreground">{d.file?.filename ?? `File #${d.file_id}`}</p></Row>}
+                        <Button type="button" variant="ghost" size="sm" onClick={() => update({ downloads: value.downloads.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
                     </div>
                 ))}
             </Section>
-            <Section title="Delivery">
+            <Section title={t('Delivery')}>
                 <div className="cm:grid cm:gap-3 cm:sm:grid-cols-3">
-                    {([['attachment', 'Attach files to the email'], ['link', 'Download links in the email'], ['account', 'Library in My Account']] as const).map(([mode, label]) => (
+                    {([['attachment', t('Attach files to the email')], ['link', t('Download links in the email')], ['account', t('Library in My Account')]] as const).map(([mode, label]) => (
                         <Toggle key={mode} id={`${path}-mode-${mode}`} label={label} checked={delivery.modes.includes(mode)}
                             onChange={(on) => setDelivery({ modes: on ? [...delivery.modes, mode] : delivery.modes.filter((m) => m !== mode) })} />
                     ))}
                 </div>
                 <div className="cm:grid cm:gap-3 cm:sm:grid-cols-2">
-                    <Row label="Downloads per file" htmlFor={`${path}-limit`} hint="Empty: unlimited."><NumberInput id={`${path}-limit`} min={1} value={delivery.download_limit} onChange={(download_limit) => setDelivery({ download_limit })} /></Row>
-                    <Row label="Links expire after (days)" htmlFor={`${path}-expiry`} hint="Empty: never."><NumberInput id={`${path}-expiry`} min={1} value={delivery.expiry_days} onChange={(expiry_days) => setDelivery({ expiry_days })} /></Row>
+                    <Row label={t('Downloads per file')} htmlFor={`${path}-limit`} hint={t('Empty: unlimited.')}><NumberInput id={`${path}-limit`} min={1} value={delivery.download_limit} onChange={(download_limit) => setDelivery({ download_limit })} /></Row>
+                    <Row label={t('Links expire after (days)')} htmlFor={`${path}-expiry`} hint={t('Empty: never.')}><NumberInput id={`${path}-expiry`} min={1} value={delivery.expiry_days} onChange={(expiry_days) => setDelivery({ expiry_days })} /></Row>
                 </div>
             </Section>
         </div>

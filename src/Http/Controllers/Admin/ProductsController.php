@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Entry;
@@ -75,7 +74,7 @@ class ProductsController extends Controller
         $categoryTaxonomy = Taxonomy::query()->where('handle', config('commerce.catalog.category_taxonomy'))->value('id');
         $user = $request->user();
 
-        return Inertia::render('Commerce/Products/Index', [
+        return $this->page('Commerce/Products/Index', [
             ...$this->tableProps('commerce-products', $table, [
                 new Column('product_title', 'Product', sortable: true),
                 new Column('type', 'Type', type: 'badge'),
@@ -96,10 +95,10 @@ class ProductsController extends Controller
                     'id' => $entry->id,
                     'product_title' => $entry->getAttribute('product_title') ?: "Entry #{$entry->id}",
                     'href' => "cms/collections/{$entry->collection->handle}/entries/{$entry->id}/edit",
-                    'type' => $entry->getAttribute('type') ?? 'not published',
-                    'sku' => $variants->count() > 1 ? $variants->count().' variants' : $variants->first()?->sku,
+                    'type' => $entry->getAttribute('type') ?? __('not published'),
+                    'sku' => $variants->count() > 1 ? __(':count variants', ['count' => $variants->count()]) : $variants->first()?->sku,
                     'min_price' => $min === null ? null : ($min === $max ? $money->format((int) $min) : $money->format((int) $min).' – '.$money->format((int) $max)),
-                    'stock' => $variants->contains('track_stock', true) ? (string) $variants->sum('stock_quantity') : ($entry->getAttribute('in_stock') === null ? null : ($entry->getAttribute('in_stock') ? 'In stock' : 'Out of stock')),
+                    'stock' => $variants->contains('track_stock', true) ? (string) $variants->sum('stock_quantity') : ($entry->getAttribute('in_stock') === null ? null : __($entry->getAttribute('in_stock') ? 'In stock' : 'Out of stock')),
                     'in_stock' => $entry->getAttribute('in_stock') === null ? null : (bool) $entry->getAttribute('in_stock'),
                     'featured' => (bool) $entry->getAttribute('featured'),
                     'state' => match (true) {
@@ -156,7 +155,7 @@ class ProductsController extends Controller
             $done++;
         }
 
-        return back()->with('success', $done === 1 ? '1 product updated.' : "{$done} products updated.");
+        return back()->with('success', trans_choice(':count product updated.|:count products updated.', $done, ['count' => $done]));
     }
 
     /**

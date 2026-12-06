@@ -1,4 +1,4 @@
-import { React, inertia, ui } from '../../lib/sunrice';
+import { React, inertia, ui, t } from '../../lib/sunrice';
 import { SettingsLayout } from '../../components/SettingsLayout';
 import { StatusBadge } from '../../components/StatusBadge';
 import type { MenuItem } from '../../lib/store';
@@ -38,8 +38,8 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
         <SettingsLayout
             sections={sections}
             current="features"
-            title="Features"
-            description={<>Switch store modules on or off. Selling mode: <strong>{mode.label}</strong>. Switching off never deletes data.</>}
+            title={t('Features')}
+            description={<>{t('Switch store modules on or off. Selling mode:')} <strong>{mode.label}</strong>. {t('Switching off never deletes data.')}</>}
         >
             {errors.feature && (
                 <div role="alert" className="cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-3 cm:py-2 cm:text-sm cm:text-destructive">
@@ -57,9 +57,9 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
                                 <div className="cm:grid cm:gap-1">
                                     <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
                                         <label htmlFor={`feature-${feature.key}`} className="cm:font-medium">{feature.label}</label>
-                                        {feature.core && <StatusBadge>Always on</StatusBadge>}
-                                        {feature.switched_on && !feature.active && <StatusBadge tone="warning">Off — {feature.reasons.join('; ').replace(/^Needs /, 'needs ')}</StatusBadge>}
-                                        {feature.essential && <StatusBadge tone="info">Needed by {mode.label}</StatusBadge>}
+                                        {feature.core && <StatusBadge>{t('Always on')}</StatusBadge>}
+                                        {feature.switched_on && !feature.active && <StatusBadge tone="warning">{t('Off — :reasons', { reasons: feature.reasons.join('; ') })}</StatusBadge>}
+                                        {feature.essential && <StatusBadge tone="info">{t('Needed by :mode', { mode: mode.label })}</StatusBadge>}
                                     </div>
                                     <p className="cm:text-sm cm:text-muted-foreground">{feature.description}</p>
                                     {feature.requires.length > 0 && (
@@ -80,13 +80,13 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
             <Dialog open={confirm !== null} onOpenChange={(open: boolean) => !open && setConfirm(null)}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Switch off {confirm?.label}?</DialogTitle>
+                        <DialogTitle>{t('Switch off :feature?', { feature: confirm?.label ?? '' })}</DialogTitle>
                         <DialogDescription>
                             These are switched off with it: {confirm?.dependents.map((d) => d.label).join(', ')}. Their data is kept.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+                        <Button variant="outline" onClick={() => setConfirm(null)}>{t('Cancel')}</Button>
                         <Button
                             variant="destructive"
                             onClick={() => {
@@ -94,7 +94,7 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
                                 setConfirm(null);
                             }}
                         >
-                            Switch off
+                            {t('Switch off')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

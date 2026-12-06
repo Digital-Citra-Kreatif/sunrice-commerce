@@ -100,7 +100,7 @@ class ProductCsvCreator
                 $variant = mb_strtolower((string) $rows[$i]['create']['variant']);
                 $rows[$i]['error'] = match (true) {
                     $variant === '' => 'This product has several rows: each needs a variant (S, M…).',
-                    isset($seen[$variant]) => "Variant \"{$rows[$i]['create']['variant']}\" is on line {$seen[$variant]} too.",
+                    isset($seen[$variant]) => __('Variant ":variant" is on line :line too.', ['variant' => $rows[$i]['create']['variant'], 'line' => $seen[$variant]]),
                     default => null,
                 };
                 $seen[$variant] ??= $rows[$i]['line'];

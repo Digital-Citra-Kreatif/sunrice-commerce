@@ -97,7 +97,7 @@ class SavePricingRule
             $type = (string) $tier['type'];
             $value = $type === 'percent_off' ? (int) round((float) ($tier['percent'] ?? 0) * 100) : (int) ($tier['amount'] ?? 0);
             if ($type === 'percent_off' && ($value <= 0 || $value > 10000)) {
-                throw SchemaForm::prefixed(ValidationException::withMessages(["tiers.{$i}.percent" => 'Enter a percentage between 0 and 100.']));
+                throw SchemaForm::prefixed(ValidationException::withMessages(["tiers.{$i}.percent" => __('Enter a percentage between 0 and 100.')]));
             }
             $tiers[] = ['min_qty' => max(1, (int) $tier['min_qty']), 'type' => $type, 'value' => $value];
         }

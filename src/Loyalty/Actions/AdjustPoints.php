@@ -19,7 +19,7 @@ class AdjustPoints
         if ($points > 0) {
             $this->wallet->credit($customer, $points, 'adjust', null, $note, $userId);
         } elseif ($points < 0 && $this->wallet->debit($customer, -$points, 'adjust', null, $note, $userId) === 0) {
-            throw ValidationException::withMessages(['values.points' => 'The balance can\'t go below zero.']);
+            throw ValidationException::withMessages(['values.points' => __('The balance can\'t go below zero.')]);
         }
     }
 }

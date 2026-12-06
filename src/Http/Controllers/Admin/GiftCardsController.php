@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -36,7 +35,7 @@ class GiftCardsController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Gift cards',
             'description' => 'Codes customers redeem for loyalty points in My Account → Points: bought with a gift card product, or made here.',
             'createUrl' => 'commerce/gift-cards/create',
@@ -53,13 +52,13 @@ class GiftCardsController extends Controller
                 'href' => "commerce/gift-cards/{$c->id}",
                 'code' => $c->formatted(),
                 'value' => $money->format($c->value),
-                'source' => $c->order !== null ? 'Order '.$c->order->displayNumber() : ($c->note ?: 'Made by staff'),
+                'source' => $c->order !== null ? __('Order :number', ['number' => $c->order->displayNumber()]) : ($c->note ?: __('Made by staff')),
                 'redeemed_by' => $c->redeemer !== null ? trim(($c->redeemer->name ?? '').' '.($c->redeemer->email ? "({$c->redeemer->email})" : '')) : null,
                 'created_at' => $c->created_at?->isoFormat('D MMM YYYY'),
-                'status' => $status = match (true) {
+                'status' => __($status = match (true) {
                     $c->status === GiftCard::REDEEMED => 'Redeemed', $c->status === GiftCard::DISABLED => 'Disabled',
                     ! $c->redeemable() => 'Expired', default => 'Active',
-                },
+                }),
                 'status_tone' => ['Active' => 'ok', 'Redeemed' => 'info', 'Expired' => 'warning'][$status] ?? 'neutral',
             ] : []), [[
                 'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => [
@@ -73,7 +72,7 @@ class GiftCardsController extends Controller
     {
         $this->guard();
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
+        return $this->page('Commerce/Shared/SchemaForm', [
             'title' => 'New gift cards',
             'description' => 'Codes you give away (prizes, apologies, partners). Customers redeem each once for points worth its value.',
             'form' => SchemaForm::make($this->createFields(), ['quantity' => 1])->action(route('sunrice.admin.commerce.gift-cards.store', [], false), 'post')->submitLabel('Make codes'),
@@ -94,7 +93,7 @@ class GiftCardsController extends Controller
         app(ActivityRecorder::class)->record('created', "Gift cards: {$quantity}", [], 'gift_card');
 
         return redirect()->route('sunrice.admin.commerce.gift-cards')
-            ->with('success', $quantity === 1 ? 'Gift card made: '.$made[0]->formatted() : "{$quantity} gift cards made.");
+            ->with('success', $quantity === 1 ? __('Gift card made: :code', ['code' => $made[0]->formatted()]) : __(':count gift cards made.', ['count' => $quantity]));
     }
 
     public function show(GiftCard $giftCard, MoneyFormatter $money): Response
@@ -104,15 +103,19 @@ class GiftCardsController extends Controller
         // A redeemed code can't be switched off: its points are the customer's.
         $switchable = $giftCard->status !== GiftCard::REDEEMED;
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
+        return $this->page('Commerce/Shared/SchemaForm', [
             'title' => $giftCard->formatted(),
             'description' => implode(' · ', array_filter([
                 $money->format($giftCard->value),
-                $giftCard->order !== null ? 'Bought with order '.$giftCard->order->displayNumber() : null,
-                $giftCard->recipient_email !== null ? 'For '.($giftCard->recipient_name ? "{$giftCard->recipient_name} ({$giftCard->recipient_email})" : $giftCard->recipient_email)
-                    .($giftCard->sent_at !== null ? ', emailed '.$giftCard->sent_at->isoFormat('D MMM YYYY HH:mm') : ', not emailed yet') : null,
-                $giftCard->redeemed_at !== null ? 'Redeemed '.$giftCard->redeemed_at->isoFormat('D MMM YYYY').($giftCard->redeemer ? ' by '.($giftCard->redeemer->email ?? $giftCard->redeemer->name) : '') : null,
-                $giftCard->expires_at !== null ? 'Redeem by '.$giftCard->expires_at->isoFormat('D MMM YYYY') : null,
+                $giftCard->order !== null ? __('Bought with order :number', ['number' => $giftCard->order->displayNumber()]) : null,
+                $giftCard->recipient_email !== null ? __($giftCard->sent_at !== null ? 'For :recipient, emailed :date' : 'For :recipient, not emailed yet', [
+                    'recipient' => $giftCard->recipient_name ? "{$giftCard->recipient_name} ({$giftCard->recipient_email})" : $giftCard->recipient_email,
+                    'date' => $giftCard->sent_at?->isoFormat('D MMM YYYY HH:mm'),
+                ]) : null,
+                $giftCard->redeemed_at !== null ? ($giftCard->redeemer
+                    ? __('Redeemed :date by :customer', ['date' => $giftCard->redeemed_at->isoFormat('D MMM YYYY'), 'customer' => $giftCard->redeemer->email ?? $giftCard->redeemer->name])
+                    : __('Redeemed :date', ['date' => $giftCard->redeemed_at->isoFormat('D MMM YYYY')])) : null,
+                $giftCard->expires_at !== null ? __('Redeem by :date', ['date' => $giftCard->expires_at->isoFormat('D MMM YYYY')]) : null,
             ])),
             'form' => SchemaForm::make($this->editFields($switchable, $giftCard->recipient_email !== null && $giftCard->redeemable()), ['note' => $giftCard->note, 'disabled' => $giftCard->status === GiftCard::DISABLED])
                 ->action(route('sunrice.admin.commerce.gift-cards.update', $giftCard, false), 'put'),
@@ -134,7 +137,7 @@ class GiftCardsController extends Controller
         $resent = ($values['resend'] ?? false) && $cards->send($giftCard->fresh() ?? $giftCard);
 
         return redirect()->route('sunrice.admin.commerce.gift-cards.show', $giftCard)
-            ->with('success', $resent ? 'Gift card saved and emailed to '.$giftCard->recipient_email.'.' : 'Gift card saved.');
+            ->with('success', $resent ? __('Gift card saved and emailed to :email.', ['email' => $giftCard->recipient_email]) : 'Gift card saved.');
     }
 
     protected function guard(): void

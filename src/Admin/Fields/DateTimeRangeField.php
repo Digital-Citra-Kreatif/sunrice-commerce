@@ -28,13 +28,13 @@ class DateTimeRangeField extends FieldType
             $start = $this->parse($value['start'] ?? null);
             $end = $this->parse($value['end'] ?? null);
             if (($value['start'] ?? null) && $start === null || ($value['end'] ?? null) && $end === null) {
-                $fail('Enter valid dates.');
+                $fail(__('Enter valid dates.'));
             } elseif (($field->config('require_start', false)) && $start === null) {
-                $fail('Choose when it starts.');
+                $fail(__('Choose when it starts.'));
             } elseif (($field->config('require_end', false)) && $end === null) {
-                $fail('Choose when it ends.');
+                $fail(__('Choose when it ends.'));
             } elseif ($start !== null && $end !== null && $end <= $start) {
-                $fail('The end must be after the start.');
+                $fail(__('The end must be after the start.'));
             }
         }];
     }

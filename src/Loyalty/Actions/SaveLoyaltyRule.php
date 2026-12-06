@@ -87,7 +87,7 @@ class SaveLoyaltyRule
         $start = $values['dates']['start'] ?? null;
         $end = $values['dates']['end'] ?? null;
         if ($start !== null && $end !== null && strtotime((string) $end) <= strtotime((string) $start)) {
-            throw SchemaForm::prefixed(ValidationException::withMessages(['dates' => 'The end must be after the start.']));
+            throw SchemaForm::prefixed(ValidationException::withMessages(['dates' => __('The end must be after the start.')]));
         }
         $targets = fn (mixed $list): ?array => array_values(array_map(fn (array $t) => ['type' => (string) $t['type'], 'id' => (int) $t['id']],
             array_filter((array) $list, fn ($t) => is_array($t) && in_array($t['type'] ?? null, ['product', 'variant', 'term'], true) && isset($t['id'])))) ?: null;

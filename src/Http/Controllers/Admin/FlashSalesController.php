@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -31,7 +30,7 @@ class FlashSalesController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Flash sales',
             'description' => 'Time-boxed sale prices with countdowns and quantity caps.',
             'createUrl' => 'commerce/flash-sales/create',
@@ -52,9 +51,9 @@ class FlashSalesController extends Controller
                 'ends_at' => $sale->ends_at->isoFormat('D MMM YYYY HH:mm z'),
                 'items_count' => $sale->getAttribute('items_count'),
                 'sold' => (int) $sale->getAttribute('items_sum_sold_quantity'),
-                'status' => $status = match (true) {
+                'status' => __($status = match (true) {
                     ! $sale->active => 'Off', $sale->starts_at->isFuture() => 'Scheduled', $sale->ends_at->isPast() => 'Ended', default => 'Running'
-                },
+                }),
                 'status_tone' => ['Running' => 'ok', 'Scheduled' => 'info'][$status] ?? 'neutral',
             ] : []), [], []),
         ]);
@@ -133,9 +132,9 @@ class FlashSalesController extends Controller
             $sale->exists ? 'put' : 'post',
         );
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => $sale->exists ? $sale->name : 'New flash sale',
-            'description' => $sale->exists ? 'Sold so far: '.$sale->items->sum('sold_quantity').' units.' : null,
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => $sale->exists ? $sale->name : __('New flash sale'),
+            'description' => $sale->exists ? __('Sold so far: :count units.', ['count' => $sale->items->sum('sold_quantity')]) : null,
             'form' => $form,
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Flash sales', 'href' => 'commerce/flash-sales']],
             'deleteUrl' => $sale->exists ? "commerce/flash-sales/{$sale->id}" : null,

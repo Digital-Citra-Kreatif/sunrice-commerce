@@ -17,10 +17,10 @@ class LaunchCampaign
     public function handle(Campaign $campaign, ?CarbonInterface $at = null): Campaign
     {
         if ($campaign->isAutomation() || ! in_array($campaign->status, ['draft', 'scheduled'], true)) {
-            throw ValidationException::withMessages(['campaign' => 'Only a draft or scheduled campaign can be sent.']);
+            throw ValidationException::withMessages(['campaign' => __('Only a draft or scheduled campaign can be sent.')]);
         }
         if (app(Audience::class)->count($campaign->audience) === 0) {
-            throw ValidationException::withMessages(['campaign' => 'Nobody matches the audience yet. Only customers who accept marketing can be emailed.']);
+            throw ValidationException::withMessages(['campaign' => __('Nobody matches the audience yet. Only customers who accept marketing can be emailed.')]);
         }
         if ($at !== null && $at->isFuture()) {
             $campaign->forceFill(['status' => 'scheduled', 'scheduled_at' => $at])->save();

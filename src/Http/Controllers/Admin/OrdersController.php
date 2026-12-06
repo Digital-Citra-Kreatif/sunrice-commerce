@@ -77,7 +77,7 @@ class OrdersController extends Controller
         $rows = $table->defaultPerPage($saved['perPage'] ?? 25)->paginate($request);
         $columns = $this->columns();
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Orders',
             'description' => 'Orders and quote requests.',
             'createUrl' => $request->user()->can('commerce.orders.create') ? 'commerce/orders/create' : null,
@@ -173,7 +173,7 @@ class OrdersController extends Controller
             }
         }
 
-        return back()->with('success', trim(($done === 1 ? '1 order updated.' : "{$done} orders updated.").($skipped > 0 ? " {$skipped} skipped (not allowed from their status)." : '')));
+        return back()->with('success', trim(trans_choice(':count order updated.|:count orders updated.', $done, ['count' => $done]).($skipped > 0 ? ' '.__(':count skipped (not allowed from their status).', ['count' => $skipped]) : '')));
     }
 
     public function create(Request $request): Response
@@ -181,7 +181,7 @@ class OrdersController extends Controller
         $this->guard();
         $this->authorize('commerce.orders.create');
 
-        return Inertia::render('Commerce/Orders/Editor', [
+        return $this->page('Commerce/Orders/Editor', [
             'mode' => 'create',
             'order' => null,
             'paymentMethods' => $this->paymentMethodOptions(),
@@ -199,7 +199,7 @@ class OrdersController extends Controller
         $this->authorize('commerce.orders.create');
         $order = $create->handle($request->all(), Actor::admin($request->user()), $request->user());
 
-        return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', "Order {$order->displayNumber()} created.");
+        return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', __('Order :number created.', ['number' => $order->displayNumber()]));
     }
 
     public function edit(Request $request, Order $order, EditOrder $edit, MoneyFormatter $money): Response|RedirectResponse
@@ -211,7 +211,7 @@ class OrdersController extends Controller
         }
         $discount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount');
 
-        return Inertia::render('Commerce/Orders/Editor', [
+        return $this->page('Commerce/Orders/Editor', [
             'mode' => 'edit',
             'order' => [
                 'id' => $order->id, 'number' => $order->displayNumber(), 'customer' => $order->customer_name ?? $order->email,
@@ -257,7 +257,7 @@ class OrdersController extends Controller
         }
         $discount = (int) -$order->adjustments()->where('kind', 'discount')->sum('amount');
 
-        return Inertia::render('Commerce/Orders/Editor', [
+        return $this->page('Commerce/Orders/Editor', [
             'mode' => 'quote',
             'order' => [
                 'id' => $order->id, 'number' => $order->displayNumber(), 'customer' => $order->customer_name ?? $order->email,
@@ -390,7 +390,7 @@ class OrdersController extends Controller
         $statuses = $order->isQuote() ? OrderStatus::QUOTE_STATUSES : OrderStatus::ORDER_STATUSES;
         $f = fn (int $amount) => $money->format($amount);
 
-        return Inertia::render('Commerce/Orders/Show', [
+        return $this->page('Commerce/Orders/Show', [
             'order' => [
                 'id' => $order->id, 'type' => $order->type, 'number' => $order->displayNumber(), 'order_key' => $order->order_key,
                 'status' => $order->status, 'status_label' => OrderStatus::label($order->status),
@@ -505,7 +505,7 @@ class OrdersController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Status changed to '.OrderStatus::label($data['to']).'.');
+        return back()->with('success', __('Status changed to :status.', ['status' => OrderStatus::label($data['to'])]));
     }
 
     public function note(Request $request, Order $order, AddOrderNote $notes): RedirectResponse
@@ -528,8 +528,8 @@ class OrdersController extends Controller
             $values[$key] = [...$a, 'region' => array_intersect_key($a, array_flip(['country', 'province_code', 'city_code', 'district_code', 'village_code']))];
         }
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => "Addresses of {$order->displayNumber()}",
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => __('Addresses of :number', ['number' => $order->displayNumber()]),
             'form' => SchemaForm::make($this->addressFields($order), $values)->action(route('sunrice.admin.commerce.orders.addresses', $order, false), 'put'),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Orders', 'href' => 'commerce/orders'], ['label' => $order->displayNumber(), 'href' => "commerce/orders/{$order->id}"]],
         ]);
@@ -721,7 +721,7 @@ class OrdersController extends Controller
         $this->authorize('commerce.orders.delete');
         $trash->trash($order);
 
-        return redirect()->route('sunrice.admin.commerce.orders')->with('success', "Order {$order->displayNumber()} moved to the trash.");
+        return redirect()->route('sunrice.admin.commerce.orders')->with('success', __('Order :number moved to the trash.', ['number' => $order->displayNumber()]));
     }
 
     public function restore(int $order, TrashOrder $trash): RedirectResponse
@@ -897,9 +897,9 @@ class OrdersController extends Controller
         $labels = ['base' => 'Regular price', 'flash_sale' => 'Flash sale', 'price_rule' => 'Pricing rule', 'tier' => 'Bulk price', 'manual' => 'Set by staff', 'quote' => 'Quoted'];
         // A product's own bulk price is labelled with the quantity it starts at ("4"): "Bulk price: from 4 units".
         if (($source['type'] ?? null) === 'tier' && is_numeric($source['label'] ?? null)) {
-            $source['label'] = 'from '.$source['label'].' units';
+            $source['label'] = __('from :count units', ['count' => $source['label']]);
         }
 
-        return ['type' => (string) ($source['type'] ?? 'base'), 'label' => trim(($labels[$source['type'] ?? 'base'] ?? ucfirst((string) ($source['type'] ?? ''))).(isset($source['label']) && $source['label'] ? ': '.$source['label'] : ''))];
+        return ['type' => (string) ($source['type'] ?? 'base'), 'label' => trim(__($labels[$source['type'] ?? 'base'] ?? ucfirst((string) ($source['type'] ?? ''))).(isset($source['label']) && $source['label'] ? ': '.$source['label'] : ''))];
     }
 }

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.56 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Added
+
+- **The Shop admin in Indonesian.** A staff user whose **Panel language** is Bahasa Indonesia now
+  gets every Shop screen in Indonesian: navigation, dashboard, orders and quotes, products (variants,
+  tier prices, bundles, CSV import), customers, loyalty points and rules, gift cards, vouchers and
+  automatic discounts, flash sales, pricing rules, marketing campaigns, automations and results,
+  reports, inventory, reviews, returns, health checks and every settings page, with their forms,
+  tables, actions, help texts, empty states, flash and validation messages. It uses Sunrice Admin's
+  own mechanism (English keys, `resources/lang/id.json`, `PanelLocale`); English is unchanged and
+  stays the default. Dates and numbers follow the panel language too. Words like Pesanan, Produk,
+  Pelanggan, Diskon otomatis, Harga grosir, Paket, Kampanye and Otomasi match the storefront.
+  The reports' labels added in 0.6.53–0.6.55 (Promotions, Stock, Customers…) now show in Indonesian
+  too: Commerce's `resources/lang/id.json` is loaded as JSON translations (via `hasTranslations()`)
+  and shared with the admin bundle. A test fails when any admin word, on any page or report, lacks
+  an Indonesian line. See
+  [Admin languages](docs/extending.md#admin-languages).
+
 ## 0.6.55 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. No migration.

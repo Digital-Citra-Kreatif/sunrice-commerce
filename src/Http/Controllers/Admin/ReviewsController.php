@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Support\Locales;
@@ -45,7 +44,7 @@ class ReviewsController extends Controller
         $entryIds = Product::query()->whereIn('id', $reviews->pluck('product_id')->unique())->pluck('entry_id', 'id');
         $titles = EntryTranslation::query()->where('locale', Locales::default())->whereIn('entry_id', $entryIds->values())->pluck('title', 'entry_id');
 
-        return Inertia::render('Commerce/Shared/ResourceIndex', [
+        return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Reviews',
             'description' => 'Product reviews from customers. They show on the product page once approved.',
             'createUrl' => 'commerce/reviews/create',
@@ -63,8 +62,8 @@ class ReviewsController extends Controller
                 'review' => Str::limit($r->title ?? $r->body, 80),
                 'product' => (string) ($titles[$entryIds[$r->product_id] ?? 0] ?? "#{$r->product_id}"),
                 'rating' => str_repeat('★', $r->rating).str_repeat('☆', 5 - $r->rating),
-                'name' => $r->name.($r->verified() ? ' (verified purchase)' : ''),
-                'status' => self::STATUS_LABELS[$r->status] ?? $r->status,
+                'name' => $r->name.($r->verified() ? ' '.__('(verified purchase)') : ''),
+                'status' => __(self::STATUS_LABELS[$r->status] ?? $r->status),
                 'status_tone' => match ($r->status) {
                     'approved' => 'ok', 'pending' => 'warning', default => 'neutral'
                 },
@@ -92,14 +91,14 @@ class ReviewsController extends Controller
         $reviews = Review::query()->whereIn('id', $data['ids'])->get();
         $done = $data['action'] === 'delete' ? $delete->handle($reviews) : $status->handle($reviews, $data['action']);
 
-        return back()->with('success', $done === 1 ? '1 review updated.' : "{$done} reviews updated.");
+        return back()->with('success', trans_choice(':count review updated.|:count reviews updated.', $done, ['count' => $done]));
     }
 
     public function create(): Response
     {
         $this->guard();
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
+        return $this->page('Commerce/Shared/SchemaForm', [
             'title' => 'Add review',
             'description' => 'Record a review shared by a buyer. The order verifies the purchase and supplies the reviewer’s name.',
             'form' => SchemaForm::make([
@@ -125,7 +124,7 @@ class ReviewsController extends Controller
         ])['values'];
         $product = Product::query()->whereNull('removed_at')->find($data['product'][0]['id']);
         if ($product === null) {
-            throw ValidationException::withMessages(['values.product' => 'Choose a product that is still in the catalog.']);
+            throw ValidationException::withMessages(['values.product' => __('Choose a product that is still in the catalog.')]);
         }
         $review = $create->handle($product, $data['order_number'], [
             'rating' => (int) $data['rating'], 'title' => $data['title'] ?? null, 'body' => $data['body'], 'status' => $data['status'],
@@ -140,9 +139,9 @@ class ReviewsController extends Controller
         $product = $review->product()->first();
         $title = $product === null ? null : EntryTranslation::query()->where('entry_id', $product->entry_id)->where('locale', Locales::default())->value('title');
 
-        return Inertia::render('Commerce/Shared/SchemaForm', [
-            'title' => "Review by {$review->name}",
-            'description' => ($title ?? "Product #{$review->product_id}").($review->verified() ? ' · verified purchase' : '')
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => __('Review by :name', ['name' => $review->name]),
+            'description' => ($title ?? __('Product #:id', ['id' => $review->product_id])).($review->verified() ? ' · '.__('verified purchase') : '')
                 .' · '.$review->created_at?->isoFormat('D MMM YYYY').($review->email ? " · {$review->email}" : ''),
             'form' => SchemaForm::make([
                 ...$this->contentFields(),

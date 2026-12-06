@@ -1,4 +1,4 @@
-import { React, ui } from '../lib/sunrice';
+import { React, ui, t } from '../lib/sunrice';
 import { cn } from '../lib/cn';
 
 type AnyComponent = React.ComponentType<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -40,8 +40,8 @@ export function TokenText({ id, value, onChange, tokens, multiline, invalid, des
         <div className="cm:grid cm:gap-2">
             <Field ref={ref} id={id} value={value} rows={multiline ? 4 : undefined} maxLength={maxLength} aria-invalid={invalid} aria-describedby={describedBy}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />
-            <div role="group" aria-label="Insert a placeholder" className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
-                <span className="cm:text-xs cm:text-muted-foreground">Insert:</span>
+            <div role="group" aria-label={t('Insert a placeholder')} className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
+                <span className="cm:text-xs cm:text-muted-foreground">{t('Insert:')}</span>
                 {tokens.map((t) => {
                     const used = value.includes(t.value);
                     return (

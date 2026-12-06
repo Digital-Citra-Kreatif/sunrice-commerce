@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Support\Access;
@@ -46,7 +45,7 @@ class ProductCsvController extends Controller
 
         $report = $request->query('report');
 
-        return Inertia::render('Commerce/Products/Import', [
+        return $this->page('Commerce/Products/Import', [
             'result' => is_string($report) && preg_match('/^[a-zA-Z0-9]{40}$/D', $report) ? Cache::get(self::key($request, $report).':result') : null,
             'columns' => ProductCsv::COLUMNS, 'changeable' => ProductCsv::CHANGEABLE, 'maxRows' => ProductCsv::MAX_ROWS,
             'canAdjustStock' => $request->user()->can('commerce.inventory.adjust'), 'canCreate' => $this->mayCreate($request),
@@ -71,7 +70,7 @@ class ProductCsvController extends Controller
         $token = Str::random(40);
         Cache::put(self::key($request, $token), ['rows' => $preview['rows'], 'publish' => (bool) ($options['publish'] ?? false)], now()->addHour());
 
-        return Inertia::render('Commerce/Products/Import', [
+        return $this->page('Commerce/Products/Import', [
             'columns' => ProductCsv::COLUMNS, 'changeable' => ProductCsv::CHANGEABLE, 'maxRows' => ProductCsv::MAX_ROWS,
             'canAdjustStock' => $request->user()->can('commerce.inventory.adjust'), 'canCreate' => $this->mayCreate($request),
             'canExport' => $request->user()->can('commerce.products.export') && $this->collections($request, 'view') !== [],
@@ -87,14 +86,14 @@ class ProductCsvController extends Controller
         $preview = Cache::lock($key.':apply', 10)->get(fn () => Cache::pull($key));
         $rows = is_array($preview) ? ($preview['rows'] ?? null) : null;
         if (! is_array($rows)) {
-            return redirect()->route('sunrice.admin.commerce.products.import')->withErrors(['file' => 'That preview has expired: upload the file again.']);
+            return redirect()->route('sunrice.admin.commerce.products.import')->withErrors(['file' => __('That preview has expired: upload the file again.')]);
         }
         $result = $csv->applyWithReport($rows, $request->user());
         $count = $result['updated'];
         $created = app(ProductCsvCreator::class)->create($rows, $request->user(), (bool) ($preview['publish'] ?? false));
-        $message = $count === 1 ? '1 variant updated.' : "{$count} variants updated.";
+        $message = trans_choice(':count variant updated.|:count variants updated.', $count, ['count' => $count]);
         if ($created > 0) {
-            $message .= ' '.($created === 1 ? '1 product created.' : "{$created} products created.");
+            $message .= ' '.trans_choice(':count product created.|:count products created.', $created, ['count' => $created]);
         }
 
         if ($result['skipped'] !== []) {

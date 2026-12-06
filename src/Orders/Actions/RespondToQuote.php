@@ -39,7 +39,7 @@ class RespondToQuote
             /** @var Order $locked */
             $locked = Order::withTrashed()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isQuote() || $locked->trashed() || ! in_array($locked->status, [OrderStatus::REQUESTED, OrderStatus::QUOTED], true)) {
-                throw ValidationException::withMessages(['lines' => 'Only open quote requests can be priced.']);
+                throw ValidationException::withMessages(['lines' => __('Only open quote requests can be priced.')]);
             }
             $items = $locked->items()->whereNull('parent_id')->with('variant.product')->get()->keyBy('id');
             $unpriced = [];
@@ -48,7 +48,7 @@ class RespondToQuote
                 // Asked for without a price (the product has none): it needs one before the quote goes out.
                 if ($send && $item !== null && ! isset($line['unit_price']) && ($item->meta['on_request'] ?? false)
                     && $item->variant !== null && ! $item->variant->hasPrice() && ! $item->variant->product->isBundle()) {
-                    $unpriced["lines.{$i}.unit_price"] = 'Set a price for '.$item->title().' before sending.';
+                    $unpriced["lines.{$i}.unit_price"] = __('Set a price for :item before sending.', ['item' => $item->title()]);
                 }
                 if ($item !== null && ! isset($line['unit_price'])) {
                     $line['variant_id'] = (int) $item->variant_id;
@@ -63,7 +63,7 @@ class RespondToQuote
             $state = $this->pricing->calculate($lines, $locked->customer?->user(), $locked->shipping_address, array_filter(['shipping' => $shipping, 'discount' => $discount]),
                 $staff, channel: 'quote', email: $locked->email, pricesAllowed: true, billing: $locked->billing_address);
             if ($state->isEmpty()) {
-                throw ValidationException::withMessages(['lines' => 'A quote needs at least one product.']);
+                throw ValidationException::withMessages(['lines' => __('A quote needs at least one product.')]);
             }
             $validUntil ??= now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14))->endOfDay();
 

@@ -6,7 +6,6 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Features\BuiltinFeatures;
@@ -45,7 +44,7 @@ class FeaturesController extends Controller
         $labels = BuiltinFeatures::GROUPS;
         $groups = array_replace(array_intersect_key(array_fill_keys(array_keys($labels), []), $groups), $groups);
 
-        return Inertia::render('Commerce/Settings/Features', [
+        return $this->page('Commerce/Settings/Features', [
             'sections' => SettingsController::menu($request->user()),
             'mode' => ['key' => $mode, 'label' => ToggleFeature::MODE_LABELS[$mode] ?? $mode],
             'groups' => array_map(fn (string $group, array $items) => ['key' => $group, 'label' => $labels[$group] ?? ucfirst($group), 'features' => $items], array_keys($groups), $groups),
@@ -61,11 +60,11 @@ class FeaturesController extends Controller
 
         $changes = $toggle->handle($feature, $on);
 
-        $message = $definition->label.($on ? ' switched on.' : ' switched off.');
+        $message = __($on ? ':feature switched on.' : ':feature switched off.', ['feature' => __($definition->label)]);
         if ($changes['deactivated'] !== [] && ! $on) {
             $off = array_filter($changes['deactivated'], fn (string $k) => $k !== $feature);
             if ($off !== []) {
-                $message .= ' Also off now: '.implode(', ', array_map(fn (string $k) => $registry->get($k)->label ?? $k, $off)).'.';
+                $message .= ' '.__('Also off now: :features.', ['features' => implode(', ', array_map(fn (string $k) => __($registry->get($k)->label ?? $k), $off))]);
             }
         }
 
@@ -77,7 +76,7 @@ class FeaturesController extends Controller
         [$kind, $value] = explode(':', $reason, 2) + [1 => ''];
 
         return $kind === 'mode'
-            ? 'Not available in '.(ToggleFeature::MODE_LABELS[$value] ?? $value).' mode'
-            : 'Needs '.($registry->get($value)->label ?? $value);
+            ? __('Not available in :mode mode', ['mode' => __(ToggleFeature::MODE_LABELS[$value] ?? $value)])
+            : __('Needs :feature', ['feature' => __($registry->get($value)->label ?? $value)]);
     }
 }

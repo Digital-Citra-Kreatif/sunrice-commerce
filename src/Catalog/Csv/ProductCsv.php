@@ -90,7 +90,7 @@ class ProductCsv
                 continue;
             }
             if (count($raw) >= self::MAX_ROWS) {
-                return ['rows' => [], 'error' => 'The file has more than '.self::MAX_ROWS.' rows: split it.'];
+                return ['rows' => [], 'error' => __('The file has more than :max rows: split it.', ['max' => self::MAX_ROWS])];
             }
             $cells = array_map(fn ($c) => $c === null ? null : self::uncell($c), array_slice($cells, 0, count($header)));
             $raw[$line] = array_combine($header, array_pad($cells, count($header), null));
@@ -109,7 +109,7 @@ class ProductCsv
             try {
                 if ($create && $variant === null && $sku !== '' && trim((string) ($cells['product'] ?? '')) !== '') {
                     if (isset($seen[$sku])) {
-                        throw new \InvalidArgumentException("This SKU is on line {$seen[$sku]} too.");
+                        throw new \InvalidArgumentException(__('This SKU is on line :line too.', ['line' => $seen[$sku]]));
                     }
                     $seen[$sku] = $n;
                     $row['create'] = app(ProductCsvCreator::class)->row($cells, $user,
@@ -124,7 +124,7 @@ class ProductCsv
                 }
                 // Applied by SKU: a second row for it would silently win.
                 if (isset($seen[$sku])) {
-                    throw new \InvalidArgumentException("This SKU is on line {$seen[$sku]} too.");
+                    throw new \InvalidArgumentException(__('This SKU is on line :line too.', ['line' => $seen[$sku]]));
                 }
                 $seen[$sku] = $n;
                 if (! Access::entries($user, 'update', $entry->collection, $entry)) {
@@ -236,7 +236,7 @@ class ProductCsv
                 $value['variants'],
             )]);
             if ($product->refresh()->sync_status !== 'ok') {
-                throw ValidationException::withMessages(['file' => 'The product could not be updated. Fix its product data before trying again.']);
+                throw ValidationException::withMessages(['file' => __('The product could not be updated. Fix its product data before trying again.')]);
             }
         }
         foreach ($stock as [$variant, $quantity]) {
@@ -254,7 +254,7 @@ class ProductCsv
                 ? ($variant->track_stock ? (int) $variant->stock_quantity : null)
                 : $variant->getAttribute($field);
             if ($current !== $change['from']) {
-                return "The {$field} changed since preview. Preview the file again.";
+                return __('The :field changed since preview. Preview the file again.', ['field' => $field]);
             }
         }
         $price = $changes['price']['to'] ?? $variant->price;

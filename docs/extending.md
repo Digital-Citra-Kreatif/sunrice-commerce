@@ -46,6 +46,7 @@ The workbench has three working references: `workbench/app/Commerce/FakeGateway.
 - [MCP tools](#mcp-tools)
 - [Swappable services](#swappable-services)
 - [Admin JavaScript](#admin-javascript)
+- [Admin languages](#admin-languages): the Shop admin in Indonesian
 - [Events](#events)
 - [Read helpers](#read-helpers)
 
@@ -565,6 +566,24 @@ script with `Sunrice::registerAdminScript()`.
 `Chart` accepts `formatAxis` for numeric tick labels while `format` also formats tooltip values.
 Line charts accept `interpolation="linear"` for straight segments between points. `KpiCard` accepts
 an optional `className` on the card container.
+
+## Admin languages
+
+The Shop admin speaks the panel's language, the same way Sunrice Admin does: English is the key and
+`resources/lang/{code}.json` holds the lines (Indonesian ships as `id.json`). A staff user picks
+**Panel language** at the foot of the sidebar; Sunrice Admin's `PanelLocale` sets it for each request.
+
+- Pages rendered with the admin controller's `page()` have their labels, titles, help texts,
+  placeholders and empty states translated on the way out (`Sunrice\Commerce\Admin\AdminWords`).
+  Values, records and handles are left alone.
+- Sentences built in PHP use `__('Order :number', ['number' => $n])` or `trans_choice()`; in the
+  admin bundle `t('Order :number', { number })` from `lib/sunrice`.
+- Dates and numbers use the panel's locale (`panelLocale()`).
+
+`tests/Feature/Admin/AdminTranslationsTest.php` fails when a word in the admin's code or on any of
+its pages has no Indonesian line. An app overrides lines, or adds a
+language, in its own `lang/{code}.json`; an extension adds its lines with Laravel's
+`loadJsonTranslationsFrom()`.
 
 ## Events
 

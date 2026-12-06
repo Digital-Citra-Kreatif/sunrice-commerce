@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Admin\Tables;
 
 use JsonSerializable;
+use Sunrice\Commerce\Admin\AdminWords;
 
 /** A column of a commerce list page: its row key, heading, whether it sorts, and how it shows (text, badge, money…). */
 final readonly class Column implements JsonSerializable
@@ -21,6 +22,7 @@ final readonly class Column implements JsonSerializable
     /** @return array{key: string, label: string, sortable: bool, type: string, wrap?: true} */
     public function jsonSerialize(): array
     {
-        return ['key' => $this->key, 'label' => $this->label, 'sortable' => $this->sortable, 'type' => $this->type] + ($this->wrap ? ['wrap' => true] : []);
+        // The heading in the panel's language (written in English).
+        return ['key' => $this->key, 'label' => AdminWords::say($this->label), 'sortable' => $this->sortable, 'type' => $this->type] + ($this->wrap ? ['wrap' => true] : []);
     }
 }

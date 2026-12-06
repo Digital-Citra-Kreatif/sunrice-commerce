@@ -1,3 +1,6 @@
+/** The panel's words in the user's language (window.Sunrice.t, as lib/sunrice's t()), without importing the runtime: plain helpers load in Node's tests. */
+const t = (text: string): string => (globalThis as { Sunrice?: { t?: (text: string) => string } }).Sunrice?.t?.(text) ?? text;
+
 /** A list page's state, as TableQuery (src/Admin/Tables/TableQuery.php) reports it in `meta`. */
 export interface TableMeta { search: string | null; sort: string | null; direction: 'asc' | 'desc'; filters: Record<string, string>; perPage: number }
 
@@ -20,7 +23,7 @@ export function tableQuery(meta: TableMeta, changes: Partial<TableMeta> & { page
 /** A cell's text when the page doesn't draw it: null as a dash, everything else as text. */
 export function cellText(value: unknown): string {
     if (value === null || value === undefined || value === '') return '—';
-    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+    if (typeof value === 'boolean') return value ? t('Yes') : t('No');
 
     return String(value);
 }

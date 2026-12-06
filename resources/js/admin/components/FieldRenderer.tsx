@@ -1,3 +1,4 @@
+import { t } from '../lib/sunrice';
 import * as React from 'react';
 import * as Ui from '../shims/ui';
 import { cn } from '../lib/cn';
@@ -254,12 +255,12 @@ function Repeater({ field, value, onChange, path, errors, label, scope = {} }: {
                                 className="cm:flex cm:min-w-0 cm:flex-1 cm:items-center cm:gap-2 cm:rounded-lg cm:px-3 cm:py-2.5 cm:text-left cm:text-sm cm:disabled:cursor-default cm:focus-visible:ring-2 cm:focus-visible:ring-ring cm:focus-visible:outline-none">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('cm:size-4 cm:shrink-0 cm:text-muted-foreground cm:transition-transform', !shown && 'cm:-rotate-90')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                                 <span className="cm:shrink-0 cm:tabular-nums cm:text-muted-foreground">{i + 1}.</span>
-                                <span className="cm:truncate cm:font-medium">{summary || (filledRow(row) && item ? `${item.charAt(0).toUpperCase()}${item.slice(1)} ${i + 1}` : `New ${item ?? label.toLowerCase()}`)}</span>
+                                <span className="cm:truncate cm:font-medium">{summary || (filledRow(row) && item ? `${item.charAt(0).toUpperCase()}${item.slice(1)} ${i + 1}` : t('New :item', { item: item ?? label.toLowerCase() }))}</span>
                             </button>
-                            <Button type="button" size="sm" variant="ghost" disabled={i === 0} aria-label={`Move ${i + 1} up`}
-                                onClick={() => set(swap(rows, i), swap(keys.current, i))}>Move up</Button>
-                            <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${i + 1}`}
-                                onClick={() => set(rows.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))}>Remove</Button>
+                            <Button type="button" size="sm" variant="ghost" disabled={i === 0} aria-label={t('Move :number up', { number: i + 1 })}
+                                onClick={() => set(swap(rows, i), swap(keys.current, i))}>{t('Move up')}</Button>
+                            <Button type="button" size="sm" variant="ghost" aria-label={t('Remove :number', { number: i + 1 })}
+                                onClick={() => set(rows.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))}>{t('Remove')}</Button>
                         </div>
                         <div id={bodyId} hidden={!shown} className="cm:border-t cm:p-4">
                             <FieldRenderer fields={field.fields ?? []} values={row} errors={errors} pathPrefix={rowPath} scope={scope}
@@ -271,7 +272,7 @@ function Repeater({ field, value, onChange, path, errors, label, scope = {} }: {
             <div>
                 <Button type="button" size="sm" variant="outline" disabled={max !== null && rows.length >= max}
                     onClick={() => { const key = next.current++; setOpen((current) => new Set(current).add(key)); set([...rows, blank()], [...keys.current, key]); }}>
-                    {item ? `Add ${article(item)} ${item}` : `Add ${label.toLowerCase()}`}
+                    {item ? t(article(item) === 'an' ? t('Add an :item') : t('Add a :item'), { item }) : t('Add :item', { item: label.toLowerCase() })}
                 </Button>
             </div>
         </div>
@@ -292,7 +293,7 @@ function PerLanguage({ field, value, onChange, path, errors }: { field: FieldDef
         <LanguageTabs value={current} onValueChange={setCurrent} label={field.label}
             languages={languages.map((l) => ({
                 code: l.handle, name: l.label, main: l.handle === main, missing: l.handle !== main && empty(l.handle),
-                status: failing(l.handle) ? { tone: 'warning', label: 'Has an error' } : undefined,
+                status: failing(l.handle) ? { tone: 'warning', label: t('Has an error') } : undefined,
             }))}>
             {(code: string) => (
                 // The tab names the language, so its field doesn't.

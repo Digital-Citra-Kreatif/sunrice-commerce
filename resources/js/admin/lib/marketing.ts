@@ -1,5 +1,8 @@
 /** Helpers of the marketing editor (Commerce/Marketing/Editor): audience rules and smart tags. */
 
+/** The panel's words in the user's language (window.Sunrice.t, as lib/sunrice's t()), without importing the runtime: plain helpers load in Node's tests. */
+const t = (text: string): string => (globalThis as { Sunrice?: { t?: (text: string) => string } }).Sunrice?.t?.(text) ?? text;
+
 export interface RuleDef {
     label: string;
     group: string;
@@ -94,5 +97,6 @@ export function rate(part: number, total: number): string {
 
 /** A campaign or recipient status as staff read it: "draft" → "Draft". */
 export function statusLabel(status: string): string {
-    return status === '' ? status : status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
+    // Draft, Scheduled, Sending, Sent, Cancelled, Active, Paused, Queued, Failed, Skipped… in the panel's language.
+    return status === '' ? status : t(status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' '));
 }

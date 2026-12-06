@@ -1,4 +1,4 @@
-import { React, adminUrl, fetchJson, ui } from '../../lib/sunrice';
+import { React, adminUrl, fetchJson, ui, t } from '../../lib/sunrice';
 import { formatMoney } from '../../lib/money';
 import { Money, NativeSelect, NumberInput, Row, Section, Toggle } from './controls';
 import type { TabProps } from './types';
@@ -38,30 +38,30 @@ export function BundleTab({ value, update, path }: TabProps) {
 
     return (
         <div className="cm:grid cm:gap-6">
-            <Section title="Products in the bundle" description="Bundles take their stock from these products.">
+            <Section title={t('Products in the bundle')} description={t('Bundles take their stock from these products.')}>
                 {bundle.items.map((item, i) => {
                     const product = item.variant_id ? known[item.variant_id] : null;
                     return (
                     <div key={i} className="cm:flex cm:flex-wrap cm:items-center cm:gap-3">
                         <div className="cm:flex-1 cm:text-sm">
-                            <span>{product?.label || (product === undefined ? 'Loading product…' : 'Unavailable product')}</span>
-                            {product?.available === false && !item.choose && <p className="cm:text-xs cm:text-destructive">Replace this unavailable variant to sell the bundle.</p>}
+                            <span>{product?.label || (product === undefined ? t('Loading product…') : t('Unavailable product'))}</span>
+                            {product?.available === false && !item.choose && <p className="cm:text-xs cm:text-destructive">{t('Replace this unavailable variant to sell the bundle.')}</p>}
                             <div className="cm:mt-2">
-                                <Toggle id={`${path}-bundle-choose-${i}`} label="Shopper picks the variant" checked={!!item.choose}
-                                    hint="They choose another variant of this product (a finish, a size); this one is picked when they don't."
+                                <Toggle id={`${path}-bundle-choose-${i}`} label={t('Shopper picks the variant')} checked={!!item.choose}
+                                    hint={t('They choose another variant of this product (a finish, a size); this one is picked when they don\'t.')}
                                     onChange={(choose) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, choose } : x)) })} />
                             </div>
                         </div>
                         <div className="cm:grid cm:w-24 cm:gap-1">
-                            <label htmlFor={`${path}-bundle-qty-${i}`} className="cm:text-xs cm:text-muted-foreground">Quantity</label>
+                            <label htmlFor={`${path}-bundle-qty-${i}`} className="cm:text-xs cm:text-muted-foreground">{t('Quantity')}</label>
                             <NumberInput id={`${path}-bundle-qty-${i}`} min={1} value={item.quantity} onChange={(q) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, quantity: q ?? 1 } : x)) })} />
                         </div>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setBundle({ items: bundle.items.filter((_, j) => j !== i) })}>Remove</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setBundle({ items: bundle.items.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
                     </div>
                     );
                 })}
                 <div className="cm:relative">
-                    <Input value={query} placeholder="Search products or SKUs to add…" aria-label="Add a product to the bundle" onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} />
+                    <Input value={query} placeholder={t('Search products or SKUs to add…')} aria-label={t('Add a product to the bundle')} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} />
                     {results.length > 0 && (
                         <ul className="cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow">
                             {results.map((r) => (
@@ -76,18 +76,18 @@ export function BundleTab({ value, update, path }: TabProps) {
                     )}
                 </div>
             </Section>
-            <Section title="Bundle price" description={complete ? `The products cost ${formatMoney(sum)} together.` : 'Add available products to see the combined price.'}>
+            <Section title={t('Bundle price')} description={complete ? t('The products cost :amount together.', { amount: formatMoney(sum) }) : t('Add available products to see the combined price.')}>
                 <div className="cm:grid cm:gap-3 cm:sm:grid-cols-2">
-                    <Row label="Price" htmlFor={`${path}-bundle-pricing`}>
+                    <Row label={t('Price')} htmlFor={`${path}-bundle-pricing`}>
                         <NativeSelect id={`${path}-bundle-pricing`} value={bundle.pricing} onChange={(pricing) => setBundle({ pricing, value: 0 })}
-                            options={[['fixed', 'Its own price (General tab)'], ['percent_off', 'Total minus a percentage'], ['amount_off', 'Total minus an amount']]} />
+                            options={[['fixed', t('Its own price (General tab)')], ['percent_off', t('Total minus a percentage')], ['amount_off', t('Total minus an amount')]]} />
                     </Row>
-                    {bundle.pricing === 'percent_off' && <Row label="Percent off" htmlFor={`${path}-bundle-value`}><NumberInput id={`${path}-bundle-value`} value={bundle.value / 100} onChange={(v) => setBundle({ value: Math.round((v ?? 0) * 100) })} /></Row>}
-                    {bundle.pricing === 'amount_off' && <Row label="Amount off" htmlFor={`${path}-bundle-value`}><Money id={`${path}-bundle-value`} value={bundle.value} nullable={false} onChange={(v) => setBundle({ value: v ?? 0 })} /></Row>}
+                    {bundle.pricing === 'percent_off' && <Row label={t('Percent off')} htmlFor={`${path}-bundle-value`}><NumberInput id={`${path}-bundle-value`} value={bundle.value / 100} onChange={(v) => setBundle({ value: Math.round((v ?? 0) * 100) })} /></Row>}
+                    {bundle.pricing === 'amount_off' && <Row label={t('Amount off')} htmlFor={`${path}-bundle-value`}><Money id={`${path}-bundle-value`} value={bundle.value} nullable={false} onChange={(v) => setBundle({ value: v ?? 0 })} /></Row>}
                 </div>
                 {complete && bundle.pricing !== 'fixed' && (
                     <p className="cm:text-sm" data-bundle-result>
-                        Shoppers pay <strong>{formatMoney(pays)}</strong>{sum - pays > 0 && <span className="cm:text-muted-foreground"> (they save {formatMoney(sum - pays)})</span>}.
+                        {t('Shoppers pay')} <strong>{formatMoney(pays)}</strong>{sum - pays > 0 && <span className="cm:text-muted-foreground"> (they save {formatMoney(sum - pays)})</span>}.
                     </p>
                 )}
             </Section>

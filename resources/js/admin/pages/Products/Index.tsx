@@ -1,4 +1,4 @@
-import { adminUrl, inertia, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -12,28 +12,28 @@ export default function ProductsIndex(props: DataTableProps & { create: Array<{ 
     const { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
     const { Link } = inertia;
     useCommerceShared();
-    useBreadcrumbs([{ label: 'Shop', href: adminUrl('commerce') }, { label: 'Products' }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Products') }]);
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title="Products" description="Products are entries: opening one goes to the editor."
-                primary={props.create.length === 1 ? <Button asChild><Link href={adminUrl(props.create[0].url)}>New product</Link></Button>
+            <PageHeader title={t('Products')} description={t('Products are entries: opening one goes to the editor.')}
+                primary={props.create.length === 1 ? <Button asChild><Link href={adminUrl(props.create[0].url)}>{t('New product')}</Link></Button>
                     : props.create.length > 1 ? (
                         // Several product collections: choose which the product goes in.
                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button>New product</Button></DropdownMenuTrigger>
+                            <DropdownMenuTrigger asChild><Button>{t('New product')}</Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 {props.create.map((c) => <DropdownMenuItem key={c.url} asChild><Link href={adminUrl(c.url)}>{c.label}</Link></DropdownMenuItem>)}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     ) : undefined}
                 menu={[
-                    ...(props.canExport ? [{ label: 'Export CSV', href: adminUrl('commerce/products/export'), download: true }] : []),
-                    ...(props.canImport ? [{ label: 'Import CSV', href: adminUrl('commerce/products/import') }] : []),
+                    ...(props.canExport ? [{ label: t('Export CSV'), href: adminUrl('commerce/products/export'), download: true }] : []),
+                    ...(props.canImport ? [{ label: t('Import CSV'), href: adminUrl('commerce/products/import') }] : []),
                 ]} />
             <DataTable
                 {...props}
-                searchPlaceholder="Search titles or SKUs…"
+                searchPlaceholder={t('Search titles or SKUs…')}
                 rowHref={(row: Row) => adminUrl(row.href)}
                 renderCell={(row: Row, column: { key: string }) => {
                     switch (column.key) {
@@ -41,8 +41,8 @@ export default function ProductsIndex(props: DataTableProps & { create: Array<{ 
                             return (
                                 <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
                                     <span className="cm:font-medium">{row.product_title}</span>
-                                    {row.featured && <StatusBadge tone="info">Featured</StatusBadge>}
-                                    {row.sync_failed && <span title={row.sync_error ?? ''}><StatusBadge tone="error">Can't be bought</StatusBadge></span>}
+                                    {row.featured && <StatusBadge tone="info">{t('Featured')}</StatusBadge>}
+                                    {row.sync_failed && <span title={row.sync_error ?? ''}><StatusBadge tone="error">{t('Can\'t be bought')}</StatusBadge></span>}
                                 </span>
                             );
                         case 'state':

@@ -1,5 +1,5 @@
 import { cn } from '../lib/cn';
-import { adminUrl, inertia, ui } from '../lib/sunrice';
+import { adminUrl, inertia, ui, t, panelLocale } from '../lib/sunrice';
 
 export interface Kpi {
     key: string;
@@ -38,10 +38,10 @@ export function KpiCard({ kpi, className }: { kpi: Kpi; className?: string }) {
             {change !== null && (
                 <span
                     className={cn('cm:text-xs cm:font-medium', change > 0 ? 'cm:text-emerald-600' : change < 0 ? 'cm:text-red-600' : 'cm:text-muted-foreground')}
-                    title="Compared with the previous period"
+                    title={t('Compared with the previous period')}
                 >
-                    <span aria-hidden>{change > 0 ? '▲' : change < 0 ? '▼' : '•'}</span> {Math.abs(change).toLocaleString(undefined, { maximumFractionDigits: 1 })}%
-                    <span className="cm:sr-only">{change > 0 ? ' up' : change < 0 ? ' down' : ''} from the previous period</span>
+                    <span aria-hidden>{change > 0 ? '▲' : change < 0 ? '▼' : '•'}</span> {Math.abs(change).toLocaleString(panelLocale(), { maximumFractionDigits: 1 })}%
+                    <span className="cm:sr-only">{' '}{change > 0 ? t('up from the previous period') : change < 0 ? t('down from the previous period') : t('from the previous period')}</span>
                 </span>
             )}
             {kpi.hint && <span className="cm:text-xs cm:text-muted-foreground">{kpi.hint}</span>}

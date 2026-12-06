@@ -1,4 +1,4 @@
-import { ui } from '../lib/sunrice';
+import { ui, t } from '../lib/sunrice';
 import { useCommerceShared } from '../lib/store';
 import type { FieldProps } from '../sunrice';
 import { fromLocal, toLocal } from '../lib/dates';
@@ -15,12 +15,12 @@ export default function DateTimeRangeField({ value, onChange, id }: FieldProps<R
         <div className="cm:grid cm:gap-1.5">
             <div className="cm:grid cm:gap-3 cm:sm:grid-cols-2">
                 <div className="cm:grid cm:gap-1">
-                    <Label htmlFor={`${id}-start`}>Starts</Label>
+                    <Label htmlFor={`${id}-start`}>{t('Starts')}</Label>
                     <Input id={`${id}-start`} type="datetime-local" value={toLocal(range.start, timezone)}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...range, start: fromLocal(e.target.value) })} />
                 </div>
                 <div className="cm:grid cm:gap-1">
-                    <Label htmlFor={`${id}-end`}>Ends</Label>
+                    <Label htmlFor={`${id}-end`}>{t('Ends')}</Label>
                     <Input id={`${id}-end`} type="datetime-local" value={toLocal(range.end, timezone)}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...range, end: fromLocal(e.target.value) })} />
                 </div>

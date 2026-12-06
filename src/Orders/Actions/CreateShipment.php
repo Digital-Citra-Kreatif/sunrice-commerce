@@ -36,7 +36,7 @@ class CreateShipment
             /** @var Order $locked */
             $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($locked->isQuote() || $locked->trashed() || ! $locked->needsShipping() || ! in_array($locked->status, [OrderStatus::PROCESSING, OrderStatus::COMPLETED, OrderStatus::ON_HOLD], true)) {
-                throw ValidationException::withMessages(['items' => 'Only processing orders with something to ship can get a shipment.']);
+                throw ValidationException::withMessages(['items' => __('Only processing orders with something to ship can get a shipment.')]);
             }
             $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
             $requestedQty = [];
@@ -53,13 +53,13 @@ class CreateShipment
                 /** @var OrderItem|null $item */
                 $item = $lines->get($id);
                 if ($item === null || $qty > $item->unfulfilled()) {
-                    throw ValidationException::withMessages(['items' => 'A quantity is more than is left to ship.']);
+                    throw ValidationException::withMessages(['items' => __('A quantity is more than is left to ship.')]);
                 }
                 $rows[] = ['order_item_id' => $item->id, 'quantity' => $qty];
                 $item->increment('fulfilled_quantity', $qty);
             }
             if ($rows === []) {
-                throw ValidationException::withMessages(['items' => 'Choose what is in this parcel.']);
+                throw ValidationException::withMessages(['items' => __('Choose what is in this parcel.')]);
             }
             $courier = $details['courier'] ?? null;
             $preset = $courier !== null && $courier !== '' ? $this->couriers->get($courier) : null;

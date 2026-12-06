@@ -50,7 +50,7 @@ class ProductField extends FieldType
             $variant = $value['variants'][(int) $m[1]] ?? [];
             $sku = is_array($variant) ? ($variant['sku'] ?? null) : null;
 
-            return 'Variant '.((int) $m[1] + 1).($sku ? " ({$sku})" : '').': ';
+            return __('Variant :number', ['number' => (int) $m[1] + 1]).($sku ? " ({$sku})" : '').': ';
         }
 
         return '';

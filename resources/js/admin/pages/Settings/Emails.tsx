@@ -1,4 +1,4 @@
-import { adminUrl, inertia, ui } from '../../lib/sunrice';
+import { adminUrl, inertia, ui, t } from '../../lib/sunrice';
 import { SettingsLayout } from '../../components/SettingsLayout';
 import { StatusBadge } from '../../components/StatusBadge';
 import type { MenuItem } from '../../lib/store';
@@ -8,10 +8,10 @@ interface EmailRow { key: string; label: string; audience: 'customer' | 'staff';
 export default function Emails({ sections, emails }: { sections: MenuItem[]; emails: EmailRow[] }) {
     const { CollapsibleCard, CollapsibleCardGroup, Switch, Button } = ui;
     const { Link, router } = inertia;
-    const groups: Array<[string, EmailRow[]]> = [['To customers', emails.filter((e) => e.audience === 'customer')], ['To staff', emails.filter((e) => e.audience === 'staff')]];
+    const groups: Array<[string, EmailRow[]]> = [[t('To customers'), emails.filter((e) => e.audience === 'customer')], [t('To staff'), emails.filter((e) => e.audience === 'staff')]];
 
     return (
-        <SettingsLayout sections={sections} current="emails" title="Emails" description="What the store sends, and to whom. Open an email to change its texts, recipients and attachments.">
+        <SettingsLayout sections={sections} current="emails" title={t('Emails')} description={t('What the store sends, and to whom. Open an email to change its texts, recipients and attachments.')}>
             <CollapsibleCardGroup className="cm:gap-6">
             {groups.map(([title, rows]) => rows.length > 0 && (
                 // Folds away, remembered per browser; folded, it says how many are sent.
@@ -27,11 +27,11 @@ export default function Emails({ sections, emails }: { sections: MenuItem[]; ema
                                     <div className="cm:flex cm:items-center cm:gap-2">
                                         {e.preview_url && (
                                             <>
-                                                <Button size="sm" variant="ghost" asChild><a href={e.preview_url} target="_blank" rel="noreferrer">Preview</a></Button>
-                                                <Button size="sm" variant="ghost" onClick={() => router.post(adminUrl(`commerce/settings/emails/${e.key}/test`), {}, { preserveScroll: true })}>Send test</Button>
+                                                <Button size="sm" variant="ghost" asChild><a href={e.preview_url} target="_blank" rel="noreferrer">{t('Preview')}</a></Button>
+                                                <Button size="sm" variant="ghost" onClick={() => router.post(adminUrl(`commerce/settings/emails/${e.key}/test`), {}, { preserveScroll: true })}>{t('Send test')}</Button>
                                             </>
                                         )}
-                                        {e.locked ? <StatusBadge>Always sent</StatusBadge> : (
+                                        {e.locked ? <StatusBadge>{t('Always sent')}</StatusBadge> : (
                                             <Switch checked={e.enabled} aria-label={`Send ${e.label}`}
                                                 onCheckedChange={(on: boolean) => router.put(adminUrl(`commerce/settings/emails/${e.key}/enabled`), { enabled: on }, { preserveScroll: true })} />
                                         )}

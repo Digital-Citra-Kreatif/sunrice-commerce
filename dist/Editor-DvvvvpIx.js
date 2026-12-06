@@ -1,0 +1,257 @@
+import { d as L, u as M, a as b, t as i, i as O, R as N, l as j, j as c, b as a, P as V, c as G, M as F, q as K, F as $ } from "./main-CdOvQdCk.js";
+function X({ mode: l, order: o, paymentMethods: C, canOverride: _, canMarkPaid: I = !1, variantsUrl: J, previewUrl: Q, submitUrl: q }) {
+  const { Card: u, CardContent: g, CardHeader: v, CardTitle: f, Button: T, Input: r, Label: d, Checkbox: S, Textarea: U } = G;
+  L(), M([
+    { label: i("Shop"), href: b("commerce") },
+    { label: i("Orders"), href: b("commerce/orders") },
+    ...o ? [{ label: o.number, href: b(`commerce/orders/${o.id}`) }] : [],
+    { label: l === "create" ? i("New order") : l === "quote" ? i("Quote") : i("Edit items") }
+  ]);
+  const t = O.useForm({
+    email: "",
+    name: "",
+    phone: "",
+    lines: o?.lines ?? [],
+    shipping: o?.shipping ?? { label: "", cost: 0 },
+    discount: o?.discount ?? { label: "", amount: 0 },
+    shipping_address: { name: "", phone: "", country: "ID", province_code: null, city_code: null, district_code: null, village_code: null, line1: "", line2: "", postal_code: "" },
+    payment_status: "unpaid",
+    payment_method: C[0]?.value ?? "",
+    reference: "",
+    note: "",
+    send_link: !1,
+    notify: !1,
+    valid_until: o?.valid_until ?? "",
+    send: !0
+  }), m = t.errors, [x, E] = N.useState(""), [P, y] = N.useState([]), [p, D] = N.useState(null);
+  N.useEffect(() => {
+    if (x.trim().length < 2) {
+      y([]);
+      return;
+    }
+    const e = setTimeout(() => j(`${b(J)}&q=${encodeURIComponent(x)}`).then((n) => y(n.data)).catch(() => y([])), 250);
+    return () => clearTimeout(e);
+  }, [x]), N.useEffect(() => {
+    if (t.data.lines.length === 0) {
+      D(null);
+      return;
+    }
+    const e = setTimeout(() => {
+      j(b(Q), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        lines: t.data.lines.map(({ item_id: n, variant_id: s, quantity: h, unit_price: k }) => ({ item_id: n, variant_id: s, quantity: h, unit_price: k })),
+        shipping: t.data.shipping,
+        ..._ ? { discount: t.data.discount } : {},
+        shipping_address: l === "create" ? t.data.shipping_address : void 0
+      }) }).then(D).catch(() => D(null));
+    }, 300);
+    return () => clearTimeout(e);
+  }, [JSON.stringify([t.data.lines, t.data.shipping, t.data.discount, t.data.shipping_address])]);
+  const z = (e) => {
+    const n = t.data.lines.findIndex((s) => s.variant_id === e.id && !s.item_id);
+    t.setData("lines", n >= 0 ? t.data.lines.map((s, h) => h === n ? { ...s, quantity: s.quantity + 1 } : s) : [...t.data.lines, { variant_id: e.id, label: e.label, sku: e.sku, quantity: 1, price: e.price, unit_price: null }]), E(""), y([]);
+  }, R = (e, n) => t.setData("lines", t.data.lines.map((s, h) => h === e ? { ...s, ...n } : s)), A = (e) => {
+    e.preventDefault(), t.transform((n) => {
+      const s = { ...n, lines: n.lines.map(({ item_id: h, variant_id: k, quantity: B, unit_price: H }) => ({ item_id: h, variant_id: k, quantity: B, unit_price: H })) };
+      return _ || delete s.discount, s;
+    }), l === "create" ? t.post(b(q)) : t.put(b(q));
+  }, w = (e) => p?.lines.find((n) => n.variant_id === e);
+  return /* @__PURE__ */ c("form", { onSubmit: A, className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl", children: [
+    /* @__PURE__ */ a(
+      V,
+      {
+        title: l === "create" ? i("New order") : l === "quote" ? i("Quote :number", { number: o?.number ?? "" }) : i("Edit :number", { number: o?.number ?? "" }),
+        description: l === "edit" ? i("Existing lines keep their price; new lines use today's price. The stock difference is reserved or given back.") : l === "quote" ? i("For :customer. Set the prices, shipping and discount, then send it.", { customer: o?.customer ?? "" }) : i("An order for a customer, from a chat or a call.")
+      }
+    ),
+    /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
+      /* @__PURE__ */ c("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
+        /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Products") }) }),
+          /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3", children: [
+            /* @__PURE__ */ c("div", { className: "cm:relative", children: [
+              /* @__PURE__ */ a(r, { placeholder: i("Search products by name or SKU…"), value: x, onChange: (e) => E(e.target.value), "aria-label": i("Search products") }),
+              P.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: P.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => z(e), children: /* @__PURE__ */ c("span", { children: [
+                e.label,
+                e.sku ? /* @__PURE__ */ c("span", { className: "cm:text-muted-foreground", children: [
+                  " · ",
+                  e.sku
+                ] }) : null
+              ] }) }) }, e.id)) })
+            ] }),
+            m.lines && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: m.lines }),
+            t.data.lines.length === 0 ? /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-muted-foreground", children: i("No products yet.") }) : /* @__PURE__ */ a("ul", { className: "cm:divide-y cm:divide-border", children: t.data.lines.map((e, n) => /* @__PURE__ */ c("li", { className: "cm:grid cm:items-center cm:gap-2 cm:py-2 cm:sm:grid-cols-[1fr_5rem_9rem_7rem_auto]", children: [
+              /* @__PURE__ */ c("div", { className: "cm:min-w-0 cm:text-sm", children: [
+                /* @__PURE__ */ a("p", { className: "cm:font-medium", children: e.label }),
+                e.sku && /* @__PURE__ */ a("p", { className: "cm:text-xs cm:text-muted-foreground", children: e.sku })
+              ] }),
+              /* @__PURE__ */ a(r, { type: "number", min: 1, "aria-label": i("Quantity"), value: e.quantity, onChange: (s) => R(n, { quantity: Math.max(1, Number(s.target.value)) }) }),
+              _ ? /* @__PURE__ */ a(
+                F,
+                {
+                  value: e.unit_price,
+                  invalid: !!e.needs_price && e.unit_price === null && !!t.errors[`lines.${n}.unit_price`],
+                  placeholder: e.needs_price ? i("Set a price") : w(e.variant_id)?.unit_price_formatted ?? "",
+                  onChange: (s) => R(n, { unit_price: s })
+                }
+              ) : /* @__PURE__ */ a("span", { className: "cm:text-sm", children: w(e.variant_id)?.unit_price_formatted ?? "…" }),
+              /* @__PURE__ */ a("span", { className: "cm:text-sm cm:font-medium cm:sm:text-right", children: w(e.variant_id)?.total ?? "" }),
+              /* @__PURE__ */ a(T, { type: "button", variant: "ghost", size: "sm", "aria-label": i("Remove"), onClick: () => t.setData("lines", t.data.lines.filter((s, h) => h !== n)), children: "×" })
+            ] }, `${e.item_id ?? "n"}-${e.variant_id}-${n}`)) }),
+            p?.notices.map((e, n) => /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-amber-700", children: e }, n))
+          ] })
+        ] }),
+        l === "create" && /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Customer") }) }),
+          /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3 cm:sm:grid-cols-3", children: [
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ c(d, { htmlFor: "m-email", children: [
+                i("Email"),
+                " *"
+              ] }),
+              /* @__PURE__ */ a(r, { id: "m-email", type: "email", value: t.data.email, onChange: (e) => t.setData("email", e.target.value) }),
+              m.email && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: m.email })
+            ] }),
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "m-name", children: i("Name") }),
+              /* @__PURE__ */ a(r, { id: "m-name", value: t.data.name, onChange: (e) => t.setData("name", e.target.value) })
+            ] }),
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "m-phone", children: i("Phone") }),
+              /* @__PURE__ */ a(r, { id: "m-phone", value: t.data.phone, onChange: (e) => t.setData("phone", e.target.value) })
+            ] })
+          ] })
+        ] }),
+        l === "create" && (p?.needs_shipping ?? !0) && /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Shipping address") }) }),
+          /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3", children: [
+            /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-3 cm:sm:grid-cols-2", children: ["name", "phone"].map((e) => /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: `a-${e}`, children: e === "name" ? i("Recipient") : i("Phone") }),
+              /* @__PURE__ */ a(r, { id: `a-${e}`, value: String(t.data.shipping_address[e] ?? ""), onChange: (n) => t.setData("shipping_address", { ...t.data.shipping_address, [e]: n.target.value }) })
+            ] }, e)) }),
+            /* @__PURE__ */ a(
+              K,
+              {
+                field: { handle: "region", type: "commerce_region", label: i("Region"), config: { depth: "village" } },
+                id: "shipping_address",
+                value: t.data.shipping_address,
+                onChange: (e) => t.setData("shipping_address", { ...t.data.shipping_address, ...e ?? {} })
+              }
+            ),
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "a-line1", children: i("Street address") }),
+              /* @__PURE__ */ a(r, { id: "a-line1", value: String(t.data.shipping_address.line1 ?? ""), onChange: (e) => t.setData("shipping_address", { ...t.data.shipping_address, line1: e.target.value }) })
+            ] }),
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1 cm:sm:w-48", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "a-postal", children: i("Postal code") }),
+              /* @__PURE__ */ a(r, { id: "a-postal", value: String(t.data.shipping_address.postal_code ?? ""), onChange: (e) => t.setData("shipping_address", { ...t.data.shipping_address, postal_code: e.target.value }) })
+            ] })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ c("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
+        /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: _ ? i("Shipping and discount") : i("Shipping") }) }),
+          /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3", children: [
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "s-label", children: i("Shipping method") }),
+              /* @__PURE__ */ a(r, { id: "s-label", placeholder: i("JNE REG"), value: t.data.shipping.label, onChange: (e) => t.setData("shipping", { ...t.data.shipping, label: e.target.value }) })
+            ] }),
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "s-cost", children: i("Shipping cost") }),
+              /* @__PURE__ */ a(F, { id: "s-cost", allowNull: !1, value: t.data.shipping.cost, onChange: (e) => t.setData("shipping", { ...t.data.shipping, cost: e ?? 0 }) }),
+              m.shipping && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: m.shipping })
+            ] }),
+            _ && /* @__PURE__ */ c($, { children: [
+              /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+                /* @__PURE__ */ a(d, { htmlFor: "d-label", children: i("Discount label") }),
+                /* @__PURE__ */ a(r, { id: "d-label", value: t.data.discount.label, onChange: (e) => t.setData("discount", { ...t.data.discount, label: e.target.value }) })
+              ] }),
+              /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+                /* @__PURE__ */ a(d, { htmlFor: "d-amount", children: i("Discount") }),
+                /* @__PURE__ */ a(F, { id: "d-amount", allowNull: !1, value: t.data.discount.amount, onChange: (e) => t.setData("discount", { ...t.data.discount, amount: e ?? 0 }) }),
+                m.discount && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: m.discount })
+              ] })
+            ] })
+          ] })
+        ] }),
+        /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Total") }) }),
+          /* @__PURE__ */ a(g, { className: "cm:grid cm:gap-1 cm:text-sm", children: p ? /* @__PURE__ */ c($, { children: [
+            /* @__PURE__ */ c("p", { className: "cm:flex cm:justify-between", children: [
+              /* @__PURE__ */ a("span", { children: i("Subtotal") }),
+              /* @__PURE__ */ a("span", { children: p.totals.subtotal })
+            ] }),
+            /* @__PURE__ */ c("p", { className: "cm:flex cm:justify-between", children: [
+              /* @__PURE__ */ a("span", { children: i("Discount") }),
+              /* @__PURE__ */ c("span", { children: [
+                "−",
+                p.totals.discount
+              ] })
+            ] }),
+            /* @__PURE__ */ c("p", { className: "cm:flex cm:justify-between", children: [
+              /* @__PURE__ */ a("span", { children: i("Shipping") }),
+              /* @__PURE__ */ a("span", { children: p.totals.shipping })
+            ] }),
+            /* @__PURE__ */ c("p", { className: "cm:flex cm:justify-between cm:text-base cm:font-semibold", children: [
+              /* @__PURE__ */ a("span", { children: i("Total") }),
+              /* @__PURE__ */ a("span", { children: p.totals.total })
+            ] })
+          ] }) : /* @__PURE__ */ a("p", { className: "cm:text-muted-foreground", children: i("Add products to see the total.") }) })
+        ] }),
+        l === "create" && /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Payment") }) }),
+          /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3 cm:text-sm", children: [
+            ["unpaid", "paid"].filter((e) => e === "unpaid" || I).map((e) => /* @__PURE__ */ c("label", { className: "cm:flex cm:items-center cm:gap-2", children: [
+              /* @__PURE__ */ a("input", { type: "radio", name: "payment_status", checked: t.data.payment_status === e, onChange: () => t.setData("payment_status", e) }),
+              e === "unpaid" ? i("Unpaid: the customer pays later") : i("Paid already")
+            ] }, e)),
+            m.payment_status && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: m.payment_status }),
+            C.length > 0 && /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "p-method", children: i("Method") }),
+              /* @__PURE__ */ c("select", { id: "p-method", className: "cm:h-9 cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3", value: t.data.payment_method, onChange: (e) => t.setData("payment_method", e.target.value), children: [
+                /* @__PURE__ */ a("option", { value: "", children: "—" }),
+                C.map((e) => /* @__PURE__ */ a("option", { value: e.value, children: e.label }, e.value))
+              ] })
+            ] }),
+            t.data.payment_status === "paid" ? /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "p-ref", children: i("Reference") }),
+              /* @__PURE__ */ a(r, { id: "p-ref", value: t.data.reference, onChange: (e) => t.setData("reference", e.target.value) })
+            ] }) : /* @__PURE__ */ c("label", { className: "cm:flex cm:items-center cm:gap-2", children: [
+              /* @__PURE__ */ a(S, { checked: t.data.send_link, onCheckedChange: (e) => t.setData("send_link", e === !0) }),
+              " ",
+              i("Email the customer the link to pay")
+            ] }),
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "m-note", children: i("Internal note") }),
+              /* @__PURE__ */ a(U, { id: "m-note", value: t.data.note, onChange: (e) => t.setData("note", e.target.value) })
+            ] })
+          ] })
+        ] }),
+        l === "quote" && /* @__PURE__ */ c(u, { children: [
+          /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Validity") }) }),
+          /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3 cm:text-sm", children: [
+            /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
+              /* @__PURE__ */ a(d, { htmlFor: "q-valid", children: i("Valid until") }),
+              /* @__PURE__ */ a(r, { id: "q-valid", type: "date", value: t.data.valid_until, onChange: (e) => t.setData("valid_until", e.target.value) }),
+              m.valid_until && /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-destructive", children: m.valid_until })
+            ] }),
+            /* @__PURE__ */ c("label", { className: "cm:flex cm:items-center cm:gap-2", children: [
+              /* @__PURE__ */ a(S, { checked: t.data.send, onCheckedChange: (e) => t.setData("send", e === !0) }),
+              " ",
+              i("Send it to the customer now")
+            ] })
+          ] })
+        ] }),
+        l === "edit" && /* @__PURE__ */ c("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
+          /* @__PURE__ */ a(S, { checked: t.data.notify, onCheckedChange: (e) => t.setData("notify", e === !0) }),
+          " ",
+          i("Tell the customer about the change")
+        ] }),
+        /* @__PURE__ */ a(T, { type: "submit", disabled: t.processing || t.data.lines.length === 0, children: l === "create" ? i("Create order") : l === "quote" ? t.data.send ? i("Send quote") : i("Save quote") : i("Save changes") })
+      ] })
+    ] })
+  ] });
+}
+export {
+  X as default
+};
