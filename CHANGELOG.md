@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.6.66 (2026-12-06)
+
+Update with `composer update sunrice/commerce sunrice/cms sunrice/admin`, then `php artisan migrate`
+(two columns on `commerce_flash_sales`). Needs Sunrice CMS/Admin 0.8.8.
+
+### Fixed
+
+- **A missed payment notification can't leave a paid order unpaid.** Midtrans and Xendit tell the
+  store about a payment with a webhook; when that call never arrived (store down or deploying, a
+  firewall, a wrong notification URL), the order stayed unpaid until its deadline, when the expiry's
+  one last check caught it — or the shopper's return did. `commerce:tick` now asks the gateway again
+  about every unpaid gateway payment while it waits (`Payments\PaymentRecheck`): 2 minutes after the
+  payment page, then 5, 10, 20, 30 minutes, then hourly, stopping at the payment's deadline (72 hours
+  without one). Results go through the same code as the webhook (`RecordPaymentResult`, forward only
+  under a row lock; `ResolveCheckoutSession::promote()` for a hosted checkout not yet an order), so a
+  webhook and a re-check change a payment once. `commerce.payments.recheck` (`enabled`, `intervals`,
+  `max_hours`; `COMMERCE_PAYMENT_RECHECK=false` turns it off). [payments.md](docs/payments.md#missed-notifications)
+- **Saving a gateway's settings unchanged no longer switches it to live.** The Sandbox switch read
+  "on" until switched off, but the form showed it off when nothing was saved, so saving the form
+  as it was turned the live keys on. `GatewayMethod::gatewayFields()` now gives the switch
+  `config.default = true` (Midtrans 0.3.2 and Xendit 0.2.2 did this for themselves).
+- **Deleting a user is safe for the store.** A user deleted outright left their customer record and
+  orders linked to an id that no longer existed, and a later account given the same id (SQLite, a
+  restored backup) took them over. Now a user with an open order can't be deleted (the message says
+  why; nothing is removed); otherwise their customer record and orders are unlinked and kept (a
+  verified account with the same email still joins them). Erasing the person stays the explicit
+  Anonymize action (Sunrice Account 0.3.3's note that Commerce anonymises on delete is superseded).
+  [accounts.md](docs/accounts.md#privacy)
+- **Catching up after a scheduler or queue outage.** Flash sale starts and ends were found by
+  comparing with the last tick's time kept in the cache: after the cron had stopped and a
+  `cache:clear` (every deploy), a start or end in between was skipped, and listings could keep a sale
+  price after the sale ended. Each sale now keeps when its start and end were handled, so the next
+  run catches up once, also across several servers. The queue heartbeat is unique: a stopped worker
+  no longer comes back to one heartbeat job per minute. [commands.md](docs/commands.md#commercetick)
+- **Octane / Swoole: no state from one request in the next.** Listeners built once by the event
+  dispatcher kept per-request services (store settings, features, webhooks, vouchers, emails …) from
+  the first request; they now look them up when they run, and the provider resolves through the
+  request's container (`app()`). A new harness (`tests/Octane/OctaneHarness.php`) runs requests through
+  Octane's own worker in one app: carts, accounts, language, settings saved in between, flash sales
+  starting in between and the admin don't leak from one request to the next.
+- **The store's "missing theme" warning is logged again after an hour in a long-lived process.** A
+  static flag kept it silent for the rest of the process (an Octane worker, a parallel test run — the
+  cause of the flaky `ThemeAssetsTest`).
+
 ## 0.6.65 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.

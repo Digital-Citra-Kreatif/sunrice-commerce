@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Promotions\FlashSales;
 
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Sunrice\Commerce\Catalog\CatalogVersion;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\PriceIndex;
@@ -13,36 +13,49 @@ use Sunrice\Commerce\Promotions\FlashSales\Events\FlashSaleEnded;
 use Sunrice\Commerce\Promotions\FlashSales\Events\FlashSaleStarted;
 
 /**
- * commerce:tick step: sales that started or ended since the last tick
- * refresh their products' listing prices, bump the catalog version and
- * fire FlashSaleStarted / FlashSaleEnded (once each).
+ * commerce:tick step: sales that started or ended since they were last
+ * handled refresh their products' listing prices, bump the catalog version
+ * and fire FlashSaleStarted / FlashSaleEnded, once each. Each sale keeps
+ * when its start and end were handled (start_handled_at, end_handled_at;
+ * a changed start or end time clears its mark), so a scheduler that was down
+ * catches up on its next run and a cache:clear in between loses nothing.
  */
 class FlashSaleBoundaries
 {
+    /** @deprecated 0.6.66: the boundaries are marked on each sale; nothing reads this cache key any more. */
     public const LAST_TICK = 'commerce:flash-sales:last-tick';
 
     public function __invoke(): void
     {
         $now = now();
-        // 0.6.43: in the app's timezone, as the stored times are: a UTC Carbon (createFromTimestamp()'s default) is
-        // compared by its wall-clock time, so on Asia/Jakarta every tick for 7 hours saw the sale "start" again.
-        $last = Carbon::createFromTimestamp((int) Cache::get(self::LAST_TICK, $now->copy()->subMinutes(2)->getTimestamp()), $now->getTimezone());
-        Cache::forever(self::LAST_TICK, $now->getTimestamp());
-
-        $started = FlashSale::query()->where('active', true)->where('starts_at', '>', $last)->where('starts_at', '<=', $now)->get();
-        $ended = FlashSale::query()->where('active', true)->where('ends_at', '>', $last)->where('ends_at', '<=', $now)->get();
+        $started = $this->claim('starts_at', 'start_handled_at', $now);
+        $ended = $this->claim('ends_at', 'end_handled_at', $now);
         if ($started->isEmpty() && $ended->isEmpty()) {
             return;
         }
 
         app(ActiveSales::class)->flush();
-        static::refresh($started->merge($ended)->pluck('id')->all());
+        static::refresh($started->merge($ended)->pluck('id')->unique()->values()->all());
         foreach ($started as $sale) {
             FlashSaleStarted::dispatch($sale);
         }
         foreach ($ended as $sale) {
             FlashSaleEnded::dispatch($sale);
         }
+    }
+
+    /**
+     * Active sales whose start (or end) has passed and isn't handled yet, each marked by a conditional update
+     * (only the run that marks it handles it).
+     *
+     * @return Collection<int, FlashSale>
+     */
+    protected function claim(string $at, string $mark, CarbonInterface $now): Collection
+    {
+        return FlashSale::query()->where('active', true)->whereNull($mark)->whereNotNull($at)->where($at, '<=', $now)
+            ->orderBy('id')->limit(100)->get()
+            ->filter(fn (FlashSale $sale): bool => FlashSale::query()->whereKey($sale->id)->whereNull($mark)->update([$mark => $now]) === 1)
+            ->values();
     }
 
     /** @param  array<int, int>  $saleIds  re-index the products of these sales */

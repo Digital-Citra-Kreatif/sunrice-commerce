@@ -1853,6 +1853,7 @@
     "This refund is still waiting for the payment provider. Try again in a few minutes.": "Pengembalian dana ini masih menunggu penyedia pembayaran. Coba lagi beberapa menit lagi.",
     "This refund was settled by hand while the payment provider was asked: check the provider's answer against what was recorded.": "Pengembalian dana ini diselesaikan manual saat penyedia pembayaran sedang ditanya: cocokkan jawaban penyedia dengan yang tercatat.",
     "This SKU is on line :line too.": "SKU ini juga ada di baris :line.",
+    "This user has :count open order. Complete or cancel it first, or anonymize the customer in Shop → Customers.|This user has :count open orders. Complete or cancel them first, or anonymize the customer in Shop → Customers.": "Pengguna ini punya :count pesanan yang masih berjalan. Selesaikan atau batalkan dulu, atau anonimkan pelanggannya di Toko → Pelanggan.|Pengguna ini punya :count pesanan yang masih berjalan. Selesaikan atau batalkan dulu, atau anonimkan pelanggannya di Toko → Pelanggan.",
     "This variant no longer exists.": "Varian ini sudah tidak ada.",
     "This week": "Minggu ini",
     "This year": "Tahun ini",

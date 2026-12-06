@@ -39,7 +39,9 @@ class SendWebhooks
         StockBackIn::class => 'stock.back_in',
     ];
 
-    public function __construct(protected Webhooks $webhooks) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(object $event): void
     {
@@ -47,7 +49,7 @@ class SendWebhooks
             return;
         }
         $name = self::MAP[$event::class] ?? null;
-        if ($name === null || ! $this->webhooks->wanted($name)) {
+        if ($name === null || ! app(Webhooks::class)->wanted($name)) {
             return;
         }
         $data = match (true) {
@@ -60,7 +62,7 @@ class SendWebhooks
             default => null,
         };
         if ($data !== null) {
-            $this->webhooks->send($name, $data);
+            app(Webhooks::class)->send($name, $data);
         }
     }
 

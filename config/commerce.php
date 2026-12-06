@@ -440,6 +440,14 @@ return [
             'btn' => 'BTN',
             'jago' => 'Bank Jago',
         ],
+        // Safety net for missed payment notifications (Payments\PaymentRecheck, run by commerce:tick): unpaid gateway
+        // payments are asked about again while they wait — minutes between asks (the last repeats), stopping at the
+        // payment's deadline or after max_hours. docs/payments.md#missed-notifications
+        'recheck' => [
+            'enabled' => (bool) env('COMMERCE_PAYMENT_RECHECK', true),
+            'intervals' => [2, 5, 10, 20, 30, 60],
+            'max_hours' => 72,
+        ],
     ],
 
     /*

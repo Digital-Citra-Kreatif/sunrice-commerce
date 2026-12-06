@@ -14,19 +14,20 @@ use Sunrice\Commerce\Orders\Events\OrderPaid;
  */
 class IssueGiftCards
 {
-    public function __construct(protected GiftCards $cards, protected Notifier $notifier) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(OrderPaid $event): void
     {
         if (! commerce_feature('loyalty')) {
             return;
         }
-        $cards = $this->cards->issueFor($event->order);
+        $cards = app(GiftCards::class)->issueFor($event->order);
         foreach ($cards as $card) {
-            $this->cards->send($card);
+            app(GiftCards::class)->send($card);
         }
         if ($cards !== []) {
-            $this->notifier->send('gift_card_issued', $event->order->fresh(), ['gift_cards' => $cards]);
+            app(Notifier::class)->send('gift_card_issued', $event->order->fresh(), ['gift_cards' => $cards]);
         }
     }
 }

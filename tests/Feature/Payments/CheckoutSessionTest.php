@@ -11,6 +11,7 @@ use Sunrice\Commerce\Orders\Expiry;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Payments\Contracts\StartsCheckoutSession;
 use Sunrice\Commerce\Payments\Models\Payment;
+use Sunrice\Commerce\Payments\PaymentRecheck;
 use Sunrice\Commerce\Payments\PaymentResult;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -142,4 +143,20 @@ it('keeps an overdue order pending while the gateway still accepts its payment',
     expect($order->fresh()->status)->toBe('pending')
         ->and($order->payment()->status)->toBe('pending')
         ->and(CheckoutSessionGateway::$cancellations)->toBe(0);
+});
+
+it('places a paid draft once when the webhook never comes and the shopper never returns', function () {
+    CheckoutSessionGateway::$checkoutStatus = 'paid';
+    $payment = $this->draft->payment();
+    $this->travel(3)->minutes();
+
+    app(PaymentRecheck::class)();
+    $this->travel(10)->minutes();
+    app(PaymentRecheck::class)();
+    $this->postJson('/commerce/webhooks/fake_redirect', ['reference' => $payment->reference, 'paid' => $payment->amount])->assertOk();
+
+    expect(Order::query()->sole()->payment_status)->toBe('paid')
+        ->and(Order::query()->sole()->number)->not->toBeNull()
+        ->and(CheckoutSessionGateway::$cancellations)->toBe(0);
+    Event::assertDispatchedTimes(OrderPlaced::class, 1);
 });

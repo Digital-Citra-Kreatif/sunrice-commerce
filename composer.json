@@ -22,13 +22,15 @@
     },
     "require-dev": {
         "larastan/larastan": "^3.0",
+        "laravel/octane": "^2.26",
         "laravel/pint": "^1.0",
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^4.0",
         "pestphp/pest-plugin-laravel": "^4.1"
     },
     "conflict": {
-        "sunrice/cms": "<0.8.5"
+        "sunrice/admin": "<0.8.8",
+        "sunrice/cms": "<0.8.8"
     },
     "autoload": {
         "psr-4": {

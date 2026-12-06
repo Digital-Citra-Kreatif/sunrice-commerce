@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Sunrice\Cms\Site\PageCache as SitePageCache;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
@@ -140,4 +141,28 @@ it('puts listing prices back when a running sale is deleted', function () {
     $this->delete("/admin/commerce/flash-sales/{$sale->id}")->assertRedirect();
     expect($this->product->fresh()->min_price)->toBe(50000)
         ->and(FlashSaleSchedule::secondsToNextChange())->toBeNull();
+});
+
+it('catches up on starts and ends missed while the scheduler was down, even after a cache:clear', function () {
+    jakarta();
+    Event::fake([FlashSaleStarted::class, FlashSaleEnded::class]);
+    $this->travelTo(Carbon::parse('2026-12-11T16:58:00Z'));
+    $sale = saveSale($this->product->id, '2026-12-11T17:00:00Z', '2026-12-11T17:30:00Z');
+    (new FlashSaleBoundaries)();
+
+    // No tick from 16:58 until 19:00 (the cron stopped), and a deploy cleared the cache meanwhile.
+    $this->travelTo(Carbon::parse('2026-12-11T19:00:00Z'));
+    Cache::flush();
+    (new FlashSaleBoundaries)();
+    (new FlashSaleBoundaries)();   // a second server's tick, or the next minute
+
+    Event::assertDispatchedTimes(FlashSaleStarted::class, 1);
+    Event::assertDispatchedTimes(FlashSaleEnded::class, 1);
+    expect($sale->fresh()->end_handled_at)->not->toBeNull();
+
+    // Moved to a later evening: handled again when it comes.
+    $sale->fresh()->forceFill(['starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2)])->save();
+    $this->travel(61)->minutes();
+    (new FlashSaleBoundaries)();
+    Event::assertDispatchedTimes(FlashSaleStarted::class, 2);
 });

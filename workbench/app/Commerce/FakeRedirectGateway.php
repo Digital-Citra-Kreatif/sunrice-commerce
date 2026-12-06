@@ -23,8 +23,11 @@ class FakeRedirectGateway extends GatewayMethod
 
     public static string $status = 'pending';
 
-    /** The gateway doesn't answer: creating a page throws. */
+    /** The gateway doesn't answer: creating a page and checks throw. */
     public static bool $down = false;
+
+    /** How many times check() was asked. */
+    public static int $checks = 0;
 
     public static function key(): string
     {
@@ -72,6 +75,11 @@ class FakeRedirectGateway extends GatewayMethod
 
     public function check(Payment $payment): PaymentResult
     {
+        static::$checks++;
+        if (static::$down) {
+            throw new \RuntimeException('Fake redirect could not be reached.');
+        }
+
         return new PaymentResult(static::$status, null, $payment->reference);
     }
 }

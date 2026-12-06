@@ -17,7 +17,8 @@ use Sunrice\Commerce\Payments\Events\PaymentRecorded;
  */
 class RevokePoints
 {
-    public function __construct(protected Loyalty $loyalty) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(OrderRefunded|PaymentRecorded $event): void
     {
@@ -26,7 +27,7 @@ class RevokePoints
         }
         $order = $event instanceof OrderRefunded ? $event->order : Order::withTrashed()->find($event->payment->order_id);
         if ($order !== null) {
-            $this->loyalty->revoke($order);
+            app(Loyalty::class)->revoke($order);
         }
     }
 }

@@ -18,7 +18,8 @@ use Sunrice\Commerce\Settings\StoreSettings;
  */
 class AutoCompleteOrder
 {
-    public function __construct(protected StoreSettings $settings, protected OrderStateMachine $states) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(OrderPaid|ShipmentCreated $event): void
     {
@@ -26,10 +27,10 @@ class AutoCompleteOrder
         if ($order === null || $order->status !== OrderStatus::PROCESSING) {
             return;
         }
-        $complete = ($order->fulfillment_status === OrderStatus::NOT_REQUIRED && $this->settings->get('checkout.auto_complete_digital', true))
-            || ($order->fulfillment_status === OrderStatus::SHIPPED && $this->settings->get('checkout.auto_complete_shipped', false));
-        if ($complete && $this->states->can($order, OrderStatus::COMPLETED)) {
-            $this->states->transition($order, OrderStatus::COMPLETED, Actor::system());
+        $complete = ($order->fulfillment_status === OrderStatus::NOT_REQUIRED && app(StoreSettings::class)->get('checkout.auto_complete_digital', true))
+            || ($order->fulfillment_status === OrderStatus::SHIPPED && app(StoreSettings::class)->get('checkout.auto_complete_shipped', false));
+        if ($complete && app(OrderStateMachine::class)->can($order, OrderStatus::COMPLETED)) {
+            app(OrderStateMachine::class)->transition($order, OrderStatus::COMPLETED, Actor::system());
         }
     }
 }

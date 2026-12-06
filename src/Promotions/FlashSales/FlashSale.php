@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $starts_at
  * @property Carbon $ends_at
  * @property bool $active
+ * @property Carbon|null $start_handled_at when the tick handled the start (FlashSaleBoundaries)
+ * @property Carbon|null $end_handled_at when the tick handled the end
  * @property string|null $badge
  * @property array<string, string>|null $description per locale
  * @property bool $show_countdown
@@ -41,7 +43,22 @@ class FlashSale extends Model
         'show_countdown' => 'boolean',
         'show_progress' => 'boolean',
         'show_teaser' => 'boolean',
+        'start_handled_at' => 'datetime',
+        'end_handled_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // A start or end moved after the tick handled it is a new boundary: handled again when it comes.
+        static::saving(function (self $sale): void {
+            if ($sale->isDirty('starts_at')) {
+                $sale->start_handled_at = null;
+            }
+            if ($sale->isDirty('ends_at')) {
+                $sale->end_handled_at = null;
+            }
+        });
+    }
 
     /** @return HasMany<FlashSaleItem, $this> */
     public function items(): HasMany

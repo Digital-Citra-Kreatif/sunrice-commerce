@@ -93,9 +93,25 @@ Exits with an error when a check fails, so you can use it in deploy scripts.
 
 ## commerce:tick
 
-The every-minute work: unpaid orders and quotes expire, flash sales start and end, open shipments
-are tracked (courier extensions), and the scheduler heartbeat is recorded. Extensions add steps
-with `Commerce::onTick()`. A failing step is reported and the others still run.
+The every-minute work: unpaid orders and quotes expire, unpaid gateway payments are asked about
+again in case their webhook was missed ([payments.md](payments.md#missed-notifications)), flash
+sales start and end, open shipments are tracked (courier extensions), and the scheduler and queue
+heartbeats are recorded. Extensions add steps with `Commerce::onTick()`. A failing step is reported
+and the others still run.
+
+**After an outage** (the cron or the queue worker stopped for a while), the next run catches up,
+once:
+
+- expiries, payment re-checks, reminders and stock alerts look for everything due up to now, not
+  only for what became due in the last minute;
+- each flash sale keeps when its start and end were handled (`start_handled_at`, `end_handled_at`),
+  so a start or end missed during the outage (even with a `cache:clear` in between) still refreshes
+  listing prices and fires `FlashSaleStarted` / `FlashSaleEnded` exactly once; a sale whose start
+  and end both passed gets both;
+- the queue heartbeat is unique (one waiting at a time), so a stopped worker doesn't come back to a
+  heartbeat a minute; automations are unique too.
+
+`commerce:doctor` (and the dashboard) say when the scheduler or the queue worker has stopped.
 
 ## commerce:prune
 

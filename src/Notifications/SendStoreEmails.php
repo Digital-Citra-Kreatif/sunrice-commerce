@@ -29,61 +29,62 @@ use Sunrice\Commerce\Payments\Events\PaymentConfirmationSubmitted;
 /** Which event sends which email (each one can be switched off in Settings → Emails). */
 class SendStoreEmails
 {
-    public function __construct(protected Notifier $notifier) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function subscribe(Dispatcher $events): void
     {
         $events->listen(OrderPlaced::class, function (OrderPlaced $e): void {
-            $this->notifier->send('order_received', $e->order);
-            $this->notifier->send('staff_new_order', $e->order);
+            app(Notifier::class)->send('order_received', $e->order);
+            app(Notifier::class)->send('staff_new_order', $e->order);
         });
         $events->listen(QuoteRequested::class, function (QuoteRequested $e): void {
-            $this->notifier->send('quote_received', $e->order);
-            $this->notifier->send('staff_new_quote', $e->order);
+            app(Notifier::class)->send('quote_received', $e->order);
+            app(Notifier::class)->send('staff_new_quote', $e->order);
         });
-        $events->listen(QuoteSent::class, fn (QuoteSent $e) => $this->notifier->send('quote_ready', $e->order));
+        $events->listen(QuoteSent::class, fn (QuoteSent $e) => app(Notifier::class)->send('quote_ready', $e->order));
         $events->listen(OrderPaid::class, function (OrderPaid $e): void {
             // An order that costs nothing was "paid" when placed: the order email says it all.
             if ($e->order->total > 0) {
-                $this->notifier->send('payment_received', $e->order);
+                app(Notifier::class)->send('payment_received', $e->order);
             }
         });
         // A deposit is a payment received too (the summary shows the balance and its due date).
-        $events->listen(DepositPaid::class, fn (DepositPaid $e) => $this->notifier->send('payment_received', $e->order));
-        $events->listen(PaymentAfterCancellation::class, fn (PaymentAfterCancellation $e) => $this->notifier->send('staff_paid_after_cancel', $e->order));
+        $events->listen(DepositPaid::class, fn (DepositPaid $e) => app(Notifier::class)->send('payment_received', $e->order));
+        $events->listen(PaymentAfterCancellation::class, fn (PaymentAfterCancellation $e) => app(Notifier::class)->send('staff_paid_after_cancel', $e->order));
         $events->listen(PaymentConfirmationSubmitted::class, function (PaymentConfirmationSubmitted $e): void {
-            $this->notifier->send('payment_confirmation_received', $e->confirmation->order);
-            $this->notifier->send('staff_payment_confirmation', $e->confirmation->order, ['confirmation' => $e->confirmation]);
+            app(Notifier::class)->send('payment_confirmation_received', $e->confirmation->order);
+            app(Notifier::class)->send('staff_payment_confirmation', $e->confirmation->order, ['confirmation' => $e->confirmation]);
         });
-        $events->listen(PaymentConfirmationRejected::class, fn (PaymentConfirmationRejected $e) => $this->notifier->send('payment_rejected', $e->confirmation->order,
+        $events->listen(PaymentConfirmationRejected::class, fn (PaymentConfirmationRejected $e) => app(Notifier::class)->send('payment_rejected', $e->confirmation->order,
             ['reason' => $e->confirmation->review_note]));
         $events->listen(ShipmentCreated::class, function (ShipmentCreated $e): void {
             // A pickup order's "shipment" is the customer collecting it: nothing is on its way.
             if (! $e->order->isPickup()) {
-                $this->notifier->send('order_shipped', $e->order, ['shipment' => $e->shipment]);
+                app(Notifier::class)->send('order_shipped', $e->order, ['shipment' => $e->shipment]);
             }
         });
-        $events->listen(PickupReady::class, fn (PickupReady $e) => $this->notifier->send('order_ready_for_pickup', $e->order));
-        $events->listen(OrderCompleted::class, fn (OrderCompleted $e) => $this->notifier->send('order_completed', $e->order));
+        $events->listen(PickupReady::class, fn (PickupReady $e) => app(Notifier::class)->send('order_ready_for_pickup', $e->order));
+        $events->listen(OrderCompleted::class, fn (OrderCompleted $e) => app(Notifier::class)->send('order_completed', $e->order));
         $events->listen(OrderCancelled::class, function (OrderCancelled $e): void {
-            $this->notifier->send('order_cancelled', $e->order, ['reason' => $e->reason]);
-            $this->notifier->send('staff_order_cancelled', $e->order, ['reason' => $e->reason, 'by' => $e->actor->source]);
+            app(Notifier::class)->send('order_cancelled', $e->order, ['reason' => $e->reason]);
+            app(Notifier::class)->send('staff_order_cancelled', $e->order, ['reason' => $e->reason, 'by' => $e->actor->source]);
         });
-        $events->listen(OrderRefunded::class, fn (OrderRefunded $e) => $this->notifier->send('order_refunded', $e->order, ['refund' => $e->refund]));
+        $events->listen(OrderRefunded::class, fn (OrderRefunded $e) => app(Notifier::class)->send('order_refunded', $e->order, ['refund' => $e->refund]));
         $events->listen(OrderNoteAdded::class, function (OrderNoteAdded $e): void {
             if ($e->note->visibility === 'customer' && $e->note->type === 'note') {
-                $this->notifier->send('customer_note', $e->order, ['note' => $e->note->message]);
+                app(Notifier::class)->send('customer_note', $e->order, ['note' => $e->note->message]);
             }
         });
         $events->listen(OrderEdited::class, function (OrderEdited $e): void {
             if ($e->notify) {
-                $this->notifier->send('order_updated', $e->order, ['changes' => $e->changes]);
+                app(Notifier::class)->send('order_updated', $e->order, ['changes' => $e->changes]);
             }
         });
-        $events->listen(OrderFailed::class, fn (OrderFailed $e) => $this->notifier->send('payment_failed', $e->order));
-        $events->listen(PaymentLinkRequested::class, fn (PaymentLinkRequested $e) => $this->notifier->send('payment_link', $e->order));
-        $events->listen(DownloadsGranted::class, fn (DownloadsGranted $e) => $this->notifier->send('downloads_ready', $e->order, ['grants' => $e->grants]));
-        $events->listen(StockLow::class, fn (StockLow $e) => $this->notifier->send('staff_low_stock', $e->variant, ['quantity' => $e->after]));
-        $events->listen(StockOut::class, fn (StockOut $e) => $this->notifier->send('staff_out_of_stock', $e->variant));
+        $events->listen(OrderFailed::class, fn (OrderFailed $e) => app(Notifier::class)->send('payment_failed', $e->order));
+        $events->listen(PaymentLinkRequested::class, fn (PaymentLinkRequested $e) => app(Notifier::class)->send('payment_link', $e->order));
+        $events->listen(DownloadsGranted::class, fn (DownloadsGranted $e) => app(Notifier::class)->send('downloads_ready', $e->order, ['grants' => $e->grants]));
+        $events->listen(StockLow::class, fn (StockLow $e) => app(Notifier::class)->send('staff_low_stock', $e->variant, ['quantity' => $e->after]));
+        $events->listen(StockOut::class, fn (StockOut $e) => app(Notifier::class)->send('staff_out_of_stock', $e->variant));
     }
 }
