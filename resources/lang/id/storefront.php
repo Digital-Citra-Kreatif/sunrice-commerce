@@ -91,6 +91,7 @@ return [
         'tier_next' => 'Tambah :count lagi, jadi :price per pcs (hemat :percent)',
         'tier_next_any' => 'Tambah :count lagi (pilihan apa saja), jadi :price per pcs (hemat :percent)',
         'tier_reached' => 'Harga grosir: :price per pcs (hemat :percent)',
+        'tier_best' => 'Anda dapat harga terbaik: :price per pcs (hemat :percent)',
         'tier_hint' => 'Beli banyak hemat s.d. :percent',
     ],
     'product' => [

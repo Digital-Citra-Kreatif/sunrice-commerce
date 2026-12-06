@@ -36,7 +36,7 @@
 @endphp
 <div class="commerce-quantity-offer" data-commerce-bulk @if ($ladder === []) hidden @endif
     @if ($live) data-commerce-tiers="{{ json_encode(['basis' => $basis, 'variants' => $variantIds, 'steps' => $ladder]) }}"
-        data-message-next="{{ __('commerce::storefront.price.tier_next') }}" data-message-next-any="{{ __('commerce::storefront.price.tier_next_any') }}"
+        data-message-next="{{ __('commerce::storefront.price.tier_next') }}" data-message-next-any="{{ __('commerce::storefront.price.tier_next_any') }}" data-message-best="{{ __('commerce::storefront.price.tier_best') }}"
         data-label-range="{{ __('commerce::storefront.price.tier_range') }}" data-label-from="{{ __('commerce::storefront.price.tier_from') }}" data-label-one="{{ __('commerce::storefront.price.tier_one') }}" @endif>
     <table class="commerce-tiers">
         <caption>{{ __('commerce::storefront.price.tiers') }}</caption>
