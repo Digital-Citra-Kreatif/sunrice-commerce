@@ -100,6 +100,12 @@ return [
         'intro' => 'You asked us to tell you when it could be ordered again. It can, while stock lasts.',
         'action' => 'Order now',
     ],
+    'flash_sale_reminder' => [
+        'subject' => 'Starting now: :sale',
+        'heading' => ':sale has started',
+        'intro' => 'You asked us to tell you when it starts. Sale prices are on until :ends, while stock lasts.',
+        'action' => 'Shop the sale',
+    ],
     'gift_card_issued' => [
         'sent_to' => 'Sent to :who.',
         'subject' => 'Your gift card for :number',

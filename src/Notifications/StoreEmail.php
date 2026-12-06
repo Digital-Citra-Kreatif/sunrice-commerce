@@ -86,6 +86,9 @@ class StoreEmail extends Notification implements ShouldQueue
             'number' => $this->order?->displayNumber() ?? '',
             'name' => $this->order->customer_name ?? $this->customer?->realName() ?? '',
             'product' => $this->context['product'] ?? '',
+            // A flash sale reminder (0.6.43): the sale and when it ends.
+            'sale' => $this->context['sale'] ?? '',
+            'ends' => $this->context['ends'] ?? '',
             // An order paid with a deposit: the balance and when it is due.
             'balance' => $this->order !== null ? app(MoneyFormatter::class)->format($this->order->balanceDue()) : '',
             'due_date' => $this->order?->balance_due_at?->locale($this->lang)->translatedFormat('j F Y') ?? '',

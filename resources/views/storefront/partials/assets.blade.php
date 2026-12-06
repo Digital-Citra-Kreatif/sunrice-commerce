@@ -7,6 +7,7 @@
     every store page. The script tag's data-commerce-disable lists the UI
     patterns switched off in config (Storefront\Patterns), so commerce.js
     skips them; the toast template is what commerce.js clones for toasts.
+    data-commerce-flash (0.6.43): the countdowns' clock address and words.
     Missing theme files are logged (Storefront\ThemeAssets::reportMissing())
     and, with APP_DEBUG on, shown on the page, so an unstyled store is never
     silent.
@@ -28,7 +29,7 @@
     @push('scripts')
         @if (is_file($commerceJs = public_path($commerceTheme.'/commerce.js')))
             @php($commerceDisabled = \Sunrice\Commerce\Storefront\Patterns::disabled())
-            <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif data-commerce-search-min="{{ \Sunrice\Commerce\Catalog\ProductSearch::minChars() }}"></script>
+            <script src="{{ asset($commerceTheme.'/commerce.js') }}?v={{ filemtime($commerceJs) }}" defer @if ($commerceDisabled !== '') data-commerce-disable="{{ $commerceDisabled }}" @endif data-commerce-search-min="{{ \Sunrice\Commerce\Catalog\ProductSearch::minChars() }}" @if (commerce_feature('flash_sales') && \Illuminate\Support\Facades\Route::has('commerce.flash-sale.clock')) data-commerce-flash="{{ json_encode(['clock' => \Sunrice\Commerce\Storefront\StorefrontRoutes::url('commerce.flash-sale.clock', absolute: false), 'days' => __('commerce::storefront.flash.days'), 'ended' => __('commerce::storefront.flash.ended'), 'live' => __('commerce::storefront.flash.live'), 'updating' => __('commerce::storefront.flash.updating')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}" @endif></script>
         @endif
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.toast'))
         @if ($commerceThemeMissing !== [] && config('app.debug'))

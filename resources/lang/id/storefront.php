@@ -76,6 +76,7 @@ return [
         'excl_tax' => 'belum termasuk pajak',
         'from' => 'Mulai dari :price',
         'sale' => 'Promo',
+        'percent_off' => '-:percent%', // 0.6.43: the sale badge
         'new' => 'Baru',
         'featured' => 'Unggulan',
         'tiers' => 'Beli banyak lebih hemat',
@@ -161,6 +162,28 @@ return [
         'limit_reached' => 'Batas flash sale tercapai — berlaku harga normal.',
         'upcoming' => 'Segera hadir',
         'none' => 'Belum ada flash sale saat ini.',
+        // 0.6.43
+        'ends_at' => 'Berakhir :date',
+        'starts_at' => 'Dimulai :date',
+        'ended' => 'Flash sale berakhir',
+        'live' => 'Sedang berlangsung',
+        'days' => ':count hari',
+        'sold_left' => 'Terjual :sold · sisa :left',
+        'left' => 'Tinggal :count dengan harga ini',
+        'sold_out' => 'Harga flash sale sudah habis. Berlaku harga normal.',
+        'per_customer' => 'Maks. :count per pelanggan dengan harga ini.',
+        'ended_line' => 'Flash sale :sale sudah berakhir: :product kembali ke harga normal :to (sebelumnya :from).',
+        'updating' => 'Memperbarui harga…',
+        'view' => 'Lihat flash sale',
+        'upcoming_note' => 'Harga flash sale berlaku mulai :date.',
+        'remind' => [
+            'title' => 'Dapatkan pengingat',
+            'submit' => 'Ingatkan saya',
+            'email' => 'Email',
+            'note' => 'Kami kirim email sekali saja, saat flash sale dimulai. Bukan newsletter.',
+            'saved' => 'Siap. Kami akan mengirim email saat flash sale dimulai.',
+            'started' => 'Flash sale ini sudah dimulai.',
+        ],
     ],
     'cart' => [
         // 0.6.37: harga grosir di baris keranjang (partials.cart-line-tier).

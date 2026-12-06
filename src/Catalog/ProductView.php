@@ -163,6 +163,24 @@ final class ProductView implements JsonSerializable
     }
 
     /**
+     * How much is off the regular price, in whole percent rounded down (0.6.43: the sale badge reads
+     * "-20%"): the shown price against the compare-at or pre-sale price, or $variant's (a picker row:
+     * price, regular) when given. Null for a price range, no discount or under 1%.
+     *
+     * @param  array<string, mixed>|null  $variant
+     */
+    public function percentOff(?array $variant = null): ?int
+    {
+        [$now, $was] = $variant !== null ? [$variant['price'] ?? null, $variant['regular'] ?? null] : [$this->price['amount'], $this->price['compareAt']];
+        if (! is_int($now) || ! is_int($was) || $was <= $now || $was <= 0) {
+            return null;
+        }
+        $percent = intdiv(($was - $now) * 100, $was);
+
+        return $percent >= 1 ? $percent : null;
+    }
+
+    /**
      * The price as text. A product whose variants cost different amounts shows
      * the store's choice (catalog.price_range) unless $display asks for
      * `range` ("Rp 10.000 – Rp 25.000") or `from` ("From Rp 10.000") here.

@@ -318,19 +318,99 @@ How it works:
 - **Reservation.** Sale units are counted when the order is placed, in one atomic step, so a cap
   can't be oversold: if the cap filled up meanwhile, checkout refuses the order. A cancelled or
   expired order gives them back.
-- **Start and end.** `commerce:tick` (every minute) finds sales that started or ended, refreshes
-  their products' listing prices, and dispatches `Promotions\FlashSales\Events\FlashSaleStarted` or
-  `FlashSaleEnded`. Carts price with the current time, so checkout shows "Prices changed" when a
-  sale starts or ends during it.
+- **Start and end, on the second.** Prices are worked out with the current time on every request, so
+  a product page, card, cart or checkout shows the sale price from the start's first second to the
+  end's last. `commerce:tick` (every minute) also finds sales that started or ended, refreshes their
+  products' listing prices (sorting and the price filter, up to a minute late) and dispatches
+  `Promotions\FlashSales\Events\FlashSaleStarted` or `FlashSaleEnded`, once each.
+- **Kept pages flip on time.** No page is kept in the full-page cache past the next start or end of
+  an active sale (`Promotions\FlashSales\FlashSaleSchedule`, a `lifetimeUsing()` of the CMS page
+  cache): a home page kept at 23:59:30 before a midnight sale lives 30 seconds. Saving or deleting a
+  sale bumps the catalog version, which drops kept pages and re-reads the times.
+- **Timezones.** The admin form takes times in the browser's timezone and sends them as UTC; they
+  are stored in the store's timezone (`app.timezone`, Settings → General), so "00:00" in Jakarta is
+  00:00 WIB (17:00 UTC the day before) whichever zone the server runs in. The storefront shows times
+  in the store's timezone with its abbreviation ("Ends 13 Dec, 23:59 WIB",
+  `FlashSaleDates::label()`). Before 0.6.43 a store on any timezone but UTC started and ended its sales
+  hours off, and the tick fired "started" again every minute for hours.
+- **When a sale ends during checkout.** The cart and checkout lines show the sale's name and its
+  countdown. At zero the cart reloads and the checkout recalculates its summary in place; the line
+  says "The Payday flash sale has ended: Mug is back at its regular price, Rp50.000 (was
+  Rp40.000)." (notice `flash_sale_ended`, `Promotions\FlashSales\EndedSales`), and placing the order
+  with the old total is refused with the same words ("Your order changed").
+- **Sale stock and regular stock.** "N left" is the cap's rest, but never more than the stock of the
+  variants the item covers. Once the cap is used up, the product page says "The sale price is sold
+  out. The regular price applies." and the product can still be bought at its regular price while
+  stock lasts.
 
-On the storefront:
+### On the storefront
 
-- `/flash-sale` lists the running sales and up to six upcoming ones with a teaser. A sale's page
-  answers 404 after it ends, and before it starts unless it has a teaser.
-- Product views carry the running sale (`commerce_product($entry)->flashSale`: name, badge, end
-  time, countdown, sold and cap, sold percent) and the `sale` badge.
-- `<x-commerce::flash-sale />` shows the running sale (or `slug="…"`) with its countdown and
-  products, and nothing when none runs (see [blade-components.md](blade-components.md)).
+- `/flash-sale` lists the running sales and up to six upcoming ones with a teaser ("Starts in" and
+  "Remind me"). A sale's page shows "Starts in" and "Remind me" before it starts (with a teaser),
+  the countdown while it runs, and "Sale ended" for 30 days after it ends (noindex, the products at
+  their prices now); then 404.
+- **Product pages** (`partials.flash-block`, under the price): the sale's badge or name (a link to its
+  page), "Ends in 2 days 04:13:09", "12 sold · 3 left" with a thin bar ("Only 5 left at this price"
+  before the first sale) for items with a cap when *Show how much is sold* is on, and "Limit 2 per
+  customer at this price.". For a sale announced before it starts: "Starts in …" and Remind me. The
+  sale badge reads the saving, "-20%" (`ProductView::percentOff()`), and follows the chosen variant.
+- **Cards** (`partials.flash-card`, under the price): "Ends in 06:12:09" or "Starts in 1 day 23:00:00".
+- **Cart and checkout lines**: the sale's name and "Ends in …".
+- **Home or any page**: `<x-commerce::flash-sale />` shows the running sale (or `slug="…"`) with its
+  countdown and products; with `upcoming` it shows the next announced sale when none runs, so a home
+  section is never empty between sales (see [blade-components.md](blade-components.md)).
+- Product views carry the sale: `commerce_product($entry)->flashSale` with `state` (`running` or
+  `upcoming`), `name`, `badge`, `url`, `starts_at`/`ends_at` (ISO 8601) and `starts_label`/`ends_label`,
+  `countdown`, `progress`, `sold`, `limit`, `left`, `sold_percent`, `sold_out`, `per_customer`. Only a
+  running sale whose cap has room adds the `sale` badge.
+
+### Countdowns
+
+`partials.countdown` (`$until`, `$mode` `ends`|`starts`, `$zero`, `$label`) renders the moment, not
+the time left, so a page kept in the full-page cache still counts right:
+
+```blade
+@include(\Sunrice\Commerce\Storefront\Layout::view('partials.countdown'), [
+    'until' => $sale->ends_at->toIso8601String(),
+    'zero' => 'ended',   // reload (default) | refresh (checkout) | ended (only the words change)
+])
+{{-- <span class="commerce-countdown" data-commerce-countdown="2026-12-13T23:59:00+07:00" data-zero="ended" data-mode="ends">
+       <span class="commerce-countdown__label" aria-hidden="true">Ends in</span>
+       <time class="commerce-countdown__clock" datetime="…" aria-hidden="true">02:14:09</time>
+       <span class="commerce-visually-hidden" data-commerce-countdown-text>Ends 13 Dec, 23:59 WIB</span></span> --}}
+```
+
+- **Accurate.** `commerce.js` counts against the server's clock: after the page has loaded it asks
+  `GET /flash-sale/_clock` (`{"now": ms}`, never cached) once per tab every 10 minutes and corrects a
+  device clock that is a second or more off. Every tick reads the time again on the second, so the
+  clock never drifts; a hidden tab stops ticking and catches up when shown.
+- **Accessible.** The ticking clock and its label are `aria-hidden`; screen readers read the fixed
+  date ("Ends 13 Dec, 23:59 WIB") once. No live region, no `role="timer"`.
+- **No layout shift.** The server renders the clock in the format `commerce.js` counts in ("2 days
+  04:13:09", "02:14:09") with tabular digits on one line.
+- **At zero.** `reload` (product and sale pages, the cart) says "Updating prices…" and reloads once
+  1.5 s later (a hidden tab when it is shown again; never twice for the same moment, so a wrong device
+  clock can't loop); `refresh` fires `commerce:flash-sale-changed` and the checkout recalculates in
+  place; `ended` says "Sale ended" ("On now" for a start) and marks the block `.is-ended`.
+
+### Remind me
+
+A sale announced before it starts (*Announce it before it starts*) offers "Remind me" on its page,
+`/flash-sale`, the home section and the products' pages (`partials.flash-remind`,
+`POST /flash-sale/{id}/remind`, honeypot, 20 an hour per address). Guests give an email; signed-in
+customers aren't asked. When the sale starts, `commerce:tick`'s *flash sale reminders* step sends
+the **Flash sale starting** email (Settings → Emails, `flash_sale_reminder`) once, in the language
+they asked in, linking to the sale.
+
+Consent: the form says it sends one email and nothing else ("No newsletter"), and the address
+joins no list, so no marketing consent is asked or recorded; `accepts_marketing` is untouched.
+Reminders are deleted a week after their sale ends, and with the customer (AnonymizeCustomer).
+
+```php
+use Sunrice\Commerce\Promotions\Actions\RemindOfFlashSale;
+
+app(RemindOfFlashSale::class)->handle($sale, 'rina@example.com');   // once per address; refused once started
+```
 
 ## Vouchers and automatic discounts
 

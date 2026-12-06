@@ -25,6 +25,7 @@ use Sunrice\Commerce\Pricing\CalcLine;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Pricing\Calculator;
 use Sunrice\Commerce\Pricing\PricingContext;
+use Sunrice\Commerce\Promotions\FlashSales\EndedSales;
 use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
 use Sunrice\Commerce\Promotions\TierLadder;
 use Sunrice\Commerce\Promotions\Vouchers\DiscountGoal;
@@ -111,10 +112,14 @@ class CartView implements JsonSerializable
             // 0.6.40: a move along the line's quantity ladder (4 chairs reach the 4+ price, or one fewer leaves it)
             // is the shopper's own doing and the line's bulk note says so: no "price changed" warning for it.
             if ($item->unit_price_seen !== null && $item->unit_price_seen !== $line->unitPrice && ! $this->movedAlongLadder($line, $item->unit_price_seen)) {
-                $this->state->notice('price_changed', __('commerce::storefront.cart.price_changed', [
-                    'product' => $this->title($entries->get($line->product()->entry_id), $line),
-                    'from' => $money->format($item->unit_price_seen), 'to' => $money->format($line->unitPrice),
-                ]), $key);
+                $replace = ['product' => $this->title($entries->get($line->product()->entry_id), $line),
+                    'from' => $money->format($item->unit_price_seen), 'to' => $money->format($line->unitPrice)];
+                // 0.6.43: a flash sale ended since the shopper last saw the line: say so, not only that the price changed.
+                $ended = $line->unitPrice > $item->unit_price_seen && $line->priceSource['type'] !== 'flash_sale'
+                    ? EndedSales::for($line->variant, $line->basePrice(), (int) $item->unit_price_seen) : null;
+                $this->state->notice($ended !== null ? 'flash_sale_ended' : 'price_changed', $ended !== null
+                    ? __('commerce::storefront.flash.ended_line', [...$replace, 'sale' => $ended->name])
+                    : __('commerce::storefront.cart.price_changed', $replace), $key);
             }
             $this->lines[] = ['item' => $item, 'line' => $line, 'product' => $views[$line->product()->entry_id] ?? null, 'entry' => $entries->get($line->product()->entry_id)];
         }

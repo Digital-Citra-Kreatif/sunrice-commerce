@@ -13,6 +13,7 @@ use Sunrice\Commerce\Catalog\FilterUrls;
 use Sunrice\Commerce\Customers\CurrentCustomer;
 use Sunrice\Commerce\Feeds\ProductFeed;
 use Sunrice\Commerce\Http\Middleware\DeferredSections;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleSchedule;
 use Sunrice\Commerce\Wishlist\WishlistManager;
 
 /**
@@ -24,7 +25,8 @@ use Sunrice\Commerce\Wishlist\WishlistManager;
  * for commerce.cache.product_pages_ttl seconds, and cleared when a product
  * sells out or comes back, runs low, or prices change (pricing rules,
  * flash sales). Filtered listings are kept apart by their filters
- * (keyFilters()).
+ * (keyFilters()). No page is kept past the next flash sale start or end
+ * (FlashSaleSchedule).
  */
 final class PageCache
 {
@@ -40,7 +42,10 @@ final class PageCache
 
                 return ! self::cacheable($request, $page);
             })
-            ->lifetimeUsing(fn (Request $request, ?Page $page): ?int => self::showsProducts($request, $page) ? self::productPagesTtl() : null);
+            ->lifetimeUsing(fn (Request $request, ?Page $page): ?int => self::showsProducts($request, $page) ? self::productPagesTtl() : null)
+            // 0.6.43: no kept page outlives the next flash sale start or end, so prices, badges and the home
+            // page's sale section flip on the second (any page can show a sale: <x-commerce::flash-sale>).
+            ->lifetimeUsing(fn (): ?int => FlashSaleSchedule::secondsToNextChange());
     }
 
     /**

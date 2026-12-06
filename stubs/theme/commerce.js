@@ -16,6 +16,13 @@
     // 0.6.23: the live search's minimum query length (commerce.storefront.live_search_min_chars), from the script tag;
     // a form's own data-commerce-search-min wins.
     var searchMinInConfig = parseInt(document.currentScript?.getAttribute?.('data-commerce-search-min') || '', 10);
+    // 0.6.43: flash sale countdowns: the server clock's address and the words (data-commerce-flash on the script tag).
+    var flashConfig = {};
+    try {
+        flashConfig = JSON.parse(document.currentScript?.getAttribute?.('data-commerce-flash') || '{}') || {};
+    } catch (e) {
+        flashConfig = {};
+    }
     function patternOff(name, el) {
         if (disabledInConfig.indexOf(name) !== -1) return true;
         var scope = el || document.body;
@@ -1093,6 +1100,12 @@
         }
 
         var chooseSavedAddress = enhanceShippingAddress();
+
+        // 0.6.43: a flash sale on a line ended (its countdown reached zero): recalculate the summary in place, so the
+        // shopper sees the regular price and the "sale ended" notice before placing the order.
+        document.addEventListener('commerce:flash-sale-changed', function () {
+            if (!submitting) refresh();
+        });
 
         // "Use a different billing address": the disclosure's open state sets billing_same; its radios are the no-JS fallback.
         var billing = form.querySelector('[data-commerce-billing]');
@@ -3953,6 +3966,193 @@
         root?.addEventListener('change', function (event) {
             if (event.target?.name === 'quantity') show();
         });
+    });
+
+    // 0.6.43: flash sale countdowns ([data-commerce-countdown], partials.countdown). The page carries the moment, not
+    // the time left, so a page kept in the full-page cache counts right. The time left is counted against the
+    // server's clock: /flash-sale/_clock, asked after the page has loaded (and again after 10 minutes, per tab),
+    // corrects a device clock that is a second or more off. Every tick reads the time again (no drift) on the
+    // second; a hidden tab stops ticking and catches up when shown. Nothing here is announced: the clock is
+    // aria-hidden and the date for screen readers is fixed text. At zero, data-zero says what happens:
+    // `reload` reloads the page once (product and sale pages, the cart: the new prices), `refresh` asks the
+    // checkout to recalculate in place, `ended` only changes the words ("Sale ended", "On now").
+    (function flashCountdowns() {
+        var CLOCK_KEY = 'commerce:clock-offset';
+        var offset = 0;
+        var synced = false;
+        var timer = null;
+        var reloading = false;
+        try {
+            var saved = JSON.parse(sessionStorage.getItem(CLOCK_KEY) || 'null');
+            if (saved && typeof saved.offset === 'number' && Date.now() - saved.at < 600000) {
+                offset = saved.offset;
+                synced = true;
+            }
+        } catch (e) { /* no storage: count with the device clock */ }
+
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+        function days(n) {
+            var forms = String(flashConfig.days || ':count d').split('|');
+            return (n === 1 || forms.length < 2 ? forms[0] : forms[1]).replace(':count', String(n));
+        }
+        function clock(left) {
+            var d = Math.floor(left / 86400);
+            return (d > 0 ? days(d) + ' ' : '') + pad(Math.floor(left % 86400 / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60);
+        }
+        function now() { return Date.now() + offset; }
+
+        // Once per page and moment: if the reloaded page still shows the same countdown at zero (a device clock
+        // the server couldn't correct), it says "Sale ended" instead of reloading again.
+        function mayReload(el) {
+            var key = 'commerce:countdown-reloaded:' + location.pathname + location.search + '|' + el.dataset.commerceCountdown;
+            try {
+                if (sessionStorage.getItem(key)) return false;
+                sessionStorage.setItem(key, '1');
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+        function reload() {
+            if (reloading) return;
+            reloading = true;
+            // A moment after zero: the server's own second has passed, so it renders the new prices.
+            var go = function () { setTimeout(function () { location.reload(); }, 1500); };
+            if (!document.hidden) return go();
+            document.addEventListener('visibilitychange', function shown() {
+                if (document.hidden) return;
+                document.removeEventListener('visibilitychange', shown);
+                go();
+            });
+        }
+        function finish(el) {
+            el.dataset.done = '1';
+            el.classList.add('is-done');
+            var zero = el.dataset.zero || 'reload';
+            var reloads = zero === 'reload' && mayReload(el);
+            var word = reloads || zero === 'refresh' ? flashConfig.updating : (el.dataset.mode === 'starts' ? flashConfig.live : flashConfig.ended);
+            var label = el.querySelector('.commerce-countdown__label');
+            var time = el.querySelector('.commerce-countdown__clock');
+            var text = el.querySelector('[data-commerce-countdown-text]');
+            if (word) {
+                if (label) {
+                    label.textContent = word;
+                    if (time) time.hidden = true;
+                } else if (time) {
+                    time.textContent = word;
+                }
+                if (text) text.textContent = word;
+            }
+            el.closest('[data-commerce-flash], [data-commerce-flash-card], [data-commerce-flash-sale]')?.classList.add('is-ended');
+            if (reloads) reload();
+            else if (zero === 'refresh') document.dispatchEvent(new CustomEvent('commerce:flash-sale-changed', { detail: { at: el.dataset.commerceCountdown } }));
+        }
+        function tick() {
+            clearTimeout(timer);
+            timer = null;
+            var nodes = document.querySelectorAll('[data-commerce-countdown]:not([data-done])');
+            if (!nodes.length) return;
+            var t = now();
+            nodes.forEach(function (el) {
+                var end = Date.parse(el.dataset.commerceCountdown);
+                if (isNaN(end)) return;
+                // Rounded up: "00:00:01" through the last second, zero only once the moment has come.
+                var left = Math.ceil((end - t) / 1000);
+                if (left <= 0) return finish(el);
+                var time = el.querySelector('.commerce-countdown__clock');
+                var text = clock(left);
+                if (time && time.textContent !== text) time.textContent = text;
+            });
+            if (document.hidden) return;
+            timer = setTimeout(tick, 1000 - (now() % 1000) + 25);
+        }
+        function sync() {
+            if (synced || !flashConfig.clock || typeof fetch !== 'function') return;
+            synced = true;
+            var sent = Date.now();
+            fetch(flashConfig.clock, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store', credentials: 'same-origin' })
+                .then(function (response) { return response.ok ? response.json() : null; })
+                .then(function (json) {
+                    var got = Date.now();
+                    // A slow answer measures the network, not the clock.
+                    if (!json || typeof json.now !== 'number' || got - sent > 3000) return;
+                    var measured = json.now - (sent + got) / 2;
+                    offset = Math.abs(measured) < 1000 ? 0 : Math.round(measured);
+                    try { sessionStorage.setItem(CLOCK_KEY, JSON.stringify({ offset: offset, at: Date.now() })); } catch (e) { /* counted, not kept */ }
+                    tick();
+                })
+                .catch(function () { /* the device clock it is */ });
+        }
+        function syncLater() {
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(sync, { timeout: 4000 });
+            else setTimeout(sync, 1500);
+        }
+        function start() {
+            if (!timer) tick();
+            if (document.readyState === 'complete') syncLater();
+            else window.addEventListener('load', syncLater, { once: true });
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && !timer) tick();
+        });
+        if (document.querySelector('[data-commerce-countdown]')) start();
+        // Countdowns that arrive later: cart lines and the checkout summary updated in place, more listing pages.
+        if (typeof MutationObserver === 'function' && document.body) {
+            new MutationObserver(function () {
+                if (!timer && document.querySelector('[data-commerce-countdown]:not([data-done])')) start();
+            }).observe(document.body, { childList: true, subtree: true });
+        }
+    })();
+
+    // 0.6.43: "Remind me" (partials.flash-remind) is sent in place; anything else (a mistake in the address, the
+    // hourly limit) posts the form as before and the page says why.
+    document.addEventListener('submit', function (event) {
+        var form = event.target?.closest?.('[data-commerce-flash-remind]');
+        var done = form?.querySelector('[data-commerce-flash-remind-done]');
+        if (!form || !done || typeof fetch !== 'function') return;
+        event.preventDefault();
+        var button = form.querySelector('button[type=submit]');
+        if (button) button.disabled = true;
+        fetch(form.action, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+            credentials: 'same-origin',
+        })
+            .then(function (response) {
+                return response.json().then(function (json) { return { ok: response.ok, json: json }; });
+            })
+            .then(function (result) {
+                if (!result.ok || typeof result.json?.message !== 'string') throw new Error('Not saved');
+                if (button) button.disabled = false;
+                done.textContent = result.json.message;
+                done.hidden = false;
+                form.classList.add('is-done');
+            })
+            .catch(function () {
+                if (button) button.disabled = false;
+                form.submit();
+            });
+    });
+
+    // 0.6.43: the sale badge says how much is off the chosen variant ("-20%", partials.badges' data-commerce-percent),
+    // after the picker (core's or a theme's) has set the variant.
+    document.addEventListener('change', function (event) {
+        var picker = event.target?.closest?.('[data-commerce-picker]');
+        if (!picker) return;
+        setTimeout(function () {
+            var root = picker.closest('[data-commerce-product]');
+            var badge = root?.querySelector('[data-commerce-percent]');
+            var input = root?.querySelector('[data-commerce-variant]');
+            if (!badge || !input) return;
+            var data;
+            try { data = JSON.parse(picker.dataset.commercePicker || '{}'); } catch (e) { return; }
+            var row = (data.variants || []).find(function (v) { return String(v.id) === String(input.value); });
+            var percent = row && typeof row.price === 'number' && typeof row.regular === 'number' && row.regular > row.price
+                ? Math.floor((row.regular - row.price) * 100 / row.regular) : 0;
+            badge.textContent = percent >= 1 ? '-' + percent + '%' : (badge.dataset.sale || badge.textContent);
+        }, 0);
     });
 
     // A field the shopper edits drops its error styling (its message stays until the next submit).

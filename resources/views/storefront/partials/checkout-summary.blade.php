@@ -15,7 +15,9 @@
                 @php($image = $row['entry'] ? collect((commerce_values($row['entry'])['gallery'] ?? null) ?? [])->first() : null)
                 <span class="commerce-summary__thumb">@if (is_object($image))<img src="{{ $image->url() }}" alt="" width="48" height="60" loading="lazy">@endif<span class="commerce-summary__badge">{{ $row['line']->quantity }}</span></span>
                 <span class="commerce-summary__qty">{{ $row['line']->quantity }} ×</span>
-                <span class="commerce-summary__name">{{ $row['entry']?->title ?? $row['entry']?->draft_title }}@if ($row['line']->variant->title !== '') ({{ $row['line']->variant->title }})@endif @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($row['line']->meta) as $detail)<small class="commerce-summary__detail">{{ $detail }}</small>@endforeach</span>
+                <span class="commerce-summary__name">{{ $row['entry']?->title ?? $row['entry']?->draft_title }}@if ($row['line']->variant->title !== '') ({{ $row['line']->variant->title }})@endif @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($row['line']->meta) as $detail)<small class="commerce-summary__detail">{{ $detail }}</small>@endforeach
+                    {{-- 0.6.43: a flash sale line says when the price ends; at zero the summary is recalculated in place. --}}
+                    @if ($row['line']->priceSource['type'] === 'flash_sale' && is_string($row['line']->priceMeta['ends_at'] ?? null))<small class="commerce-summary__flash">{{ $row['line']->priceSource['label'] ?? '' }} · @include(\Sunrice\Commerce\Storefront\Layout::view('partials.countdown'), ['until' => $row['line']->priceMeta['ends_at'], 'zero' => 'refresh'])</small>@endif</span>
                 <span class="commerce-summary__price">{{ $row['line']->onRequest ? __('commerce::storefront.cta.price_on_request') : $money->format($row['line']->subtotal) }}</span>
             </li>
         @endforeach

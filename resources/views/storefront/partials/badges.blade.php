@@ -1,12 +1,21 @@
 {{--
-    Sale, new, stock and featured badges. $product: ProductView.
+    Sale, new, stock and featured badges. $product: ProductView. Optional $variantPrice: the picker
+    row of the variant shown (product pages).
+    0.6.43: the sale badge says how much is off ("-20%", ProductView::percentOff()) when the price is
+    one amount; "Sale" otherwise. data-commerce-percent lets commerce.js update it when another variant
+    is chosen (data-sale holds the word for a variant without a whole percent off).
 --}}
 @if ($product->badges !== [])
     <ul class="commerce-badges">
         @foreach ($product->badges as $badge)
-            <li class="commerce-badge commerce-badge--{{ $badge }}">
-                {{ in_array($badge, ['out_of_stock', 'backorder'], true) ? __('commerce::storefront.stock.'.$badge) : __('commerce::storefront.price.'.$badge) }}
-            </li>
+            @if ($badge === 'sale')
+                @php($percentOff = $product->percentOff($variantPrice ?? null))
+                <li class="commerce-badge commerce-badge--sale" data-commerce-percent data-sale="{{ __('commerce::storefront.price.sale') }}">{{ $percentOff !== null ? __('commerce::storefront.price.percent_off', ['percent' => $percentOff]) : __('commerce::storefront.price.sale') }}</li>
+            @else
+                <li class="commerce-badge commerce-badge--{{ $badge }}">
+                    {{ in_array($badge, ['out_of_stock', 'backorder'], true) ? __('commerce::storefront.stock.'.$badge) : __('commerce::storefront.price.'.$badge) }}
+                </li>
+            @endif
         @endforeach
     </ul>
 @endif

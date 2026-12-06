@@ -1,5 +1,6 @@
 {{--
     All running and upcoming flash sales. $running, $upcoming: FlashSale[].
+    Upcoming ones (announced before they start) show when they start and "Remind me" (0.6.43).
 --}}
 @extends(\Sunrice\Commerce\Storefront\Layout::name())
 
@@ -17,8 +18,9 @@
             <ul class="commerce-flash-sales__upcoming">
                 @foreach ($upcoming as $sale)
                     <li>
-                        <a href="{{ commerce_url('commerce.flash-sale.show', ['sale' => $sale->slug]) }}">{{ $sale->name }}</a>
-                        {{ __('commerce::storefront.flash.starts_in') }} @include(\Sunrice\Commerce\Storefront\Layout::view('partials.countdown'), ['until' => $sale->starts_at->toIso8601String()])
+                        <a class="commerce-flash-sales__name" href="{{ commerce_url('commerce.flash-sale.show', ['sale' => $sale->slug]) }}">{{ $sale->name }}</a>
+                        <span class="commerce-flash-sales__when">@include(\Sunrice\Commerce\Storefront\Layout::view('partials.countdown'), ['until' => $sale->starts_at->toIso8601String(), 'mode' => 'starts'])</span>
+                        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.flash-remind'), ['saleId' => $sale->id])
                     </li>
                 @endforeach
             </ul>

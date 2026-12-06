@@ -43,7 +43,9 @@ class SaveFlashSale
             ['handle' => 'name', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],
             ['handle' => 'slug', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'URL slug', 'translatable' => false, 'instructions' => 'Its page: /flash-sale/{slug}. Empty: from the name.', 'validation' => ['regex:/^[a-z0-9-]*$/', 'max:120']],
             ['handle' => 'active', 'section' => 'Sale', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
-            ['handle' => 'dates', 'section' => 'Sale', 'type' => 'commerce_datetime_range', 'label' => 'When', 'required' => true, 'config' => ['require_start' => true, 'require_end' => true]],
+            ['handle' => 'dates', 'section' => 'Sale', 'type' => 'commerce_datetime_range', 'label' => 'When', 'required' => true, 'config' => ['require_start' => true, 'require_end' => true],
+                // 0.6.43: the form's times are the browser's; say which zone the store (and its countdowns) uses.
+                'instructions' => 'In your device\'s time zone. The store shows times in '.config('app.timezone').'; prices change on the second.'],
             ['handle' => 'badge', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'Badge', 'translatable' => false, 'instructions' => 'e.g. "12.12"', 'config' => ['max' => 40]],
             ['handle' => 'description', 'section' => 'Sale page', 'type' => 'group', 'label' => 'Description', 'config' => ['fields' => $descriptions]],
             ['handle' => 'banner', 'section' => 'Sale page', 'type' => 'asset', 'label' => 'Banner', 'config' => ['image_only' => true]],
@@ -135,8 +137,11 @@ class SaveFlashSale
             throw SchemaForm::prefixed(ValidationException::withMessages(['items' => 'Choose at most 200 products and variants.']));
         }
         $items = array_values($items);
-        $starts = Carbon::parse($values['dates']['start']);
-        $ends = Carbon::parse($values['dates']['end']);
+        // 0.6.43: in the store's timezone. Stored times are local (app.timezone), and Eloquent writes a date's
+        // wall-clock time without converting it: a UTC "…Z" from the admin form was kept as if it were local,
+        // so a store on Asia/Jakarta started its sales 7 hours late.
+        $starts = Carbon::parse($values['dates']['start'])->setTimezone((string) config('app.timezone'));
+        $ends = Carbon::parse($values['dates']['end'])->setTimezone((string) config('app.timezone'));
         if ((bool) $values['active'] && ($other = OverlapCheck::conflict($items, $starts, $ends, $sale->id)) !== null) {
             throw SchemaForm::prefixed(ValidationException::withMessages(['items' => "Some of these products are in \"{$other}\" at the same time. A product can be in one flash sale at a time."]));
         }

@@ -107,6 +107,7 @@ class AnonymizeCustomer
             DB::table('commerce_customers')->where('id', $customer->id)->update(['loyalty_points' => 0]);
             DB::table('commerce_loyalty_transactions')->where('customer_id', $customer->id)->update(['remaining' => 0, 'note' => null]);
             DB::table('commerce_stock_alerts')->where(fn ($q) => $q->where('customer_id', $customer->id)->when($email, fn ($q, $e) => $q->orWhere('email', $e)))->delete();
+            DB::table('commerce_flash_sale_reminders')->where(fn ($q) => $q->where('customer_id', $customer->id)->when($email, fn ($q, $e) => $q->orWhere('email', $e)))->delete();
             // Reviews stay (they're about the product), without who wrote them.
             $reviews = DB::table('commerce_reviews')->where(fn ($q) => $q->where('customer_id', $customer->id)->when($email, fn ($q, $e) => $q->orWhereRaw('lower(email) = ?', [$e])))->update(['name' => 'Deleted customer', 'email' => null, 'ip_address' => null, 'customer_id' => null]);
             if ($reviews > 0) {

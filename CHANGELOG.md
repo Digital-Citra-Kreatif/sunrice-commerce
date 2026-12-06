@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.6.43 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
+`partials.countdown` now writes its own words ("Ends in", "Starts in"): a theme that included it after
+its own "Ends in" should drop its words (or pass `'label' => false`). A theme that overrides
+`partials.buy` should include `partials.flash-block` in place of its flash strip, and pass
+`'variantPrice' => $variantPrice` to `partials.badges`.
+
+### Fixed
+
+- **Flash sales start and end on time in any store timezone.** `SaveFlashSale` converts its dates to the
+  store's timezone itself (0.6.37 did it for the admin form's dates), so a sale saved by a script or an
+  extension with a UTC or `+07:00` time no longer starts hours off.
+- **The tick fired "flash sale started" once, not every minute for hours.** It compared the last tick's
+  UTC timestamp with local times: on Asia/Jakarta every tick for 7 hours re-fired `FlashSaleStarted`,
+  re-indexed the products and cleared the page cache.
+- **Kept pages flip on the second.** A page in the full-page cache (home, listings, product pages) could
+  show the sale price up to its lifetime after a sale ended, or miss its start; no page is now kept past
+  the next start or end (`Promotions\FlashSales\FlashSaleSchedule`).
+- **Deleting a running sale puts listing prices back.** The products were re-indexed before the sale was
+  deleted, so listings kept the sale price.
+- **A sale whose sale price sold out no longer looks on.** The product page said "10 of 10 sold" with the
+  sale's badge while the regular price applied; it now says "The sale price is sold out. The regular price
+  applies.", without the Sale badge. "N left" is never more than the stock of the variants it covers.
+
+### Added
+
+- **Countdowns that are accurate, cache-safe and quiet** (`partials.countdown`, `commerce.js`; was an
+  inline script per page). The page carries the moment; `commerce.js` counts against the server's clock
+  (`GET /flash-sale/_clock`, corrects a device clock that is off), on the second without drift, pauses in
+  a hidden tab, and at zero reloads once (product, sale and cart pages), recalculates the checkout in
+  place, or changes the words ("Sale ended", "On now"). The clock is `aria-hidden`; screen readers read
+  "Ends 13 Dec, 23:59 WIB" once, no live region. Times show in the store's timezone with its abbreviation.
+- **Urgency on product pages, cards, cart and checkout.** `partials.flash-block` (the sale's name linked to
+  its page, "Ends in 2 days 04:13:09", "12 sold · 3 left" with a bar, "Limit 2 per customer at this
+  price."), `partials.flash-card` (a countdown line under the card's price), the sale badge reads the
+  saving ("-20%", `ProductView::percentOff()`, following the chosen variant), cart and checkout lines show
+  the sale and when its price ends.
+- **Announced sales on product pages and cards, and "Remind me".** Products in a sale announced before it
+  starts show "Starts in …"; its page, `/flash-sale`, the product pages and
+  `<x-commerce::flash-sale :upcoming="true">` (new attribute: the next announced sale when none runs) offer
+  "Remind me": one **Flash sale starting** email when it starts (`flash_sale_reminder`, tick step *flash sale
+  reminders*; new table `commerce_flash_sale_reminders`). It sends nothing else and asks no marketing consent.
+- **"The sale ended" in the cart and checkout.** A line whose flash sale ended since the shopper saw it says
+  "The Payday flash sale has ended: Mug is back at its regular price, Rp50.000 (was Rp40.000)." (notice
+  `flash_sale_ended`), in the checkout summary and when placing the order with the old total.
+- **An ended sale's page** says "Sale ended" for 30 days (noindex, the products at their prices now)
+  instead of a 404 for shoppers arriving from a countdown or an email; then 404.
+- The admin's flash sale list shows times with the store's timezone, and the form says which it is.
+
 ## 0.6.42 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
