@@ -12,6 +12,7 @@ use Spatie\Permission\Models\Role;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Http\Controllers\Admin\TargetLabels;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
+use Sunrice\Commerce\Promotions\Vouchers\VoucherCode;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\Staff;
 
@@ -40,6 +41,8 @@ class SaveVoucher
             ['handle' => 'automatic', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Automatic discount (no code)'],
             ['handle' => 'code', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'text', 'label' => 'Code', 'translatable' => false, 'validation' => ['regex:/^[A-Za-z0-9_-]*$/', 'max:64']],
             ['handle' => 'active', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
+            ['handle' => 'unique_codes', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'toggle', 'label' => 'Single-use codes only',
+                'instructions' => 'Only codes generated for this voucher work, each once (for example one per email or WhatsApp contact); the code above is just the batch\'s prefix. Generate and download them after saving.'],
             ['handle' => 'show_on_storefront', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Show on product pages',
                 'instructions' => 'List it as a store voucher on the products it applies to, for shoppers who can use it. Off: only people you give the code to know it.'],
             ['handle' => 'description', 'section' => 'Voucher', 'width' => 50, 'type' => 'textarea', 'label' => 'Terms', 'translatable' => false,
@@ -50,6 +53,13 @@ class SaveVoucher
             ['handle' => 'percent', 'section' => 'Discount', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'number', 'label' => 'Percent', 'config' => ['min' => 0, 'max' => 100]],
             ['handle' => 'amount', 'section' => 'Discount', 'width' => 50, 'condition' => ['match' => 'any', 'rules' => [['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_cart'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_item'], ['field' => 'type', 'operator' => 'equals', 'value' => 'free_shipping']]], 'type' => 'commerce_money', 'label' => 'Amount', 'instructions' => 'For free shipping: the most it covers (empty: all of it).'],
             ['handle' => 'max_discount', 'section' => 'Discount', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'commerce_money', 'label' => 'Maximum discount', 'instructions' => 'For percent off.'],
+            ['handle' => 'tiers', 'section' => 'Discount', 'condition' => ['match' => 'any', 'rules' => [['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_cart'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_item']]],
+                'type' => 'repeater', 'label' => 'Spend tiers', 'instructions' => 'Optional. Spend more, save more: from each spend, this percent or amount replaces the one above (for example from Rp10.000.000 5%, from Rp20.000.000 10%). The cart shows how much more to spend for the next tier. The lowest tier is also the minimum spend.',
+                'config' => ['max' => 10, 'fields' => [
+                    ['handle' => 'min_subtotal', 'width' => 50, 'type' => 'commerce_money', 'label' => 'From a spend of'],
+                    ['handle' => 'percent', 'width' => 25, 'type' => 'number', 'label' => 'Percent (percent off)', 'config' => ['min' => 0, 'max' => 100]],
+                    ['handle' => 'amount', 'width' => 25, 'type' => 'commerce_money', 'label' => 'Amount (amount off)'],
+                ]]],
             ['handle' => 'bxgy', 'section' => 'Discount', 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'buy_x_get_y'], 'type' => 'group', 'label' => 'Buy X get Y', 'config' => ['fields' => [
                 ['handle' => 'buy_qty', 'width' => 33, 'type' => 'number', 'label' => 'Buy (units)', 'config' => ['min' => 1], 'validation' => ['integer']],
                 ['handle' => 'get_qty', 'width' => 33, 'type' => 'number', 'label' => 'Get (units)', 'config' => ['min' => 1], 'validation' => ['integer']],
@@ -100,6 +110,9 @@ class SaveVoucher
             'percent' => $voucher->type === 'percent' ? $voucher->value / 100 : null,
             'amount' => in_array($voucher->type, ['fixed_cart', 'fixed_item', 'free_shipping'], true) && $voucher->value > 0 ? $voucher->value : null,
             'max_discount' => $voucher->max_discount,
+            'unique_codes' => (bool) $voucher->unique_codes,
+            'tiers' => array_map(fn (array $tier) => ['min_subtotal' => $tier['min_subtotal'],
+                'percent' => $voucher->type === 'percent' ? $tier['value'] / 100 : null, 'amount' => $voucher->type !== 'percent' ? $tier['value'] : null], Voucher::normalTiers($voucher->tiers)),
             'bxgy' => ['buy_qty' => $bxgy['buy_qty'], 'get_qty' => $bxgy['get_qty'], 'get_type' => $bxgy['get_type'],
                 'get_percent' => $bxgy['get_type'] === 'percent_off' ? $bxgy['get_value'] / 100 : null, 'get_amount' => $bxgy['get_type'] === 'amount_off' ? $bxgy['get_value'] : null,
                 'buy_targets' => $targets('buy'), 'get_targets' => $targets('get')],
@@ -140,11 +153,29 @@ class SaveVoucher
             'buy_x_get_y' => 0,
             default => (int) ($values['amount'] ?? 0),
         };
-        if ($values['type'] === 'percent' && ($value <= 0 || $value > 10000)) {
+        $tiered = in_array($values['type'], Voucher::TIERED_TYPES, true) && array_filter((array) ($values['tiers'] ?? [])) !== [];
+        if ($values['type'] === 'percent' && (($value <= 0 && ! $tiered) || $value > 10000)) {
             $fail('percent', 'Enter a percentage between 0 and 100.');
         }
-        if (in_array($values['type'], ['fixed_cart', 'fixed_item'], true) && $value <= 0) {
+        if (in_array($values['type'], ['fixed_cart', 'fixed_item'], true) && $value <= 0 && ! $tiered) {
             $fail('amount', 'Enter the amount.');
+        }
+        $tiers = [];
+        if (in_array($values['type'], Voucher::TIERED_TYPES, true)) {
+            foreach (array_values((array) ($values['tiers'] ?? [])) as $i => $row) {
+                $row = (array) $row;
+                $tierValue = $values['type'] === 'percent' ? (int) round((float) ($row['percent'] ?? 0) * 100) : (int) ($row['amount'] ?? 0);
+                if ((int) ($row['min_subtotal'] ?? 0) <= 0 || $tierValue <= 0 || ($values['type'] === 'percent' && $tierValue > 10000)) {
+                    $fail("tiers.{$i}.min_subtotal", 'Enter the spend and the percent or amount of each tier.');
+                }
+                $tiers[] = ['min_subtotal' => (int) $row['min_subtotal'], 'value' => $tierValue];
+            }
+            $tiers = Voucher::normalTiers($tiers);
+            if (count(array_unique(array_column($tiers, 'min_subtotal'))) !== count($tiers)) {
+                $fail('tiers', 'Give each tier its own spend.');
+            }
+            // Without its own value the voucher shows (and starts at) its first tier.
+            $value = $value <= 0 && $tiers !== [] ? $tiers[0]['value'] : $value;
         }
         $bxgy = null;
         if ($values['type'] === 'buy_x_get_y') {
@@ -160,13 +191,18 @@ class SaveVoucher
         $emails = array_values(array_unique(array_filter(array_map(fn ($e) => mb_strtolower(trim($e)), preg_split('/[\s,;]+/', (string) $values['emails']) ?: []),
             fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL) !== false)));
 
-        DB::transaction(function () use ($voucher, $values, $value, $bxgy, $list, $emails): void {
+        if (! (bool) $values['automatic'] && filled($values['code']) && VoucherCode::query()->where('code', $values['code'])->exists()) {
+            $fail('code', 'A single-use code of another voucher already has this code.');
+        }
+
+        DB::transaction(function () use ($voucher, $values, $value, $bxgy, $tiers, $list, $emails): void {
             $voucher->fill([
                 'name' => $values['name'], 'automatic' => (bool) $values['automatic'], 'code' => $values['automatic'] ? null : $values['code'],
                 'active' => (bool) $values['active'], 'type' => $values['type'], 'value' => $value,
                 'show_on_storefront' => (bool) ($values['show_on_storefront'] ?? false),
                 'description' => filled($values['description'] ?? null) ? trim((string) $values['description']) : null,
-                'max_discount' => $values['type'] === 'percent' ? $values['max_discount'] : null, 'bxgy' => $bxgy,
+                'max_discount' => $values['type'] === 'percent' ? $values['max_discount'] : null, 'bxgy' => $bxgy, 'tiers' => $tiers ?: null,
+                'unique_codes' => ! $values['automatic'] && (bool) ($values['unique_codes'] ?? false),
                 'starts_at' => $values['dates']['start'] ?? null, 'ends_at' => $values['dates']['end'] ?? null,
                 'min_subtotal' => $values['min_subtotal'], 'max_subtotal' => $values['max_subtotal'], 'subtotal_basis' => $values['subtotal_basis'] ?: 'cart',
                 'min_quantity' => $values['min_quantity'], 'exclude_sale_items' => (bool) $values['exclude_sale_items'],

@@ -52,3 +52,26 @@ it('requires a unique code unless automatic', function () {
         ->assertSessionHasNoErrors();
     expect(Voucher::query()->where('name', 'Auto')->value('code'))->toBeNull();
 });
+
+it('saves spend tiers and shows the single-use codes panel', function () {
+    actingAsSuperAdmin();
+    $this->post('/admin/commerce/vouchers', ['values' => [
+        'name' => 'Belanja 20jt', 'code' => 'BELANJA20JT', 'active' => true, 'type' => 'percent', 'percent' => null, 'audience' => 'everyone',
+        'tiers' => [['min_subtotal' => 20000000, 'percent' => 10], ['min_subtotal' => 10000000, 'percent' => 5]],
+    ]])->assertSessionHasNoErrors();
+    $voucher = Voucher::query()->sole();
+    expect($voucher->tiers)->toBe([['min_subtotal' => 10000000, 'value' => 500], ['min_subtotal' => 20000000, 'value' => 1000]])
+        ->and($voucher->value)->toBe(500);
+
+    $this->get("/admin/commerce/vouchers/{$voucher->id}/edit")->assertOk()->assertInertia(fn ($p) => $p
+        ->where('form.values.tiers.1.percent', 10)
+        ->where('codes.total', 0)
+        ->where('codes.prefix', 'BELANJA20JT'));
+    $this->get('/admin/commerce/vouchers')->assertSee('Tiers: from Rp10.000.000 5%', false);
+
+    // Two tiers with one spend, or a tier without its percent, are refused.
+    $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => ['name' => 'X', 'code' => 'BELANJA20JT', 'active' => true, 'type' => 'percent', 'percent' => 5, 'audience' => 'everyone',
+        'tiers' => [['min_subtotal' => 100, 'percent' => 5], ['min_subtotal' => 100, 'percent' => 10]]]])->assertSessionHasErrors();
+    $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => ['name' => 'X', 'code' => 'BELANJA20JT', 'active' => true, 'type' => 'percent', 'percent' => 5, 'audience' => 'everyone',
+        'tiers' => [['min_subtotal' => 100, 'percent' => null]]]])->assertSessionHasErrors();
+});

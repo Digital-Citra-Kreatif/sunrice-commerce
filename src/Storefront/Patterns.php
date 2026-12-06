@@ -37,6 +37,9 @@ class Patterns
         'address-dialog' => 'account_address_dialog',
         'bulk-pricing' => 'bulk_pricing',
         'bulk-hint' => 'bulk_hint',
+        'voucher-offers' => 'voucher_offers',
+        'discount-progress' => 'discount_progress.cart',
+        'voucher-links' => 'voucher_links',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */

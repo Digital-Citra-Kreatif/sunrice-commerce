@@ -28,6 +28,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::cart`](#commercecart)
 - [`commerce::mini-cart`](#commercemini-cart)
 - [`commerce::free-shipping-progress`](#commercefree-shipping-progress)
+- [`commerce::discount-progress`](#commercediscount-progress)
 - [`commerce::bottom-nav`](#commercebottom-nav)
 - [`commerce::mega-menu`](#commercemega-menu)
 - [`commerce::wishlist-button`](#commercewishlist-button)
@@ -53,6 +54,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 | `<x-commerce::cart>` | `cart` | `partials.cart` | `cart` is off |
 | `<x-commerce::mini-cart>` | `drawer` | `partials.mini-cart` | `cart` is off |
 | `<x-commerce::free-shipping-progress>` | `cart` | `partials.free-shipping-progress` | No free-shipping rule applies, `shipping` is off, nothing in the cart ships, or a price is on request |
+| `<x-commerce::discount-progress>` | `cart` | `partials.discount-progress` | No automatic discount or spend tier to reach, `vouchers` is off, or `storefront.discount_progress.cart` is `false` |
 | `<x-commerce::bottom-nav>` | `items` | `partials.bottom-nav` | No item is available, or `storefront.bottom_nav.enabled` is `false` |
 | `<x-commerce::mega-menu>` | `items`, `source`, `menu`, `roots`, `exclude`, `plain`, `depth`, `limit`, `order`, `hide-empty`, `counts`, `images`, `shop-all`, `query`, `layout`, `columns`, `interactive`, `label`, `id` | `partials.mega-menu.menu` | `commerce.storefront.mega_menu.enabled` is off, or there is nothing to show |
 | `<x-commerce::mega-menu.panel>` | `item`, `id` | `partials.mega-menu.panel` | The item has no children |
@@ -461,6 +463,24 @@ The footer has the subtotal, each discount and the total after them, the
 [free-shipping progress](#commercefree-shipping-progress)
 (`commerce.storefront.free_shipping_progress.mini_cart`), then Checkout and View cart. An empty cart
 shows the empty state with a link to keep shopping. The totals are the whole cart's.
+
+## commerce::discount-progress
+
+How much more the cart needs for a bigger discount, as one line over a thin bar: an automatic
+discount's minimum spend ("Spend Rp1.200.000 more to get 5% off."), or the next spend tier of an
+automatic discount or an applied code ("Spend Rp2.500.000 more to get 10% off (now 5% off)."), and
+"You get 10% off with Belanja 20jt." at the top tier. Only discounts whose other conditions already
+hold are promised (`Promotions\Vouchers\DiscountProgress`, [pricing.md](pricing.md#store-vouchers-in-the-cart-and-checkout)).
+Commerce puts it in the cart's `cart.summary_before_totals` slot and the checkout summary
+(`storefront.discount_progress`).
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `cart` | `?Sunrice\Commerce\Cart\CartView` | the visitor's cart | The cart to measure |
+
+```blade
+<x-commerce::discount-progress :cart="$cart" />
+```
 
 ## commerce::free-shipping-progress
 

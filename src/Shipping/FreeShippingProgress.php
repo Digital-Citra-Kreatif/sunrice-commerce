@@ -117,7 +117,7 @@ class FreeShippingProgress
                 // Not checked past the minimum: the eligible lines, as the check would have found them.
                 $basis = $voucher->subtotal_basis === 'eligible' ? $this->eligibleLines($voucher, $state) : array_keys($state->lines);
             }
-            $amount = array_sum(array_map(fn (string $k) => $state->lines[$k]->net(), $basis));
+            $amount = array_sum(array_map(fn (string $k) => $state->lines[$k]->subtotal, $basis));
             $code = $voucher->automatic || in_array((string) $voucher->code, $entered, true) ? null : $voucher->code;
             $goals[] = new FreeShippingGoal((int) ($voucher->min_subtotal ?? 0), $amount, $this->voucherRegions($voucher), $code);
         }

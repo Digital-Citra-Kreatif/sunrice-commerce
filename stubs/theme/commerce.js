@@ -70,6 +70,7 @@
     var storefrontDialogs = new Map();
     // The elements matching `selector` in `root` (a document, or a part a deferred section brought in), itself included.
     function within(root, selector) {
+        if (!root || typeof root.querySelectorAll !== 'function') return [];
         var found = Array.from(root.querySelectorAll(selector));
         if (root.matches?.(selector)) found.unshift(root);
         return found;
@@ -425,7 +426,7 @@
         liveToasts.splice(index, 1);
         stackToasts();
     }
-    function toast(message, isError, form) {
+    function toast(message, isError, form, duration) {
         // A theme replaces the toast by cancelling this event (detail: message, error, form) and showing its own.
         var request = new CustomEvent('commerce:toast', { bubbles: true, cancelable: true, detail: { message: message, error: Boolean(isError), form: form || null } });
         var target = form?.dispatchEvent ? form : document;
@@ -454,7 +455,7 @@
             el.textContent = message;
             document.body.appendChild(el);
             showToast(el);
-            setTimeout(function () { dropToast(el); }, 4000);
+            setTimeout(function () { dropToast(el); }, duration || 4000);
             return;
         }
 
@@ -490,6 +491,23 @@
         });
         dismissLater();
     }
+
+    // Voucher links (voucher-links, commerce.storefront.voucher_links): a page opened with ?voucher=CODE redirects
+    // to itself without it and leaves what happened ("Code X applied to your bag.") in the `commerce_notice`
+    // cookie (JSON: message, error), also set when a kept code applies after an add. Shown here as a toast (on
+    // pages from the full-page cache too, since the cookie is read in the browser) and then deleted.
+    function voucherNotice() {
+        if (patternOff('voucher-links')) return;
+        var match = (typeof document.cookie === 'string' ? document.cookie : '').match(/(?:^|;\s*)commerce_notice=([^;]*)/);
+        if (!match) return;
+        document.cookie = 'commerce_notice=; Max-Age=0; path=/; SameSite=Lax';
+        try {
+            var notice = JSON.parse(decodeURIComponent(match[1]));
+            if (notice && typeof notice.message === 'string' && notice.message) toast(notice.message, Boolean(notice.error), null, 7000);
+        } catch (error) { /* a broken cookie shows nothing */ }
+    }
+    voucherNotice();
+    document.addEventListener('commerce:cart-updated', function () { setTimeout(voucherNotice, 300); });
 
     // A failed response may arrive after the server already added the item.
     var activeAdds = new WeakSet();
@@ -1118,6 +1136,8 @@
             el.outerHTML = html;
             var replacement = form.querySelector(selector);
             if (!replacement) return;
+            // Its popups (the store vouchers list) work again after the swap.
+            initDialogs(replacement);
 
             if (details && replacement.querySelector('details')) replacement.querySelector('details').open = true;
             if (focused && focused.matches('summary')) replacement.querySelector('summary')?.focus({ preventScroll: true });
@@ -1778,6 +1798,7 @@
                 if (typeof json.summary !== 'string') throw new Error('No summary');
                 summary.outerHTML = json.summary;
                 var fresh = document.querySelector('[data-commerce-summary]');
+                if (fresh) initDialogs(fresh);
                 var input = fresh?.querySelector('[data-commerce-cart-vouchers] input[name=code]');
                 if (json.error || removing) input?.focus({ preventScroll: true });
                 if (json.message) {
@@ -1893,6 +1914,8 @@
         target.region.removeAttribute('aria-busy');
         if (summary && typeof json.summary === 'string') {
             summary.outerHTML = json.summary;
+            var freshSummary = target.cart.querySelector('[data-commerce-summary]');
+            if (freshSummary) initDialogs(freshSummary);
             if (typedCode) {
                 var field = target.cart.querySelector('[data-commerce-summary] [data-commerce-cart-vouchers] input[name=code]');
                 if (field && !field.value) field.value = typedCode;

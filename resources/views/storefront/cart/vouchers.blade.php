@@ -17,7 +17,7 @@
     $codes = array_values(array_unique([...array_keys($amounts), ...array_map('strval', (array) ($cart->cart?->vouchers ?? []))]));
     // Why a code in the cart stopped applying ("conditional" ones show as "Applies at checkout" on the chip).
     $notices = collect($cart->state->notices)->filter(fn (array $notice) => ($notice['voucher'] ?? null) !== null && $notice['code'] !== 'voucher_conditional');
-    $freeShippingCodes = collect($cart->state->data['free_shipping'] ?? [])->map(fn ($voucher) => $voucher->code)->filter()->all();
+    $freeShippingCodes = collect($cart->state->data['free_shipping'] ?? [])->map(fn ($voucher) => $voucher->enteredCode())->filter()->all();
 @endphp
 <section id="cart-vouchers" class="commerce-summary-vouchers" data-commerce-cart-vouchers aria-labelledby="cart-vouchers-title">
     <h3 class="commerce-summary-vouchers__title" id="cart-vouchers-title">{{ __('commerce::storefront.cart.voucher_title') }}</h3>
@@ -58,4 +58,5 @@
         @endif
     </form>
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-status'), ['message' => $voucherMessage])
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-offers'), ['context' => 'cart', 'id' => 'cart-voucher-offers'])
 </section>

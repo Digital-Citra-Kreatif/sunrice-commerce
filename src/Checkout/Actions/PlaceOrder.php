@@ -463,13 +463,18 @@ class PlaceOrder
         $order->setMeta('reserved.flash', $flash ?: null);
 
         $amounts = [];
+        $codes = [];
         foreach ($state->adjustments as $adjustment) {
             if ($adjustment->source['type'] === 'voucher' && in_array($adjustment->type, [Adjustment::DISCOUNT, Adjustment::SHIPPING_DISCOUNT], true)) {
                 $amounts[(int) $adjustment->source['id']] = ($amounts[(int) $adjustment->source['id']] ?? 0) + $adjustment->amount;
+                $codes[(int) $adjustment->source['id']] = $adjustment->source['code'] ?? null;
             }
         }
         ksort($amounts);
         foreach (Voucher::query()->whereIn('id', array_keys($amounts))->orderBy('id')->get() as $voucher) {
+            if ($voucher->unique_codes) {
+                $voucher->batchCode = $codes[$voucher->id] ?? null;
+            }
             if (! app(VoucherRedemptions::class)->redeem($voucher, $order->id, $amounts[$voucher->id], $state->ctx)) {
                 throw new CheckoutRefused(__('commerce::checkout.errors.voucher', ['code' => $voucher->label()]));
             }

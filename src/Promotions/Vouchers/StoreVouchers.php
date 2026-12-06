@@ -105,6 +105,17 @@ class StoreVouchers
         ));
     }
 
+    /**
+     * The listed vouchers the current visitor can use, whatever the product (the cart's and
+     * checkout's "Store vouchers" list).
+     *
+     * @return array<int, StoreVoucher>
+     */
+    public function forVisitorAnywhere(): array
+    {
+        return commerce_feature('vouchers') ? array_values(array_filter($this->listed(), fn (StoreVoucher $voucher): bool => $this->forVisitor($voucher))) : [];
+    }
+
     /** @return array<int, StoreVoucher> the listed vouchers, before the visitor and product checks */
     public function listed(): array
     {
@@ -138,6 +149,8 @@ class StoreVouchers
     {
         $vouchers = Voucher::query()->with('targets')
             ->where('show_on_storefront', true)->where('active', true)
+            // A batch's own code is only its prefix: never list it.
+            ->where('unique_codes', false)
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
             ->orderByDesc('automatic')->orderByDesc('priority')->orderBy('id')
             ->get();
@@ -163,6 +176,7 @@ class StoreVouchers
             return [
                 'id' => $v->id, 'code' => $v->automatic ? null : $v->code, 'name' => $v->name, 'terms' => $v->description, 'automatic' => $v->automatic,
                 'type' => $v->type, 'value' => $v->value, 'max_discount' => $v->max_discount, 'bxgy' => $v->bxgy,
+                'tiers' => in_array($v->type, Voucher::TIERED_TYPES, true) ? Voucher::normalTiers($v->tiers) : [],
                 'starts_at' => $v->starts_at?->toIso8601String(), 'ends_at' => $v->ends_at?->toIso8601String(),
                 'min_subtotal' => $v->min_subtotal, 'min_quantity' => $v->min_quantity, 'exclude_sale_items' => $v->exclude_sale_items,
                 'audience' => $v->audience, 'roles' => array_values((array) $v->roles),

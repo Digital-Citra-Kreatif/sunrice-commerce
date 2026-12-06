@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sunrice\Commerce\Promotions\Vouchers;
+
+/**
+ * A store voucher as the cart's and checkout's voucher list shows it (VoucherOffers): whether it is
+ * applied, can be applied (and what it would save), or why not.
+ */
+final class VoucherOffer
+{
+    public const APPLIED = 'applied';
+
+    public const AVAILABLE = 'available';
+
+    public const UNAVAILABLE = 'unavailable';
+
+    /**
+     * @param  string  $status  applied | available | unavailable
+     * @param  int  $saving  what applying it takes off on top of the cart's current discounts (0 when unknown yet, e.g. shipping)
+     * @param  string|null  $reason  why it doesn't apply (\"Spend at least … (… more).\") or a condition checked later
+     */
+    public function __construct(
+        public readonly StoreVoucher $voucher,
+        public readonly string $status,
+        public readonly int $saving = 0,
+        public readonly ?string $reason = null,
+        public bool $best = false,
+    ) {}
+
+    public function applied(): bool
+    {
+        return $this->status === self::APPLIED;
+    }
+
+    public function available(): bool
+    {
+        return $this->status === self::AVAILABLE;
+    }
+}

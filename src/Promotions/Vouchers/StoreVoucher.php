@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Promotions\Vouchers;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Sunrice\Commerce\Support\MoneyFormatter;
 
 /**
@@ -18,6 +19,7 @@ final class StoreVoucher
      * @param  array{buy_qty: int, get_qty: int, get_type: string, get_value: int}|null  $bxgy
      * @param  array<string, array{products: array<int, int>, variants: array<int, int>, terms: array<int, int>}>  $targets  by mode (include, exclude, buy, get); terms with their descendants
      * @param  array<int, string>  $roles
+     * @param  array<int, array{min_subtotal: int, value: int}>  $tiers  spend tiers, lowest first
      */
     public function __construct(
         public readonly int $id,
@@ -41,6 +43,7 @@ final class StoreVoucher
         public readonly ?int $usageLimitPerCustomer,
         public readonly bool $checkoutConditions,
         public readonly array $targets,
+        public readonly array $tiers = [],
     ) {}
 
     /** @param  array<string, mixed>  $row  a cached row (StoreVouchers::load) */
@@ -54,7 +57,7 @@ final class StoreVoucher
             startsAt: $date($row['starts_at']), endsAt: $date($row['ends_at']), minSubtotal: $row['min_subtotal'], minQuantity: $row['min_quantity'],
             excludeSaleItems: (bool) $row['exclude_sale_items'], audience: (string) $row['audience'], roles: (array) $row['roles'],
             usageLimit: $row['usage_limit'], timesUsed: (int) $row['times_used'], usageLimitPerCustomer: $row['usage_limit_per_customer'],
-            checkoutConditions: (bool) $row['checkout_conditions'], targets: (array) $row['targets'],
+            checkoutConditions: (bool) $row['checkout_conditions'], targets: (array) $row['targets'], tiers: (array) ($row['tiers'] ?? []),
         );
     }
 
@@ -72,6 +75,14 @@ final class StoreVoucher
         $money = app(MoneyFormatter::class);
         $percent = fn (int $basisPoints): string => rtrim(rtrim(number_format($basisPoints / 100, 2, '.', ''), '0'), '.');
         $key = 'commerce::storefront.vouchers.';
+
+        if ($this->tiers !== []) {
+            $top = $this->tiers[count($this->tiers) - 1]['value'];
+
+            return $this->type === 'percent'
+                ? __($key.'percent_off_tiered', ['percent' => $percent($top)])
+                : __($key.($this->type === 'fixed_item' ? 'item_off_tiered' : 'amount_off_tiered'), ['amount' => $money->compact($top)]);
+        }
 
         return match ($this->type) {
             'percent' => $this->maxDiscount !== null && $this->maxDiscount > 0
@@ -92,9 +103,19 @@ final class StoreVoucher
     /** The badge's minimum spend ("Min. Rp100RB"), or null. */
     public function minimum(): ?string
     {
-        return $this->minSubtotal !== null && $this->minSubtotal > 0
-            ? __('commerce::storefront.vouchers.min_spend', ['amount' => app(MoneyFormatter::class)->compact($this->minSubtotal, roundUp: true)])
+        $minimum = $this->minimumSpend();
+
+        return $minimum !== null && $minimum > 0
+            ? __('commerce::storefront.vouchers.min_spend', ['amount' => app(MoneyFormatter::class)->compact($minimum, roundUp: true)])
             : null;
+    }
+
+    /** The spend it starts at: its minimum spend, or its first tier's when higher. */
+    public function minimumSpend(): ?int
+    {
+        $first = $this->tiers === [] ? null : $this->tiers[0]['min_subtotal'];
+
+        return $this->minSubtotal === null ? $first : max($first ?? 0, $this->minSubtotal);
     }
 
     /** The whole badge text, for labels and screen readers. */
@@ -113,7 +134,13 @@ final class StoreVoucher
         $money = app(MoneyFormatter::class);
         $key = 'commerce::storefront.vouchers.';
         $lines = [];
-        if ($this->minSubtotal !== null && $this->minSubtotal > 0) {
+        $percent = fn (int $basisPoints): string => rtrim(rtrim(number_format($basisPoints / 100, 2, '.', ''), '0'), '.');
+        foreach ($this->tiers as $tier) {
+            $lines[] = __($key.'tier', ['amount' => $money->format($tier['min_subtotal']),
+                'discount' => $this->type === 'percent' ? __($key.'percent_off', ['percent' => $percent($tier['value'])])
+                    : __($key.($this->type === 'fixed_item' ? 'item_off' : 'amount_off'), ['amount' => $money->format($tier['value'])])]);
+        }
+        if ($this->tiers === [] && $this->minSubtotal !== null && $this->minSubtotal > 0) {
             $lines[] = __($key.'min_spend_full', ['amount' => $money->format($this->minSubtotal)]);
         }
         if ($this->type === 'percent' && $this->maxDiscount !== null && $this->maxDiscount > 0) {
@@ -139,6 +166,29 @@ final class StoreVoucher
         }
 
         return $lines;
+    }
+
+    /** "Ends in 2 days" while it ends within a week (the urgency note), or null. */
+    public function endsSoon(?CarbonImmutable $now = null): ?string
+    {
+        return self::endsIn($this->endsAt, $now);
+    }
+
+    /** "Ends in 5 hours" for an end within a week, or null. */
+    public static function endsIn(?\DateTimeInterface $endsAt, ?\DateTimeInterface $now = null): ?string
+    {
+        if ($endsAt === null) {
+            return null;
+        }
+        $end = CarbonImmutable::instance($endsAt);
+        $now = $now === null ? CarbonImmutable::now() : CarbonImmutable::instance($now);
+        if ($end <= $now || $end->diffInDays($now, true) >= 7) {
+            return null;
+        }
+
+        return __('commerce::storefront.vouchers.ends_in', [
+            'time' => $end->locale(app()->getLocale())->diffForHumans($now, ['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1]),
+        ]);
     }
 
     /** "Valid until 31 Dec 2026", or null when it doesn't end. */

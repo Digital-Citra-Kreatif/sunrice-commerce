@@ -16,10 +16,12 @@ class VoucherAmounts
 
     /**
      * @param  array<int, string>  $lines  eligible line keys
+     * @param  int|null  $value  the spend tier's value reached (Eligibility::$value), else the voucher's
      * @return array<string, int> line key => amount
      */
-    public function allocations(Voucher $voucher, CalculationState $state, array $lines): array
+    public function allocations(Voucher $voucher, CalculationState $state, array $lines, ?int $value = null): array
     {
+        $value ??= $voucher->value;
         $remaining = [];
         foreach ($lines as $key) {
             $remaining[$key] = $state->lines[$key]->net();
@@ -28,11 +30,11 @@ class VoucherAmounts
 
         $allocations = match ($voucher->type) {
             'percent' => Allocator::proportional(
-                $voucher->max_discount !== null ? min(Money::percentOf($eligible, $voucher->value), $voucher->max_discount) : Money::percentOf($eligible, $voucher->value),
+                $voucher->max_discount !== null ? min(Money::percentOf($eligible, $value), $voucher->max_discount) : Money::percentOf($eligible, $value),
                 $remaining,
             ),
-            'fixed_cart' => Allocator::proportional(min($voucher->value, $eligible), $remaining),
-            'fixed_item' => array_map(fn (string $key) => min($remaining[$key], $voucher->value * $state->lines[$key]->quantity), array_combine($lines, $lines)),
+            'fixed_cart' => Allocator::proportional(min($value, $eligible), $remaining),
+            'fixed_item' => array_map(fn (string $key) => min($remaining[$key], $value * $state->lines[$key]->quantity), array_combine($lines, $lines)),
             'buy_x_get_y' => $this->buyXGetY($voucher, $state, $lines),
             default => [],
         };
@@ -41,8 +43,10 @@ class VoucherAmounts
     }
 
     /**
-     * Free or discounted "get" units, cheapest first: floor(buy units ÷ buy_qty) × get_qty sets,
-     * or, when buy and get are the same products, floor(units ÷ (buy_qty + get_qty)) × get_qty.
+     * Free or discounted "get" units, cheapest first. Every unit counts once: a unit that is the
+     * free one can't also be one of those bought. The most sets k such that the k × get_qty
+     * cheapest "get" units leave at least k × buy_qty "buy" units; when buy and get are the same
+     * products that is floor(units ÷ (buy_qty + get_qty)) × get_qty units.
      *
      * @param  array<int, string>  $lines
      * @return array<string, int>
@@ -55,36 +59,41 @@ class VoucherAmounts
         $buyTargets = $voucher->targets->where('mode', 'buy');
         // An empty "Get from" means the same products as "Buy from".
         $getTargets = $voucher->targets->where('mode', 'get')->whenEmpty(fn () => $buyTargets);
-        $isBuy = fn (string $k) => $buyTargets->isEmpty() || $this->targets->matches($buyTargets, $state->lines[$k]->variant);
-        $isGet = fn (string $k) => $getTargets->isEmpty() || $this->targets->matches($getTargets, $state->lines[$k]->variant);
 
-        $buyUnits = array_sum(array_map(fn (string $k) => $isBuy($k) ? $state->lines[$k]->quantity : 0, $lines));
-        $getLines = array_values(array_filter($lines, $isGet));
-        $key = fn ($targets) => $targets->map(fn ($t) => $t->target_type.':'.$t->target_id)->sort()->values()->all();
-        $same = $key($buyTargets) === $key($getTargets);
-        $freeUnits = $same ? intdiv($buyUnits, $buyQty + $getQty) * $getQty : intdiv($buyUnits, $buyQty) * $getQty;
-        if ($freeUnits <= 0 || $getLines === []) {
-            return [];
-        }
-
-        // Cheapest units first.
+        // Every eligible unit, with its price and whether it can be bought or got.
         $units = [];
-        foreach ($getLines as $key) {
+        foreach ($lines as $key) {
             $line = $state->lines[$key];
+            $isBuy = $buyTargets->isEmpty() || $this->targets->matches($buyTargets, $line->variant);
+            $isGet = $getTargets->isEmpty() || $this->targets->matches($getTargets, $line->variant);
             $unit = $line->quantity > 0 ? intdiv($line->net(), $line->quantity) : 0;
             for ($i = 0; $i < $line->quantity; $i++) {
-                $units[] = [$key, $unit];
+                $units[] = ['key' => $key, 'price' => $unit, 'buy' => $isBuy, 'get' => $isGet];
             }
         }
-        usort($units, fn (array $a, array $b) => $a[1] <=> $b[1]);
+        $getUnits = array_values(array_filter(array_keys($units), fn (int $i) => $units[$i]['get']));
+        usort($getUnits, fn (int $a, int $b) => [$units[$a]['price'], $a] <=> [$units[$b]['price'], $b]);
+        $buyCount = count(array_filter($units, fn (array $u) => $u['buy']));
+
+        $chosen = [];
+        for ($sets = min(intdiv(count($getUnits), $getQty), intdiv($buyCount, $buyQty)); $sets > 0; $sets--) {
+            $free = array_slice($getUnits, 0, $sets * $getQty);
+            $buyLeft = $buyCount - count(array_filter($free, fn (int $i) => $units[$i]['buy']));
+            if ($buyLeft >= $sets * $buyQty) {
+                $chosen = $free;
+                break;
+            }
+        }
+
         $allocations = [];
-        foreach (array_slice($units, 0, $freeUnits) as [$key, $price]) {
+        foreach ($chosen as $i) {
+            $price = $units[$i]['price'];
             $off = match ($config['get_type']) {
                 'percent_off' => Money::percentOf($price, (int) $config['get_value']),
                 'amount_off' => min($price, (int) $config['get_value']),
                 default => $price,
             };
-            $allocations[$key] = ($allocations[$key] ?? 0) + $off;
+            $allocations[$units[$i]['key']] = ($allocations[$units[$i]['key']] ?? 0) + $off;
         }
 
         return $allocations;

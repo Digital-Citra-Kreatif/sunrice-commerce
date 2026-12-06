@@ -7,15 +7,21 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
+use Sunrice\Commerce\Promotions\Actions\GenerateVoucherCodes;
 use Sunrice\Commerce\Promotions\Actions\SaveVoucher;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
+use Sunrice\Commerce\Promotions\Vouchers\VoucherCode;
+use Sunrice\Commerce\Promotions\Vouchers\VoucherCodesCsv;
 use Sunrice\Commerce\Support\ActivityRecorder;
+use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Shop → Vouchers: discount codes and automatic discounts. */
 class VouchersController extends Controller
@@ -48,14 +54,15 @@ class VouchersController extends Controller
             ], $rows->through(fn (Model $v) => $v instanceof Voucher ? [
                 'id' => $v->id,
                 'href' => "commerce/vouchers/{$v->id}/edit",
-                'code' => $v->code ?? 'Automatic',
+                'code' => $v->code === null ? 'Automatic' : ($v->unique_codes ? $v->code.' (single-use codes)' : $v->code),
                 'name' => $v->name,
-                'discount' => match ($v->type) {
-                    'percent' => ($v->value / 100).'%'.($v->max_discount ? ' (max '.$money->format($v->max_discount).')' : ''),
-                    'fixed_cart' => $money->format($v->value), 'fixed_item' => $money->format($v->value).' per item',
-                    'free_shipping' => 'Free shipping'.($v->value > 0 ? ' (max '.$money->format($v->value).')' : ''),
-                    default => 'Buy '.($v->bxgy['buy_qty'] ?? 1).' get '.($v->bxgy['get_qty'] ?? 1),
-                },
+                'discount' => Voucher::normalTiers($v->tiers) !== [] ? 'Tiers: '.implode(', ', array_map(fn (array $t) => 'from '.$money->format($t['min_subtotal']).' '
+                    .($v->type === 'percent' ? ($t['value'] / 100).'%' : $money->format($t['value'])), Voucher::normalTiers($v->tiers))) : match ($v->type) {
+                        'percent' => ($v->value / 100).'%'.($v->max_discount ? ' (max '.$money->format($v->max_discount).')' : ''),
+                        'fixed_cart' => $money->format($v->value), 'fixed_item' => $money->format($v->value).' per item',
+                        'free_shipping' => 'Free shipping'.($v->value > 0 ? ' (max '.$money->format($v->value).')' : ''),
+                        default => 'Buy '.($v->bxgy['buy_qty'] ?? 1).' get '.($v->bxgy['get_qty'] ?? 1),
+                    },
                 'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
                 'ends_at' => $v->ends_at?->isoFormat('D MMM YYYY'),
@@ -109,6 +116,27 @@ class VouchersController extends Controller
         return redirect()->route('sunrice.admin.commerce.vouchers')->with('success', 'Voucher deleted.');
     }
 
+    /** Shop → Vouchers → a voucher → Single-use codes → Generate: count (1–5000) and an optional prefix. */
+    public function generateCodes(Request $request, Voucher $voucher, GenerateVoucherCodes $generate): RedirectResponse
+    {
+        $this->guard();
+        $made = $generate->handle($voucher, (int) $request->input('count', 0), $request->filled('prefix') ? (string) $request->input('prefix') : null);
+
+        return back()->with('success', count($made).' single-use codes added.');
+    }
+
+    /** The batch's codes as CSV (code, link, status, order, used at). */
+    public function exportCodes(Voucher $voucher, VoucherCodesCsv $csv): StreamedResponse
+    {
+        $this->guard();
+
+        return response()->streamDownload(function () use ($voucher, $csv): void {
+            $writer = CsvExport::toOutput();
+            $csv->write($voucher, $writer);
+            $writer->close();
+        }, 'voucher-codes-'.Str::slug((string) $voucher->code ?: (string) $voucher->id).'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
+    }
+
     protected function guard(): void
     {
         $this->authorizeFeature('vouchers');
@@ -141,6 +169,16 @@ class VouchersController extends Controller
             ),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Vouchers', 'href' => 'commerce/vouchers']],
             'deleteUrl' => $voucher->exists ? "commerce/vouchers/{$voucher->id}" : null,
+            // Single-use codes: the batch's counts, Generate and Download (rendered under the form).
+            'codes' => $voucher->exists && ! $voucher->automatic ? [
+                'enabled' => (bool) $voucher->unique_codes,
+                'total' => $total = VoucherCode::query()->where('voucher_id', $voucher->id)->count(),
+                'used' => $total === 0 ? 0 : VoucherCode::query()->where('voucher_id', $voucher->id)->whereNotNull('order_id')->count(),
+                'generateUrl' => route('sunrice.admin.commerce.vouchers.codes.generate', $voucher, false),
+                'exportUrl' => route('sunrice.admin.commerce.vouchers.codes.export', $voucher, false),
+                'prefix' => $voucher->code,
+                'max' => GenerateVoucherCodes::MAX,
+            ] : null,
         ]);
     }
 

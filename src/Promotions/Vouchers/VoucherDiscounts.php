@@ -26,8 +26,8 @@ class VoucherDiscounts
             return $result;
         }
         $state->data['vouchers'][] = $voucher;
-        if ($voucher->code !== null) {
-            $state->appliedCodes[] = $voucher->code;
+        if ($voucher->enteredCode() !== null) {
+            $state->appliedCodes[] = $voucher->enteredCode();
         }
         if ($result->pending !== []) {
             $state->notice('voucher_conditional', __('commerce::validation.voucher.conditional', [
@@ -40,10 +40,10 @@ class VoucherDiscounts
 
             return $result;
         }
-        $allocations = $this->amounts->allocations($voucher, $state, $result->lines);
+        $allocations = $this->amounts->allocations($voucher, $state, $result->lines, $result->value);
         if ($allocations !== []) {
-            $state->addAdjustment(new Adjustment('voucher:'.$voucher->id, Adjustment::DISCOUNT, $voucher->name ?: (string) $voucher->code, array_sum($allocations),
-                ['type' => 'voucher', 'id' => $voucher->id, 'code' => $voucher->code], $allocations, ['automatic' => $voucher->automatic]));
+            $state->addAdjustment(new Adjustment('voucher:'.$voucher->id, Adjustment::DISCOUNT, $voucher->name ?: (string) $voucher->enteredCode(), array_sum($allocations),
+                ['type' => 'voucher', 'id' => $voucher->id, 'code' => $voucher->enteredCode()], $allocations, ['automatic' => $voucher->automatic]));
         }
 
         return $result;

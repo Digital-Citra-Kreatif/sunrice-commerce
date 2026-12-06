@@ -14,6 +14,7 @@ code, a choice); every amount is computed on the server from the catalog and the
 - [Flash sales](#flash-sales)
 - [Vouchers and automatic discounts](#vouchers-and-automatic-discounts)
 - [Store vouchers on product pages](#store-vouchers-on-product-pages)
+- [Store vouchers in the cart and checkout](#store-vouchers-in-the-cart-and-checkout)
 - [Loyalty points](#loyalty-points)
 - [Taxes](#taxes)
 - [Staff prices in manual orders, edits and quotes](#staff-prices-in-manual-orders-edits-and-quotes)
@@ -349,11 +350,24 @@ are stored in capitals). A new voucher gets a random 8-character code. Code atte
 
 **Buy X get Y.** "Buy from" and "Get from" are product targets. An empty "Buy from" means any
 eligible item; an empty "Get from" means the same products as "Buy from". The cheapest eligible
-"get" units are discounted first.
+"get" units are discounted first, and **every unit counts once**: a unit that is the free one can't
+also be one of those bought.
 
-- When both lists are the same (an empty "Get from" included), the free units come from the same items:
-  `floor(units ÷ (N + M)) × M`. Buy 2 get 1 free with 3 shirts in the cart gives 1 shirt free.
-- Otherwise: `floor(buy units ÷ N) × M` units of the "get" items.
+- The number of sets is the most `k` for which the `k × M` cheapest "get" units leave at least
+  `k × N` "buy" units.
+- When both lists are the same (an empty "Get from" included) that is `floor(units ÷ (N + M)) × M`
+  free units: buy 2 get 1 free with 3 shirts in the cart gives 1 shirt free.
+- "Buy any 1, get a lamp free" with only a lamp in the cart gives nothing (the lamp would pay for
+  itself); with a sofa and a lamp, the lamp is free. Before 0.6.39 the lamp alone was free, and
+  overlapping lists (buy from Living, get from Lighting & Mirrors when a lamp is in both) counted a
+  unit twice.
+
+**Spend tiers** ("spend more, save more"; percent off, amount off the order, amount off each item):
+a voucher or automatic discount can have up to 10 tiers, each a spend and a percent or amount. The
+highest tier the spend reaches replaces the voucher's own value; the lowest tier is also its minimum
+spend. Example: *Belanja 20jt*, automatic, from Rp10.000.000 5% off, from Rp20.000.000 10% off.
+`Voucher::$tiers` is `[{min_subtotal, value}]` (basis points or minor units). The cart shows how far
+the next tier is (see [Store vouchers in the cart and checkout](#store-vouchers-in-the-cart-and-checkout)).
 
 ### Conditions
 
@@ -362,7 +376,7 @@ eligible item; an empty "Get from" means the same products as "Buy from". The ch
 | When | Start and end (empty: always) |
 | Only for / Except | Products, variants and terms (categories with their subcategories, brands, tags) |
 | Not for items already on sale | Leaves out lines from a flash sale or below their compare-at price |
-| Minimum spend, Maximum spend | Counted on the whole cart or the eligible items only (setting "Spend counted on") |
+| Minimum spend, Maximum spend | Counted on the whole cart or the eligible items only (setting "Spend counted on"), at the items' prices before any discount: a shopper whose cart shows "Subtotal Rp100.000" meets a Rp100.000 minimum even with an automatic discount (before 0.6.39 earlier discounts were taken off first) |
 | Minimum items | Counted on the same basis |
 | Customers | `everyone`, `signed_in`, `roles`, `customers` (a list of emails, matched to accounts), `first_order` (no earlier order that wasn't cancelled or expired) |
 | Payment methods | Method keys, for example `bank_transfer` |
@@ -370,11 +384,20 @@ eligible item; an empty "Get from" means the same products as "Buy from". The ch
 | Shipping to | Countries, optionally narrowed to a province or city |
 
 Destination, payment and shipping conditions are checked once the customer has chosen them. Until
-then the voucher applies with the notice "HEMAT10 applies at checkout if the payment method match."
+then the voucher applies with the notice "HEMAT10 depends on the payment method, checked at checkout."
 
 ### Limits
 
 - **Uses in total** and **uses per customer**. Per customer counts by account, email or phone.
+- **Single-use codes** (code batches): turn on **Single-use codes only** on a voucher and generate
+  codes for it (Shop → Vouchers → the voucher → Single-use codes: how many, a prefix; or
+  `php artisan commerce:voucher-codes FURNI-VIP 100 --csv=codes.csv`). Each code (`FURNI-VIP-K7QM3XA`:
+  the prefix and 7 characters without look-alikes) works once, with the voucher's discount and
+  conditions; the voucher's own code is then only the batch's prefix: it isn't accepted and isn't
+  listed on product pages. **Download CSV** gives code, a link that applies it (`/?voucher=CODE`),
+  status, order and when it was used. A code is claimed by the order in the same step as the use is
+  counted, and given back when the order is cancelled or expires. The voucher's limits still apply
+  to the batch as a whole. In code: `app(GenerateVoucherCodes::class)->handle($voucher, 100, 'WA')`.
 - Use is counted when the order is placed, in one atomic step under the limit; if the limit was
   reached meanwhile, checkout refuses the order. It is given back when the order is cancelled or
   expires, but not on refund.
@@ -407,6 +430,7 @@ Conditions are checked in this order, and the first that fails is the message:
 | `not_started`, `expired` | This code is valid from :date. / This code has expired. |
 | `sign_in`, `audience`, `first_order` | Sign in to use this code. / This code isn't for your account. / This code is for a first order only. |
 | `usage_limit`, `customer_limit` | This code has been used up. / You have already used this code. |
+| `code_used` | This code has already been used. (a single-use code) |
 | `destination`, `payment_method`, `shipping_method` | This code isn't valid for your shipping address / with the chosen payment method / with the chosen shipping. |
 | `no_eligible_items` | No product in your cart qualifies for this code. |
 | `min_subtotal`, `max_subtotal`, `min_quantity` | Spend at least :amount to use this code (:missing more). / … |
@@ -463,6 +487,47 @@ whose vouchers can differ, always get fresh pages.
 
 ```php
 app(\Sunrice\Commerce\Promotions\Vouchers\StoreVouchers::class)->forProduct(commerce_product($entry)); // StoreVoucher[]
+```
+
+## Store vouchers in the cart and checkout
+
+Under the voucher field of the cart's order summary and of checkout:
+
+- **See store vouchers (3)** opens a bottom sheet (`voucher-offers`, `commerce.storefront.voucher_offers`)
+  with the codes listed to shoppers ("Show on product pages") that this visitor can use. Each is tried
+  on the cart as it is, with the calculator that prices the order (`Promotions\Vouchers\VoucherOffers`):
+  **Applied**; **Use** with what it would save on top of what applies now ("Save Rp150.000", or "Free
+  shipping"); or the exact reason it doesn't apply yet ("Spend at least Rp3.000.000 to use this code
+  (Rp450.000 more)."). The one saving the most is marked **Best saving**, and each shows when it ends
+  ("Ends in 2 days" within a week, otherwise "Valid until …"). Use posts the code like the field: in
+  the cart the summary is swapped in place, at checkout the form's entries are kept. Without
+  JavaScript the list is a disclosure below the field. Each voucher tried is a whole calculation, so
+  at most `commerce.storefront.voucher_offers_max` (8) are tried.
+- **The best voucher.** While no code is applied, "Save Rp150.000 with WELCOME10 · Use" shows above it.
+- **Discount progress** (`discount-progress`, `commerce.storefront.discount_progress.cart` /
+  `.checkout`; `<x-commerce::discount-progress :cart="$cart" />`): an automatic discount the shopper
+  can get but whose minimum spend the cart hasn't reached, or the next spend tier of an automatic
+  discount or an applied code: "Spend Rp2.500.000 more to get 10% off (now 5% off).", over a thin bar;
+  "You get 10% off with Belanja 20jt." at the top tier. Every other condition (dates, audience, uses,
+  items, combining) is checked first, so a discount the shopper can't get is never promised.
+
+**Links that apply a code** (`voucher-links`, `commerce.storefront.voucher_links`): any storefront page
+opened with `?voucher=CODE` (in an email, a WhatsApp message, an ad) applies the code to the bag when
+it has items, or keeps it in the session and applies it as soon as it can (after an add or a quantity
+change, e.g. once its minimum spend is reached), then redirects to the same address without the
+parameter. The shopper sees what happened as a toast on the next page ("Code WELCOME10 applied to your
+bag." / "… is saved: it applies when you add items to your bag." / "… isn't applied yet: Spend at least
+…" / "… can't be used: This code has expired."); the message travels in the `commerce_notice` cookie,
+read by `commerce.js`, so pages from the full-page cache show it too. Codes that can never apply
+(unknown, expired, used up, not for this account) aren't kept. Link attempts are limited to 20 a
+minute per IP address.
+
+```php
+// The offers for a cart, best first
+foreach (CartView::for($cart)->voucherOffers() as $offer) {
+    $offer->voucher->code; $offer->status; $offer->saving; $offer->reason; $offer->best;
+}
+CartView::for($cart)->discountProgress()?->message(); // "Spend Rp2.500.000 more to get 10% off (now 5% off)."
 ```
 
 ## Loyalty points

@@ -61,6 +61,8 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::get('vouchers/{voucher}/edit', [Admin\VouchersController::class, 'edit'])->name('vouchers.edit');
         Route::put('vouchers/{voucher}', [Admin\VouchersController::class, 'update'])->name('vouchers.update');
         Route::delete('vouchers/{voucher}', [Admin\VouchersController::class, 'destroy'])->name('vouchers.destroy');
+        Route::post('vouchers/{voucher}/codes', [Admin\VouchersController::class, 'generateCodes'])->name('vouchers.codes.generate');
+        Route::get('vouchers/{voucher}/codes.csv', [Admin\VouchersController::class, 'exportCodes'])->name('vouchers.codes.export');
 
         Route::get('loyalty', [Admin\LoyaltyController::class, 'index'])->name('loyalty');
         Route::get('loyalty/{customer}', [Admin\LoyaltyController::class, 'edit'])->whereNumber('customer')->name('loyalty.edit');

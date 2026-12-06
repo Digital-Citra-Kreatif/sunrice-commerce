@@ -25,8 +25,8 @@ class FreeShippingProvider implements ShippingDiscountProvider
                 continue;
             }
             $amount = $voucher->value > 0 ? min($voucher->value, $left) : $left;
-            $state->addAdjustment(new Adjustment('voucher:'.$voucher->id, Adjustment::SHIPPING_DISCOUNT, $voucher->name ?: (string) $voucher->code, $amount,
-                ['type' => 'voucher', 'id' => $voucher->id, 'code' => $voucher->code]));
+            $state->addAdjustment(new Adjustment('voucher:'.$voucher->id, Adjustment::SHIPPING_DISCOUNT, $voucher->name ?: (string) $voucher->enteredCode(), $amount,
+                ['type' => 'voucher', 'id' => $voucher->id, 'code' => $voucher->enteredCode()]));
             $left -= $amount;
         }
     }

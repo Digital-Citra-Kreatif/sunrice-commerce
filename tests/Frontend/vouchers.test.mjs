@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+// Vouchers campaign: ?voucher= links leave a notice cookie that becomes a toast; the store vouchers list and
+// the discount progress can be turned off on part of a page.
+const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+
+function toastElement() {
+    const classes = new Set(['commerce-toast']);
+    return {
+        classes,
+        textContent: '',
+        style: { setProperty() {}, removeProperty() {} },
+        classList: { add: (...n) => n.forEach((c) => classes.add(c)), contains: (c) => classes.has(c), remove: (c) => classes.delete(c) },
+        attributes: new Map(),
+        setAttribute(name, value) { this.attributes.set(name, String(value)); },
+        getBoundingClientRect: () => ({ height: 48 }),
+        remove() { this.removed = true; },
+        querySelector: () => null,
+    };
+}
+
+function run({ cookie = '', disabled = '' } = {}) {
+    const shown = [];
+    const timers = [];
+    const document = {
+        cookie,
+        addEventListener() {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        createElement: () => toastElement(),
+        dispatchEvent: () => true,
+        body: { appendChild: (el) => shown.push(el), closest: () => null },
+        documentElement: { classList: { add() {} }, getAttribute: (name) => (name === 'data-commerce-disable' ? disabled : null) },
+    };
+    let written = null;
+    Object.defineProperty(document, 'cookie', { get: () => cookie, set: (value) => { written = value; } });
+    runInNewContext(theme, {
+        document,
+        window: {},
+        fetch: async () => ({}),
+        FormData: class {},
+        CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+        AbortSignal,
+        setTimeout: (fn, ms) => { timers.push(ms); },
+        clearTimeout() {},
+    });
+    return { shown, timers, written: () => written };
+}
+
+const notice = (message, error = false) => 'other=1; commerce_notice=' + encodeURIComponent(JSON.stringify({ message, error }));
+
+test('a voucher link notice shows as a toast for 7 seconds and its cookie is deleted', () => {
+    const { shown, timers, written } = run({ cookie: notice('Code FURNI10 applied to your bag.') });
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0].textContent, 'Code FURNI10 applied to your bag.');
+    assert.equal(shown[0].attributes.get('role'), 'status');
+    assert.ok(timers.includes(7000));
+    assert.match(written(), /^commerce_notice=; Max-Age=0; path=\//);
+});
+
+test('a refused link code shows as an error toast', () => {
+    const { shown } = run({ cookie: notice('Code NOPE from your link can’t be used.', true) });
+    assert.ok(shown[0].classes.has('commerce-toast--error'));
+    assert.equal(shown[0].attributes.get('role'), 'alert');
+});
+
+test('no cookie, a broken cookie or the pattern off show nothing', () => {
+    assert.equal(run().shown.length, 0);
+    assert.equal(run({ cookie: 'commerce_notice=%7Bnot-json' }).shown.length, 0);
+    assert.equal(run({ cookie: notice('Hi'), disabled: 'voucher-links' }).shown.length, 0);
+});
+
+test('css: the store vouchers list and the discount progress hide where data-commerce-disable names them', () => {
+    assert.match(css, /\[data-commerce-disable~="voucher-offers"\] \[data-commerce-voucher-offers\][^{]*\{ display: none/);
+    assert.match(css, /\[data-commerce-disable~="discount-progress"\] \[data-commerce-discount-progress\][^{]*\{ display: none/);
+});
+
+test('swapped summaries set up their popups again (the store vouchers list)', () => {
+    assert.match(theme, /var fresh = document\.querySelector\('\[data-commerce-summary\]'\);\n\s+if \(fresh\) initDialogs\(fresh\);/);
+    assert.match(theme, /if \(freshSummary\) initDialogs\(freshSummary\);/);
+    assert.match(theme, /initDialogs\(replacement\);/);
+});

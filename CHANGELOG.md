@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.39 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` (voucher tiers and single-use
+codes) and `php artisan sunrice:assets`. A theme that overrides `cart.vouchers` or
+`partials.checkout-vouchers` should add `@include(Layout::view('partials.voucher-offers'), [...])` under its
+voucher field to get the store vouchers list (see docs/pricing.md#store-vouchers-in-the-cart-and-checkout).
+
+### Fixed
+
+- **Buy X get Y counts every unit once.** "Buy any 1, get a lamp free" gave a lamp alone away free (the
+  lamp paid for itself), and with overlapping lists (buy from Living, get from a product also in it) one
+  unit counted both as bought and as free. Now the most sets whose cheapest "get" units leave enough other
+  "buy" units; identical lists still give `floor(units ÷ (N + M)) × M`.
+- **Minimum and maximum spend count the items' prices, not what earlier discounts left.** A Rp100.000
+  minimum was refused ("Rp10.000 more") in a cart showing "Subtotal Rp100.000" when an automatic 10% applied
+  first, and a free-shipping code with a minimum stopped applying next to a percent code. The free-shipping
+  progress counts the same way.
+- The "applies at checkout" note read "… if the payment method match"; it now says "HEMAT10 depends on the
+  payment method, checked at checkout."
+
+### Added
+
+- **Spend tiers** on percent and amount-off vouchers and automatic discounts ("spend Rp10jt save 5%, Rp20jt
+  save 10%"): the highest tier reached wins, the first is the minimum spend; store voucher badges read
+  "Up to 10% off" and their details list the tiers.
+- **Discount progress** in the cart and checkout summary (`<x-commerce::discount-progress>`,
+  `storefront.discount_progress`): "Spend Rp2.500.000 more to get 10% off (now 5% off)." with a bar, for an
+  automatic discount's minimum or the next tier, only when every other condition already holds.
+- **Store vouchers in the cart and checkout** (`storefront.voucher_offers`): "See store vouchers (N)" opens the
+  vouchers this shopper can use, each tried on the cart: Applied, Use + what it saves, or why not yet, with
+  "Ends in 2 days"; the best is marked and suggested ("Save Rp150.000 with WELCOME10 · Use") while no code is
+  applied.
+- **Links that apply a code**: `?voucher=CODE` on any page applies it, or keeps it until the bag can take it,
+  and tells the shopper in a toast (`storefront.voucher_links`, the `commerce_notice` cookie).
+- **Single-use code batches**: "Single-use codes only" on a voucher, Generate (up to 5.000 at a time, with a
+  prefix) and Download CSV (code, link, status, order) in its editor, `commerce:voucher-codes`, and
+  `GenerateVoucherCodes`. A code is claimed with the order and given back when it's cancelled.
+- A `tag` icon in `partials.icon`.
+
 ## 0.6.38 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` (wishlist prices and

@@ -193,6 +193,21 @@ return [
         ],
         // The voucher field in the cart page's order summary (codes also apply at checkout).
         'cart_vouchers' => true,
+        // Under the cart's and checkout's voucher field: "See store vouchers (3)" opens the vouchers listed to
+        // shoppers that this visitor can use, each tried on the cart (applied / Use + what it saves / why not),
+        // the best one marked, and a "Save Rp… with CODE" suggestion when none is applied. Each voucher tried
+        // is a full price calculation: `voucher_offers_max` caps how many (docs/pricing.md#store-vouchers-in-the-cart).
+        'voucher_offers' => true,
+        'voucher_offers_max' => 8,
+        // "Spend Rp… more to get 10% off" (an automatic discount's minimum spend or the next spend tier):
+        // the cart's order summary (cart.summary_before_totals) and the checkout summary.
+        'discount_progress' => [
+            'cart' => true,
+            'checkout' => true,
+        ],
+        // Links that apply a code: any storefront page opened with ?voucher=CODE (emails, WhatsApp, ads)
+        // applies it to the bag, or keeps it until something is added, with a notice; false: ignored.
+        'voucher_links' => true,
         // On the cart page, a line's quantity change and Remove are saved in the background and the
         // lines and order summary are swapped in place (the page doesn't reload or jump); false: each
         // is a normal form post that reloads the cart at the line.

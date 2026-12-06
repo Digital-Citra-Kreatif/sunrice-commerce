@@ -2,7 +2,7 @@
     A 24 px line icon (inline SVG, decorative: give its link or button a
     text label). $name: search, user, heart, bag, menu, close, filter,
     chevron, arrow, compare, check, truck, store, trash, home, grid,
-    share, link, alert.
+    share, link, alert, tag.
 --}}
 <svg class="commerce-icon commerce-icon--{{ $name }}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true" focusable="false">
     @switch($name)
@@ -24,6 +24,7 @@
         @case('grid')<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>@break
         @case('share')<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/>@break
         @case('link')<path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L11.6 6.7M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.5-1.5" stroke-linecap="round" stroke-linejoin="round"/>@break
+        @case('tag')<path d="M3 12V4h8l10 10-8 8z" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5"/>@break
         @case('store')<path d="M4 9h16v11H4zM3 9l2-5h14l2 5M10 20v-6h4v6"/>@break
     @endswitch
 </svg>

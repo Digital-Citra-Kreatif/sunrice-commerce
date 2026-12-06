@@ -41,6 +41,8 @@ use Illuminate\Support\Carbon;
  * @property int $priority
  * @property bool $active
  * @property bool $show_on_storefront listed to shoppers (StoreVouchers)
+ * @property array<int, array{min_subtotal: int, value: int}>|null $tiers spend tiers: from a spend, this value instead of $value
+ * @property bool $unique_codes only its single-use codes (VoucherCode) apply, not $code itself
  */
 class Voucher extends Model
 {
@@ -49,6 +51,12 @@ class Voucher extends Model
     public const TYPES = ['percent', 'fixed_cart', 'fixed_item', 'free_shipping', 'buy_x_get_y'];
 
     public const AUDIENCES = ['everyone', 'signed_in', 'roles', 'customers', 'first_order'];
+
+    /** Types that can have spend tiers. */
+    public const TIERED_TYPES = ['percent', 'fixed_cart', 'fixed_item'];
+
+    /** The single-use code that was entered when this voucher came from a batch (not saved). */
+    public ?string $batchCode = null;
 
     protected $table = 'commerce_vouchers';
 
@@ -72,6 +80,8 @@ class Voucher extends Model
         'exclusive' => 'boolean',
         'active' => 'boolean',
         'show_on_storefront' => 'boolean',
+        'tiers' => 'array',
+        'unique_codes' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -108,8 +118,72 @@ class Voucher extends Model
         return $this->hasMany(VoucherRedemption::class);
     }
 
+    /** @return HasMany<VoucherCode, $this> */
+    public function codes(): HasMany
+    {
+        return $this->hasMany(VoucherCode::class);
+    }
+
     public function label(): string
     {
-        return $this->code ?? $this->name;
+        return $this->batchCode ?? $this->code ?? $this->name;
+    }
+
+    /** The code the shopper entered: a batch's single-use code, or the voucher's own. */
+    public function enteredCode(): ?string
+    {
+        return $this->batchCode ?? $this->code;
+    }
+
+    /**
+     * Spend tiers, valid ones only, lowest spend first.
+     *
+     * @return array<int, array{min_subtotal: int, value: int}>
+     */
+    public static function normalTiers(mixed $tiers): array
+    {
+        $tiers = array_values(array_filter(array_map(
+            fn ($tier) => is_array($tier) && (int) ($tier['min_subtotal'] ?? 0) > 0 && (int) ($tier['value'] ?? 0) > 0
+                ? ['min_subtotal' => (int) $tier['min_subtotal'], 'value' => (int) $tier['value']] : null,
+            is_array($tiers) ? $tiers : [],
+        )));
+        usort($tiers, fn (array $a, array $b) => $a['min_subtotal'] <=> $b['min_subtotal']);
+
+        return $tiers;
+    }
+
+    /** The value of the highest tier the spend reaches (null without tiers or below them: the voucher's own value). */
+    public static function tierValue(Voucher $voucher, int $spend): ?int
+    {
+        if (! in_array($voucher->type, self::TIERED_TYPES, true)) {
+            return null;
+        }
+        $value = null;
+        foreach (self::normalTiers($voucher->tiers) as $tier) {
+            if ($spend >= $tier['min_subtotal']) {
+                $value = $tier['value'];
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * The next tier above the spend, for "spend :amount more to save …" (null at the top or without tiers).
+     *
+     * @return array{min_subtotal: int, value: int}|null
+     */
+    public function nextTier(int $spend): ?array
+    {
+        if (! in_array($this->type, self::TIERED_TYPES, true)) {
+            return null;
+        }
+        foreach (self::normalTiers($this->tiers) as $tier) {
+            if ($spend < $tier['min_subtotal']) {
+                return $tier;
+            }
+        }
+
+        return null;
     }
 }

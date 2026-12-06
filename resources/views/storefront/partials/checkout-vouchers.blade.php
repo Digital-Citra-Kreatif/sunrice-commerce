@@ -11,7 +11,7 @@
     $money = app(\Sunrice\Commerce\Support\MoneyFormatter::class);
     $amounts = $cart->voucherAmounts();
     $codes = array_values(array_unique([...array_keys($amounts), ...array_map('strval', (array) ($cart->cart?->vouchers ?? []))]));
-    $freeShippingCodes = collect($cart->state->data['free_shipping'] ?? [])->map(fn ($voucher) => $voucher->code)->filter()->all();
+    $freeShippingCodes = collect($cart->state->data['free_shipping'] ?? [])->map(fn ($voucher) => $voucher->enteredCode())->filter()->all();
     $voucherError = $voucherError ?? session('voucherError');
     $voucherMessage = $voucherMessage ?? session('voucherMessage');
     $voucherCode = $voucherCode ?? session('voucherCode');
@@ -48,4 +48,5 @@
         <p class="commerce-field__error" id="checkout-voucher-error" data-commerce-field-error>{{ $voucherError }}</p>
     @endif
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-status'), ['message' => $voucherMessage])
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-offers'), ['context' => 'checkout', 'id' => 'checkout-voucher-offers'])
 </section>

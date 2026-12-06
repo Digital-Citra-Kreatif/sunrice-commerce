@@ -35,6 +35,9 @@
         </ul>
     </div>
 @endif
+@if (config('commerce.storefront.discount_progress.checkout', true))
+    <x-commerce::discount-progress :cart="$cart" />
+@endif
 @if (config('commerce.storefront.free_shipping_progress.checkout', false))
     <x-commerce::free-shipping-progress :cart="$cart" />
 @endif

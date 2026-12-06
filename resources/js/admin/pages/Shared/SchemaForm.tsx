@@ -2,17 +2,19 @@ import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFor
 import { PageHeader } from '../../components/PageHeader';
 import { adminUrl, inertia, React, ui, useBreadcrumbs } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
+import { VoucherCodesPanel, type VoucherCodesProps } from '../../components/VoucherCodesPanel';
 
 const FORM_ID = 'commerce-schema-form';
 
 /** A page that is only a schema form (Inertia::render('Commerce/Shared/SchemaForm', [...])): Save and Delete in its header. */
-export default function SchemaForm({ title, description, form, breadcrumbs = [], deleteUrl, deleteConfirm }: {
+export default function SchemaForm({ title, description, form, breadcrumbs = [], deleteUrl, deleteConfirm, codes }: {
     title: string;
     description?: string;
     form: SchemaFormProps;
     breadcrumbs?: Array<{ label: string; href?: string }>;
     deleteUrl?: string | null;
     deleteConfirm?: string;
+    codes?: VoucherCodesProps | null;
 }) {
     const { Button } = ui;
     useCommerceShared();
@@ -30,6 +32,7 @@ export default function SchemaForm({ title, description, form, breadcrumbs = [],
                 ) : undefined}
                 primary={<Button type="submit" form={FORM_ID} disabled={saving}>{form.submitLabel}</Button>} />
             <SchemaFormView form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:form:${form.action.replace(/\/\d+/g, "")}`} />
+            {codes ? <VoucherCodesPanel codes={codes} /> : null}
         </div>
     );
 }

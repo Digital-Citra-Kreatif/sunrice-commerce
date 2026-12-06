@@ -8,6 +8,7 @@ use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Promotions\Actions\GenerateVoucherCodes;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Workbench\App\Models\User;
@@ -106,6 +107,21 @@ it('keeps per-customer and first-order voucher limits across one account\'s cart
     'one use per customer' => [['usage_limit_per_customer' => 1]],
     'first order only' => [['audience' => 'first_order']],
 ]);
+
+it('uses a single-use code once when many shoppers check out with it together', function () {
+    $voucher = Voucher::query()->create(['name' => 'VIP', 'code' => 'VIP', 'type' => 'fixed_cart', 'value' => 5000]);
+    [$code] = app(GenerateVoucherCodes::class)->handle($voucher, 1);
+    $this->mug->update(['stock_quantity' => 100]);
+    $carts = array_map(fn (int $i) => raceCart(raceAccount($i), $this->mug, 1, [$code]), range(1, 8));
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    expect($this->unexpected($results, ['CheckoutRefused']))->toBe([])
+        ->and(DB::table('commerce_voucher_codes')->whereNotNull('order_id')->count())->toBe(1)
+        ->and(DB::table('commerce_voucher_redemptions')->whereNull('released_at')->count())->toBe(1)
+        ->and((int) DB::table('commerce_vouchers')->where('id', $voucher->id)->value('times_used'))->toBe(1)
+        ->and(DB::table('commerce_order_adjustments')->where('source_type', 'voucher')->distinct()->count('order_id'))->toBe(1);
+});
 
 it('sells a flash sale item once at the sale price per allowance, then at the regular price, across one account\'s carts', function () {
     $this->mug->update(['stock_quantity' => 100]);

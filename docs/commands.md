@@ -14,6 +14,7 @@
 | [`commerce:seed-roles`](#commerceseed-roles) | Creates or updates the store roles | — |
 | [`commerce:publish-assets`](#commercepublish-assets) | Publishes the admin bundle | — |
 | [`commerce:overrides`](#commerceoverrides) | Lists the app's copies of Commerce templates and flags outdated ones | — |
+| [`commerce:voucher-codes`](#commercevoucher-codes) | Generates a voucher's single-use codes and exports them as CSV | — |
 
 The scheduled commands are registered for you; run Laravel's scheduler every minute
 ([installation.md](installation.md#run-the-scheduler-and-a-queue-worker)).
@@ -101,6 +102,16 @@ with `Commerce::onTick()`. A failing step is reported and the others still run.
 Daily clean-up: abandoned carts (`cart.prune_days`), unattached uploads, old payment proofs
 (`payments.proof_retention_days`) and IP addresses (`privacy.ip_retention_days`). Extensions add
 steps with `Commerce::onPrune()`.
+
+## commerce:voucher-codes
+
+```bash
+php artisan commerce:voucher-codes FURNI-VIP 100 [--prefix=WA] [--csv=storage/app/furni-vip.csv]
+```
+
+Adds single-use codes to the voucher with that code (or id) and turns on "Single-use codes only";
+with a count of 0 it only reports the batch. `--csv` writes the whole batch: code, a link that
+applies it, status, order and when it was used. See [pricing.md](pricing.md#limits).
 
 ## commerce:stats
 
