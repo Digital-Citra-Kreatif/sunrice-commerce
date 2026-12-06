@@ -189,3 +189,133 @@ test('takes the minimum from the script tag (config), and a form\'s own data-com
     assert.equal(invalid.type('ab'), 0);
     assert.equal(invalid.type('abc'), 1);
 });
+
+/** A live search with the search log on (data-commerce-search-log); returns type(), respond(), the beacons and the page's events. */
+function loggedSearch({ search = '' } = {}) {
+    const inputEvents = new Map();
+    const formEvents = new Map();
+    const windowEvents = new Map();
+    const documentEvents = new Map();
+    const input = { value: '', addEventListener: (type, handler) => inputEvents.set(type, handler) };
+    const inside = (el) => ({ contains: (node) => node === el || node?.parent === el });
+    const productLink = { href: 'https://store.test/products/meja' };
+    const suggestionLink = { href: 'https://store.test/search?q=meja' };
+    const products = { hidden: true, ...inside(productLink) };
+    productLink.parent = products;
+    const panel = { hidden: true, contains: (node) => node === productLink || node === suggestionLink };
+    const fields = new Map([
+        ['[name="q"]', input],
+        ['[data-commerce-search-result]', panel],
+        ['[data-commerce-search-count]', {}],
+        ['[data-commerce-search-link]', { hidden: true }],
+        ['[data-commerce-search-products]', products],
+    ]);
+    const form = {
+        action: 'https://store.test/products',
+        dataset: { commerceProductSearch: '/commerce/api/product-search/count' },
+        querySelector: (selector) => fields.get(selector),
+        addEventListener: (type, handler) => formEvents.set(type, handler),
+        dispatchEvent() {},
+    };
+    const timers = [];
+    const requests = [];
+    const beacons = [];
+    const document = {
+        currentScript: { getAttribute: (name) => (name === 'data-commerce-search-log' ? '/commerce/api/search-log' : null) },
+        visibilityState: 'visible',
+        querySelector: () => null,
+        querySelectorAll: (selector) => selector === '[data-commerce-product-search]' ? [form] : [],
+        addEventListener: (type, handler, capture) => documentEvents.set(type + (capture ? ':capture' : ''), handler),
+        documentElement: { classList: { add() {} } },
+    };
+    runInNewContext(theme, {
+        document,
+        window: { addEventListener: (type, handler) => windowEvents.set(type, handler) },
+        location: new URL('https://store.test/search' + search),
+        navigator: { sendBeacon: (url, body) => { beacons.push({ url, ...Object.fromEntries(body.entries()) }); return true; } },
+        FormData,
+        URL,
+        URLSearchParams,
+        AbortController,
+        CustomEvent: class {},
+        setTimeout(callback) { timers.push(callback); return timers.length; },
+        clearTimeout() {},
+        fetch(url) { return new Promise((resolve) => requests.push({ url, respond: (data) => resolve({ ok: true, json: async () => data }) })); },
+    });
+    const link = (el) => ({ closest: (selector) => (selector === 'a[href]' ? el : null) });
+
+    return {
+        beacons,
+        productLink,
+        suggestionLink,
+        form: formEvents,
+        window: windowEvents,
+        document: documentEvents,
+        documentObject: document,
+        async type(query, count = 0) {
+            timers.length = 0;
+            input.value = query;
+            inputEvents.get('input')({});
+            timers.forEach((callback) => callback());
+            if (timers.length) {
+                requests.at(-1).respond({ count, message: `${count} found`, html: '' });
+                await settle();
+            }
+        },
+        click: (el) => formEvents.get('click')({ target: link(el) }),
+    };
+}
+
+test('logs a live search once, with the term the shopper stopped on', async () => {
+    const search = loggedSearch();
+    // Typing on refines the same search: nothing is sent yet.
+    await search.type('rat');
+    await search.type('ratt');
+    await search.type('rattan');
+    assert.deepEqual(search.beacons, []);
+    // Moving on to another search sends the last one, once.
+    await search.type('meja lipat', 2);
+    assert.deepEqual(search.beacons, [{ url: '/commerce/api/search-log', q: 'rattan', kind: 'live', clicked: '0' }]);
+    // Opening one of its products: that search with a click; leaving the page then sends nothing more.
+    search.click(search.productLink);
+    search.window.get('pagehide')();
+    assert.deepEqual(search.beacons.slice(1), [{ url: '/commerce/api/search-log', q: 'meja lipat', kind: 'live', clicked: '1' }]);
+
+    // Leaving the page (or the tab) on a search sends it.
+    await search.type('kursi rotan');
+    search.documentObject.visibilityState = 'hidden';
+    search.document.get('visibilitychange')();
+    search.window.get('pagehide')();
+    assert.deepEqual(search.beacons.slice(2), [{ url: '/commerce/api/search-log', q: 'kursi rotan', kind: 'live', clicked: '0' }]);
+});
+
+test('leaves a submitted or followed live search to the search page, and skips short terms', async () => {
+    const search = loggedSearch();
+    await search.type('sofa');
+    search.form.get('submit')();
+    search.window.get('pagehide')();
+    await search.type('lamp');
+    search.click(search.suggestionLink);
+    search.window.get('pagehide')();
+    await search.type('ab');
+    search.window.get('pagehide')();
+    assert.deepEqual(search.beacons, []);
+});
+
+test('counts the first result opened on a search page as its click', () => {
+    const page = loggedSearch({ search: '?q=Kursi+Rotan' });
+    const click = page.document.get('click:capture');
+    const anchor = (href, inResults = true, inHeader = false) => ({
+        href,
+        closest: (selector) => (selector === 'a[href]' ? anchor(href, inResults, inHeader).self : selector.includes('header') ? (inHeader ? {} : null) : (inResults ? {} : null)),
+    });
+    const target = (href, inResults, inHeader) => { const a = anchor(href, inResults, inHeader); a.self = a; return { closest: (s) => (s === 'a[href]' ? a : null) }; };
+    // A menu link, another page of the search and a link outside the results don't count.
+    click({ target: target('https://store.test/products/sofa', true, true) });
+    click({ target: target('https://store.test/search?q=kursi+rotan&page=2') });
+    click({ target: target('https://store.test/about', false) });
+    assert.deepEqual(page.beacons, []);
+    click({ target: target('https://store.test/products/kursi-rotan') });
+    click({ target: target('https://store.test/products/kursi-jati') });
+    assert.deepEqual(page.beacons, [{ url: '/commerce/api/search-log', q: 'Kursi Rotan', kind: 'click' }]);
+});

@@ -11,6 +11,8 @@ use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\Dashboard\DashboardCards;
 use Sunrice\Commerce\Admin\Setup\SetupChecklist;
 use Sunrice\Commerce\Analytics\Period;
+use Sunrice\Commerce\Analytics\Reports\SearchesReport;
+use Sunrice\Commerce\Analytics\SearchLog;
 use Sunrice\Commerce\Analytics\Stats;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Features\Features;
@@ -55,6 +57,10 @@ class DashboardController extends Controller
             'kpis' => Inertia::defer(fn () => AdminWords::props([...($analytics ? $stats->kpis($period) : []), ...$cards->kpis($user, $period)]), 'figures'),
             'sales' => Inertia::defer(fn () => $analytics ? $this->sales($stats, $period) : [], 'figures'),
             'topProducts' => Inertia::defer(fn () => $analytics ? $stats->topProducts($period->from, $period->to) : [], 'figures'),
+            // Top searches with no results (Reports → Searches); null while the search log is off.
+            'noResultSearches' => Inertia::defer(fn () => app(SearchLog::class)->enabled() ? array_map(fn (array $row) => [
+                'term' => $row['term'], 'language' => $row['language'], 'searches' => $row['empty_searches'], 'url' => $row['url'],
+            ], app(SearchesReport::class)->terms($period->from, $period->to, notFound: true, limit: 5)) : null, 'figures'),
             'todo' => Inertia::defer(fn () => AdminWords::props($cards->todo($user)), 'lists'),
             'widgets' => Inertia::defer(fn () => AdminWords::props($cards->widgets($user, $period)), 'lists'),
             'recentOrders' => Inertia::defer(fn () => $features->active('orders') && $user->can('commerce.orders.view') ? $this->recentOrders() : [], 'lists'),

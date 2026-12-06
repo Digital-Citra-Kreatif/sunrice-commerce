@@ -497,6 +497,14 @@ return [
         'track_views' => true,
         // Visits whose user agent contains one of these are not counted.
         'bot_user_agents' => ['bot', 'crawl', 'spider', 'slurp', 'facebookexternalhit', 'preview', 'curl', 'wget', 'python', 'headless'],
+        // What shoppers search for (Reports → Searches): one counter per day, language and term, no
+        // personal data. Terms are cut to max_term_length characters; commerce:prune deletes days
+        // older than keep_days.
+        'search_log' => [
+            'enabled' => (bool) env('COMMERCE_SEARCH_LOG', true),
+            'keep_days' => (int) env('COMMERCE_SEARCH_LOG_KEEP_DAYS', 365),
+            'max_term_length' => 80,
+        ],
     ],
 
     /*

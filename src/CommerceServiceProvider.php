@@ -101,7 +101,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             $reports = new Analytics\Reports\Reports;
             foreach ([Analytics\Reports\SalesReport::class, Analytics\Reports\ProductsReport::class, Analytics\Reports\CategoriesReport::class,
                 Analytics\Reports\BrandsReport::class, Analytics\Reports\PromotionsReport::class, Analytics\Reports\VouchersReport::class, Analytics\Reports\CustomersReport::class,
-                Analytics\Reports\StockReport::class, Analytics\Reports\CtasReport::class] as $report) {
+                Analytics\Reports\StockReport::class, Analytics\Reports\CtasReport::class, Analytics\Reports\SearchesReport::class] as $report) {
                 $reports->register($report);
             }
 
@@ -394,6 +394,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         $commerce->onPrune('loyalty points', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\Wallet::class)->expireDue() : 0);
         // "Your points expire soon" emails (Settings → Loyalty → Remind customers before points expire).
         $commerce->onTick('loyalty expiry reminders', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\ExpiryReminders::class)() : 0);
+        // The search log keeps analytics.search_log.keep_days days (365 by default).
+        $commerce->onPrune('search terms', fn (): int => $this->app->make(Analytics\SearchLog::class)->prune());
         $commerce->onPrune('webhook deliveries', fn (): int => Webhooks\Models\WebhookDelivery::query()
             ->where('created_at', '<', now()->subDays(max(1, (int) config('commerce.webhooks.keep_days', 30))))->delete());
         $commerce->onPrune('payment webhook calls', function (): int {
@@ -429,6 +431,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->singleton(Analytics\Listeners\RecordProductView::class);
         Event::listen(RequestHandled::class, Analytics\Listeners\RecordProductView::class);
         $this->app->terminating(fn () => $this->app->make(Analytics\Listeners\RecordProductView::class)->flush());
+        // Searches (Reports → Searches): a search page counts its search after the response is sent.
+        $this->app->singleton(Analytics\Listeners\RecordSearchPage::class);
+        Event::listen(RequestHandled::class, Analytics\Listeners\RecordSearchPage::class);
+        $this->app->singleton(Analytics\SearchLog::class);
+        $this->app->terminating(function (): void {
+            $this->app->make(Analytics\Listeners\RecordSearchPage::class)->flush();
+            $this->app->make(Analytics\SearchLog::class)->flush();
+        });
         Event::listen(Orders\Events\OrderPlaced::class, Documents\AssignInvoiceNumber::class);
         Event::listen(Orders\Events\OrderPaid::class, Documents\AssignInvoiceNumber::class);
         $this->publishes([__DIR__.'/../resources/views/documents' => resource_path('views/vendor/commerce/documents')], 'commerce-documents');

@@ -7,11 +7,11 @@ import { cn } from '../../lib/cn';
 import { formatCompactMoney, formatMoney } from '../../lib/money';
 import { useCommerceShared } from '../../lib/store';
 
-type Kind = 'text' | 'money' | 'count' | 'percent' | 'date';
-type Row = Record<string, unknown> & { href?: string | null };
+type Kind = 'text' | 'money' | 'count' | 'percent' | 'date' | 'datetime';
+type Row = Record<string, unknown> & { href?: string | null; url?: string | null };
 
 interface Props {
-    report: { key: string; label: string; description: string; usesDates: boolean };
+    report: { key: string; label: string; description: string; usesDates: boolean; views?: Array<{ key: string; label: string }>; view?: string | null };
     reports: Array<{ key: string; label: string }>;
     period: { from: string; to: string; preset: string | null; interval: string; compare: string; presets: Record<string, string> };
     result: {
@@ -20,6 +20,8 @@ interface Props {
         totals: Row | null;
         chart: { kind: 'line' | 'bar'; xKey: string; series: Array<{ key: string; label: string }>; data: Row[] } | null;
         summary: Array<{ key: string; label: string; kind: Kind; value: number; previous: number | null; change: number | null }>;
+        /** A link at the end of each row with a `url` (opens in a new tab). */
+        actionLabel?: string | null;
     };
     exportUrl: string | null;
     dataMayBeDelayed: boolean;
@@ -29,6 +31,10 @@ const count = (v: number) => v.toLocaleString(panelLocale(), { maximumFractionDi
 
 function format(value: unknown, kind: Kind): string {
     if (value === null || value === undefined || value === '') return '—';
+    if (kind === 'datetime' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(value)) {
+        // Already the store's local time (StoreTime::local()): read as-is, not in the browser's zone.
+        return new Date(`${value.replace(' ', 'T').slice(0, 16)}:00Z`).toLocaleString(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+    }
     if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : String(value);
     if (kind === 'money') return formatMoney(value);
     if (kind === 'percent') return `${value.toLocaleString(panelLocale(), { maximumFractionDigits: 1 })}%`;
@@ -46,7 +52,9 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
     const [from, setFrom] = React.useState(period.from);
     const [to, setTo] = React.useState(period.to);
     const visit = (query: Record<string, string>) =>
-        router.get(adminUrl(`commerce/reports/${report.key}`), { from: period.from, to: period.to, interval: period.interval, compare: period.compare, ...query }, { preserveScroll: true });
+        router.get(adminUrl(`commerce/reports/${report.key}`), { from: period.from, to: period.to, interval: period.interval, compare: period.compare, ...(report.view ? { view: report.view } : {}), ...query }, { preserveScroll: true });
+    const views = report.views ?? [];
+    const action = result.actionLabel && result.rows.some((row) => row.url) ? result.actionLabel : null;
     const chartMoney = !!result.chart && result.columns.find((c) => c.key === result.chart?.series[0]?.key)?.kind === 'money';
     const chartFormat = chartMoney ? (v: number) => formatMoney(v) : count;
 
@@ -75,7 +83,7 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                     <CardContent className="cm:flex cm:flex-wrap cm:items-end cm:gap-3 cm:pt-6">
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="report-preset">{t('Period')}</Label>
-                            <Select value={period.preset ?? 'custom'} onValueChange={(value: string) => value !== 'custom' && router.get(adminUrl(`commerce/reports/${report.key}`), { period: value, compare: period.compare }, { preserveScroll: true })}>
+                            <Select value={period.preset ?? 'custom'} onValueChange={(value: string) => value !== 'custom' && router.get(adminUrl(`commerce/reports/${report.key}`), { period: value, compare: period.compare, ...(report.view ? { view: report.view } : {}) }, { preserveScroll: true })}>
                                 <SelectTrigger id="report-preset" className="cm:w-44"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {Object.entries(period.presets).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
@@ -122,6 +130,17 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                 </Card>
             )}
 
+            {views.length > 1 && (
+                <nav aria-label={report.label} className="cm:inline-flex cm:w-fit cm:flex-wrap cm:gap-1 cm:rounded-lg cm:bg-muted cm:p-1">
+                    {views.map((v) => (
+                        <Button key={v.key} type="button" size="sm" variant={v.key === report.view ? 'default' : 'ghost'} aria-current={v.key === report.view ? 'page' : undefined}
+                            onClick={() => v.key !== report.view && visit({ view: v.key })}>
+                            {v.label}
+                        </Button>
+                    ))}
+                </nav>
+            )}
+
             {result.summary.length > 0 && (
                 <div className="cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5">
                     {result.summary.map((s) => <KpiCard key={s.key} kpi={{ key: s.key, label: s.label, value: format(s.value, s.kind), change: s.change }} />)}
@@ -151,6 +170,7 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                                 <TableHeader>
                                     <TableRow>
                                         {result.columns.map((c) => <TableHead key={c.key} className={numeric(c.kind) ? 'cm:text-right' : undefined}>{c.label}</TableHead>)}
+                                        {action && <TableHead><span className="cm:sr-only">{action}</span></TableHead>}
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -161,11 +181,21 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                                                     {j === 0 && row.href ? <Link href={adminUrl(row.href)} className="cm:underline-offset-2 cm:hover:underline">{format(row[c.key], c.kind)}</Link> : format(row[c.key], c.kind)}
                                                 </TableCell>
                                             ))}
+                                            {action && (
+                                                <TableCell className="cm:text-right cm:whitespace-nowrap">
+                                                    {row.url ? (
+                                                        <a href={row.url} target="_blank" rel="noopener noreferrer" className="cm:text-sm cm:underline-offset-2 cm:hover:underline">
+                                                            {action} <span aria-hidden="true">↗</span>
+                                                        </a>
+                                                    ) : null}
+                                                </TableCell>
+                                            )}
                                         </TableRow>
                                     ))}
                                     {result.totals && (
                                         <TableRow className="cm:font-semibold">
                                             {result.columns.map((c) => <TableCell key={c.key} className={cn(numeric(c.kind) && 'cm:text-right cm:tabular-nums')}>{format(result.totals?.[c.key], c.kind)}</TableCell>)}
+                                            {action && <TableCell />}
                                         </TableRow>
                                     )}
                                 </TableBody>

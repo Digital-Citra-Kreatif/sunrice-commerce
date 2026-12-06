@@ -16,6 +16,18 @@
     // 0.6.23: the live search's minimum query length (commerce.storefront.live_search_min_chars), from the script tag;
     // a form's own data-commerce-search-min wins.
     var searchMinInConfig = parseInt(document.currentScript?.getAttribute?.('data-commerce-search-min') || '', 10);
+    // 0.6.58: the search log's beacon (Analytics\SearchLog; data-commerce-search-log on the script tag, only while it's on).
+    var searchLogUrl = document.currentScript?.getAttribute?.('data-commerce-search-log') || '';
+    function searchLog(fields) {
+        if (!searchLogUrl || !navigator.sendBeacon) return;
+        var body = new FormData();
+        Object.keys(fields).forEach(function (name) { body.append(name, fields[name]); });
+        try {
+            navigator.sendBeacon(searchLogUrl, body);
+        } catch (e) {
+            // Counting a search must never break the page.
+        }
+    }
     // 0.6.43: flash sale countdowns: the server clock's address and the words (data-commerce-flash on the script tag).
     var flashConfig = {};
     try {
@@ -314,6 +326,19 @@
         var timer;
         var pending;
         var revision = 0;
+        // The search log counts a live search once, with the term the shopper stopped on: the shown
+        // results' term is sent when they open one of its products, move on to another search, or
+        // leave the page; refining it ("rat" → "rattan") replaces it, and submitting the form leaves
+        // it to the search page (which counts its own search).
+        var shown = null;
+        function logShown(clicked) {
+            if (!shown) return;
+            searchLog({ q: shown, kind: 'live', clicked: clicked ? '1' : '0' });
+            shown = null;
+        }
+        function related(a, b) {
+            return a.indexOf(b) === 0 || b.indexOf(a) === 0;
+        }
         // Characters (trimmed, counted as characters, not bytes) before anything is fetched: 3 unless set.
         var minChars = parseInt(form.dataset.commerceSearchMin || '', 10);
         if (!(minChars >= 1)) minChars = searchMinInConfig >= 1 ? searchMinInConfig : 3;
@@ -335,6 +360,7 @@
         function schedule(event) {
             clearResult();
             var query = input.value.trim();
+            if (shown && query && !related(shown.toLowerCase(), query.toLowerCase())) logShown(false);
             // Below the minimum (SKUs and other digits too): the list stays closed and nothing is fetched.
             if (!query || event.isComposing || Array.from(query).length < minChars) return;
 
@@ -367,6 +393,7 @@
                         }
                         if (status) status.textContent = [data.message, data.suggestion ? suggestion?.textContent : ''].filter(Boolean).join('. ');
                         result.hidden = false;
+                        if (Array.from(query).length >= minChars) shown = query;
                         form.dispatchEvent(new CustomEvent('commerce:search', { bubbles: true, detail: { query: query, count: data.count, suggestion: data.suggestion || null } }));
                     })
                     .catch(function () {});
@@ -378,7 +405,44 @@
         form.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') clearResult();
         });
+        if (searchLogUrl) {
+            form.addEventListener('submit', function () { shown = null; });
+            form.addEventListener('click', function (event) {
+                var link = event.target?.closest?.('a[href]');
+                if (!link || !shown) return;
+                // A product of the list: a click; "Did you mean" or "View all": that search page counts it.
+                if (products && products.contains(link)) logShown(true);
+                else if (result.contains(link)) shown = null;
+            });
+            window.addEventListener('pagehide', function () { logShown(false); });
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'hidden') logShown(false);
+            });
+        }
     });
+
+    // On a search page (?q=; the page counted the search): the first result the shopper opens
+    // counts as the search's click. Results are links in product cards and result lists.
+    (function () {
+        var pageQuery = searchLogUrl ? (new URLSearchParams(location.search).get('q') || '').trim() : '';
+        if (!pageQuery) return;
+        var clicked = false;
+        document.addEventListener('click', function (event) {
+            var link = event.target?.closest?.('a[href]');
+            if (clicked || !link || link.closest('[data-commerce-product-search], header, nav, footer')) return;
+            if (!link.closest('article, [data-commerce-products-grid], [data-commerce-search-results], .commerce-products, .sunrice-search-results')) return;
+            var url;
+            try {
+                url = new URL(link.href, location.href);
+            } catch (e) {
+                return;
+            }
+            // Another page of the same search, a suggestion or a filter isn't a result.
+            if (url.origin !== location.origin || url.searchParams.has('q') || url.pathname === location.pathname) return;
+            clicked = true;
+            searchLog({ q: pageQuery, kind: 'click' });
+        }, true);
+    })();
 
     var buyBars = new WeakMap();
     var actionToast;

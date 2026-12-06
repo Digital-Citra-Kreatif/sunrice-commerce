@@ -71,7 +71,7 @@ All 23, in the order agents see them (`Mcp\StoreTools`):
 | `commerce_list_flash_sales` | Flash sales: dates, state, item count, units sold | `flash_sales` | `commerce.flash-sales.manage` |
 | `commerce_save_flash_sale` | Create or change a flash sale | `flash_sales` | `commerce.flash-sales.manage` |
 | `commerce_save_pricing_rule` | Create or change a pricing rule (quantity tiers for an audience) | `pricing_rules` | `commerce.pricing-rules.manage` |
-| `commerce_sales_report` | Run any report from Shop → Reports (`sales` by default): `period` or `from`/`to`, `compare`, `interval`, `limit` (100 rows) | `analytics` | `commerce.reports.view` |
+| `commerce_sales_report` | Run any report from Shop → Reports (`sales` by default): `period` or `from`/`to`, `compare`, `interval`, `limit` (100 rows), `view` (Searches: `top` or `not_found`) | `analytics` | `commerce.reports.view` |
 | `commerce_get_store_settings` | Without `section`, the settings sections you may change; with one, its fields and current values | — | A `commerce.settings.*` section permission |
 | `commerce_update_store_settings` | Change values in one section, merged over the current ones and validated like the admin form | — | The section's permission |
 | `commerce_set_store_feature` | Switch a module on or off; modules that depend on it follow | — | `commerce.settings.features` |

@@ -234,6 +234,9 @@ See [Digital products](catalog.md#digital-products) for how files are served and
 | --- | --- | --- |
 | `analytics.track_views` | `true` | Count product page views (no personal data) |
 | `analytics.bot_user_agents` | `bot`, `crawl`, `spider`, … | Visits whose user agent contains one of these aren't counted |
+| `analytics.search_log.enabled` | `true` (`COMMERCE_SEARCH_LOG`) | Count what shoppers search for (Reports → Searches; [analytics.md](analytics.md#searches)) |
+| `analytics.search_log.keep_days` | `365` (`COMMERCE_SEARCH_LOG_KEEP_DAYS`) | Days of searches kept; `commerce:prune` deletes older days |
+| `analytics.search_log.max_term_length` | `80` | Characters of a search that are stored (100 at most) |
 | `privacy.ip_retention_days` | `365` | IP addresses (and user agents) on orders, download logs and payment confirmations are cleared after this many days by `commerce:prune` |
 
 ### defaults
