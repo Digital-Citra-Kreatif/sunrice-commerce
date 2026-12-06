@@ -456,7 +456,30 @@ prices; a `fixed` one doesn't (keep choosable variants of a fixed set at one pri
 - **Bag, drawer and checkout summary**: a bundle line folds its contents, "7 pieces in this set"
   (`partials.bundle-contents`, `CartView::components($row)`), and links to the set with its choices.
 - **A component's page** lists the sets that hold it, "Buy it as a set and save", best saving first
-  (`product.bundles`, `BundleOffers::containing()`; off with `catalog.bundle_cross_links`).
+  (`product.bundles`, `BundleOffers::containing()`; off with `catalog.bundle_cross_links`). Since 0.6.75
+  each row is buyable there: the saving as an amount ("Save Rp470.000"), what the set holds ("Teduh Bed,
+  2 × Teduh Bedside Table — 3 pieces") and an **Add set to cart** button (aria-label "Add Teduh Bedroom
+  Set to cart") under a finish line, "In Smoked Teak · change finishes".
+  - **Which finish:** the variant chosen on the piece's page for its own item when the set offers it; for
+    every other selectable item the option sharing the most of its values (matched on the variant titles,
+    "Smoked Teak / Queen" ↔ "Smoked Teak"), keeping the item's default for the rest (its size); fixed
+    items stay as they are (`BundleOffers::forPiece($setView, $piece)`, one entry per piece variant).
+  - **Out of stock:** a combination the stock can't fill falls back to the set's default (in-stock)
+    choices and says so: "In Natural Teak (Smoked Teak sold out)". When nothing can be sold the button
+    is disabled and the line reads "Sold out".
+  - **Adding:** commerce.js posts `variant` (the set), `quantity=1` and `bundle[position]` to the cart API,
+    exactly as the set's own Add to cart: same price rules (flash sale, bulk, pricing rules, per-order
+    limits), the same toast and mini-cart update, `add_to_cart` tracking for the set line, and the bag
+    line lists its pieces. Guests and signed-in shoppers alike. The photo and name still link to the set;
+    "change finishes" sends the row's form as a GET of the set's page with those choices preselected
+    (`?bundle[0]=24&bundle[1]=27`). Without JS the button does the same.
+  - **Page weight:** the row is rendered for the variant on show only. When the shopper picks another,
+    commerce.js asks `GET {api}/sets/{product id}` once (`commerce.api.sets`, `BundleOffers::rowOffers()`:
+    `{sets: {set product id: {piece variant id: [choices, price, saving, finish line, available]}}}`),
+    which keeps the product page's first HTML inside its budget.
+  - Rows show no button when the store has no cart, the set's prices are hidden or it can't be added
+    (`ProductView::canAddToCart()`). Theme hooks: `.commerce-bundle-sets__contents`, `__buy`, `__finish`,
+    `__add` (a `commerce-button--secondary`, 44px).
 - **Search and listings** show bundles like any product; their structured data is a Product with the
   set's price and availability.
 
@@ -465,6 +488,7 @@ use Sunrice\Commerce\Catalog\BundleOffers;
 
 $offer = app(BundleOffers::class)->for(commerce_product($entry)); // items, pieces, price, worth, savings, percent, combinations
 $sets = app(BundleOffers::class)->containing(commerce_product($entry)->product); // ProductViews of the sets holding it
+$buy = app(BundleOffers::class)->forPiece($sets[0], commerce_product($entry)->product); // variant, pieces, contents, positions, offers[piece variant id]
 ```
 
 ```blade

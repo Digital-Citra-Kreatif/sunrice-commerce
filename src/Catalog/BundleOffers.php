@@ -149,6 +149,172 @@ class BundleOffers
     }
 
     /**
+     * A set as a piece's page offers it to buy straight away (0.6.75, product.bundles): for each live
+     * variant of the piece, the choices the set goes into the bag with — that variant for the piece's own
+     * item, the option sharing its values ("Smoked Teak") for the other selectable items, the set's
+     * default otherwise — with that combination's price, saving and finish. A combination that can't be
+     * sold falls back to the set's default choices (`wanted` names what was asked for), or is `available`
+     * false when none can. Also what the set holds ("Teduh Bed, 2 × Teduh Bedside Table") and its pieces.
+     *
+     * @return array{variant: int, pieces: int, contents: string, positions: list<int>,
+     *     offers: array<int, array{choices: array<int, int>, available: bool, finish: string, wanted: string|null,
+     *     price_formatted: string|null, savings: int, savings_formatted: string|null}>}|null
+     */
+    public function forPiece(ProductView $set, Product $piece): ?array
+    {
+        $bundle = $set->product;
+        $setVariant = $set->defaultVariant();
+        if (! $set->isBundle() || $setVariant === null) {
+            return null;
+        }
+        $components = $this->bundles->components($bundle);
+        if ($components === []) {
+            return null;
+        }
+        $hidden = (bool) $set->price['hidden'];
+        $views = $this->componentViews($components);
+        $contents = [];
+        $positions = [];
+        foreach ($components as $component) {
+            $componentView = $views[(int) $component['variant']->product->entry_id] ?? null;
+            $title = $componentView !== null ? $componentView->title() : (string) $component['variant']->sku;
+            $contents[] = $component['quantity'] > 1 ? $component['quantity'].' × '.$title : $title;
+            if ($component['selectable']) {
+                $positions[] = (int) $component['item']->position;
+            }
+        }
+        $defaults = $this->bundles->choices($bundle, null);
+
+        $offers = [];
+        $variants = $piece->relationLoaded('variants') ? $piece->variants : $piece->variants()->get();
+        foreach ($variants->filter(fn (Variant $v) => $v->active && ! $v->trashed()) as $variant) {
+            $variant->setRelation('product', $piece);
+            $choices = $this->bundles->choices($bundle, $this->matching($components, $variant));
+            $wanted = null;
+            if ($this->bundles->available($bundle, $choices) === 0 && $choices !== $defaults) {
+                // The piece itself sold out names itself ("Smoked Teak / 240 cm"); else the finish asked for.
+                $wanted = $this->bundles->fills($variant, 1) === 0 ? (string) $variant->title : $this->finish($this->bundles->components($bundle, $choices), $variant);
+                $choices = $defaults;
+            }
+            $chosen = $this->bundles->components($bundle, $choices);
+            $offer = ['choices' => $choices, 'available' => $this->bundles->available($bundle, $choices) > 0,
+                'finish' => $this->finish($chosen, $variant), 'wanted' => $wanted,
+                'price_formatted' => null, 'savings' => 0, 'savings_formatted' => null];
+            if (! $hidden) {
+                $price = $this->views->currentPrice($bundle, $setVariant, $choices);
+                $savings = $this->views->bundleSavings($bundle, $choices, $price)['savings'] ?? 0;
+                $offer = [...$offer, 'price_formatted' => $this->money->format($price), 'savings' => $savings,
+                    'savings_formatted' => $savings > 0 ? $this->money->format($savings) : null];
+            }
+            $offers[$variant->id] = $offer;
+        }
+
+        return ['variant' => $setVariant->id, 'pieces' => array_sum(array_column($components, 'quantity')),
+            'contents' => implode(', ', $contents), 'positions' => $positions, 'offers' => $offers];
+    }
+
+    /**
+     * forPiece()'s offers as the page uses them: piece variant id => [choices in item order, price,
+     * "Save Rp470.000" (or ''), the finish line ("In Smoked Teak", "In Natural Teak (Smoked Teak sold
+     * out)", "Sold out"), 1 when it can be added]. The row renders the shown variant's; commerce.js asks
+     * for the rest (the cart API's sets/{product}) once the shopper picks another.
+     *
+     * @param  array{offers: array<int, array<string, mixed>>}  $buy  forPiece()
+     * @return array<int, array{0: list<int>, 1: string|null, 2: string, 3: string, 4: int}>
+     */
+    public function rowOffers(array $buy): array
+    {
+        $out = [];
+        foreach ($buy['offers'] as $id => $o) {
+            $line = match (true) {
+                ! $o['available'] => __('commerce::storefront.bundle.cross_sold_out'),
+                $o['wanted'] !== null => __('commerce::storefront.bundle.cross_fallback', ['finish' => $o['finish'], 'wanted' => $o['wanted']]),
+                $o['finish'] !== '' => __('commerce::storefront.bundle.cross_in', ['finish' => $o['finish']]),
+                default => '',
+            };
+            $save = $o['savings_formatted'] !== null ? __('commerce::storefront.bundle.cross_save_amount', ['amount' => $o['savings_formatted']]) : '';
+            $out[(int) $id] = [array_values($o['choices']), $o['price_formatted'], $save, $line, $o['available'] ? 1 : 0];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The choices that follow a piece's variant: itself where the set offers it, and for every other
+     * selectable item the option sharing the most of its values ("Smoked Teak"), keeping the rest of
+     * that item's default (its size) on a tie.
+     *
+     * @param  list<array{item: Models\BundleItem, variant: Variant, quantity: int, selectable: bool}>  $components
+     * @return array<int, int>
+     */
+    protected function matching(array $components, Variant $variant): array
+    {
+        $wanted = $this->parts($variant);
+        $choices = [];
+        foreach ($components as $component) {
+            if (! $component['selectable']) {
+                continue;
+            }
+            $options = $this->bundles->options($component['item']);
+            if ($options->contains('id', $variant->id)) {
+                $choices[(int) $component['item']->position] = $variant->id;
+
+                continue;
+            }
+            $default = $this->parts($component['variant']);
+            $best = null;
+            $score = 0;
+            foreach ($options as $option) {
+                $parts = $this->parts($option);
+                // Values in common with the piece first, then with the item's default (its other values).
+                $points = count(array_intersect($parts, $wanted)) * 100 + count(array_intersect($parts, $default));
+                if (count(array_intersect($parts, $wanted)) > 0 && $points > $score) {
+                    [$best, $score] = [$option, $points];
+                }
+            }
+            if ($best !== null) {
+                $choices[(int) $component['item']->position] = $best->id;
+            }
+        }
+
+        return $choices;
+    }
+
+    /**
+     * What a combination is "in": the values its selectable pieces share ("Smoked Teak"), else the
+     * piece's own variant there, else every choice.
+     *
+     * @param  list<array{item: Models\BundleItem, variant: Variant, quantity: int, selectable: bool}>  $components
+     */
+    protected function finish(array $components, Variant $piece): string
+    {
+        $chosen = array_values(array_filter($components, fn (array $c) => $c['selectable']));
+        if ($chosen === []) {
+            return '';
+        }
+        $common = null;
+        foreach ($chosen as $component) {
+            $parts = array_map(fn (string $p) => mb_strtolower($p), $this->parts($component['variant'], false));
+            $common = $common === null ? $parts : array_values(array_intersect($common, $parts));
+        }
+        $shown = array_values(array_filter($this->parts($chosen[0]['variant'], false), fn (string $p) => in_array(mb_strtolower($p), (array) $common, true)));
+        if (count($chosen) > 1 && $shown !== []) {
+            return implode(' / ', $shown);
+        }
+        $own = collect($chosen)->first(fn (array $c) => $c['variant']->product_id === $piece->product_id) ?? $chosen[0];
+
+        return (string) $own['variant']->title;
+    }
+
+    /** @return list<string> a variant's option values from its title ("Smoked Teak / Queen"), lower case unless $lower is false */
+    protected function parts(Variant $variant, bool $lower = true): array
+    {
+        $parts = array_values(array_filter(array_map('trim', explode(' / ', (string) $variant->title)), fn (string $p) => $p !== ''));
+
+        return $lower ? array_map(fn (string $p) => mb_strtolower($p), $parts) : $parts;
+    }
+
+    /**
      * Price, saving and stock of every combination of choices, keyed by the chosen variant ids
      * in item order (\"14-20\"); null past MAX_COMBINATIONS.
      *

@@ -39,5 +39,7 @@ Route::prefix(StorefrontRoutes::path('api'))->middleware(JsonResponseHeaders::cl
         Route::delete('cart/items/{item}', [Api\CartApiController::class, 'remove'])->whereNumber('item')->name('commerce.api.cart.remove'.$suffix);
         Route::post('cart/vouchers', [Api\CartApiController::class, 'applyVoucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.api.cart.voucher'.$suffix);
         Route::delete('cart/vouchers/{code}', [Api\CartApiController::class, 'removeVoucher'])->name('commerce.api.cart.voucher.remove'.$suffix);
+        // 0.6.75: the sets holding a piece, per variant of it, for its page's Add set to cart (product.bundles).
+        Route::get('sets/{product}', Api\BundleSetsController::class)->whereNumber('product')->name('commerce.api.sets'.$suffix);
     });
 });
