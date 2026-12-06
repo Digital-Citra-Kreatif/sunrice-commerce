@@ -273,25 +273,25 @@ function fr(e) {
     t.registerPageLoader(r, c);
 }
 const br = {
-  "Commerce/Confirmations/Index": () => import("./Index-DAWH00Ba.js"),
-  "Commerce/Customers/Show": () => import("./Show-BCfCXr3t.js"),
-  "Commerce/Dashboard": () => import("./Dashboard-0BY2enhY.js"),
-  "Commerce/Inventory/Index": () => import("./Index-BEsAXsuS.js"),
-  "Commerce/Loyalty/Show": () => import("./Show-E_eJQwa6.js"),
-  "Commerce/Marketing/Editor": () => import("./Editor-q6_TO9eQ.js"),
-  "Commerce/Marketing/Report": () => import("./Report-Ci51uMt7.js"),
-  "Commerce/Orders/Editor": () => import("./Editor-BtNZR9eF.js"),
-  "Commerce/Orders/Show": () => import("./Show-DNDXcuYC.js"),
-  "Commerce/Products/Index": () => import("./Index-DC6c41uN.js"),
-  "Commerce/Products/Import": () => import("./Import-D0BT9K-t.js"),
-  "Commerce/Reports/Show": () => import("./Show-DUXIc7N_.js"),
-  "Commerce/Settings/Section": () => import("./Section-DQZzu1FQ.js"),
-  "Commerce/Settings/Emails": () => import("./Emails-ouKBkORk.js"),
-  "Commerce/Settings/Features": () => import("./Features-C8SfCGEO.js"),
-  "Commerce/Settings/Payments": () => import("./Payments-R99yWCSe.js"),
-  "Commerce/Settings/Shipping": () => import("./Shipping-CGIOFE8X.js"),
-  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-XIZHYx6p.js"),
-  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-PM_s7fNb.js")
+  "Commerce/Confirmations/Index": () => import("./Index-DaiV_LeD.js"),
+  "Commerce/Customers/Show": () => import("./Show-CLZaZzF-.js"),
+  "Commerce/Dashboard": () => import("./Dashboard-CfkrqSXl.js"),
+  "Commerce/Inventory/Index": () => import("./Index-SiTeVETf.js"),
+  "Commerce/Loyalty/Show": () => import("./Show-BMn-s-St.js"),
+  "Commerce/Marketing/Editor": () => import("./Editor-DIo5Mduq.js"),
+  "Commerce/Marketing/Report": () => import("./Report-C2GJsGGB.js"),
+  "Commerce/Orders/Editor": () => import("./Editor-Cif1sTqW.js"),
+  "Commerce/Orders/Show": () => import("./Show-D8A5XxoE.js"),
+  "Commerce/Products/Index": () => import("./Index-DrrhqKQn.js"),
+  "Commerce/Products/Import": () => import("./Import-DWgmf34E.js"),
+  "Commerce/Reports/Show": () => import("./Show-DImIbsVe.js"),
+  "Commerce/Settings/Section": () => import("./Section-Dgg0ehr6.js"),
+  "Commerce/Settings/Emails": () => import("./Emails-nMfb6JGF.js"),
+  "Commerce/Settings/Features": () => import("./Features-CtyA8kh7.js"),
+  "Commerce/Settings/Payments": () => import("./Payments-CBTZZPAk.js"),
+  "Commerce/Settings/Shipping": () => import("./Shipping-Bi3yUS4s.js"),
+  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-vX5FOkN1.js"),
+  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-DtG7zYq7.js")
 };
 function yr() {
   fr(br);
@@ -787,7 +787,7 @@ function Ae({ field: e, value: t, onChange: r, id: c }) {
     ] })
   ] });
 }
-const Ar = E.lazy(() => import("./ProductEditor-hBOobhAX.js")), Ir = (e) => E.createElement(E.Suspense, { fallback: null }, E.createElement(Ar, e)), Fr = {
+const Ar = E.lazy(() => import("./ProductEditor-CW3KBA-2.js")), Ir = (e) => E.createElement(E.Suspense, { fallback: null }, E.createElement(Ar, e)), Fr = {
   commerce_money: Pe,
   commerce_datetime_range: Le,
   commerce_region: De,
@@ -799,7 +799,7 @@ const Ar = E.lazy(() => import("./ProductEditor-hBOobhAX.js")), Ir = (e) => E.cr
 function Rr() {
   (window.SunriceCmsQueue ??= []).push((e) => Object.entries(Fr).forEach(([t, r]) => e.registerFieldInput(t, r)));
 }
-const jr = E.lazy(() => import("./ChartImpl-DH74gy2L.js"));
+const jr = E.lazy(() => import("./ChartImpl-D4AlXhzp.js"));
 function Or(e) {
   const t = /* @__PURE__ */ n("div", { className: "cm:animate-pulse cm:rounded-md cm:bg-muted", style: { height: e.height ?? 260 } });
   return /* @__PURE__ */ n(E.Suspense, { fallback: t, children: /* @__PURE__ */ n(jr, { ...e }) });

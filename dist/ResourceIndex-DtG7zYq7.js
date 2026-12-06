@@ -1,5 +1,5 @@
-import { i as d, d as u, u as h, a as r, t as i, j as m, b as a, P as s, c as o, S as f } from "./main-r_7-q7lW.js";
-import { D as b } from "./DataTable-BuajAGfe.js";
+import { i as d, d as u, u as h, a as r, t as i, j as m, b as a, P as s, c as o, S as f } from "./main-BQM1NgpQ.js";
+import { D as b } from "./DataTable-Bhip2x2p.js";
 function k(e) {
   const { Button: n } = o, { Link: c } = d;
   return u(), h([{ label: i("Shop"), href: r("commerce") }, { label: e.title }]), /* @__PURE__ */ m("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
