@@ -41,6 +41,8 @@ it('says who cancelled the order', function (string $source, ?string $reason, st
     expect(OrderStatus::shopperCancellationText($order))->toStartWith($expected);
 })->with([
     'customer' => ['customer', null, 'unpaid', 'Cancelled by you on'],
+    // What Actor::customer() records when a shopper cancels from their order page.
+    'shopper on the storefront' => ['storefront', 'Cancelled by the customer', 'unpaid', 'Cancelled by you on'],
     'store' => ['admin', 'internal note', 'paid', 'Cancelled by the store on'],
     'expired payment' => ['system', null, 'unpaid', 'Cancelled automatically on'],
 ]);
@@ -53,6 +55,14 @@ it('shows the customer reason but never a staff reason', function () {
 
     expect(OrderStatus::shopperCancellationText($mine))->toContain('Reason: Ordered the wrong size')
         ->and(OrderStatus::shopperCancellationText($staff))->not->toContain('Fraud');
+});
+
+it('says the shopper cancelled an order they cancelled themselves', function () {
+    $order = makeOrder(['status' => 'pending', 'payment_status' => 'unpaid']);
+    app(Timeline::class)->record($order, 'status', 'x', ['from' => 'pending', 'to' => 'cancelled', 'reason' => __('commerce::orders.timeline.customer_cancelled')], Actor::customer());
+    $order->forceFill(['status' => 'cancelled'])->save();
+
+    expect(OrderStatus::shopperCancellationText($order))->toStartWith('Cancelled by you on')->not->toContain('Reason');
 });
 
 it('mentions the late payment for an automatic cancellation of an unpaid order', function () {

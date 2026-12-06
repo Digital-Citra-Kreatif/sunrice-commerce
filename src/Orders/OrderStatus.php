@@ -122,7 +122,8 @@ final class OrderStatus
             ->latest('id')->get()->first(fn (Models\OrderEvent $e): bool => (($e->data ?? [])['to'] ?? null) === self::CANCELLED);
         $source = $event === null ? 'system' : (string) ($event->source ?? 'system');
         $by = match ($source) {
-            'customer' => 'customer',
+            // Actor::customer() records the shopper's own actions as `storefront`.
+            'customer', 'storefront' => 'customer',
             'admin', 'ai' => 'store',
             default => 'automatic',
         };
