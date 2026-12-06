@@ -3686,6 +3686,77 @@
         render(false);
     });
 
+    // 0.6.46: a bundle's component choices (partials.bundle-items, the bundle-picker pattern). The page
+    // holds every combination's price, saving, stock and each component's worth (data-commerce-bundle,
+    // keyed by the chosen variant ids in item order); picking a finish updates the price, the deal line
+    // ([data-commerce-bundle-deal]), the component's photo and worth, and the quantity's max, and a
+    // combination that is sold out turns Add to cart off with [data-commerce-bundle-unavailable].
+    // It tells the rest of the page as a commerce:variant (the bundle's variant, with the combination's
+    // stock and max) and a commerce:bundle event ({ key, combination }). Without it the choices post as
+    // bundle[position] and the bag prices them.
+    document.querySelectorAll('[data-commerce-bundle]').forEach(function (offer) {
+        if (patternOff('bundle-picker', offer)) return;
+        var combos = null;
+        try { combos = JSON.parse(offer.getAttribute('data-commerce-bundle') || 'null')?.combinations || null; } catch (error) { combos = null; }
+        var selects = Array.from(offer.querySelectorAll('select[data-commerce-bundle-choice]'));
+        if (!combos || selects.length === 0) return;
+        var root = offer.closest('[data-commerce-product]') || document;
+        function text(el, value) {
+            if (el && typeof value === 'string' && el.textContent !== value) el.textContent = value;
+        }
+        function update() {
+            var key = selects.map(function (select) { return select.value; }).join('-');
+            var combo = combos[key];
+            if (!combo) return;
+            text(root.querySelector('[data-commerce-price] [data-commerce-amount]'), combo.price_formatted);
+            var deal = root.querySelector('[data-commerce-bundle-deal]');
+            if (deal) {
+                deal.hidden = !(combo.savings > 0);
+                text(deal.querySelector('[data-commerce-bundle-savings]'), combo.savings_formatted);
+                text(deal.querySelector('[data-commerce-bundle-percent]'), String(combo.percent));
+                text(deal.querySelector('[data-commerce-bundle-worth]'), combo.worth_formatted);
+            }
+            var titles = [];
+            offer.querySelectorAll('[data-commerce-bundle-item]').forEach(function (item, i) {
+                text(item.querySelector('[data-commerce-bundle-item-worth]'), Array.isArray(combo.items) ? combo.items[i] : null);
+                var select = item.querySelector('select[data-commerce-bundle-choice]');
+                var option = select ? select.options[select.selectedIndex] : null;
+                if (!option) return;
+                titles.push(option.textContent.trim());
+                text(item.querySelector('[data-commerce-bundle-item-unit]'), option.getAttribute('data-unit'));
+                var image = item.querySelector('[data-commerce-bundle-image]');
+                var src = option.getAttribute('data-image');
+                if (image && src && image.getAttribute('src') !== src) image.setAttribute('src', src);
+            });
+            var out = combo.available === 0;
+            var note = offer.querySelector('[data-commerce-bundle-unavailable]');
+            if (note && note.hidden !== !out) note.hidden = !out;
+            var button = root.querySelector('button.commerce-add__button');
+            if (button && !button.hasAttribute('data-commerce-cart-full')) button.disabled = out;
+            var quantity = root.querySelector('input[name=quantity]');
+            var limit = root.querySelector('[data-commerce-quantity-limit]');
+            var detail = {
+                id: Number(root.querySelector('[data-commerce-variant]')?.value) || null,
+                title: titles.join(' · '),
+                stock: out ? 'out_of_stock' : 'in_stock',
+                // Sold out: Add to cart is off above, not a quantity limit (whose line would say "all in your bag").
+                max: out ? null : combo.max,
+                min_qty: Number(limit?.getAttribute('data-min')) || 1,
+                qty_step: Number(quantity?.step) || 1,
+                price_formatted: combo.price_formatted,
+                // The live subtotal (partials.buy-subtotal) follows the set's price; a set has no bulk ladder.
+                price: typeof combo.price === 'number' ? combo.price : null,
+                base: typeof combo.price === 'number' ? combo.price : null,
+                tiers: [],
+            };
+            root.dispatchEvent(new CustomEvent('commerce:variant', { detail: detail }));
+            offer.dispatchEvent(new CustomEvent('commerce:bundle', { bubbles: true, detail: { key: key, combination: combo } }));
+        }
+        selects.forEach(function (select) { select.addEventListener('change', update); });
+        // A page restored with other choices (back button, form restore) shows their prices.
+        if (selects.some(function (select) { return select.value !== (select.querySelector('option[selected]')?.value ?? select.value); })) update();
+    });
+
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.
     // The buttons come from partials/quantity-stepper (hidden until here); older templates get them built here.
     // setUpStepper() also runs on cart lines swapped in place (cartLines below).

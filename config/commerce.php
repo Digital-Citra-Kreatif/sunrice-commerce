@@ -28,6 +28,8 @@ return [
         'size_guide_presentation' => 'accordion',
         'max_options' => 3,
         'max_variants' => 100,
+        // A product's page lists the bundles that hold it ("Buy it as a set and save", product.bundles).
+        'bundle_cross_links' => true,
         // Listing filter addresses (Catalog\FilterUrls): ?brand=acme,nusa&color=oak&in_stock=1.
         // `slugs`: terms by slug (false: by id). `separator`: between a filter's values (one
         // character, not a letter, digit, - or _). `params`: query parameter names by key:
@@ -229,6 +231,10 @@ return [
         'bulk_pricing' => true,
         // 0.6.37: product cards of products with bulk prices say so ("Buy more, save up to 10%").
         'bulk_hint' => true,
+        // A bundle's product page: picking a component's variant (the chairs' finish) updates the set's price,
+        // its saving and each component's worth in place; false: the choices still post with Add to cart and
+        // the bag prices them.
+        'bundle_picker' => true,
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and

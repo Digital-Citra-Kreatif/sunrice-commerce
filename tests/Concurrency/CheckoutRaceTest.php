@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -140,4 +141,31 @@ it('sells a flash sale item once at the sale price per allowance, then at the re
         ->and($lines->whereNotNull('flash_sale_item_id')->first()->unit_price)->toBe(20000)
         ->and($lines->whereNull('flash_sale_item_id')->pluck('unit_price')->unique()->values()->all())->toBe([(int) $this->mug->price])
         ->and((int) DB::table('commerce_flash_sale_items')->where('id', $item->id)->value('sold_quantity'))->toBe(1);
+});
+
+it('sells the last sets once when buyers pick different finishes at the same instant', function () {
+    // Six chairs of each finish: one set of six of each can be sold, whatever the timing.
+    publishProduct(['type' => 'variable', 'options' => [['id' => 'finish', 'name' => 'Finish', 'values' => [['id' => 'n', 'label' => 'Natural'], ['id' => 's', 'label' => 'Smoked']]]], 'variants' => [
+        ['id' => 'cn', 'options' => ['finish' => 'n'], 'sku' => 'CHAIR-N', 'price' => 1950000, 'track_stock' => true, 'initial_stock' => 6],
+        ['id' => 'cs', 'options' => ['finish' => 's'], 'sku' => 'CHAIR-S', 'price' => 1950000, 'track_stock' => true, 'initial_stock' => 6],
+    ]], title: 'Chair');
+    $natural = Variant::query()->where('sku', 'CHAIR-N')->sole();
+    $smoked = Variant::query()->where('sku', 'CHAIR-S')->sole();
+    $entry = publishProduct(['type' => 'bundle', 'variants' => [['id' => 'set', 'sku' => 'SET', 'price' => 0]],
+        'bundle' => ['pricing' => 'percent_off', 'value' => 1000, 'items' => [['variant_id' => $natural->id, 'quantity' => 6, 'choose' => true]]]], title: 'Chair set');
+    $set = Product::query()->where('entry_id', $entry->id)->sole()->variants->sole();
+    $carts = [];
+    foreach (range(1, 8) as $i) {
+        $cart = raceCart(raceAccount($i), $set);
+        Cart::query()->findOrFail($cart['cart'])->items()->sole()->update(['meta' => ['bundle' => [0 => $i % 2 === 0 ? $natural->id : $smoked->id]]]);
+        $carts[] = $cart;
+    }
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    expect($this->unexpected($results, ['CheckoutRefused']))->toBe([])
+        ->and(collect($results)->where('ok', true))->toHaveCount(2)
+        ->and($natural->fresh()->stock_quantity)->toBe(0)
+        ->and($smoked->fresh()->stock_quantity)->toBe(0)
+        ->and((int) DB::table('commerce_order_items')->whereNotNull('parent_id')->sum('quantity'))->toBe(12);
 });

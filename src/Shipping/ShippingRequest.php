@@ -57,7 +57,8 @@ final class ShippingRequest
         $variant = $line->variant;
 
         return [
-            'weight' => (int) ($variant->weight ?? 0),
+            // A bundle without its own weight weighs its components.
+            'weight' => $line->weight(),
             'length' => (int) ($variant->length ?? 0),
             'width' => (int) ($variant->width ?? 0),
             'height' => (int) ($variant->height ?? 0),

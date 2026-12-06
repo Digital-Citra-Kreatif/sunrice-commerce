@@ -11,6 +11,7 @@ use Sunrice\Commerce\Cart\Events\CartItemAdded;
 use Sunrice\Commerce\Cart\LineTitle;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Cart\Models\CartItem;
+use Sunrice\Commerce\Catalog\Bundles;
 use Sunrice\Commerce\Catalog\Catalog;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Features\Features;
@@ -34,6 +35,16 @@ class AddToCart
         $variant = Variant::query()->with('product')->find($variantId);
         if ($variant === null) {
             throw new CartException(__('commerce::storefront.availability.not_published'), 'not_published');
+        }
+        if ($variant->product->isBundle()) {
+            // The components the shopper picked (`bundle` => [position => variant id]), checked and completed with
+            // the ones picked for them, so the line says what it holds; a bundle without choices keeps no such meta.
+            $input = $meta[Bundles::META] ?? null;
+            unset($meta[Bundles::META]);
+            $choices = app(Bundles::class)->choices($variant->product, is_array($input) ? $input : null);
+            if ($choices !== []) {
+                $meta[Bundles::META] = $choices;
+            }
         }
         $cart = $this->carts->current(create: true);
         $key = CartItem::lineKey($meta);
@@ -60,7 +71,7 @@ class AddToCart
             }
 
             $others = (int) $cart->items()->where('variant_id', $variant->id)->where('line_key', '!=', $key)->sum('quantity');
-            $availability = $this->catalog->check($variant, $others + $total, commerce_customer());
+            $availability = $this->catalog->check($variant, $others + $total, commerce_customer(), $meta);
             if (! $availability->isOk()) {
                 throw new CartException($availability->message($this->title($variant)), (string) $availability->reason);
             }

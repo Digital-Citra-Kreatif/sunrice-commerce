@@ -342,7 +342,7 @@ class PlaceOrder
             $item = OrderItem::query()->create($attributes);
             $product = $line->product();
             if ($product->isBundle()) {
-                foreach (app(Bundles::class)->explode($product, $line->quantity) as $component) {
+                foreach (app(Bundles::class)->explode($product, $line->quantity, Bundles::fromMeta($line->meta)) as $component) {
                     $variant = $component['variant'];
                     OrderItem::query()->create([
                         'order_id' => $order->id, 'parent_id' => $item->id, 'product_id' => $variant->product_id, 'variant_id' => $variant->id,
@@ -381,7 +381,7 @@ class PlaceOrder
             'tax_total' => $line->tax(),
             'total' => $line->net(),
             'cost' => $variant->cost,
-            'weight' => (int) $variant->weight,
+            'weight' => $line->weight(),
             'requires_shipping' => $line->requiresShipping,
             'downloadable' => $line->downloadable,
             // on_request: the customer saw no price for it; a quote shows none until staff price it.
@@ -429,7 +429,8 @@ class PlaceOrder
      */
     public function reserve(Order $order, CalculationState $state): void
     {
-        $lines = array_map(fn (CalcLine $l) => [$l->variant, $l->quantity], array_values($state->lines));
+        // A bundle line takes the components its shopper chose.
+        $lines = array_map(fn (CalcLine $l) => [$l->variant, $l->quantity, Bundles::fromMeta($l->meta)], array_values($state->lines));
         try {
             app(Inventory::class)->reserve($lines, $order, 'order');
         } catch (OutOfStock $e) {
@@ -506,7 +507,7 @@ class PlaceOrder
         $grams = 0;
         foreach ($state->lines as $line) {
             if ($line->requiresShipping) {
-                $grams += (int) $line->variant->weight * $line->quantity;
+                $grams += $line->weight() * $line->quantity;
             }
         }
 
@@ -527,7 +528,7 @@ class PlaceOrder
         foreach ($state->lines as $line) {
             $variants[] = $line->variant;
             if ($line->product()->isBundle()) {
-                foreach (app(Bundles::class)->explode($line->product(), 1) as $component) {
+                foreach ($line->components() as $component) {
                     $variants[] = $component['variant'];
                 }
             }

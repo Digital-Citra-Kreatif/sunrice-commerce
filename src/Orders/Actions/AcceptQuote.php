@@ -49,7 +49,8 @@ class AcceptQuote
                 if ($variant === null || $variant->product->removed_at !== null || ! $variant->active) {
                     throw new DomainException(__('commerce::checkout.quote.unavailable', ['product' => $item->title()]));
                 }
-                $lines[] = [$variant, $item->quantity];
+                // A bundle holds the components it was quoted with.
+                array_push($lines, ...$item->stockLines($item->quantity));
             }
             try {
                 app(Inventory::class)->reserve($lines, $locked, 'order');

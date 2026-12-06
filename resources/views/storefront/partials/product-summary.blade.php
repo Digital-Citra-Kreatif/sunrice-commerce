@@ -7,6 +7,7 @@
     <x-commerce::product :entry="$entry" />
     <x-commerce::slot name="product.after_add_to_cart" :entry="$entry" />
     @include($L::view('product.actions'))
+    @include($L::view('product.bundles'))
     @if ($product)
         @include($L::view('partials.product-extras'))
     @endif

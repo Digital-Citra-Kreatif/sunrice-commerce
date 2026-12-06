@@ -41,6 +41,7 @@ class Patterns
         'discount-progress' => 'discount_progress.cart',
         'voucher-links' => 'voucher_links',
         'points-earn' => 'points_earn',
+        'bundle-picker' => 'bundle_picker',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */
