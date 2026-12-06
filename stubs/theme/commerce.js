@@ -3496,6 +3496,7 @@
         var compare = root.querySelector('[data-commerce-compare]');
         var own = null;
         var shown = -1;
+        var settled = false; // 0.6.45: a quantity change (not the first render or a variant's) keeps the note's room
         // The price block as the variant itself shows it, to put back below the first bulk step.
         function remember() {
             own = amount ? { amount: amount.textContent, compare: compare ? compare.textContent : '', hidden: compare ? compare.hidden : true } : null;
@@ -3566,8 +3567,12 @@
                     text = message(basis === 'product' && variantIds.length > 1 ? 'data-message-next-any' : 'data-message-next',
                         { count: String(upcoming.min_qty - counted), price: upcoming.price, percent: String(upcoming.label || '').replace(/^-/, '') });
                 }
-                if (note.textContent !== text) note.textContent = text;
-                note.hidden = text === '';
+                // 0.6.45: reaching the last step while tapping + keeps the note's room (is-reached: invisible, its last
+                // words kept), so the stepper never jumps up under the finger; on load or another variant it goes.
+                var keep = text === '' && index > 0 && note.textContent !== '' && !note.hidden && settled;
+                note.classList.toggle('is-reached', keep);
+                if (!keep && note.textContent !== text) note.textContent = text;
+                note.hidden = text === '' && !keep;
             }
             root.dispatchEvent(new CustomEvent('commerce:tier', { detail: { step: step, index: index, counted: counted }, bubbles: true }));
         }
@@ -3577,14 +3582,16 @@
             steps = Array.isArray(event.detail.tiers) ? event.detail.tiers : [];
             build();
             remember();
+            settled = false;
             render();
         });
+        function follow() { settled = true; render(); }
         if (quantity) {
-            quantity.addEventListener('input', render);
-            quantity.addEventListener('change', render);
+            quantity.addEventListener('input', follow);
+            quantity.addEventListener('change', follow);
         }
         // After the limit block (above) has written the cart's quantities into data-in-cart.
-        document.addEventListener('commerce:cart', render);
+        document.addEventListener('commerce:cart', follow);
         remember();
         render();
     });

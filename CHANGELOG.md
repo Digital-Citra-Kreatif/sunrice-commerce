@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.45 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. No theme change needed.
+
+### Fixed
+
+- **Product page: tapping + into the last bulk step no longer moves the stepper.** Since 0.6.44 the note
+  under the ladder disappears at the last step, which pulled the quantity and Add to cart ~45px up under the
+  shopper's finger. Reached by changing the quantity, the note now keeps its room invisibly
+  (`.commerce-tiers__next.is-reached`); a page that opens at the last step shows no note at all.
+
 ## 0.6.44 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. No migration. A theme that
