@@ -1571,7 +1571,9 @@
                     name: button.name,
                     value: button.value,
                     formAction: button.formAction,
-                    code: button.name === 'apply_voucher' ? form.elements.namedItem('voucher_code').value : null,
+                    // The typed code: the field, not form.elements.namedItem('voucher_code'), which is a list (empty
+                    // value) once store voucher "Use" buttons (also named voucher_code) are in the form.
+                    code: button.name === 'apply_voucher' ? (form.querySelector('input[name=voucher_code]:not([type=submit])')?.value ?? '') : null,
                 };
                 refresh();
                 return;

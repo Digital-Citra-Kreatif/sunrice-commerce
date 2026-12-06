@@ -131,3 +131,44 @@ jobs:
       - name: Concurrency tests
         run: vendor/bin/pest tests/Concurrency
 
+
+  # The money flows in a real browser (phone 390×844 with touch, desktop 1440) against a fresh
+  # Furnishop demo store built on this checkout (docs/testing-e2e.md).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, sqlite3, pdo_sqlite, gd, intl
+          tools: composer
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          composer install --no-interaction --prefer-dist
+          npm run test:e2e:install
+
+      - name: Browser tests
+        run: npm run test:e2e
+
+      - name: Keep screenshots, videos and traces of failures
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-failures
+          path: |
+            test-results/e2e
+            playwright-report
+            .e2e/app/storage/logs
+          retention-days: 14

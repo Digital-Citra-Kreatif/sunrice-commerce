@@ -6,3 +6,6 @@ workbench/database/*.sqlite
 .env
 .phpunit.result.cache
 database.sqlite
+.e2e/
+test-results/
+playwright-report/

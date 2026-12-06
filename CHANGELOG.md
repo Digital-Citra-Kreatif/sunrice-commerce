@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.65 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Fixed
+
+- **Checkout: a typed voucher code was sent empty while store vouchers were offered.** With the "See
+  store vouchers" list on the page (its "Use" buttons share the field's name), typing a code and
+  pressing Apply (or Enter) answered "The voucher code field is required.". commerce.js now reads the
+  code from the field itself.
+
+### Added
+
+- **Browser tests for the money flows** (`tests/E2E`, [docs/testing-e2e.md](docs/testing-e2e.md)):
+  Playwright on a phone (390×844, touch) and a desktop (1440) against a fresh Furnishop demo store
+  built on the checkout — browse, bulk quantity, sign-in code, pickup and delivery checkout with bank
+  transfer, order page and invoice, vouchers (Use and typed), points, sets, a flash sale on a frozen
+  clock, sold out, stock and cancel, a changed price, double tap, Back after ordering. `npm run
+  test:e2e:install` once, then `npm run test:e2e` (~1–2 minutes); a CI job keeps screenshots, videos
+  and traces of failures.
+
 ## 0.6.64 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate; tracking connectors stay off until an ID is set.
