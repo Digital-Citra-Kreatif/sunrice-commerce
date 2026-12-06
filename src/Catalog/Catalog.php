@@ -176,10 +176,8 @@ class Catalog
         if ($available < $qty) {
             return new Availability('out_of_stock', ['available' => max(0, $available)]);
         }
-        $remaining = $this->saleLimits->remaining($variant, $customer);
-        if ($remaining !== null && $remaining < $qty) {
-            return new Availability('flash_sale_limit', ['available' => max(0, $remaining)]);
-        }
+        // 0.6.77: a flash sale's per-customer limit caps how many units get the sale price, never the purchase
+        // (FlashSalePrice splits the line); SaleLimits stays for extensions that read the allowance.
 
         return Availability::ok();
     }

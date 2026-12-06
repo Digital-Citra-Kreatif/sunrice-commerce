@@ -101,6 +101,8 @@ return [
         'subtotal' => 'Subtotal',
         'subtotal_many' => ':count × :price = :total',
         'subtotal_saving' => 'Anda hemat :amount',
+        // 0.6.77
+        'subtotal_split' => ':sale_count × :sale_price + :regular_count × :regular_price = :total',
         'quantity_limit' => 'Hanya tersedia :count',
         // 0.6.5: the product page's quantity limit when the cart already holds some of the variant.
         'quantity_in_cart' => 'Sudah ada :in_cart di keranjang · tersisa :count lagi',
@@ -166,6 +168,9 @@ return [
         'cap' => 'Tinggal :count dengan harga :sale, kurang dari jumlah pilihan Anda: baris ini dengan harga normal.',
         'limit' => 'Anda bisa membeli :count lagi dengan harga :sale, kurang dari jumlah pilihan Anda: baris ini dengan harga normal.',
         'limit_reached' => 'Batas flash sale tercapai — berlaku harga normal.',
+        // 0.6.77
+        'limit_used' => 'Jatah harga promo Anda sudah terpakai — selebihnya dengan harga normal.',
+        'split' => ':sale dengan harga promo, :regular dengan harga normal',
         'upcoming' => 'Segera hadir',
         'none' => 'Belum ada flash sale saat ini.',
         // 0.6.43
@@ -177,7 +182,7 @@ return [
         'sold_left' => 'Terjual :sold · sisa :left',
         'left' => 'Tinggal :count dengan harga ini',
         'sold_out' => 'Harga flash sale sudah habis. Berlaku harga normal.',
-        'per_customer' => 'Maks. :count per pelanggan dengan harga ini.',
+        'per_customer' => 'Harga promo untuk maks. :count per pelanggan.',
         'ended_line' => 'Flash sale :sale sudah berakhir: :product kembali ke harga normal :to (sebelumnya :from).',
         'updating' => 'Memperbarui harga…',
         'view' => 'Lihat flash sale',
@@ -208,6 +213,10 @@ return [
         'continue' => 'Lanjut belanja',
         'checkout' => 'Checkout',
         'added' => ':product ditambahkan ke keranjang.',
+        // 0.6.77
+        'added_split' => 'Ditambahkan :count. :sale dengan harga promo, :regular dengan harga normal.',
+        'added_regular' => 'Ditambahkan :count dengan harga normal. Jatah harga promo Anda sudah terpakai.',
+        'split' => ':sale_count × :sale_price promo + :regular_count × :regular_price',
         'updated' => 'Keranjang diperbarui.',
         'removed' => 'Barang dihapus dari keranjang.',
         'full' => 'Keranjang sudah penuh (:count produk). Hapus satu untuk menambah yang lain.',

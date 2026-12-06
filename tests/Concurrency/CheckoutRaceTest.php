@@ -143,6 +143,52 @@ it('sells a flash sale item once at the sale price per allowance, then at the re
         ->and((int) DB::table('commerce_flash_sale_items')->where('id', $item->id)->value('sold_quantity'))->toBe(1);
 });
 
+it('splits lines past one account\'s flash sale allowance across carts placed at once: never more sale units than the limit (0.6.77)', function () {
+    $this->mug->update(['stock_quantity' => 100]);
+    $sale = FlashSale::query()->create(['name' => 'Payday', 'slug' => 'payday', 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
+    $item = $sale->items()->create(['product_id' => $this->mug->product_id, 'discount_type' => 'fixed_price', 'discount_value' => 20000, 'per_customer_limit' => 2]);
+    $rina = raceAccount(1);
+    $carts = array_map(fn () => raceCart($rina, $this->mug, 3), range(1, 5));
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    $lines = DB::table('commerce_order_items')->get();
+    // Every cart is bought in full (3 each); only 2 units in all at the sale price, the rest at the regular price.
+    expect($this->unexpected($results, []))->toBe([])
+        ->and(Order::query()->count())->toBe(5)
+        ->and((int) $lines->sum('quantity'))->toBe(15)
+        ->and((int) $lines->whereNotNull('flash_sale_item_id')->sum('quantity'))->toBe(2)
+        ->and($lines->whereNotNull('flash_sale_item_id')->pluck('unit_price')->unique()->values()->all())->toBe([20000])
+        ->and($lines->whereNull('flash_sale_item_id')->pluck('unit_price')->unique()->values()->all())->toBe([(int) $this->mug->price])
+        ->and((int) DB::table('commerce_flash_sale_items')->where('id', $item->id)->value('sold_quantity'))->toBe(2);
+    // Each order's total is what its items say.
+    foreach (Order::query()->get() as $order) {
+        expect((int) $order->subtotal)->toBe((int) $lines->where('order_id', $order->id)->sum('subtotal'));
+    }
+});
+
+it('asks the losers to confirm the new total when carts seen with the whole allowance are placed at once (0.6.77)', function () {
+    $this->mug->update(['stock_quantity' => 100]);
+    $sale = FlashSale::query()->create(['name' => 'Payday', 'slug' => 'payday', 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
+    $item = $sale->items()->create(['product_id' => $this->mug->product_id, 'discount_type' => 'fixed_price', 'discount_value' => 20000, 'per_customer_limit' => 2]);
+    $rina = raceAccount(1);
+    $carts = array_map(function () use ($rina) {
+        $cart = raceCart($rina, $this->mug, 3);
+
+        return [...$cart, 'hash' => seenHash(Cart::query()->findOrFail($cart['cart']), $cart['input'])];
+    }, range(1, 4));
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    // One is placed as seen (2 at the sale price + 1 regular); the others' totals changed: confirm, never oversold.
+    expect($this->unexpected($results, ['CheckoutChanged']))->toBe([])
+        ->and(Order::query()->count())->toBe(1)
+        ->and(count(array_filter($results, fn (array $r) => ! $r['ok'])))->toBe(3)
+        ->and((int) DB::table('commerce_order_items')->whereNotNull('flash_sale_item_id')->sum('quantity'))->toBe(2)
+        ->and((int) DB::table('commerce_flash_sale_items')->where('id', $item->id)->value('sold_quantity'))->toBe(2)
+        ->and((int) Order::query()->sole()->subtotal)->toBe(90000);
+});
+
 it('sells the last sets once when buyers pick different finishes at the same instant', function () {
     // Six chairs of each finish: one set of six of each can be sold, whatever the timing.
     publishProduct(['type' => 'variable', 'options' => [['id' => 'finish', 'name' => 'Finish', 'values' => [['id' => 'n', 'label' => 'Natural'], ['id' => 's', 'label' => 'Smoked']]]], 'variants' => [

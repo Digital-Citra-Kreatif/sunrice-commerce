@@ -56,6 +56,20 @@ final class CalculationState
         return $amount > 0 && $amount < $this->totals['total'] ? $amount : null;
     }
 
+    /**
+     * 0.6.77: a line's whole quantity as the shopper chose it: with a flash sale split, its sale part and
+     * its regular-price part together (quantity tiers count both).
+     */
+    public function lineQuantity(CalcLine $line): int
+    {
+        if ($line->splitOf !== null) {
+            return $line->quantity + ($this->lines[$line->splitOf]->quantity ?? 0);
+        }
+        $rest = $this->lines[$line->key.CalcLine::SPLIT_SUFFIX] ?? null;
+
+        return $line->quantity + ($rest !== null && $rest->splitOf === $line->key ? $rest->quantity : 0);
+    }
+
     public function notice(string $code, string $message, ?string $line = null, ?string $voucher = null): void
     {
         $this->notices[] = array_filter(['code' => $code, 'message' => $message, 'line' => $line, 'voucher' => $voucher], fn ($v) => $v !== null);

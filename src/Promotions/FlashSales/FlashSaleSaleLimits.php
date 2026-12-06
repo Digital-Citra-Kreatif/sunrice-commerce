@@ -10,13 +10,11 @@ use Sunrice\Commerce\Contracts\SaleLimits;
 use Sunrice\Commerce\Pricing\PricingContext;
 
 /**
- * The per-customer limit of a running flash sale (SPEC.md, flash sales):
- * while the sale price applies, adding more than the customer may still
- * buy is refused. When the sale's own quantity has run out the item is
- * back at its normal price and there is no limit; so it is once this
- * customer has bought their allowance: the sale price no longer applies
- * to them, and the item is theirs to buy at the regular price
- * (FlashSalePrice says so on the line).
+ * The per-customer limit of a running flash sale: how many more units this
+ * customer's orders leave at the sale price (null: no limit, or none left).
+ * 0.6.77: it never refuses a purchase (Catalog no longer asks): units past
+ * it are priced at the regular price on a line of their own (FlashSalePrice,
+ * UnitPrices). What the bag already holds is counted by the calculation.
  */
 class FlashSaleSaleLimits implements SaleLimits
 {

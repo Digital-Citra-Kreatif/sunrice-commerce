@@ -11,6 +11,7 @@ use Sunrice\Commerce\Cart\Actions\ApplyVoucher;
 use Sunrice\Commerce\Cart\Actions\RemoveCartItem;
 use Sunrice\Commerce\Cart\Actions\RemoveVoucher;
 use Sunrice\Commerce\Cart\Actions\SetCartItemQuantity;
+use Sunrice\Commerce\Cart\AddedMessage;
 use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\CartView;
@@ -48,12 +49,17 @@ class CartApiController
         $data = $request->validate(['variant' => ['required_without:options', 'nullable', 'integer'], 'product' => ['nullable', 'integer'], 'options' => ['nullable', 'array'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:100000'], 'bundle' => ['nullable', 'array', 'max:20'], 'bundle.*' => ['integer']]);
 
-        return $this->attempt(function () use ($add, $data, $request) {
-            $variant = VariantFromOptions::fromRequest($data) ?? throw new CartException(__('commerce::storefront.product.unavailable'));
-            $item = $add->handle($variant, (int) ($data['quantity'] ?? 1), [...GiftCardRecipient::meta($request, $variant), ...array_filter(['bundle' => $data['bundle'] ?? null])]);
+        $view = null;
 
-            return __('commerce::storefront.cart.added', ['product' => (string) ((($e = $item->variant->product->entry()) !== null ? LiveEntries::translation($e)?->title : null) ?? '')]);
-        });
+        return $this->attempt(function () use ($add, $data, $request, &$view) {
+            $variant = VariantFromOptions::fromRequest($data) ?? throw new CartException(__('commerce::storefront.product.unavailable'));
+            $quantity = (int) ($data['quantity'] ?? 1);
+            $item = $add->handle($variant, $quantity, [...GiftCardRecipient::meta($request, $variant), ...array_filter(['bundle' => $data['bundle'] ?? null])]);
+            // 0.6.77: the cart as it is now (also the answer's cart), so the message can say how the units are priced.
+            $view = CartView::for($this->carts()->current());
+
+            return AddedMessage::for($view, $item, $quantity, (string) ((($e = $item->variant->product->entry()) !== null ? LiveEntries::translation($e)?->title : null) ?? ''));
+        }, fn () => $view);
     }
 
     public function update(Request $request, int $item, SetCartItemQuantity $set): JsonResponse
@@ -95,8 +101,11 @@ class CartApiController
         return $this->cart(__('commerce::storefront.cart.voucher_removed'));
     }
 
-    /** @param  \Closure(): string  $action */
-    protected function attempt(\Closure $action): JsonResponse
+    /**
+     * @param  \Closure(): string  $action
+     * @param  (\Closure(): ?CartView)|null  $view  the cart the action already calculated
+     */
+    protected function attempt(\Closure $action, ?\Closure $view = null): JsonResponse
     {
         try {
             $message = $action();
@@ -106,12 +115,12 @@ class CartApiController
             return response()->json(array_filter(['message' => $e->getMessage(), 'reason' => $e->reason, 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart)]), 422);
         }
 
-        return $this->cart($message);
+        return $this->cart($message, view: $view !== null ? $view() : null);
     }
 
-    protected function cart(?string $message = null, ?LineFeedback $line = null): JsonResponse
+    protected function cart(?string $message = null, ?LineFeedback $line = null, ?CartView $view = null): JsonResponse
     {
-        $cart = CartView::for($this->carts()->current());
+        $cart = $view ?? CartView::for($this->carts()->current());
 
         return response()->json(array_filter(['message' => $message, 'line' => $line?->toArray(), 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart, $line)]))->header('Cache-Control', 'no-store');
     }

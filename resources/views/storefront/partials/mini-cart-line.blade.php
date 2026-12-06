@@ -24,6 +24,7 @@
         <a class="commerce-drawer__title" href="{{ $url }}">{{ $productName }}</a>
         @if ($variantName)<span class="commerce-drawer__variant">{{ $variantName }}</span>@endif
         @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($line->meta) as $detail)<span class="commerce-drawer__variant">{{ $detail }}</span>@endforeach
+        @include($L::view('partials.line-split'), ['line' => $line, 'modifier' => 'drawer'])
         @include($L::view('partials.cart-line-tier'), ['tier' => $cart->lineTier($row)])
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.bundle-contents'), ['components' => $cart->components($row), 'modifier' => 'drawer'])
         <div class="commerce-drawer__qty">

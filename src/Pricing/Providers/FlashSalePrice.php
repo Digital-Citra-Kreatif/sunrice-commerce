@@ -12,9 +12,11 @@ use Sunrice\Commerce\Promotions\FlashSales\ActiveSales;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleLimits;
 
 /**
- * The running flash sale price, while the cap has room for the line's
- * quantity and the customer is within the per-customer limit; otherwise
- * nothing (the regular price applies) with a notice.
+ * The running flash sale price. 0.6.77: the cap and the per-customer limit cap how many units get it,
+ * never the purchase: with fewer sale units left than the line holds (the customer's allowance less what
+ * earlier lines took, or the cap's rest), the candidate carries `sale_quantity` and UnitPrices splits
+ * the line (those units at the sale price, the rest at the regular price). With none left: nothing (the
+ * regular price applies) with a notice.
  */
 class FlashSalePrice implements PriceCandidateProvider
 {
@@ -22,30 +24,33 @@ class FlashSalePrice implements PriceCandidateProvider
 
     public function candidates(CalcLine $line, CalculationState $state): iterable
     {
+        // The regular-price part of a split line.
+        if ($line->splitOf !== null) {
+            return;
+        }
         $item = $this->sales->for($line->variant);
         if ($item === null) {
             return;
         }
         $used = (int) ($state->data['flash_sale_qty'][$item->id] ?? 0);
-        $needed = $used + $line->quantity;
         $label = $item->sale->name;
-        $remaining = $item->remaining();
-        if ($remaining !== null && $remaining < $needed) {
-            $state->notice('flash_sale_sold_out', __('commerce::storefront.flash.cap', ['count' => max(0, $remaining - $used), 'sale' => $label]), $line->key);
+        $cap = $item->remaining() === null ? null : max(0, $item->remaining() - $used);
+        if ($cap === 0) {
+            $state->notice('flash_sale_sold_out', __('commerce::storefront.flash.sold_out'), $line->key);
 
             return;
         }
         $customer = $this->limits->customerRemaining($item, $state->ctx);
-        if ($customer !== null && $customer < $needed) {
-            $left = max(0, $customer - $used);
-            $state->notice('flash_sale_limit', $left === 0
-                ? __('commerce::storefront.flash.limit_reached', ['sale' => $label])
-                : __('commerce::storefront.flash.limit', ['count' => $left, 'sale' => $label]), $line->key);
+        $customer = $customer === null ? null : max(0, $customer - $used);
+        if ($customer === 0) {
+            $state->notice('flash_sale_limit', __('commerce::storefront.flash.limit_used', ['sale' => $label]), $line->key);
 
             return;
         }
+        $left = min($cap ?? PHP_INT_MAX, $customer ?? PHP_INT_MAX);
 
         yield new PriceCandidate($item->priceFor($line->basePrice()), ['type' => 'flash_sale', 'id' => $item->id, 'label' => $label],
-            ['flash_sale_id' => $item->flash_sale_id, 'ends_at' => $item->sale->ends_at->toIso8601String()]);
+            ['flash_sale_id' => $item->flash_sale_id, 'ends_at' => $item->sale->ends_at->toIso8601String(),
+                ...($left < $line->quantity ? ['sale_quantity' => $left] : [])]);
     }
 }

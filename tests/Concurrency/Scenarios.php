@@ -73,7 +73,8 @@ final class Scenarios
         self::signIn((int) $a['user']);
         $cart = Cart::query()->findOrFail((int) $a['cart']);
 
-        return app(PlaceOrder::class)->handle($cart, CheckoutData::fromCart($cart)->merge($a['input']), null)->order->id;
+        // `hash`: the totals the shopper saw (a changed total is refused with CheckoutChanged).
+        return app(PlaceOrder::class)->handle($cart, CheckoutData::fromCart($cart)->merge($a['input']), $a['hash'] ?? null)->order->id;
     }
 
     /** @param  array{user: int, variant: int, quantity?: int}  $a  @return int the line's quantity after this add */

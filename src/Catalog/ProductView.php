@@ -15,6 +15,10 @@ use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Features\Features;
+use Sunrice\Commerce\Pricing\PricingContext;
+use Sunrice\Commerce\Promotions\FlashSales\ActiveSales;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleLimits;
+use Sunrice\Commerce\Promotions\TierLadder;
 use Sunrice\Commerce\Seo\ProductSchema;
 use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -133,7 +137,7 @@ final class ProductView implements JsonSerializable
      * Null when prices are hidden, the variant has no price (price on request) or there is no variant.
      *
      * @param  array<int, int>|null  $inCart  variant id => quantity in the cart (default: the current cart)
-     * @return array{quantity: int, counted: int, unit: int, total: int, base: int, saving: int, tier: bool, basis: string, variants: array<int, int>}|null
+     * @return array{quantity: int, counted: int, unit: int, total: int, base: int, saving: int, tier: bool, basis: string, variants: array<int, int>, sale_quantity: int, regular_quantity: int, regular_unit: int, allowance: int|null}|null
      */
     public function subtotal(?Variant $variant = null, ?int $quantity = null, ?array $inCart = null): ?array
     {
@@ -163,10 +167,107 @@ final class ProductView implements JsonSerializable
             }
         }
         $base = (int) ($row['base'] ?? $row['price']);
-        $total = $unit * $quantity;
+        // 0.6.77: past the flash sale allowance (what the visitor's orders and bag leave), the rest is at the regular
+        // price, or the bulk price the quantity reaches without the sale, as the cart splits the line.
+        [$saleQuantity, $regularUnit] = [$quantity, $unit];
+        $flash = $tier ? null : $this->flashAllowance($inCart);
+        $allowance = $flash['variants'][$variant->id] ?? null;
+        if ($flash !== null && $allowance !== null) {
+            $regularUnit = self::regularUnit($flash['regular'][$variant->id] ?? [], $base, $counted);
+            // Not on sale for this variant now (a bulk price as low, or no sale price): nothing to split or say.
+            $allowance = $unit < $regularUnit ? $allowance : null;
+            $saleQuantity = $allowance !== null ? min($quantity, $allowance) : $quantity;
+            $regularUnit = $allowance !== null ? $regularUnit : $unit;
+            if ($saleQuantity === 0) {
+                $unit = $regularUnit;
+                $saleQuantity = $quantity;
+            }
+        }
+        $total = $unit * $saleQuantity + $regularUnit * ($quantity - $saleQuantity);
 
         return ['quantity' => $quantity, 'counted' => $counted, 'unit' => $unit, 'total' => $total, 'base' => $base,
-            'saving' => max(0, $base * $quantity - $total), 'tier' => $tier, 'basis' => $basis, 'variants' => $variantIds];
+            'saving' => max(0, $base * $quantity - $total), 'tier' => $tier, 'basis' => $basis, 'variants' => $variantIds,
+            'sale_quantity' => $saleQuantity, 'regular_quantity' => $quantity - $saleQuantity, 'regular_unit' => $regularUnit,
+            'allowance' => $allowance];
+    }
+
+    /**
+     * 0.6.77: a unit's price without the flash sale: the variant's own price, or a step of its ladder without the
+     * sale (flashAllowance()['regular']) that the counted quantity reaches.
+     *
+     * @param  array<int, array{min_qty: int, amount: int}>  $steps
+     */
+    protected static function regularUnit(array $steps, int $base, int $counted): int
+    {
+        $unit = $base;
+        foreach ($steps as $step) {
+            if ($counted >= $step['min_qty'] && $step['amount'] < $unit) {
+                $unit = $step['amount'];
+            }
+        }
+
+        return $unit;
+    }
+
+    /** @var array{items: array<int, int>, variants: array<int, int>, item_of: array<int, int>, regular: array<int, list<array{min_qty: int, amount: int}>>}|false|null */
+    protected array|false|null $flashAllowance = null;
+
+    /**
+     * 0.6.77: the running flash sale's units this visitor can still get at the sale price, for the product page's
+     * live subtotal: per sale item, its cap's rest and the customer's limit less their counted orders
+     * (`items`: item id => units, before the bag); per variant, that less what the bag holds of the item
+     * (`variants`); which item covers each variant (`item_of`); and each covered variant's bulk steps without the
+     * sale (`regular`: the price of the units past the allowance). Null when no running item of this product
+     * has a cap or a per-customer limit. Read per render: a page kept in the full-page cache is one for a
+     * visitor with no account and no cart, whose allowance is the whole limit.
+     *
+     * @param  array<int, int>|null  $inCart  inCart(), when already read
+     * @return array{items: array<int, int>, variants: array<int, int>, item_of: array<int, int>, regular: array<int, list<array{min_qty: int, amount: int}>>}|null
+     */
+    public function flashAllowance(?array $inCart = null): ?array
+    {
+        if ($this->flashAllowance === null) {
+            $this->flashAllowance = false;
+            if (! $this->price['hidden'] && app(Features::class)->active('flash_sales')) {
+                $sales = app(ActiveSales::class);
+                $limits = app(FlashSaleLimits::class);
+                $ctx = PricingContext::current();
+                $items = [];
+                $itemOf = [];
+                $regular = [];
+                foreach ($this->product->variants->where('active', true) as $variant) {
+                    $item = $sales->for($variant);
+                    if ($item === null || ($item->customerLimit() === null && $item->remaining() === null)) {
+                        continue;
+                    }
+                    $itemOf[(int) $variant->id] = (int) $item->id;
+                    $items[(int) $item->id] ??= (int) min(max(0, $item->remaining() ?? PHP_INT_MAX), $limits->customerRemaining($item, $ctx) ?? PHP_INT_MAX);
+                    $own = (int) $variant->price;
+                    $steps = array_map(fn (array $step): array => ['min_qty' => (int) $step['min_qty'], 'amount' => (int) $step['price']],
+                        array_slice(app(TierLadder::class)->steps($this->product, $variant, $ctx, $own, $own), 1));
+                    if ($steps !== []) {
+                        $regular[(int) $variant->id] = $steps;
+                    }
+                }
+                if ($itemOf !== []) {
+                    $this->flashAllowance = ['items' => $items, 'variants' => [], 'item_of' => $itemOf, 'regular' => $regular];
+                }
+            }
+        }
+        if ($this->flashAllowance === false) {
+            return null;
+        }
+        $inCart ??= $this->inCart();
+        $held = [];
+        foreach ($this->flashAllowance['item_of'] as $variantId => $itemId) {
+            $held[$itemId] = ($held[$itemId] ?? 0) + (int) ($inCart[$variantId] ?? 0);
+        }
+        $variants = [];
+        foreach ($this->flashAllowance['item_of'] as $variantId => $itemId) {
+            $variants[$variantId] = max(0, $this->flashAllowance['items'][$itemId] - $held[$itemId]);
+        }
+
+        return [...$this->flashAllowance, 'variants' => $variants];
     }
 
     /**
