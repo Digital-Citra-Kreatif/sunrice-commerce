@@ -35,6 +35,8 @@ class Patterns
         'reviews-dialog' => 'reviews_dialog',
         'deferred-sections' => 'deferred_sections',
         'address-dialog' => 'account_address_dialog',
+        'bulk-pricing' => 'bulk_pricing',
+        'bulk-hint' => 'bulk_hint',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */

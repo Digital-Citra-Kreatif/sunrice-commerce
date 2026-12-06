@@ -1343,6 +1343,26 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-tiers td { text-align: end; font-variant-numeric: tabular-nums; }
 .commerce-tiers strong { color: var(--commerce-sale); font-size: 16px; }
 .commerce-tiers td span { color: var(--commerce-muted); font-size: 12px; white-space: nowrap; }
+/* 0.6.37: the whole quantity ladder; the row the quantity reaches is marked, the next step is a note under it. */
+.commerce-tiers__row > * { transition: background-color .15s ease; }
+.commerce-tiers__row th, .commerce-tiers__row td { padding-block: 6px; }
+.commerce-tiers__row th { font-weight: 500; }
+.commerce-tiers__row td.commerce-tiers__price { white-space: nowrap; }
+.commerce-tiers__row strong { color: inherit; font-size: 15px; font-weight: 600; }
+.commerce-tiers__row:not(:first-child) strong { color: var(--commerce-sale); }
+.commerce-tiers__saving { width: 1%; padding-inline-start: 10px !important; color: var(--commerce-sale); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.commerce-tiers__row.is-active { background: var(--commerce-tier-active-bg, var(--commerce-bg)); box-shadow: inset 3px 0 0 var(--commerce-tier-active, var(--commerce-fg)); }
+.commerce-tiers__row.is-active > * { padding-inline: 8px; }
+.commerce-tiers__row:not(.is-active) > :first-child { padding-inline-start: 8px; }
+.commerce-tiers__row:not(.is-active) > :last-child { padding-inline-end: 8px; }
+.commerce-tiers__next { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--commerce-tier-note, var(--commerce-fg)); }
+.commerce-tiers__next[hidden] { display: none; }
+.commerce-card__bulk { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--commerce-sale); }
+[data-commerce-disable~="bulk-hint"] .commerce-card__bulk { display: none; }
+.commerce-line-tier { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 12.5px; line-height: 1.35; }
+.commerce-line-tier__saving { color: var(--commerce-sale); font-weight: 600; }
+.commerce-line-tier__next { color: var(--commerce-muted); }
+.commerce-order__was { margin-inline-end: 4px; color: var(--commerce-muted); font-size: .9em; }
 .commerce-flash { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 14px; background: var(--commerce-sale); color: #fff; font-size: 13px; }
 .commerce-flash strong { text-transform: uppercase; letter-spacing: .08em; }
 .commerce-flash .commerce-countdown { background: #fff; color: var(--commerce-sale); }

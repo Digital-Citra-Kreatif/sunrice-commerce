@@ -56,6 +56,7 @@
     @if ($card)
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'), ['product' => $card])
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['product' => $card, 'priceDisplay' => config('commerce.storefront.card_price')])
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.bulk-hint'), ['product' => $card])
         @if (app(\Sunrice\Commerce\Promotions\Vouchers\StoreVouchers::class)->onCards())
             <x-commerce::vouchers :product="$card" :compact="true" />
         @endif

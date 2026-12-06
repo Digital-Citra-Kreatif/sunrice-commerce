@@ -24,6 +24,7 @@
         <a class="commerce-drawer__title" href="{{ $url }}">{{ $productName }}</a>
         @if ($variantName)<span class="commerce-drawer__variant">{{ $variantName }}</span>@endif
         @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($line->meta) as $detail)<span class="commerce-drawer__variant">{{ $detail }}</span>@endforeach
+        @include($L::view('partials.cart-line-tier'), ['tier' => $cart->lineTier($row)])
         <div class="commerce-drawer__qty">
             <form method="POST" action="{{ commerce_url('commerce.cart.update', ['item' => $row['item']->id]) }}" data-commerce-drawer-quantity novalidate>
                 @csrf @method('PATCH')

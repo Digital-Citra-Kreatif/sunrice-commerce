@@ -894,6 +894,10 @@ class OrdersController extends Controller
     {
         $source = (array) $item->price_source;
         $labels = ['base' => 'Regular price', 'flash_sale' => 'Flash sale', 'price_rule' => 'Pricing rule', 'tier' => 'Bulk price', 'manual' => 'Set by staff', 'quote' => 'Quoted'];
+        // A product's own bulk price is labelled with the quantity it starts at ("4"): "Bulk price: from 4 units".
+        if (($source['type'] ?? null) === 'tier' && is_numeric($source['label'] ?? null)) {
+            $source['label'] = 'from '.$source['label'].' units';
+        }
 
         return ['type' => (string) ($source['type'] ?? 'base'), 'label' => trim(($labels[$source['type'] ?? 'base'] ?? ucfirst((string) ($source['type'] ?? ''))).(isset($source['label']) && $source['label'] ? ': '.$source['label'] : ''))];
     }

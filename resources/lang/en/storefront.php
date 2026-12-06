@@ -50,6 +50,16 @@ return [
         'tiers' => 'Buy more, pay less',
         'tier_row' => 'From :qty pcs',
         'tier_unit' => 'each',
+        // 0.6.37: the quantity ladder (partials.bulk-pricing), its live note, product cards and cart lines.
+        'tier_range' => ':min–:max pcs',
+        'tier_from' => ':min+ pcs',
+        'tier_one' => ':count pc|:count pcs',
+        'tier_unit_price' => 'Price each',
+        'tier_saving' => 'You save',
+        'tier_next' => 'Add :count more to pay :price each (save :percent)',
+        'tier_next_any' => 'Add :count more, in any option, to pay :price each (save :percent)',
+        'tier_reached' => 'Bulk price: :price each (save :percent)',
+        'tier_hint' => 'Buy more, save up to :percent',
     ],
     'product' => [
         'quantity' => 'Quantity',
@@ -122,6 +132,9 @@ return [
         'none' => 'No flash sales right now.',
     ],
     'cart' => [
+        // 0.6.37: a cart line's bulk price (partials.cart-line-tier).
+        'tier_saving' => 'Bulk price -:percent · you save :amount',
+        'tier_saving_amount' => 'Bulk price · you save :amount',
         'close' => 'Close',
         'view' => 'View cart',
         'title' => 'Cart',

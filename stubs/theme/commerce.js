@@ -3152,8 +3152,12 @@
                 });
                 chosen.textContent = labels.includes(null) ? summaryTemplate.dataset.chooseLabel : labels.join(' · ');
             }
-            // A copy of the price the picker keeps current, without its hooks (they stay unique to the form).
-            var price = summary.querySelector('[data-commerce-buy-bar-price]');
+            copyPrice();
+        }
+        // A copy of the price the picker keeps current, without its hooks (they stay unique to the form).
+        // 0.6.37: again when the quantity reaches another bulk price (commerce:tier), so the bar shows that unit price.
+        function copyPrice() {
+            var price = summary?.querySelector('[data-commerce-buy-bar-price]');
             var source = form.closest('[data-commerce-product]')?.querySelector('[data-commerce-price]');
             if (price && source) {
                 var copy = source.cloneNode(true);
@@ -3165,6 +3169,7 @@
                 price.replaceChildren(copy);
             }
         }
+        form.closest('[data-commerce-product]')?.addEventListener('commerce:tier', copyPrice);
 
         var inView = true;
         function updateBar() {
@@ -3408,6 +3413,127 @@
             });
         }
         apply();
+    });
+
+    // 0.6.37: bulk prices on the product page (partials.bulk-pricing, the bulk-pricing pattern). The table's
+    // data-commerce-tiers holds the chosen variant's quantity ladder (steps: min_qty, max_qty, price, was, label)
+    // and how checkout counts it (basis `product`: every variant of the product in the cart, its ids in
+    // `variants`; else the variant). The count is the quantity plus what the cart already holds (data-in-cart on
+    // [data-commerce-quantity-limit], kept current from commerce:cart), so the row marked, the unit price shown
+    // in the price block (the regular price struck through) and the note ("Add 2 more to pay Rp1.755.000 each")
+    // are what checkout will charge. Another variant (commerce:variant) brings its own ladder (its picker row's
+    // `tiers`), its rows cloned from <template data-commerce-tier-row>; none hides the table. Sends commerce:tier
+    // (detail: step, index, counted) after each change; the buy bar copies the price again then.
+    document.querySelectorAll('[data-commerce-tiers]').forEach(function (block) {
+        var root = block.closest('[data-commerce-product]');
+        if (!root || patternOff('bulk-pricing', block)) return;
+        var data;
+        try { data = JSON.parse(block.getAttribute('data-commerce-tiers') || '{}') || {}; } catch (error) { return; }
+        var steps = Array.isArray(data.steps) ? data.steps : [];
+        var variantIds = Array.isArray(data.variants) ? data.variants.map(String) : [];
+        var basis = data.basis || 'variant';
+        var quantity = root.querySelector('[data-commerce-buy-controls] input[name=quantity]') || root.querySelector('input[name=quantity]');
+        var variantInput = root.querySelector('[data-commerce-variant]');
+        var limit = root.querySelector('[data-commerce-quantity-limit]');
+        var rows = block.querySelector('[data-commerce-tier-rows]');
+        var template = block.querySelector('template[data-commerce-tier-row]');
+        var note = block.querySelector('[data-commerce-tier-next]');
+        var amount = root.querySelector('[data-commerce-amount]');
+        var compare = root.querySelector('[data-commerce-compare]');
+        var own = null;
+        var shown = -1;
+        // The price block as the variant itself shows it, to put back below the first bulk step.
+        function remember() {
+            own = amount ? { amount: amount.textContent, compare: compare ? compare.textContent : '', hidden: compare ? compare.hidden : true } : null;
+            shown = 0;
+        }
+        function restore() {
+            if (!own || shown === 0) return;
+            amount.textContent = own.amount;
+            if (compare) { compare.textContent = own.compare; compare.hidden = own.hidden; }
+            shown = 0;
+        }
+        function held() {
+            var inCart = {};
+            try { inCart = JSON.parse(limit?.getAttribute('data-in-cart') || '{}') || {}; } catch (error) {}
+            if (basis === 'product') {
+                return variantIds.reduce(function (sum, id) { return sum + (Number(inCart[id]) || 0); }, 0);
+            }
+            return Number(inCart[variantInput ? String(variantInput.value) : '']) || 0;
+        }
+        function label(step) {
+            if (step.max_qty == null) return (block.getAttribute('data-label-from') || ':min+').replace(':min', step.min_qty);
+            if (step.max_qty === step.min_qty) {
+                var forms = (block.getAttribute('data-label-one') || ':count').split('|');
+                return (forms[step.min_qty === 1 ? 0 : forms.length - 1] || '').replace(':count', step.min_qty);
+            }
+            return (block.getAttribute('data-label-range') || ':min–:max').replace(':min', step.min_qty).replace(':max', step.max_qty);
+        }
+        function build() {
+            if (!rows || !template?.content?.firstElementChild) return;
+            rows.textContent = '';
+            steps.forEach(function (step) {
+                var row = template.content.firstElementChild.cloneNode(true);
+                row.setAttribute('data-min', String(step.min_qty));
+                if (step.max_qty != null) row.setAttribute('data-max', String(step.max_qty));
+                row.querySelector('[data-commerce-tier-qty]').textContent = label(step);
+                row.querySelector('[data-commerce-tier-price]').textContent = step.price || '';
+                row.querySelector('[data-commerce-tier-saving]').textContent = step.label || '';
+                rows.appendChild(row);
+            });
+        }
+        function message(name, values) {
+            var text = block.getAttribute(name) || '';
+            Object.keys(values).forEach(function (key) { text = text.split(':' + key).join(values[key]); });
+            return text;
+        }
+        function render() {
+            block.hidden = steps.length === 0;
+            var typed = Math.max(1, parseInt(quantity?.value, 10) || 1);
+            var counted = typed + held();
+            var index = -1;
+            steps.forEach(function (step, i) { if (counted >= step.min_qty) index = i; });
+            Array.prototype.forEach.call(rows ? rows.children : [], function (row, i) {
+                row.classList.toggle('is-active', i === index);
+                if (i === index) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+            });
+            var step = index >= 0 ? steps[index] : null;
+            if (index > 0 && amount && own) {
+                // The bulk unit price, struck through from the regular one, as the cart line will show it.
+                if (amount.textContent !== step.price) amount.textContent = step.price;
+                if (compare) { compare.textContent = step.was || ''; compare.hidden = !step.was; }
+                shown = index;
+            } else restore();
+            if (note) {
+                var upcoming = steps[index + 1];
+                var text = '';
+                if (upcoming) {
+                    text = message(basis === 'product' && variantIds.length > 1 ? 'data-message-next-any' : 'data-message-next',
+                        { count: String(upcoming.min_qty - counted), price: upcoming.price, percent: String(upcoming.label || '').replace(/^-/, '') });
+                } else if (index > 0) {
+                    text = message('data-message-reached', { price: step.price, percent: String(step.label || '').replace(/^-/, '') });
+                }
+                if (note.textContent !== text) note.textContent = text;
+                note.hidden = text === '';
+            }
+            root.dispatchEvent(new CustomEvent('commerce:tier', { detail: { step: step, index: index, counted: counted }, bubbles: true }));
+        }
+        root.addEventListener('commerce:variant', function (event) {
+            if (!event.detail) return;
+            // The picker has just put the variant's own price in the price block.
+            steps = Array.isArray(event.detail.tiers) ? event.detail.tiers : [];
+            build();
+            remember();
+            render();
+        });
+        if (quantity) {
+            quantity.addEventListener('input', render);
+            quantity.addEventListener('change', render);
+        }
+        // After the limit block (above) has written the cart's quantities into data-in-cart.
+        document.addEventListener('commerce:cart', render);
+        remember();
+        render();
     });
 
     // Quantity steppers: − and + buttons around a number input; in the cart a change saves the line.

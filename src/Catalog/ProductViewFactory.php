@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\EntryTranslation;
-use Sunrice\Commerce\Catalog\Models\PriceTier;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Checkout\CheckoutMode;
@@ -17,7 +16,7 @@ use Sunrice\Commerce\Contracts\Inventory;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Pricing\PricingContext;
 use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
-use Sunrice\Commerce\Promotions\Tiers;
+use Sunrice\Commerce\Promotions\TierLadder;
 use Sunrice\Commerce\Promotions\Vouchers\StoreVouchers;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\PageCache;
@@ -272,7 +271,7 @@ class ProductViewFactory
         };
 
         // Bulk prices for this visitor: the product's tiers and matching pricing rules.
-        $tiers = $hidden || $single === null || ! isset($current[$single->uid]) ? [] : $this->tierTable($product, $single, $current[$single->uid]);
+        $tiers = $hidden || $single === null || ! isset($current[$single->uid]) ? [] : $this->tierTable($product, $single);
 
         $view = new ProductView(
             entry: $entry,
@@ -338,41 +337,53 @@ class ProductViewFactory
                 'max' => $this->orderMax($product, $v),
                 'qty_step' => $v->qty_step,
                 'image' => $v->image_asset_id,
+                // The variant's quantity price ladder (ladder()): the product page's bulk table and live unit price follow it.
+                'tiers' => $priced ? $this->ladder($product, $v) : [],
             ];
         })->values()->all();
     }
 
     /**
-     * Rows "from N pcs: price" at each tier threshold, for the default variant.
+     * The quantity price ladder of a variant for this visitor (Promotions\TierLadder), as shown:
+     * every step with its unit price including or excluding tax as the store shows prices, and its
+     * saving against the regular price. The first step is one unit at the current price. Empty when
+     * no bulk price or pricing rule lowers the price.
      *
-     * @return array<int, array{min_qty: int, label: string, price: string|null}>
+     * @return array<int, array{min_qty: int, max_qty: int|null, amount: int, price: string, was: string|null, percent: float|null, label: string, basis: string|null}>
      */
-    protected function tierTable(Product $product, Variant $variant, int $current): array
+    public function ladder(Product $product, Variant $variant): array
     {
-        if (! app(Features::class)->active('pricing_rules')) {
+        if (! app(Features::class)->active('pricing_rules') || ! $this->visibility->visible() || (! $product->isBundle() && ! $variant->hasPrice())) {
             return [];
         }
-        $sources = $product->tiers->filter(fn (PriceTier $t) => $t->variant_id === null || $t->variant_id === $variant->id)
-            ->map(fn (PriceTier $t) => ['min_qty' => $t->min_qty, 'type' => $t->type, 'value' => $t->value])->values()->all();
-        foreach (app(RuleMatcher::class)->for($variant, PricingContext::current()) as $rule) {
-            $sources = [...$sources, ...$rule->tiers];
-        }
-        $thresholds = array_values(array_unique(array_filter(array_map(fn (array $t) => (int) $t['min_qty'], $sources), fn (int $q) => $q > 1)));
-        sort($thresholds);
         $base = $this->basePrice($product, $variant);
-        $rows = [];
-        foreach ($thresholds as $qty) {
-            $best = Tiers::best($sources, $qty, $base);
-            if ($best !== null && $best['price'] < $current) {
-                $rows[] = [
-                    'min_qty' => $qty,
-                    'label' => $base > 0 ? '-'.rtrim(rtrim(number_format(100 * ($base - $best['price']) / $base, 1, ',', '.'), '0'), ',').'%' : '',
-                    'price' => $this->money->format($best['price']),
-                ];
-            }
-        }
+        $regular = $this->shown($product, $base);
+        $was = $this->regularPrice($product, $variant);
+        $from = max(1, $variant->minOrderQuantity());
+        $steps = app(TierLadder::class)->steps($product, $variant, PricingContext::current(), $base, $this->adjustedPrice($product, $variant), $from);
 
-        return $rows;
+        return array_map(function (array $step) use ($product, $regular, $was): array {
+            $amount = $this->shown($product, $step['price']);
+            $percent = $step['basis'] === null ? null : TierLadder::percent($regular, $amount);
+
+            return [
+                'min_qty' => $step['min_qty'], 'max_qty' => $step['max_qty'], 'amount' => $amount, 'price' => $this->money->format($amount),
+                // The struck-through price beside it, as the cart shows it: the regular price (or the compare-at price).
+                'was' => $was > $amount ? $this->money->format($was) : null,
+                'percent' => $percent, 'label' => $percent === null ? '' : '-'.TierLadder::formatPercent($percent), 'basis' => $step['basis'],
+            ];
+        }, $steps);
+    }
+
+    /**
+     * Rows "from N pcs: price" at each tier threshold, for the default variant: the ladder without
+     * its first step (one unit at the current price).
+     *
+     * @return array<int, array{min_qty: int, max_qty: int|null, amount: int, price: string, was: string|null, percent: float|null, label: string, basis: string|null}>
+     */
+    protected function tierTable(Product $product, Variant $variant): array
+    {
+        return array_slice($this->ladder($product, $variant), 1);
     }
 
     protected function regularPrice(Product $product, Variant $variant): int
@@ -387,12 +398,18 @@ class ProductViewFactory
 
     protected function currentPrice(Product $product, Variant $variant): int
     {
+        return $this->shown($product, $this->adjustedPrice($product, $variant));
+    }
+
+    /** The unit price of one unit now (flash sales, role prices: the price adjusters), as entered. */
+    protected function adjustedPrice(Product $product, Variant $variant): int
+    {
         $price = $this->basePrice($product, $variant);
         foreach (app(ProductViewHooks::class)->priceAdjusters as $adjust) {
             $price = $adjust($variant, $price);
         }
 
-        return $this->shown($product, $price);
+        return $price;
     }
 
     /** A price as the store shows it: including or excluding tax (Settings → Store → Taxes). */

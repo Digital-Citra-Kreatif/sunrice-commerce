@@ -207,6 +207,13 @@ return [
         // My Account → Addresses: Add address and Edit open the same popup as checkout's address and save in
         // place; false: they go to the page's address form.
         'account_address_dialog' => true,
+        // 0.6.37: bulk prices are shown as they apply. On the product page the quantity ladder marks the row
+        // the quantity reaches, the price shows that unit price and a line says what the next step needs
+        // ("Add 2 more to pay Rp1.755.000 each"); cart lines show their bulk saving and the same nudge.
+        // false: a plain table of the steps, and cart lines show only their price.
+        'bulk_pricing' => true,
+        // 0.6.37: product cards of products with bulk prices say so ("Buy more, save up to 10%").
+        'bulk_hint' => true,
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and
