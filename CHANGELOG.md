@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.73 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Product and listing pages carry no map-pin code.** The pin row's behaviour (0.6.70) moved from commerce.js
+  (~3 KB gzip on every page) into `commerce-map.js`, which commerce.js loads only on a page with an address form that
+  offers pins; Leaflet or Google Maps still load only when the map is opened. `window.CommerceMap.pin()` /
+  `pinMoved()`.
+
 ## 0.6.72 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle). Nothing to migrate.

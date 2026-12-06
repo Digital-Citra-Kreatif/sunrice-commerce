@@ -77,9 +77,10 @@ Settings → Store → General → store address (or the separate shipping origi
 
 ## Maps provider
 
-The map loads only when the shopper opens it: commerce.js adds `commerce-map.js` from the theme folder
-(`public/vendor/commerce/theme`), which loads the map library. No map file is linked from any page, and product and
-listing pages don't carry the pin markup at all.
+Nothing about maps reaches product or listing pages: they carry no pin markup and commerce.js holds only a small
+loader. On a page with an address form that offers pins (checkout, My Account → Addresses) commerce.js adds
+`commerce-map.js` from the theme folder (`public/vendor/commerce/theme`, ~3 KB gzip: the pin row's behaviour), and
+that file loads the map library only when the shopper opens the map.
 
 | Setting | Env | Default |
 | --- | --- | --- |
@@ -128,6 +129,7 @@ A pin says where someone lives, to the metre. Sunrice Commerce treats it as pers
   `-panel`, `-help`, `-map`, `-use`, `-cancel`. Classes `.commerce-pin*`, `.commerce-pin__marker`; tokens
   `--commerce-pin-map-height`, `--commerce-pin-radius`, `--commerce-pin-color`, `--commerce-pin-icon`.
 - `window.CommerceMap.create(element, options)` (commerce-map.js): `{ point(), moved(), destroy() }`, for a theme's
-  own picker; the admin's `commerce_map_point` field uses it too.
+  own picker; the admin's `commerce_map_point` field uses it too. `window.CommerceMap.pin(scope, box, options)` runs
+  a pin row; `window.CommerceMap.pinMoved(before, after)` is the "address rewritten" rule.
 - A theme overriding the checkout or account address form keeps `@include(… 'partials.address-pin' …)` after the
   address fields, or the store has no pins there.

@@ -10,15 +10,15 @@ const theme = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.
 const mapScript = readFileSync(new URL('../../stubs/theme/commerce-map.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
 
-function extract(name) {
-    const start = theme.indexOf(`    function ${name}(`);
-    assert.ok(start > 0, `${name} is in commerce.js`);
-    const end = theme.indexOf('\n    }\n', start);
-    return new Function(`${theme.slice(start, end + 7)}; return ${name};`)();
+function extract(source, name) {
+    const start = source.indexOf(`    function ${name}(`);
+    assert.ok(start > 0, `${name} is in the file`);
+    const end = source.indexOf('\n    }\n', start);
+    return new Function(`${source.slice(start, end + 7)}; return ${name};`)();
 }
 
 test('a pin is dropped when the address moves, kept for corrections and for filling in blanks', () => {
-    const pinMoved = extract('pinMoved');
+    const pinMoved = extract(mapScript, 'pinMoved');
     const before = { country: 'ID', city_code: '32.73', district_code: '32.73.01', city: '', line1: 'Jl. Sarijadi 1' };
     assert.equal(pinMoved(before, { ...before, line1: 'Jl Sarijadi No. 1' }), false);
     assert.equal(pinMoved(before, { ...before, line1: 'Jl. Sarijadi 12, Blok C' }), false);
@@ -30,15 +30,19 @@ test('a pin is dropped when the address moves, kept for corrections and for fill
     assert.equal(pinMoved({ country: 'ID', city_code: '', district_code: '', city: '', line1: '' }, before), false);
 });
 
-test('commerce.js never links the map itself: commerce-map.js loads on demand, and the pattern switch skips pins', () => {
+test('product pages get no pin code: commerce.js loads commerce-map.js only for a pin row, Leaflet loads when the map opens', () => {
     assert.match(theme, /patternOff\('map-pin', box\)/);
     assert.doesNotMatch(theme, /leaflet\.(js|css)/);
     assert.doesNotMatch(theme, /maps\.googleapis\.com/);
-    // The only call of the loader is inside the "Set pin on map" click handler.
-    const calls = theme.split('loadMapScript(config.script)').length - 1;
-    assert.equal(calls, 1);
-    const handler = theme.indexOf("openButton.addEventListener('click'");
-    assert.ok(handler > 0 && theme.indexOf('loadMapScript(config.script)') > handler);
+    assert.doesNotMatch(theme, /function pinMoved/);
+    // commerce.js only loads commerce-map.js from inside enhancePin, which needs a [data-commerce-pin] row.
+    const enhance = theme.indexOf('    function enhancePin(');
+    assert.ok(enhance > 0 && theme.indexOf('loadMapScript(config.script)') > enhance);
+    assert.equal(theme.split('loadMapScript(').length - 1, 2);
+    // commerce-map.js creates the map only inside the \"Set pin on map\" click handler.
+    const handler = mapScript.indexOf("openButton.addEventListener('click'");
+    assert.ok(handler > 0 && mapScript.indexOf('return create(canvas') > handler);
+    assert.equal(mapScript.split('create(canvas').length - 1, 1);
     // The map's height is reserved in CSS: nothing below it moves when tiles arrive.
     assert.match(css, /\.commerce-pin__map \{[^}]*height: var\(--commerce-pin-map-height/);
 });
@@ -96,7 +100,7 @@ function loadMap(L) {
         createElement: (tag) => ({ tag, remove() {} }),
     };
     const window = { L };
-    runInNewContext(mapScript, { window, document, setTimeout, Promise, encodeURIComponent });
+    runInNewContext(mapScript, { window, document, setTimeout, Promise, encodeURIComponent, Event: class { constructor(type, init) { this.type = type; Object.assign(this, init); } }, JSON, Math, fetch: () => Promise.resolve(null) });
     return { CommerceMap: window.CommerceMap, appended };
 }
 
@@ -136,4 +140,61 @@ test('commerce-map.js: Leaflet with credited tiles, no prefetch, a draggable pin
     // A second map reuses the loaded files.
     await CommerceMap.create({}, { provider: 'leaflet', leaflet: { js: '/vendor/commerce/theme/leaflet.js?v=1', css: '/vendor/commerce/theme/leaflet.css?v=1' }, centre: [0, 1], zoom: 5 });
     assert.equal(appended.length, 2);
+});
+
+function node(props = {}) {
+    const listeners = {};
+    return {
+        hidden: false, disabled: false, value: '', textContent: '', dataset: {}, attributes: {},
+        setAttribute(name, value) { this.attributes[name] = String(value); },
+        addEventListener(event, handler) { (listeners[event] ||= []).push(handler); },
+        dispatchEvent(event) { (listeners[event.type] || []).forEach((handler) => handler(event)); return true; },
+        fire(type, target) { (listeners[type] || []).forEach((handler) => handler({ type, target })); },
+        focus() {},
+        ...props,
+    };
+}
+
+test('the pin row: Use my location sets it with the note, rewriting the street clears it, Remove pin empties it', () => {
+    const { CommerceMap } = loadMap({});
+    const fields = { latitude: node(), longitude: node(), pin_source: node() };
+    const status = node({ dataset: { none: 'No map pin yet.', saved: 'Your pin is saved so couriers can find you.', cleared: 'Pin removed: the address changed.' } });
+    const open = node({ hidden: true, dataset: { add: 'Set pin on map', adjust: 'Adjust pin' } });
+    const remove = node();
+    const parts = {
+        '[data-commerce-pin-status]': status, '[data-commerce-pin-open]': open, '[data-commerce-pin-remove]': remove,
+        '[data-commerce-pin-panel]': node({ hidden: true }), '[data-commerce-pin-help]': node({ dataset: {} }),
+        '[data-commerce-pin-map]': node({ dataset: {} }), '[data-commerce-pin-use]': node(), '[data-commerce-pin-cancel]': node(),
+    };
+    const box = node({
+        dataset: { prefix: 'address' },
+        contains: (el) => Object.values(fields).includes(el),
+        querySelector: (selector) => parts[selector] ?? fields[/pin-field="(\w+)"/.exec(selector)?.[1]] ?? null,
+    });
+    const text = { country: node({ value: 'ID' }), city_code: node({ value: '' }), district_code: node({ value: '' }), city: node({ value: '' }), line1: node({ value: '' }) };
+    const scope = node({ querySelector: (selector) => text[/\[(\w+)\]"\]$/.exec(selector)?.[1]] ?? null });
+
+    const pin = CommerceMap.pin(scope, box, { csrf: () => 'token', config: {} });
+    assert.equal(open.hidden, false);
+    assert.equal(status.textContent, 'No map pin yet.');
+    assert.equal(remove.hidden, true);
+
+    pin.set(-6.884123456, 107.61325, 'gps');
+    assert.deepEqual([fields.latitude.value, fields.longitude.value, fields.pin_source.value], ['-6.8841235', '107.61325', 'gps']);
+    assert.equal(status.textContent, 'Your pin is saved so couriers can find you.');
+    assert.equal(open.textContent, 'Adjust pin');
+
+    // Typing the street into a blank form keeps the pin; rewriting it afterwards drops it.
+    text.line1.value = 'Jl. Ir. H. Juanda 120';
+    scope.fire('input', text.line1);
+    assert.equal(fields.latitude.value, '-6.8841235');
+    pin.sync();
+    text.line1.value = 'Jl. Setiabudi 200';
+    scope.fire('input', text.line1);
+    assert.equal(fields.latitude.value, '');
+    assert.equal(status.textContent, 'Pin removed: the address changed.');
+
+    pin.set(-6.9, 107.6, 'map');
+    remove.fire('click', remove);
+    assert.deepEqual([fields.latitude.value, fields.pin_source.value, remove.hidden], ['', '', true]);
 });
