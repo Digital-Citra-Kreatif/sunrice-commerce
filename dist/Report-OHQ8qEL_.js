@@ -1,4 +1,4 @@
-import { i as O, d as j, u as A, a as d, R as B, j as i, b as e, P as E, F as p, S as k, c as H, f as a } from "./main-Bkr5k2IM.js";
+import { i as O, d as j, u as A, a as d, R as B, j as i, b as e, P as E, F as p, S as k, c as H, f as a } from "./main-BVT1z1cK.js";
 import { s as _, r as m } from "./marketing-C4fYHBs3.js";
 const b = (r) => `${r.toLocaleString()} ${r === 1 ? "person" : "people"}`, o = (r) => r ? new Date(r).toLocaleString(void 0, { dateStyle: "medium", timeStyle: "short" }) : "—", q = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info" };
 function F({ campaign: r, stats: n, links: g, recipients: f }) {

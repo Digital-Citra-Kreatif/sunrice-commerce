@@ -1,6 +1,6 @@
 import { React, ui } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
-import { optionsOf } from '../lib/fields';
+import { optionsOf, type Option } from '../lib/fields';
 import { cn } from '../lib/cn';
 import { XIcon } from '../components/Icons';
 
@@ -34,7 +34,10 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
     const chosen = choiceList(value);
     const [open, setOpen] = React.useState(false);
     const [query, setQuery] = React.useState('');
-    const labelOf = (v: string) => options.find((o) => o.value === v)?.label ?? v;
+    const optionOf = (v: string) => options.find((o) => o.value === v);
+    const labelOf = (v: string) => optionOf(v)?.label ?? v;
+    // A chip names its choice; the hint (a code) joins it only when another option reads the same.
+    const collides = (v: string) => options.filter((o) => o.label.toLowerCase() === labelOf(v).toLowerCase()).length > 1;
     const typed = choiceValue(query, uppercase);
     const known = typed === '' || options.some((o) => o.value.toLowerCase() === typed.toLowerCase() || o.label.toLowerCase() === typed.toLowerCase());
 
@@ -54,6 +57,7 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
                         {chosen.map((v) => (
                             <span key={v} className="cm:inline-flex cm:items-center cm:gap-1 cm:rounded cm:bg-muted cm:py-0.5 cm:pr-1 cm:pl-2 cm:text-xs cm:font-medium">
                                 {labelOf(v)}
+                                {collides(v) && optionOf(v)?.hint && <span className="cm:font-normal cm:text-muted-foreground">{optionOf(v)?.hint}</span>}
                                 <button type="button" aria-label={`Remove ${labelOf(v)}`} className="cm:rounded cm:p-0.5 cm:hover:bg-background cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring"
                                     onClick={() => toggle(v)}>
                                     <XIcon className="cm:size-3" />
@@ -79,10 +83,11 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
                                     <span className="cm:truncate">Add “{typed}”</span>
                                 </CommandItem>
                             )}
-                            {[...options, ...chosen.filter((v) => !options.some((o) => o.value === v)).map((v) => ({ value: v, label: v }))].map((o) => (
-                                <CommandItem key={o.value} value={`${o.label} ${o.value}`} onSelect={() => { toggle(o.value); setQuery(''); }}>
+                            {[...options, ...chosen.filter((v) => !options.some((o) => o.value === v)).map((v): Option => ({ value: v, label: v }))].map((o) => (
+                                <CommandItem key={o.value} value={`${o.label} ${o.hint ?? ''} ${o.value}`} onSelect={() => { toggle(o.value); setQuery(''); }}>
                                     <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('cm:size-4', chosen.includes(o.value) ? 'cm:opacity-100' : 'cm:opacity-0')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                                     <span className="cm:truncate">{o.label}</span>
+                                    {o.hint && <span className="cm:ml-auto cm:shrink-0 cm:pl-3 cm:text-xs cm:text-muted-foreground">{o.hint}</span>}
                                 </CommandItem>
                             ))}
                         </CommandList>

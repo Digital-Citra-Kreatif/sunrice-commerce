@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.52 (2026-12-06)
+
+### Fixed
+
+- **Admin pickers showed internal codes**: voucher and automatic-discount conditions listed
+  "Pay on delivery (cod)", "Local pickup (pickup)"; countries "Indonesia (ID)", provinces
+  "Jawa Barat (32)", roles "shop-manager". Pickers now show names only: payment methods by the
+  store's checkout titles, shipping by the store's own method names ("Store pickup", courier
+  names; the kind as a muted hint, kinds not set up last), roles as "Shop manager", places without
+  codes. A code shows only as muted secondary text where two names collide
+  (`Admin\PickerOptions`, option `hint`). Same fix in pricing and loyalty rule roles, payment method
+  settings, customer and campaign audience role filters, order filters (payment method by its
+  current title, channel "Online store"/"Staff"/"AI assistant" instead of "Mcp"), tax classes,
+  flash sale/promotion product pickers (no SKU in variant names; the SKU shows muted only when the
+  search matched it), webhook events (the event key muted) and shipments (courier name, not its key).
+- Payment and shipping method conditions no longer offer "Add …" for typed codes that would never
+  match.
+
 ## 0.6.51 (2026-12-06)
 
 ### Fixed
@@ -46,7 +64,7 @@ promotion and marketing screen on a real store (Furnishop staging).
   keeping it and its results as Ended (`SaveFlashSale::endNow()`, `POST …/flash-sales/{sale}/end`).
   Deleting asks with the sale's name and points to End now.
 - **Overlapping flash sales name the products and the other sale's dates**: "Sora Lamp is already in
-  \"Harbolnas\" (13 Dec, 00:00 WIB – 14 Dec, 00:00 WIB). …" (`OverlapCheck::find()`).
+  "Harbolnas" (13 Dec, 00:00 WIB – 14 Dec, 00:00 WIB). …" (`OverlapCheck::find()`).
 - **Repeater rows read as owners say them**: spend tiers "Add a tier" and fold to "From Rp5.000.000 · 5%"
   (they showed "5000000 · 5"), with only "Percent off" or "Amount off" by the voucher's discount;
   pricing rule prices "From 10 units · Percent off · 5%"; flash sale rows "Add a product" with Percent

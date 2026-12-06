@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Http\Controllers\Admin\TargetLabels;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
@@ -33,7 +33,7 @@ class SaveVoucher
     /** @return array<int, array<string, mixed>> */
     public function fields(): array
     {
-        $roles = Role::query()->orderBy('name')->pluck('name')->map(fn ($r) => ['value' => $r, 'label' => $r])->all();
+        $roles = PickerOptions::roles();
         $options = fn (array $labels) => array_map(fn ($v, $l) => ['value' => $v, 'label' => $l], array_keys($labels), $labels);
 
         return [
@@ -89,9 +89,9 @@ class SaveVoucher
             ['handle' => 'roles', 'section' => 'Customers', 'condition' => ['field' => 'audience', 'operator' => 'equals', 'value' => 'roles'], 'type' => 'select', 'label' => 'Roles', 'config' => ['options' => $roles, 'multiple' => true]],
             ['handle' => 'emails', 'section' => 'Customers', 'condition' => ['field' => 'audience', 'operator' => 'equals', 'value' => 'customers'], 'type' => 'textarea', 'label' => 'Customer emails', 'instructions' => 'One per line.', 'config' => ['max' => 20000]],
             ['handle' => 'payment_methods', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_choices', 'label' => 'Only with payment methods', 'translatable' => false,
-                'config' => ['source' => 'payment_methods', 'placeholder' => 'Any payment method'], 'instructions' => 'Empty: any.'],
+                'config' => ['source' => 'payment_methods', 'creatable' => false, 'placeholder' => 'Any payment method'], 'instructions' => 'Empty: any.'],
             ['handle' => 'shipping_methods', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_choices', 'label' => 'Only with shipping methods', 'translatable' => false,
-                'config' => ['source' => 'shipping_types', 'placeholder' => 'Any shipping method'], 'instructions' => 'Empty: any.'],
+                'config' => ['source' => 'shipping_types', 'creatable' => false, 'placeholder' => 'Any shipping method'], 'instructions' => 'Empty: any.'],
             ['handle' => 'destinations', 'section' => 'Requirements', 'type' => 'repeater', 'label' => 'Only for shipping to', 'instructions' => 'Empty: anywhere you ship.',
                 'config' => ['max' => 50, 'item_label' => 'destination', 'fields' => [
                     ['handle' => 'region', 'type' => 'commerce_region', 'label' => 'Ships to', 'config' => ['depth' => 'city']],

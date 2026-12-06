@@ -1,4 +1,5 @@
 import { ui } from '../../lib/sunrice';
+import { words } from '../../lib/fields';
 import { Grid, Money, NativeSelect, Row, Section, TextInput, Toggle } from './controls';
 import { SkuInput } from './SkuInput';
 import type { ProductValue, TabProps } from './types';
@@ -97,7 +98,7 @@ export function GeneralTab({ value, update, updateVariant, config, purchaseDefau
                     {config.features.taxes && (
                         <Row label="Tax class" htmlFor={`${path}-tax`}>
                             <NativeSelect id={`${path}-tax`} value={value.tax_class ?? ''} onChange={(tax_class) => update({ tax_class: tax_class || null })}
-                                options={[['', 'Standard'], ...config.tax_classes.filter((c) => c !== 'standard').map((c) => [c, c] as [string, string])]} />
+                                options={[['', 'Standard'], ...config.tax_classes.filter((c) => c !== 'standard').map((c) => [c, words(c)] as [string, string])]} />
                         </Row>
                     )}
                     <Toggle id={`${path}-featured`} label="Featured" checked={value.featured} onChange={(featured) => update({ featured })} hint="Shown first when sorting by featured." />

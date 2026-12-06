@@ -25,7 +25,7 @@ class SaveWebhook
             ['handle' => 'name', 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'instructions' => 'For you: "Accounting", "Warehouse"…', 'config' => ['max' => 120]],
             ['handle' => 'url', 'type' => 'text', 'label' => 'URL', 'required' => true, 'translatable' => false, 'instructions' => 'A public https:// address that answers 2xx.', 'validation' => ['url', 'max:2000']],
             ['handle' => 'events', 'type' => 'select', 'label' => 'Events', 'required' => true,
-                'config' => ['multiple' => true, 'options' => array_map(fn (string $key, string $label) => ['value' => $key, 'label' => "{$label} ({$key})"], array_keys(Webhooks::EVENTS), Webhooks::EVENTS)]],
+                'config' => ['multiple' => true, 'options' => array_map(fn (string $key, string $label) => ['value' => $key, 'label' => $label, 'hint' => $key], array_keys(Webhooks::EVENTS), Webhooks::EVENTS)]],
             ['handle' => 'active', 'type' => 'toggle', 'label' => 'Active', 'instructions' => 'Switched off on its own after many failed deliveries in a row.'],
             ['handle' => 'rotate_secret', 'type' => 'toggle', 'label' => 'New signing secret', 'instructions' => 'Replaces the secret: update the receiving end right away.'],
         ];

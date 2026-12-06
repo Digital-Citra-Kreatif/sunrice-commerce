@@ -11,7 +11,7 @@ const load = async (path) => {
     return import(`data:text/javascript,${encodeURIComponent(code)}`);
 };
 const { tableQuery, cellText } = await load('table.ts');
-const { optionsOf, errorsUnder, numberValue, isShown, selectValue, fromSelect, toSelect, summaryValues } = await load('fields.ts');
+const { optionsOf, errorsUnder, numberValue, isShown, selectValue, fromSelect, toSelect, summaryValues, words } = await load('fields.ts');
 const { toLocal, fromLocal } = await load('dates.ts');
 
 const meta = { search: 'mug', sort: 'code', direction: 'asc', filters: { kind: 'code', empty: '' }, perPage: 25 };
@@ -94,8 +94,8 @@ test('sums up a folded card from what a reader sees: labels for options, groups 
 });
 
 test('summarizes a choices field by its options\' labels', () => {
-    const field = { handle: 'countries', type: 'commerce_choices', config: { options: [{ value: 'ID', label: 'Indonesia (ID)' }] } };
-    assert.deepEqual(summaryValues([field], { countries: ['ID', 'XX'] }), ['Indonesia (ID), XX']);
+    const field = { handle: 'countries', type: 'commerce_choices', config: { options: [{ value: 'ID', label: 'Indonesia' }] } };
+    assert.deepEqual(summaryValues([field], { countries: ['ID', 'XX'] }), ['Indonesia, XX']);
 });
 
 const { toUnit, fromUnit } = await load('units.ts');
@@ -149,4 +149,12 @@ test('shows and sends date-times in the store\'s time zone, not the device\'s (0
     // Sent without an offset: the server reads it in the store's zone.
     assert.equal(fromLocal('2027-01-10T10:00'), '2027-01-10T10:00:00');
     assert.equal(fromLocal(''), null);
+});
+
+test('keeps an option\'s hint (a code shown muted only where names collide) and reads keys as words', () => {
+    const field = { config: { options: [{ value: 'cod', label: 'Cash on delivery' }, { value: 'a', label: 'Pay later', hint: 'a' }, { value: 'b', label: 'Pay later', hint: '' }, 'x'] } };
+    assert.deepEqual(optionsOf(field), [{ value: 'cod', label: 'Cash on delivery' }, { value: 'a', label: 'Pay later', hint: 'a' }, { value: 'b', label: 'Pay later' }, { value: 'x', label: 'x' }]);
+    assert.equal(words('zero_rated'), 'Zero rated');
+    assert.equal(words('shop-manager'), 'Shop manager');
+    assert.equal(words('VIP Club'), 'VIP Club');
 });

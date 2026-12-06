@@ -11,7 +11,7 @@ export interface OrderItemRow {
 export interface OrderData {
     id: number; type: 'order' | 'quote'; number: string; order_key: string;
     status: string; status_label: string; payment_status: string; payment_label: string; fulfillment_status: string; fulfillment_label: string;
-    channel: string; selling_mode: string; locale: string | null;
+    channel: string; channel_label?: string; selling_mode: string; locale: string | null;
     placed_at: string | null; expires_at: string | null; paid_at: string | null; completed_at: string | null; cancelled_at: string | null;
     cancel_reason: string | null; quote_valid_until: string | null; trashed: boolean;
     customer: { name: string | null; email: string | null; phone: string | null; href: string | null; guest: boolean };

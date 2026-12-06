@@ -1,7 +1,7 @@
 import { React, fetchJson, ui } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
 
-type Target = { type: 'product' | 'variant' | 'term'; id: number; label: string; group?: string };
+type Target = { type: 'product' | 'variant' | 'term'; id: number; label: string; group?: string; hint?: string };
 
 /** commerce_targets: products, variants and categories/brands a promotion applies to. */
 export default function TargetsField({ field, value, onChange, id }: FieldProps<Target[] | null>) {
@@ -61,7 +61,7 @@ export default function TargetsField({ field, value, onChange, id }: FieldProps<
                                         // fields below took the next click as another pick.
                                         setOpen(false);
                                     }}>
-                                    <span>{r.label}</span><span className="cm:text-xs cm:text-muted-foreground">{r.group}</span>
+                                    <span>{r.label}{r.hint && <span className="cm:ml-1.5 cm:text-xs cm:text-muted-foreground">{r.hint}</span>}</span><span className="cm:text-xs cm:text-muted-foreground">{r.group}</span>
                                 </button>
                             </li>
                         ))}

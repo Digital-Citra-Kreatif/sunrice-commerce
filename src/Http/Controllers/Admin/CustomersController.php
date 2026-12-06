@@ -21,6 +21,7 @@ use Sunrice\Account\Profiles\Actions\AnonymizeAccount;
 use Sunrice\Account\Settings\AccountSettings;
 use Sunrice\Admin\Users\PermissionRank;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Customers\Actions\AnonymizeCustomer;
@@ -73,8 +74,7 @@ class CustomersController extends Controller
             ] : []), [
                 ['key' => 'account', 'label' => 'Account', 'type' => 'select', 'options' => [['value' => 'registered', 'label' => 'Registered'], ['value' => 'guest', 'label' => 'No account yet']]],
                 ['key' => 'marketing', 'label' => 'Marketing', 'type' => 'select', 'options' => [['value' => 'yes', 'label' => 'Accepts marketing'], ['value' => 'no', 'label' => "Doesn't"]]],
-                ['key' => 'role', 'label' => 'Role', 'type' => 'select', 'options' => array_map(fn (string $r) => ['value' => $r, 'label' => $r],
-                    app(AccountSettings::class)->roles())],
+                ['key' => 'role', 'label' => 'Role', 'type' => 'select', 'options' => PickerOptions::roles(app(AccountSettings::class)->roles())],
                 ['key' => 'orders', 'label' => 'Orders', 'type' => 'select', 'options' => [
                     ['value' => 'none', 'label' => 'No orders'], ['value' => 'one', 'label' => '1 order'], ['value' => 'repeat', 'label' => '2 or more'], ['value' => 'loyal', 'label' => '5 or more'],
                 ]],
@@ -207,7 +207,8 @@ class CustomersController extends Controller
                 'roles' => method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : [],
                 'google' => DB::table(SignInWithGoogle::TABLE)->where('user_id', $user->getAuthIdentifier())->value('email'),
             ],
-            'roleOptions' => array_values(array_unique([...$customerRoles, ...self::givableRoles($request->user())])),
+            'roleOptions' => $roleOptions = array_values(array_unique([...$customerRoles, ...self::givableRoles($request->user())])),
+            'roleLabels' => collect($roleOptions)->mapWithKeys(fn (string $r) => [$r => PickerOptions::roleName($r)])->all(),
             'orders' => app(AdminOrderScopes::class)->apply(Order::query())->where('customer_id', $customer->id)->latest('placed_at')->limit(20)->get()
                 ->map(fn ($o) => ['id' => $o->id, 'number' => $o->displayNumber(), 'date' => $o->placed_at?->toIso8601String(),
                     'status' => OrderStatus::label($o->status), 'total' => $money->format($o->total), 'href' => "commerce/orders/{$o->id}"])->all(),

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Regions\Region;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -127,7 +128,7 @@ class TaxRatesController extends Controller
     /** @return array<int, array<string, mixed>> */
     protected function fields(): array
     {
-        $classes = array_map(fn (string $c) => ['value' => $c, 'label' => $c], array_values(array_unique(['standard', ...(array) app(StoreSettings::class)->get('taxes.classes', [])])));
+        $classes = array_map(fn (string $c) => ['value' => $c, 'label' => PickerOptions::words($c)], array_values(array_unique(['standard', ...(array) app(StoreSettings::class)->get('taxes.classes', [])])));
 
         return [
             ['handle' => 'rates', 'type' => 'repeater', 'label' => 'Rates', 'instructions' => 'Leave the countries empty for everywhere. A rate for a province or city replaces the same-named general rate there.', 'config' => ['max' => 200, 'fields' => [

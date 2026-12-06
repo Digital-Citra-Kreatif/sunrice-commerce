@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Admin\Fields;
 
-use Spatie\Permission\Models\Role;
 use Sunrice\Cms\Fields\Field;
 use Sunrice\Cms\Fields\FieldType;
 use Sunrice\Cms\Fields\Schema;
-use Sunrice\Commerce\Payments\PaymentManager;
-use Sunrice\Commerce\Regions\Countries;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Regions\Region;
-use Sunrice\Commerce\Shipping\ShippingTypes;
 
 /**
  * Several values chosen from a searchable list, where a value the list
  * doesn't have can be added as typed: a list of strings.
  * config: options ([{value, label}] or strings), source (countries |
  * provinces | id_regions (provinces, then cities and regencies) | shipping_types | payment_methods | roles: options filled when the form is
- * drawn), creatable (default true), uppercase (values stored in capitals).
+ * drawn, by names only: a code shows as a muted `hint` only where two
+ * names collide), creatable (default true), uppercase (values stored in capitals).
  * A comma-separated string is read as its parts.
  */
 class ChoicesField extends FieldType
@@ -73,25 +71,22 @@ class ChoicesField extends FieldType
         return ['config' => $config] + parent::toAdmin($field, $schema);
     }
 
-    /** @return list<array{value: string, label: string}> */
+    /** @return list<array{value: string, label: string, hint?: string}> */
     public static function options(string $source): array
     {
         return match ($source) {
-            'countries' => array_map(fn (array $o) => ['value' => $o['value'], 'label' => "{$o['label']} ({$o['value']})"], Countries::options()),
-            'provinces' => Region::query()->active()->where('level', Region::LEVELS['province'])->orderBy('name')->get(['code', 'name'])
-                ->map(fn (Region $r) => ['value' => $r->code, 'label' => "{$r->name} ({$r->code})"])->values()->all(),
+            'countries' => PickerOptions::countries(),
+            'provinces' => PickerOptions::provinces(),
             'id_regions' => (function (): array {
                 $regions = Region::query()->active()->whereIn('level', [Region::LEVELS['province'], Region::LEVELS['city']])->orderBy('level')->orderBy('name')->get(['code', 'name', 'level', 'parent_code']);
                 $provinces = $regions->where('level', Region::LEVELS['province'])->pluck('name', 'code');
 
-                return $regions->map(fn (Region $r) => ['value' => $r->code, 'label' => $r->level === Region::LEVELS['province']
-                    ? "{$r->name} (province)" : "{$r->name}, ".($provinces[$r->parent_code] ?? $r->parent_code)])->values()->all();
+                return PickerOptions::distinct($regions->map(fn (Region $r) => ['value' => (string) $r->code, 'label' => $r->level === Region::LEVELS['province']
+                    ? "{$r->name} (province)" : "{$r->name}, ".($provinces[$r->parent_code] ?? $r->parent_code)])->values()->all());
             })(),
-            'shipping_types' => collect(app(ShippingTypes::class)->options())
-                ->map(fn (string $label, string $key) => ['value' => $key, 'label' => "{$label} ({$key})"])->values()->all(),
-            'payment_methods' => collect(app(PaymentManager::class)->all())
-                ->map(fn ($method, string $key) => ['value' => $key, 'label' => PaymentManager::titleOf($method)." ({$key})"])->values()->all(),
-            'roles' => Role::query()->orderBy('name')->pluck('name')->map(fn ($name) => ['value' => (string) $name, 'label' => (string) $name])->all(),
+            'shipping_types' => PickerOptions::shippingTypes(),
+            'payment_methods' => PickerOptions::paymentMethods(),
+            'roles' => PickerOptions::roles(),
             default => [],
         };
     }

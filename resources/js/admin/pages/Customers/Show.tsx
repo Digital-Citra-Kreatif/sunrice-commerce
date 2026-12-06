@@ -12,13 +12,15 @@ interface Props {
     };
     account: { email_verified: boolean; roles: string[]; google: string | null } | null;
     roleOptions: string[];
+    /** Role names as people read them ("Shop manager" for shop-manager). */
+    roleLabels?: Record<string, string>;
     orders: Array<{ id: number; number: string; date: string; status: string; total: string; href: string }>;
     can: { edit: boolean; delete: boolean };
 }
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—');
 
-export default function CustomerShow({ customer, account, roleOptions, orders, can }: Props) {
+export default function CustomerShow({ customer, account, roleOptions, roleLabels, orders, can }: Props) {
     const { Card, CardContent, CardHeader, CardTitle, Button, Input, Label, Textarea, Switch, Checkbox } = ui;
     const { Link, router } = inertia;
     useCommerceShared();
@@ -82,7 +84,7 @@ export default function CustomerShow({ customer, account, roleOptions, orders, c
                                             <label key={role} className="cm:flex cm:items-center cm:gap-2 cm:text-sm">
                                                 <Checkbox disabled={!can.edit} checked={form.data.roles.includes(role)}
                                                     onCheckedChange={(on: boolean) => form.setData('roles', on ? [...form.data.roles, role] : form.data.roles.filter((r) => r !== role))} />
-                                                {role}
+                                                {roleLabels?.[role] ?? role}
                                             </label>
                                         ))}
                                     </fieldset>

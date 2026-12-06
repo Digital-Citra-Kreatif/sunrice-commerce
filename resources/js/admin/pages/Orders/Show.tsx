@@ -39,7 +39,7 @@ export default function OrderShow(props: OrderPageProps) {
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
                 title={`${order.type === 'quote' ? 'Quote' : 'Order'} ${order.number}`}
-                description={<>Placed {dateTime(order.placed_at)} · {order.channel}{order.trashed ? ' · in the trash' : ''}</>}
+                description={<>Placed {dateTime(order.placed_at)} · {order.channel_label ?? order.channel}{order.trashed ? ' · in the trash' : ''}</>}
                 back={{ href: adminUrl('commerce/orders'), label: 'Back to orders' }}
                 actions={<>
                     {availableTransitions.length > 0 && (
