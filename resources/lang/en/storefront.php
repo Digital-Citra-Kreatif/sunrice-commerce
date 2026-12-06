@@ -26,6 +26,7 @@ return [
         'first_order' => 'For your first order.',
         'selected_products' => 'For selected products only.',
         'not_on_sale' => 'Not for items already on sale.',
+        'not_on_bulk' => 'Not for items at a bulk price.',
         'per_customer' => 'Once per customer.|Up to :count times per customer.',
         'checkout_conditions' => 'Payment, shipping or address conditions are checked at checkout.',
         'valid_until' => 'Valid until :date',

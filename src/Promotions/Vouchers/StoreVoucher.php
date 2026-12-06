@@ -44,6 +44,7 @@ final class StoreVoucher
         public readonly bool $checkoutConditions,
         public readonly array $targets,
         public readonly array $tiers = [],
+        public readonly bool $excludeBulkPriced = false,
     ) {}
 
     /** @param  array<string, mixed>  $row  a cached row (StoreVouchers::load) */
@@ -58,6 +59,7 @@ final class StoreVoucher
             excludeSaleItems: (bool) $row['exclude_sale_items'], audience: (string) $row['audience'], roles: (array) $row['roles'],
             usageLimit: $row['usage_limit'], timesUsed: (int) $row['times_used'], usageLimitPerCustomer: $row['usage_limit_per_customer'],
             checkoutConditions: (bool) $row['checkout_conditions'], targets: (array) $row['targets'], tiers: (array) ($row['tiers'] ?? []),
+            excludeBulkPriced: (bool) ($row['exclude_bulk_priced'] ?? false),
         );
     }
 
@@ -157,6 +159,9 @@ final class StoreVoucher
         }
         if ($this->excludeSaleItems) {
             $lines[] = __($key.'not_on_sale');
+        }
+        if ($this->excludeBulkPriced) {
+            $lines[] = __($key.'not_on_bulk');
         }
         if ($this->usageLimitPerCustomer !== null) {
             $lines[] = trans_choice($key.'per_customer', $this->usageLimitPerCustomer, ['count' => $this->usageLimitPerCustomer]);

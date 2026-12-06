@@ -56,6 +56,7 @@ return [
         'payment_method' => "This code isn't valid with the chosen payment method.",
         'shipping_method' => "This code isn't valid with the chosen shipping.",
         'no_eligible_items' => 'No product in your cart qualifies for this code.',
+        'bulk_priced' => "This code doesn't apply to items at a bulk price.",
         'min_subtotal' => 'Spend at least :amount to use this code (:missing more).',
         'max_subtotal' => 'This code is for orders up to :amount.',
         'min_quantity' => 'Buy at least :count items to use this code.',

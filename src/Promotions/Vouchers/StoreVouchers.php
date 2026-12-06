@@ -179,6 +179,7 @@ class StoreVouchers
                 'tiers' => in_array($v->type, Voucher::TIERED_TYPES, true) ? Voucher::normalTiers($v->tiers) : [],
                 'starts_at' => $v->starts_at?->toIso8601String(), 'ends_at' => $v->ends_at?->toIso8601String(),
                 'min_subtotal' => $v->min_subtotal, 'min_quantity' => $v->min_quantity, 'exclude_sale_items' => $v->exclude_sale_items,
+                'exclude_bulk_priced' => (bool) $v->exclude_bulk_priced,
                 'audience' => $v->audience, 'roles' => array_values((array) $v->roles),
                 'usage_limit' => $v->usage_limit, 'times_used' => $v->times_used, 'usage_limit_per_customer' => $v->usage_limit_per_customer,
                 'checkout_conditions' => ! empty($v->payment_methods) || ! empty($v->shipping_methods) || ! empty($v->destinations),

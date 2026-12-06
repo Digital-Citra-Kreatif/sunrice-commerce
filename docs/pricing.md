@@ -197,7 +197,8 @@ they get.
 - **Vouchers** apply after unit prices: a 10% voucher on 4 chairs at Rp1.852.500 takes Rp741.000
   off Rp7.410.000. A bulk-priced line is **not "on sale"** (only flash sale prices and prices below
   the compare-at price are), so **Not for items already on sale** still applies to it. To keep a
-  voucher off bulk-priced products, list them under its **Except**.
+  voucher off bulk-priced lines, turn on its own condition **Not for items at a bulk price**
+  (0.6.49, see [Conditions](#conditions)).
 - **Loyalty points** are earned on what the order paid for products after discounts, so on the bulk
   price.
 - **Taxes** are worked out per line on the bulk-priced total (Rp7.410.000 + 11% = Rp8.225.100 with
@@ -471,13 +472,25 @@ the next tier is (see [Store vouchers in the cart and checkout](#store-vouchers-
 | --- | --- |
 | When | Start and end (empty: always) |
 | Only for / Except | Products, variants and terms (categories with their subcategories, brands, tags) |
-| Not for items already on sale | Leaves out lines from a flash sale or below their compare-at price |
+| Not for items already on sale (`exclude_sale_items`) | Leaves out lines from a flash sale or below their compare-at price |
+| Not for items at a bulk price (`exclude_bulk_priced`, 0.6.49) | Leaves out lines priced by a quantity tier: the product's own bulk prices or a pricing rule's tier from 2 units up, below the variant's own price (`CalcLine::bulkPriced()`). A role or wholesale price from 1 unit is not a bulk price. Off by default |
 | Minimum spend, Maximum spend | Counted on the whole cart or the eligible items only (setting "Spend counted on"), at the items' prices before any discount: a shopper whose cart shows "Subtotal Rp100.000" meets a Rp100.000 minimum even with an automatic discount (before 0.6.39 earlier discounts were taken off first) |
 | Minimum items | Counted on the same basis |
 | Customers | `everyone`, `signed_in`, `roles`, `customers` (a list of emails, matched to accounts), `first_order` (no earlier order that wasn't cancelled or expired) |
 | Payment methods | Method keys, for example `bank_transfer` |
 | Shipping methods | Method types, for example `flat`, `weight`, `pickup` |
 | Shipping to | Countries, optionally narrowed to a province or city |
+
+**Sale and bulk are separate conditions.** A bulk price is not a sale: **Not for items already on
+sale** never leaves out a bulk-priced line, and **Not for items at a bulk price** never leaves out a
+flash-sale line or one below its compare-at price. Turn both on to give the voucher only to lines at
+their regular price. The same product counts again once its quantity is below the first bulk step
+(3 chairs at Rp1.950.000 are eligible, 6 at the Rp1.755.000 bulk price are not). Left-out lines also
+leave the spend and item counts when **Spend counted on** is *The eligible products only*; with *The
+whole cart* they still count towards the minimum but get no discount. When every line in the bag is
+left out only because of its bulk price, the message is "This code doesn't apply to items at a bulk
+price." (`bulk_priced`) instead of the general `no_eligible_items`; store voucher details on product
+pages list "Not for items at a bulk price.".
 
 Destination, payment and shipping conditions are checked once the customer has chosen them. Until
 then the voucher applies with the notice "HEMAT10 depends on the payment method, checked at checkout."
@@ -530,6 +543,7 @@ Conditions are checked in this order, and the first that fails is the message:
 | `bxgy_incomplete` | Buy :buy and add :get more of the eligible products to use this code. (buy X get Y that frees nothing yet) |
 | `destination`, `payment_method`, `shipping_method` | This code isn't valid for your shipping address / with the chosen payment method / with the chosen shipping. |
 | `no_eligible_items` | No product in your cart qualifies for this code. |
+| `bulk_priced` | This code doesn't apply to items at a bulk price. (every line left out only by **Not for items at a bulk price**) |
 | `min_subtotal`, `max_subtotal`, `min_quantity` | Spend at least :amount to use this code (:missing more). / … |
 | `not_combinable` | This code can't be combined with :code. |
 
@@ -559,7 +573,8 @@ A product lists a voucher when:
   (the product, the variant, or one of its categories, brands or tags, subcategories included), as
   checkout checks each cart line, and for Buy X get Y, that variant is in "Buy from" or "Get from";
   with **Not for items already on sale**, that variant must also be at full price (not in a flash
-  sale, not below its compare-at price);
+  sale, not below its compare-at price). **Not for items at a bulk price** doesn't hide a voucher
+  (one unit is never at a bulk price); its details list "Not for items at a bulk price.";
 - the visitor can use it: **Everyone**, **First order only** (guests, and customers without an
   earlier order), and for signed-in customers **Signed-in customers**, their **roles** and
   **These customers**. A customer who reached **Uses per customer** no longer sees it.

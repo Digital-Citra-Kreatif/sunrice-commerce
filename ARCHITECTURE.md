@@ -426,6 +426,7 @@ Index `(variant_id)`, `(product_id)`.
 | `subtotal_basis` | string | `eligible` \| `cart` |
 | `min_quantity` | uint, nullable | |
 | `exclude_sale_items` | bool | |
+| `exclude_bulk_priced` | bool | lines where `CalcLine::bulkPriced()` aren't eligible (reason `bulk_priced` when that leaves none) |
 | `audience` | string | `everyone` \| `signed_in` \| `roles` \| `customers` \| `first_order` |
 | `roles`, `payment_methods`, `shipping_methods` | json | |
 | `destinations` | json | `[{country, region_code}]` |
@@ -896,7 +897,9 @@ A `PriceCandidateProvider` returns zero or more
 
 The lowest amount wins; ties keep the earlier provider. The winning source is stored on the line.
 Lines whose winning source is a flash sale, or whose variant has a compare-at price above the unit
-price, are flagged `onSale` (used by `exclude_sale_items`).
+price, are flagged `onSale` (used by `exclude_sale_items`). Lines priced by a quantity tier (`tier`, or
+a `price_rule` tier from 2 units) below the variant's own price are `bulkPriced()` (used by
+`exclude_bulk_priced`); a bulk price is not `onSale`.
 
 ## 9. Promotions
 

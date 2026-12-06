@@ -53,6 +53,7 @@ return [
         'payment_method' => 'Kode ini tidak berlaku untuk metode pembayaran yang dipilih.',
         'shipping_method' => 'Kode ini tidak berlaku untuk pengiriman yang dipilih.',
         'no_eligible_items' => 'Tidak ada produk di keranjang yang memenuhi syarat kode ini.',
+        'bulk_priced' => 'Kode ini tidak berlaku untuk produk dengan harga grosir.',
         'min_subtotal' => 'Belanja minimal :amount untuk memakai kode ini (kurang :missing).',
         'max_subtotal' => 'Kode ini untuk pesanan maksimal :amount.',
         'min_quantity' => 'Beli minimal :count barang untuk memakai kode ini.',
