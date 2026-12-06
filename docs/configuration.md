@@ -111,16 +111,20 @@ Each storefront UI pattern can also be turned off on part of a page with
 
 | Key | Default | |
 | --- | --- | --- |
-| `address_autofill.driver` | `COMMERCE_GEOCODING_DRIVER` or `null` | `google`, `locationiq`, `pelias` or `none`. Empty picks the first configured provider in that order. |
+| `address_autofill.driver` | `COMMERCE_GEOCODING_DRIVER` or `null` | `google`, `locationiq`, `pelias`, `nominatim` or `none`. Empty picks the first configured provider in that order (Nominatim last, as the free fallback). |
 | `address_autofill.google_key` | `COMMERCE_GOOGLE_GEOCODING_KEY` or `null` | Google Maps Geocoding API key (recommended provider). |
 | `address_autofill.locationiq_key` | `COMMERCE_LOCATIONIQ_KEY` or `null` | LocationIQ access token. |
 | `address_autofill.locationiq_region` | `COMMERCE_LOCATIONIQ_REGION` or `us1` | LocationIQ data centre (`us1`, `eu1`). |
 | `address_autofill.pelias_url` | `COMMERCE_PELIAS_REVERSE_URL` or `null` | Full HTTPS Pelias reverse endpoint. |
 | `address_autofill.pelias_token` | `COMMERCE_PELIAS_TOKEN` or `null` | Optional server-side bearer token for the configured endpoint. |
-| `address_autofill.daily_limit` | `COMMERCE_GEOCODING_DAILY_LIMIT` or `300` | Google and LocationIQ: uncached lookups per day for the whole store; `0` = no cap. |
-| `address_autofill.cache_seconds` | `COMMERCE_GEOCODING_CACHE_SECONDS` or `86400` | Google and LocationIQ: how long one answer per rounded position is reused; `0` = no cache. |
+| `address_autofill.nominatim` | `COMMERCE_NOMINATIM` or `true` | The free OpenStreetMap fallback, used only when no provider above is configured and the store has a real contact email. |
+| `address_autofill.nominatim_url` | `COMMERCE_NOMINATIM_URL` or `https://nominatim.openstreetmap.org/reverse` | HTTPS reverse endpoint (a self-hosted Nominatim for busy stores). |
+| `address_autofill.nominatim_email` | `COMMERCE_NOMINATIM_EMAIL` or `null` | Contact sent with each request (usage policy); empty uses `mail.from.address`. |
+| `address_autofill.daily_limit` | `COMMERCE_GEOCODING_DAILY_LIMIT` or `300` | Google, LocationIQ and Nominatim: uncached lookups per day for the whole store; `0` = no cap. |
+| `address_autofill.cache_seconds` | `COMMERCE_GEOCODING_CACHE_SECONDS` or `86400` | Google, LocationIQ and Nominatim: how long one answer per rounded position is reused; `0` = no cache. |
 
-Without a configured provider the action stays hidden. A store whose published `config/commerce.php`
+Without any provider (Nominatim switched off or no contact email) "Use my location" only sets the map pin while
+pins are on, else it stays hidden. A store whose published `config/commerce.php`
 predates these keys gets them filled in from the environment (0.6.18).
 
 See [Use my location](checkout.md#use-my-location) for setup and testing.

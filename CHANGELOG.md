@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (theme + admin bundle). Nothing to
+migrate. Theme overrides of the checkout/account address form or `order/sidebar`: see docs/addresses.md#for-developers.
+
+### Added
+
+- **Free address lookup for "Use my location": Nominatim (OpenStreetMap)** as the last fallback, on by default only when
+  no Google/LocationIQ/Pelias is configured and the store has a real contact email (`COMMERCE_NOMINATIM_URL`,
+  `COMMERCE_NOMINATIM_EMAIL`, `COMMERCE_NOMINATIM=false`; driver `nominatim`). Keeps to the public server's usage
+  policy: an identifying User-Agent + contact, at most one request a second for the whole store, one cached answer per
+  ~11 m position for a day, the daily cap, a minute's pause after 403/429; credit "Address data © OpenStreetMap
+  contributors" under the button. Busy stores: Google/LocationIQ or a self-hosted Nominatim (docs/addresses.md#address-lookup).
+- **Postcode from Commerce's region data** when the provider gives none (the matched kelurahan's, or the one postcode
+  every kelurahan of the matched kecamatan shares), for every provider; region names now also match regardless of
+  diacritics.
+- **The map pin is visible** in the checkout and My Account address popups: an inline 160px map right under "Use my
+  location" (height reserved; Leaflet/tiles load when the popup opens, never on product or listing pages) where a tap
+  or drag moves the pin directly, **Expand map** on phones, a pin shown on the typed address while there is none
+  ("Check the pin is at your door"), **Move pin to this address?** after the address is rewritten, a warning when the
+  pin's kecamatan/city isn't the address's ("The pin is in Coblong, but your address says Sukajadi.") that must be
+  answered before saving, and **Address and pin are correct** before saving a new address with a pin
+  (`{prefix}[pin_confirmed]`; a confirmed pin survives a rewrite).
+- **Pin pictures**: a small static map (lazy tiles, `MapPins::thumbnail()`, `partials.pin-thumbnail`) in the checkout
+  address card, the shopper's order pages and the admin order (with Open in Google Maps for staff).
+
+### Changed
+
+- **"Use my location" is a clear button**: full width, 44px, location icon, helper text ("Fills in your address from
+  where you are"), spinner while working, coloured result line. Honest messages: "Address filled in from your location
+  — please check it." only when fields were filled; "Pin saved. Please type your address below." (and focus on the
+  first empty address field) when only the pin could be set — no geocoder, a failed, slow or empty lookup.
+- The "No map pin yet / Set pin on map / Adjust pin / Use this pin" row and the card's "Pin on the map" text are gone.
+- Location lookups: 20 a minute per account (was 6), since the popup also checks the pin's area.
+
 ## 0.6.74 (2026-12-06)
 
 - Admin smart tags panel: every tag shows its description underneath, so short and long tags line up the same way.

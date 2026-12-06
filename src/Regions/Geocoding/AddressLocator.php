@@ -57,7 +57,9 @@ class AddressLocator
             if (is_array($cached)) {
                 $point = $cached;
             } else {
-                if (! $this->budget->attempt($provider, match ($provider) { 'google' => 10, 'nominatim' => 1, default => 2 })) {
+                if (! $this->budget->attempt($provider, match ($provider) {
+                    'google' => 10, 'nominatim' => 1, default => 2
+                })) {
                     return null;
                 }
                 try {

@@ -1377,7 +1377,7 @@
             var pinThumb = document.createElement('div');
             pinThumb.className = 'commerce-pin-thumb';
             pinThumb.hidden = true;
-            summary.after(pinThumb);
+            if (typeof summary.after === 'function') summary.after(pinThumb);
             var error = dialog.querySelector('[data-commerce-address-dialog-error]');
             var applyButton = dialog.querySelector('[data-commerce-apply-address]');
             var cancel = dialog.querySelector('[data-commerce-cancel-address]');
