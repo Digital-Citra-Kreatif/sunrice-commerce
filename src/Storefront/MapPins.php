@@ -67,18 +67,62 @@ final class MapPins
      */
     public static function adminCspSources(): array
     {
+        $tiles = str_replace('{s}', '*', (string) config('commerce.maps.tiles'));
+        // The order screen's pin picture uses these tiles with either provider.
+        $tileHost = preg_match('#^(https://[A-Za-z0-9*.-]+(?::\d+)?)/#', $tiles, $m) === 1 ? [$m[1]] : [];
         if (self::googleKey() !== null) {
             return [
                 'script-src' => ['https://maps.googleapis.com'],
-                'img-src' => ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com'],
+                'img-src' => ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com', ...$tileHost],
                 'connect-src' => ['https://*.googleapis.com', 'https://*.google.com'],
                 'style-src' => ['https://fonts.googleapis.com'],
                 'font-src' => ['https://fonts.gstatic.com'],
             ];
         }
-        $tiles = str_replace('{s}', '*', (string) config('commerce.maps.tiles'));
 
-        return preg_match('#^(https://[A-Za-z0-9*.-]+(?::\d+)?)/#', $tiles, $m) === 1 ? ['img-src' => [$m[1]]] : [];
+        return $tileHost !== [] ? ['img-src' => $tileHost] : [];
+    }
+
+    /**
+     * A static picture of a pin for order pages and the admin order (partials.pin-thumbnail, the admin's order
+     * screen): 3×2 map tiles at street zoom around the point, positioned so the point sits in the middle of the box
+     * (CSS: left/top = 50% minus the offsets). Same maths as CommerceMap.thumbnail() in commerce-map.js. Tiles from
+     * commerce.maps.tiles (with {s} → a), credited. Null when the tiles have no {z}/{x}/{y} template.
+     *
+     * @return array{tiles: list<array{url: string, left: int, top: int}>, offset_x: int, offset_y: int, attribution: string, url: string}|null
+     */
+    public static function thumbnail(#[\SensitiveParameter] float $latitude, #[\SensitiveParameter] float $longitude, int $zoom = 16): ?array
+    {
+        $template = (string) config('commerce.maps.tiles');
+        if (! str_contains($template, '{z}') || ! str_contains($template, '{x}') || ! str_contains($template, '{y}')
+            || ! str_starts_with($template, 'https://') || ! MapPin::valid($latitude, $longitude)) {
+            return null;
+        }
+        $scale = 256 * 2 ** $zoom;
+        $rad = deg2rad($latitude);
+        $x = ($longitude + 180) / 360 * $scale;
+        $y = (1 - log(tan($rad) + 1 / cos($rad)) / M_PI) / 2 * $scale;
+        $tx = (int) floor($x / 256);
+        $ty = (int) floor($y / 256);
+        $top = $y - $ty * 256 < 128 ? $ty - 1 : $ty;
+        $tiles = [];
+        for ($row = 0; $row < 2; $row++) {
+            for ($col = 0; $col < 3; $col++) {
+                $tiles[] = [
+                    'url' => str_replace(['{s}', '{z}', '{x}', '{y}', '{r}'], ['a', (string) $zoom, (string) ($tx - 1 + $col), (string) ($top + $row), ''], $template),
+                    'left' => $col * 256,
+                    'top' => $row * 256,
+                ];
+            }
+        }
+
+        return [
+            'tiles' => $tiles,
+            'offset_x' => (int) round($x - ($tx - 1) * 256),
+            'offset_y' => (int) round($y - $top * 256),
+            'attribution' => trim(html_entity_decode(strip_tags((string) config('commerce.maps.attribution')), ENT_QUOTES | ENT_HTML5)),
+            'url' => MapPin::googleMapsUrl($latitude, $longitude),
+        ];
     }
 
     public static function googleKey(): ?string

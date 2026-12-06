@@ -38,6 +38,7 @@
             <h2 id="account-order-delivery">{{ __('commerce::account.orders.delivery') }}</h2>
             @if ($order->shipping_address)
                 <address class="commerce-account-order__address">{!! nl2br(e($order->shippingAddress()->format($order->locale))) !!}</address>
+                @include($L::view('partials.pin-thumbnail'), ['address' => $order->shipping_address])
                 @if ($order->shipping_method)<p class="commerce-muted">{{ $order->shipping_method['label'] ?? '' }}@if (! empty($order->shipping_method['eta'])) · {{ $order->shipping_method['eta'] }}@endif</p>@endif
             @elseif ($order->meta('pickup'))
                 <p>{{ __('commerce::checkout.order.pickup') }}: {{ $order->meta('pickup.name') }}<br>{{ $order->meta('pickup.address') }}</p>

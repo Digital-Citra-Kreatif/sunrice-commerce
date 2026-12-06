@@ -19,9 +19,10 @@ use Sunrice\Commerce\Support\ValidationMessages;
 class SaveAddress
 {
     /** The checkout's shipping address saved to the address book: a new entry, or `$address` edited in place. */
-    public function fromCheckout(Customer $customer, CheckoutData $data, ?Address $address = null): Address
+    public function fromCheckout(Customer $customer, CheckoutData $data, ?Address $address = null, bool $pinConfirmed = false): Address
     {
         $input = $data->get('shipping_address', []);
+        $input['pin_confirmed'] = $pinConfirmed;
         $label = trim((string) ($input['label'] ?? ''));
         $input['label'] = $label !== '' ? $label : ($address !== null && filled($address->label) ? $address->label
             : mb_substr(Str::squish((string) ($input['line1'] ?? '')), 0, 60));
@@ -62,8 +63,9 @@ class SaveAddress
             'label' => $input['label'] ?? null,
         ];
         // The pin the address already had, sent back unchanged with text that now describes another place (a form
-        // without JavaScript, an old page): it no longer marks this address.
-        if ($address !== null && $address->hasPin() && MapPin::has($values)
+        // without JavaScript, an old page): it no longer marks this address — unless the shopper ticked "Address and
+        // pin are correct" on the map preview (pin_confirmed).
+        if ($address !== null && $address->hasPin() && MapPin::has($values) && empty($input['pin_confirmed'])
             && MapPin::format((float) $values['latitude']) === MapPin::format((float) $address->latitude)
             && MapPin::format((float) $values['longitude']) === MapPin::format((float) $address->longitude)
             && MapPin::changedSubstantially($address->toAddress(), $values)) {
