@@ -57,3 +57,36 @@ test('marketing editor renders email previews inside sandboxed iframes without b
     assert.equal(editor.includes('URL.createObjectURL'), false);
     assert.equal(editor.includes('sandbox=""'), true);
 });
+
+test('groups smart tags for the panel, unknown ones last', async () => {
+    const { groupTags, TAG_GROUPS } = await import('../../resources/js/admin/lib/marketing.ts');
+    const tags = { email: 'Email address', first_name: 'First name', cart_url: 'Cart link', voucher_code: 'Voucher', loyalty_points: 'Points' };
+    assert.deepEqual(groupTags(tags).map(([group, items]) => [group, items.map(([tag]) => tag)]), [
+        ['customer', ['first_name', 'email']],
+        ['cart', ['cart_url']],
+        ['voucher', ['voucher_code']],
+        ['other', ['loyalty_points']],
+    ]);
+    assert.equal(new Set(Object.values(TAG_GROUPS).flat()).size, Object.values(TAG_GROUPS).flat().length, 'a tag sits in one group');
+});
+
+test('every smart tag the server knows has a group in the panel', async () => {
+    const { TAG_GROUPS } = await import('../../resources/js/admin/lib/marketing.ts');
+    const php = readFileSync(new URL('../../src/Marketing/SmartTags.php', import.meta.url), 'utf8');
+    const list = php.slice(php.indexOf('function all()'), php.indexOf('function values('));
+    const known = [...list.matchAll(/'([a-z_]+)' =>/g)].map((m) => m[1]);
+    assert.ok(known.length >= 20);
+    assert.deepEqual(known.filter((tag) => !Object.values(TAG_GROUPS).flat().includes(tag)), []);
+});
+
+test('smart tag panel rows are buttons with a whole-tag chip, inline feedback and a live region', () => {
+    const panel = readFileSync(new URL('../../resources/js/admin/components/SmartTagsPanel.tsx', import.meta.url), 'utf8');
+    assert.match(panel, /<button type="button"[^>]*onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
+    assert.match(panel, /<code className="[^"]*cm:whitespace-nowrap[^"]*cm:font-mono/);
+    assert.match(panel, /t\('Inserted'\)/);
+    assert.match(panel, /t\('Copied'\)/);
+    assert.match(panel, /aria-live="polite"/);
+    assert.match(panel, /cm:focus-visible:ring-2/);
+    const editor = readFileSync(new URL('../../resources/js/admin/pages/Marketing/Editor.tsx', import.meta.url), 'utf8');
+    assert.match(editor, /<SmartTagsPanel tags=\{tags\} onPick=\{insertSmartTag\} \/>/);
+});

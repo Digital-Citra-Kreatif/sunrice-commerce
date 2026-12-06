@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.72 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle). Nothing to migrate.
+
+### Changed
+
+- **Tidier smart tags panel** in the campaign and automation editors (`components/SmartTagsPanel.tsx`). Tags are
+  grouped under small headings (Customer, Orders, Cart and wishlist, Store and links, Voucher; any tag without a group
+  under Other, `TAG_GROUPS` / `groupTags()` in `lib/marketing.ts`). Each row is a left-aligned monospace tag chip that
+  never wraps, with its description beside it or, when it doesn't fit, under it — no more right-aligned descriptions
+  squeezed into ragged lines. Clicking (or Enter/Space) still inserts the tag at the cursor of the subject, preview
+  text or button, or copies it for the email text, and the row now shows **Inserted** / **Copied** for a moment (also
+  announced to screen readers); a missing clipboard says to type the tag. The intro is one short sentence and the
+  fallback hint moved to a tip at the bottom, with the panel language's word (`{first_name|Kak}` in Indonesian). The
+  side column sticks below the top bar on desktop only when it fits the window (no scrolling of its own); under
+  1024px the panel sits below the form with the groups in two columns.
+
 ## 0.6.71 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.

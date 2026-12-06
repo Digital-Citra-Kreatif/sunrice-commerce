@@ -93,6 +93,13 @@ main language's. The email uses the store's frame, logo and brand color, like th
 | `{voucher_code}` | the email's voucher code (Details → Voucher code; create the voucher in Shop → Vouchers) |
 | `{unsubscribe_url}` | the unsubscribe page (every email already has an unsubscribe link at the bottom) |
 
+The editor's **Smart tags** panel lists them in groups (Customer, Orders, Cart and wishlist, Store and
+links, Voucher). Click one (or Tab to it and press Enter) to insert it at the cursor of the subject,
+preview text or button you were editing; for the email text it is copied to paste. The row shows
+**Inserted** or **Copied** for a moment. A new tag added to `SmartTags::all()` needs a group in
+`TAG_GROUPS` (`resources/js/admin/lib/marketing.ts`); a frontend test checks this, and an ungrouped tag
+would show under Other.
+
 A voucher sent by email usually stays private: leave **Show on product pages** off on it. Turn it
 on for a voucher every shopper may know, and product pages list it as a store voucher too (see
 [Store vouchers on product pages](pricing.md#store-vouchers-on-product-pages)).
