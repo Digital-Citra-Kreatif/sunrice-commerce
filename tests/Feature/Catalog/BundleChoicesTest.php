@@ -112,7 +112,8 @@ it('adds the chosen components to the bag, orders, takes and gives back their st
         ->and($this->chairN->fresh()->stock_quantity)->toBe(11)
         ->and($order->weight)->toBe(84000);
     // The order email lists the set's pieces as chosen.
-    expect(view('commerce::emails.parts.summary', ['order' => $order->fresh()])->render())->toContain('6 × Aruna Dining Chair (Smoked Teak)');
+    // (Names are printed with Markdown's punctuation as character references: MailText.)
+    expect(html_entity_decode(view('commerce::emails.parts.summary', ['order' => $order->fresh()])->render()))->toContain('6 × Aruna Dining Chair (Smoked Teak)');
 
     app(OrderStateMachine::class)->transition($order->fresh(), 'cancelled', Actor::admin());
     expect($this->chairS->fresh()->stock_quantity)->toBe(8)
