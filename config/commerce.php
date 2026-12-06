@@ -237,6 +237,9 @@ return [
         // upsells and related products) leave the first HTML and load when the visitor scrolls near them,
         // so the page fits the first network round trip (docs/performance.md); false: they're in the page.
         'deferred_sections' => true,
+        // 0.6.67: storefront pages are sent smaller, rendered the same (Http\Middleware\CompactHtml): no template
+        // indentation, tidy tags, the site's own links without its host, JSON attributes in plain quotes.
+        'compact_html' => env('COMMERCE_COMPACT_HTML', true),
         // My Account → Addresses: Add address and Edit open the same popup as checkout's address and save in
         // place; false: they go to the page's address form.
         'account_address_dialog' => true,

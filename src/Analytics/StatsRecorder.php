@@ -24,10 +24,10 @@ class StatsRecorder
             coalesce(sum(shipping_total), 0) as shipping, coalesce(sum(tax_total), 0) as taxes, coalesce(sum(fee_total), 0) as fees, coalesce(sum(total), 0) as total')->first();
         $products = $this->products($orders);
         $items = (int) DB::table('commerce_order_items')->whereNull('parent_id')->whereIn('order_id', (clone $orders)->select('id'))->sum('quantity');
-        // Refunds count on the day they were made.
-        $refunds = (int) DB::table('commerce_refunds')->where('status', 'completed')
-            ->where('created_at', '>=', $from)->where('created_at', '<', $to)
-            ->whereIn('order_id', CountedOrders::query()->select('id'))->sum('amount');
+        // Refunds count on the day they were made: all the money given back (total sales), and the part of it that
+        // was for goods (net sales). Shipping, fees and a bank transfer's unique code given back weren't sales, so a
+        // whole order refunded takes its net sales to zero, not below (0.6.67).
+        [$refunds, $refundedSales] = $this->refunds($from, $to);
         // Paid with loyalty points: part of what customers paid, though not part of the orders' remaining totals.
         $points = -(int) DB::table('commerce_order_adjustments')->where('kind', 'points')->whereIn('order_id', (clone $orders)->select('id'))->sum('amount');
         [$new, $returning] = $this->customers($orders, $from);
@@ -37,8 +37,8 @@ class StatsRecorder
         $gross = (int) $sums->gross;
         $discounts = (int) $sums->discounts;
         $row = [
-            'orders' => (int) $sums->orders, 'items_sold' => $items, 'gross_sales' => $gross, 'discounts' => $discounts, 'refunds' => $refunds,
-            'net_sales' => $gross - $discounts - $refunds, 'shipping' => (int) $sums->shipping, 'taxes' => (int) $sums->taxes, 'fees' => (int) $sums->fees,
+            'orders' => (int) $sums->orders, 'items_sold' => $items, 'gross_sales' => $gross, 'discounts' => $discounts, 'refunds' => $refundedSales,
+            'net_sales' => $gross - $discounts - $refundedSales, 'shipping' => (int) $sums->shipping, 'taxes' => (int) $sums->taxes, 'fees' => (int) $sums->fees,
             // What customers paid, less refunds (taxes are already inside when prices include them).
             'total_sales' => (int) $sums->total + $points - $refunds,
             'new_customers' => $new, 'returning_customers' => $returning, 'quotes_requested' => $quotes,
@@ -56,6 +56,45 @@ class StatsRecorder
                 ], array_keys($products), $products), ['date', 'product_id'], ['units_sold', 'revenue', 'bundle_units']);
             }
         });
+    }
+
+    /**
+     * The day's completed refunds: all the money given back, and the part of it for goods. An order's refunds
+     * are for goods first, up to what its goods sold for (subtotal less discounts); the rest (shipping, fees,
+     * the unique code) is not.
+     *
+     * @return array{0: int, 1: int} [money refunded, of which for goods]
+     */
+    protected function refunds(string $from, string $to): array
+    {
+        $day = DB::table('commerce_refunds')->where('status', 'completed')
+            ->where('created_at', '>=', $from)->where('created_at', '<', $to)
+            ->whereIn('order_id', CountedOrders::query()->select('id'))->get(['id', 'order_id', 'amount']);
+        if ($day->isEmpty()) {
+            return [0, 0];
+        }
+        $orderIds = $day->pluck('order_id')->unique()->all();
+        $goods = DB::table('commerce_orders')->whereIn('id', $orderIds)->get(['id', 'subtotal', 'discount_total'])
+            ->mapWithKeys(fn ($o) => [(int) $o->id => max(0, (int) $o->subtotal - (int) $o->discount_total)])->all();
+        // Every completed refund of those orders, oldest first: earlier ones (any day) used up the goods first.
+        $all = DB::table('commerce_refunds')->where('status', 'completed')->whereIn('order_id', $orderIds)
+            ->orderBy('created_at')->orderBy('id')->get(['id', 'order_id', 'amount']);
+        $before = [];
+        $forGoods = [];
+        foreach ($all as $refund) {
+            $order = (int) $refund->order_id;
+            $used = min($before[$order] ?? 0, $goods[$order] ?? 0);
+            $forGoods[(int) $refund->id] = max(0, min((int) $refund->amount, ($goods[$order] ?? 0) - $used));
+            $before[$order] = ($before[$order] ?? 0) + (int) $refund->amount;
+        }
+        $money = 0;
+        $sales = 0;
+        foreach ($day as $refund) {
+            $money += (int) $refund->amount;
+            $sales += $forGoods[(int) $refund->id] ?? 0;
+        }
+
+        return [$money, $sales];
     }
 
     /**

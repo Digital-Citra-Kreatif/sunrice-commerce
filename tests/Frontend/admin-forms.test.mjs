@@ -93,6 +93,12 @@ test('sums up a folded card from what a reader sees: labels for options, groups 
     assert.deepEqual(summaryValues(fields, null), []);
 });
 
+test('names a place by its label, never its codes', () => {
+    const field = { handle: 'region', type: 'commerce_region' };
+    assert.deepEqual(summaryValues([field], { region: { country: 'ID', province_code: '32', city_code: '32.73', label: 'Kota Bandung, Jawa Barat' } }), ['Kota Bandung, Jawa Barat']);
+    assert.deepEqual(summaryValues([field], { region: { country: 'ID', province_code: '32' } }), []);
+});
+
 test('summarizes a choices field by its options\' labels', () => {
     const field = { handle: 'countries', type: 'commerce_choices', config: { options: [{ value: 'ID', label: 'Indonesia' }] } };
     assert.deepEqual(summaryValues([field], { countries: ['ID', 'XX'] }), ['Indonesia, XX']);

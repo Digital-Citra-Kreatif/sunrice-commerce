@@ -103,6 +103,8 @@ class TestCase extends Orchestra
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('app.key', 'base64:2fl+Ktvkfl+Fve4Qp/sF3rJf2fDR2lHo4SY9mZhJb+s=');
         $app['config']->set('inertia.testing.ensure_pages_exist', false);
+        // Tests read the templates' own HTML; CompactHtmlTest switches the compaction on where it's tested.
+        $app['config']->set('commerce.storefront.compact_html', false);
     }
 
     /**

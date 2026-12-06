@@ -240,6 +240,9 @@ class CommerceServiceProvider extends PackageServiceProvider
         app()->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
         EncryptCookies::except(Tracking\Tracker::COOKIE);
         Tracking\RecordTrackingEvents::register();
+        // Smaller storefront HTML (Http\Middleware\CompactHtml, commerce.storefront.compact_html): last in the group, so
+        // the whole-page cache keeps the compact page.
+        $this->app->booted(fn () => $router->pushMiddlewareToGroup('web', Http\Middleware\CompactHtml::class));
         // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
         Seo\StoreSeo::register();
         // One address per category, brand and tag page; no hidden sold-out products in the sitemap.
@@ -368,7 +371,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         Event::listen(Orders\Events\OrderCancelled::class, Orders\Listeners\ReleaseReservations::class);
         Event::listen(Orders\Events\OrderPaid::class, Orders\Listeners\AutoCompleteOrder::class);
         Event::listen(Orders\Events\ShipmentCreated::class, Orders\Listeners\AutoCompleteOrder::class);
-        foreach ([Orders\Events\OrderPaid::class, Orders\Events\OrderRefunded::class, Orders\Events\OrderCancelled::class] as $event) {
+        // 0.6.67: status changes too (cash on delivery counts once Processing), as the reports count orders.
+        foreach ([Orders\Events\OrderPaid::class, Orders\Events\OrderRefunded::class, Orders\Events\OrderCancelled::class, Orders\Events\OrderStatusChanged::class, Orders\Events\OrderPlaced::class] as $event) {
             Event::listen($event, Orders\Listeners\UpdateCustomerStats::class);
         }
         Event::listen(Orders\Events\OrderPaid::class, Orders\Listeners\RecordSalesCount::class);

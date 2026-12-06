@@ -2,9 +2,11 @@
     A 24 px line icon (inline SVG, decorative: give its link or button a
     text label). $name: search, user, heart, bag, menu, close, filter,
     chevron, arrow, compare, check, truck, store, trash, home, grid,
-    share, link, alert, tag.
+    share, link, alert, tag. Its line style (no fill, a 1.6 stroke in the
+    text colour, square ends) is in commerce.css (:where(.commerce-icon)),
+    so the page carries it once.
 --}}
-<svg class="commerce-icon commerce-icon--{{ $name }}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true" focusable="false">
+<svg class="commerce-icon commerce-icon--{{ $name }}" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
     @switch($name)
         @case('search')<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>@break
         @case('user')<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>@break

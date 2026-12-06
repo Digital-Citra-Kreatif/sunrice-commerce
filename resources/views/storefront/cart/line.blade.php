@@ -21,7 +21,7 @@
                 @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($line->meta) as $detail)<span class="commerce-cart__detail">{{ $detail }}</span>@endforeach
                 @if (isset($cart))@include($L::view('partials.bundle-contents'), ['components' => $cart->components($row), 'modifier' => 'cart'])@endif
                 {{-- 0.6.43: the sale's name and its countdown (the cart reloads at zero, with the regular price and a notice). --}}
-                @if ($line->priceSource['type'] === 'flash_sale')<span class="commerce-cart__flash"><span class="commerce-badge commerce-badge--sale">{{ $line->priceSource['label'] ?? '' }}</span>@if (is_string($line->priceMeta['ends_at'] ?? null)) @include($L::view('partials.countdown'), ['until' => $line->priceMeta['ends_at']])@endif</span>@endif
+                @if ($line->priceSource['type'] === 'flash_sale')<span class="commerce-cart__flash"><span class="commerce-badge commerce-badge--sale">{{ $line->priceSource['label'] ?? '' }}</span>@if (is_string($line->priceMeta['ends_at'] ?? null)) @include($L::view('partials.countdown'), ['until' => $line->priceMeta['ends_at'], 'date' => true])@endif</span>@endif
                 <span class="commerce-cart__price">
                     <span class="commerce-visually-hidden">{{ __('commerce::storefront.cart.unit_price') }}</span>
                     @if ($line->onRequest)
