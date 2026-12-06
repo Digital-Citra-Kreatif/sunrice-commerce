@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Promotions\Vouchers;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * A voucher as product pages and cards list it (StoreVouchers): what its
@@ -200,7 +201,7 @@ final class StoreVoucher
     public function expiry(): ?string
     {
         return $this->endsAt === null ? null : __('commerce::storefront.vouchers.valid_until', [
-            'date' => $this->endsAt->locale(app()->getLocale())->isoFormat('D MMM YYYY, HH:mm'),
+            'date' => StoreTime::format($this->endsAt, 'j M Y, H:i'),
         ]);
     }
 }

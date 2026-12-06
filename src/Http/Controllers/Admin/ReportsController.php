@@ -15,6 +15,7 @@ use Sunrice\Commerce\Health\Checks\QueueCheck;
 use Sunrice\Commerce\Health\HealthResult;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\CsvExport;
+use Sunrice\Commerce\Support\StoreTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Shop → Reports: one page for every report, with a date range, comparison and CSV export. */
@@ -55,7 +56,7 @@ class ReportsController extends Controller
         $period = Period::fromRequest($request);
         $result = $definition->run($period);
         $decimals = (int) app(StoreSettings::class)->get('general.currency.decimals', 0);
-        $name = $definition->key().($definition->usesDates() ? "-{$period->from}-{$period->to}" : '-'.now()->toDateString()).'.csv';
+        $name = $definition->key().($definition->usesDates() ? "-{$period->from}-{$period->to}" : '-'.StoreTime::today()).'.csv';
 
         return response()->streamDownload(function () use ($result, $decimals): void {
             $writer = CsvExport::toOutput();

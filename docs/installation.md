@@ -29,6 +29,12 @@ php artisan commerce:install            # the store: config, structure, roles, r
 php artisan sunrice:make-admin          # your admin user (asks for a name, email and password)
 ```
 
+**Time zone.** Set the store's zone before the first order, e.g. `COMMERCE_TIMEZONE=Asia/Jakarta`
+in `.env` (WIB; `Asia/Makassar` = WITA, `Asia/Jayapura` = WIT). Storefront labels, emails, invoices,
+the admin and report days follow it, while dates stay stored in `app.timezone` (UTC by default).
+Changing it later converts no data: run `php artisan commerce:stats --rebuild` and `cache:clear`.
+See [Time zones](time-zones.md).
+
 On a fresh Laravel app with a database-backed cache (`CACHE_STORE=database`, Laravel's default) on
 a database you haven't migrated yet, set `CACHE_STORE=file` in `.env` before running these
 commands, or run `php artisan migrate` before requiring Commerce. Account and extension routes read

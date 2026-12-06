@@ -6,6 +6,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Store time zone
+    |--------------------------------------------------------------------------
+    |
+    | The zone shoppers and staff read and type times in: storefront labels
+    | ("Ends 13 Dec, 22:00 WIB"), emails, invoices, admin lists and date
+    | inputs, report days and presets, the daily stats run. Dates are still
+    | stored in app.timezone (UTC by default), so changing this needs no data
+    | conversion; run `php artisan commerce:stats --rebuild` afterwards, as
+    | report days are store dates. Null: app.timezone. See docs/time-zones.md.
+    |
+    */
+
+    'timezone' => env('COMMERCE_TIMEZONE'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Catalog
     |--------------------------------------------------------------------------
     |
@@ -350,7 +366,7 @@ return [
         'per_minute' => (int) env('COMMERCE_MARKETING_PER_MINUTE', 0),
         'track' => true,
         'keep_days' => 365,
-        // Automations: the clock quiet hours are read on (null: the site's timezone), and the
+        // Automations: the clock quiet hours are read on (null: the store's, commerce.timezone), and the
         // quiet hours and frequency cap new automations start with (each one can change them).
         'timezone' => env('COMMERCE_MARKETING_TIMEZONE'),
         'quiet_hours' => ['enabled' => true, 'start' => '21:00', 'end' => '08:00'],

@@ -6,8 +6,10 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
 import type { OrderPageProps } from './types';
+import { formatDateTime } from '../../lib/dates';
 
-const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString(panelLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+// In the store's zone with its name ("6 Dec 2026, 19:41 WIB"), not the device's.
+const dateTime = (iso: string | null) => formatDateTime(iso);
 const tone = (status: string) => ({
     completed: 'ok', paid: 'ok', shipped: 'ok', delivered: 'ok', accepted: 'ok',
     processing: 'info', quoted: 'info', partially_shipped: 'info', awaiting_confirmation: 'info', partially_refunded: 'info',

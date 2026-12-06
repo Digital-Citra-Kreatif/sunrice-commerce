@@ -97,10 +97,11 @@ use Sunrice\Commerce\Admin\PickerOptions;
 ['handle' => 'methods', 'type' => 'commerce_choices', 'label' => 'Payment methods', 'config' => ['source' => 'payment_methods', 'creatable' => false]],
 ```
 
-`commerce_datetime_range` stores `{start, end}` as ISO 8601 in the store's timezone (`app.timezone`).
-The admin input shows and takes the store's wall-clock time, whatever the device's zone, and says
-which zone it is ("Store time (Asia/Jakarta)"); a value sent without an offset is read in that zone,
-one with an offset is that moment. Panel pages get the zone as the shared `commerce.timezone` prop.
+`commerce_datetime_range` stores `{start, end}` as ISO 8601 moments in the storage zone (`app.timezone`).
+The admin input shows and takes the store's wall-clock time (`commerce.timezone`), whatever the
+device's zone, and says which zone it is ("Starts (WIB)", "Store time: WIB (Asia/Jakarta)"); a value
+sent without an offset is read in that zone, one with an offset is that moment. Panel pages get the
+zone as the shared `commerce.timezone` and `commerce.timezone_label` props. See [Time zones](time-zones.md).
 
 Repeater fields in these forms (and in Commerce's own promotion forms) also read:
 

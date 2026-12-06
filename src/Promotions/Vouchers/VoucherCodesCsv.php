@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Promotions\Vouchers;
 
 use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Support\CsvExport;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * A batch's single-use codes as CSV (Shop → Vouchers → Download codes, commerce:voucher-codes --csv):
@@ -25,7 +26,7 @@ class VoucherCodesCsv
                     'link' => $home.'?'.VoucherLinks::PARAM.'='.rawurlencode($code->code),
                     'status' => $code->used() ? 'used' : 'available',
                     'order' => $code->order_id !== null ? (string) ($orders[$code->order_id] ?? $code->order_id) : '',
-                    'used_at' => $code->used_at?->toDateTimeString() ?? '',
+                    'used_at' => StoreTime::local($code->used_at)?->toDateTimeString() ?? '',
                 ]);
             }
         });

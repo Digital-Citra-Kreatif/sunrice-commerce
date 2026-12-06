@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use Sunrice\Commerce\Promotions\Actions\GenerateVoucherCodes;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherCode;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * php artisan commerce:voucher-codes FURNI-VIP 100 --csv=storage/app/furni-vip.csv
@@ -49,7 +50,7 @@ class VoucherCodesCommand extends Command
             $rows = [['code', 'link', 'status', 'order', 'used_at']];
             $home = rtrim((string) url('/'), '/').'/';
             foreach (VoucherCode::query()->where('voucher_id', $voucher->id)->orderBy('id')->get() as $code) {
-                $rows[] = [$code->code, $home.'?voucher='.rawurlencode($code->code), $code->used() ? 'used' : 'available', (string) ($code->order_id ?? ''), $code->used_at?->toDateTimeString() ?? ''];
+                $rows[] = [$code->code, $home.'?voucher='.rawurlencode($code->code), $code->used() ? 'used' : 'available', (string) ($code->order_id ?? ''), StoreTime::local($code->used_at)?->toDateTimeString() ?? ''];
             }
             $stream = fopen($path, 'w');
             if ($stream === false) {

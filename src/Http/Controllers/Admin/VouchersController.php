@@ -20,6 +20,7 @@ use Sunrice\Commerce\Promotions\Vouchers\VoucherCodesCsv;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Shop → Vouchers: discount codes and automatic discounts. */
@@ -64,7 +65,7 @@ class VouchersController extends Controller
                     },
                 'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
-                'ends_at' => $v->ends_at?->isoFormat('D MMM YYYY'),
+                'ends_at' => StoreTime::date($v->ends_at, 'j M Y') ?: null,
                 'status' => __($status = match (true) {
                     ! $v->active => 'Off', $v->starts_at?->isFuture() ?? false => 'Scheduled', $v->ends_at?->isPast() ?? false => 'Expired',
                     $v->usage_limit !== null && $v->times_used >= $v->usage_limit => 'Used up', default => 'Active',
@@ -133,7 +134,7 @@ class VouchersController extends Controller
             $writer = CsvExport::toOutput();
             $csv->write($voucher, $writer);
             $writer->close();
-        }, 'voucher-codes-'.Str::slug((string) $voucher->code ?: (string) $voucher->id).'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
+        }, 'voucher-codes-'.Str::slug((string) $voucher->code ?: (string) $voucher->id).'-'.StoreTime::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
     }
 
     protected function guard(): void

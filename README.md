@@ -44,7 +44,7 @@ Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
 
 | | |
 | --- | --- |
-| Setup | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Upgrading](docs/upgrading.md) · [Commands](docs/commands.md) |
+| Setup | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Time zones](docs/time-zones.md) · [Upgrading](docs/upgrading.md) · [Commands](docs/commands.md) |
 | Modules | [Features](docs/features.md) · [Catalog](docs/catalog.md) · [Pricing](docs/pricing.md) |
 | Selling | [Checkout](docs/checkout.md) · [Orders](docs/orders.md) · [Payments](docs/payments.md) · [Shipping](docs/shipping.md) · [Regions](docs/regions.md) |
 | Customers and output | [Accounts](docs/accounts.md) · [Emails](docs/emails.md) · [Marketing emails](docs/marketing.md) · [Documents](docs/documents.md) |

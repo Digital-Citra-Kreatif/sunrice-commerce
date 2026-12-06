@@ -1,7 +1,7 @@
-import { i as k, R as g, d as _, u as D, a as p, t as a, j as c, b as t, P as S, c as N, k as q, S as C, l as $, p as F } from "./main-CdOvQdCk.js";
-import { D as I } from "./DataTable-BpyV5IMA.js";
-const L = { in_stock: "ok", out_of_stock: "error", backorder: "warning" };
-function A({ row: r, reasons: u, onClose: d }) {
+import { i as k, R as g, d as _, u as D, a as p, t as a, j as c, b as t, P as S, c as N, l as q, S as C, m as $, n as F } from "./main-r_7-q7lW.js";
+import { D as I } from "./DataTable-BuajAGfe.js";
+const A = { in_stock: "ok", out_of_stock: "error", backorder: "warning" };
+function B({ row: r, reasons: u, onClose: d }) {
   const { Dialog: o, DialogContent: l, DialogHeader: s, DialogTitle: i, DialogDescription: x, DialogFooter: b, Button: v, Input: f, Label: m } = N, n = k.useForm({ mode: "add", quantity: 0, reason: "manual", note: "" }), [h, y] = g.useState(null);
   g.useEffect(() => {
     $(p(`commerce/inventory/${r.id}/history`)).then((e) => y(e.data)).catch(() => y([]));
@@ -64,7 +64,7 @@ function A({ row: r, reasons: u, onClose: d }) {
         ] }),
         /* @__PURE__ */ c("span", { className: "cm:whitespace-nowrap cm:text-muted-foreground", children: [
           e.user ? `${e.user}, ` : "",
-          new Date(e.at).toLocaleString(F())
+          F(e.at)
         ] })
       ] }, e.id))
     ] }),
@@ -74,7 +74,7 @@ function A({ row: r, reasons: u, onClose: d }) {
     ] })
   ] }) });
 }
-function H(r) {
+function L(r) {
   const { Button: u } = N, { Link: d } = k, [o, l] = g.useState(null);
   return _(), D([{ label: a("Shop"), href: p("commerce") }, { label: a("Inventory") }]), /* @__PURE__ */ c("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ t(S, { title: a("Inventory"), description: a("Stock of every product variant. Every change is recorded.") }),
@@ -89,14 +89,14 @@ function H(r) {
             s.product_title,
             /* @__PURE__ */ t(u, { asChild: !0, variant: "ghost", size: "icon", className: "cm:size-8 cm:shrink-0", children: /* @__PURE__ */ t(d, { href: s.edit_url, title: a("Edit product"), "aria-label": a("Edit product :name", { name: s.product_title }), children: /* @__PURE__ */ t(q, {}) }) })
           ] });
-          if (i.key === "status") return /* @__PURE__ */ t(C, { tone: s.low ? "warning" : L[s.status], children: s.low ? a("Low") : s.status.replace(/_/g, " ") });
+          if (i.key === "status") return /* @__PURE__ */ t(C, { tone: s.low ? "warning" : A[s.status], children: s.low ? a("Low") : s.status.replace(/_/g, " ") });
           if (i.key === "stock_quantity") return s.track_stock ? s.stock_quantity : /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: "—" });
         }
       }
     ),
-    o && /* @__PURE__ */ t(A, { row: o, reasons: r.reasons, onClose: () => l(null) })
+    o && /* @__PURE__ */ t(B, { row: o, reasons: r.reasons, onClose: () => l(null) })
   ] });
 }
 export {
-  H as default
+  L as default
 };

@@ -1,27 +1,27 @@
-import { i as k, d as A, u as B, a as p, t as i, R as $, j as d, b as e, P as q, F as S, S as h, c as P, p as E } from "./main-CdOvQdCk.js";
-const N = (c) => c ? new Date(c).toLocaleDateString(E(), { dateStyle: "medium" }) : "—";
-function O({ customer: c, account: n, roleOptions: _, roleLabels: y, orders: x, can: r }) {
+import { i as k, d as B, u as $, a as p, t as i, R as q, j as d, b as e, P as L, F as _, S as h, c as P, f as E } from "./main-r_7-q7lW.js";
+const N = (c) => E(c);
+function O({ customer: c, account: n, roleOptions: S, roleLabels: y, orders: x, can: r }) {
   const { Card: t, CardContent: s, CardHeader: o, CardTitle: g, Button: m, Input: b, Label: f, Textarea: D, Switch: w, Checkbox: z } = P, { Link: F, router: R } = k;
-  A(), B([{ label: i("Shop"), href: p("commerce") }, { label: i("Customers"), href: p("commerce/customers") }, { label: c.name ?? c.email }]);
-  const l = k.useForm({ name: c.name ?? "", phone: c.phone ?? "", note: c.note ?? "", accepts_marketing: c.accepts_marketing, roles: n?.roles ?? [] }), [L, C] = $.useState(!1), u = (a) => R.post(p(`commerce/customers/${c.id}/${a}`), {}, { preserveScroll: !0 });
+  B(), $([{ label: i("Shop"), href: p("commerce") }, { label: i("Customers"), href: p("commerce/customers") }, { label: c.name ?? c.email }]);
+  const l = k.useForm({ name: c.name ?? "", phone: c.phone ?? "", note: c.note ?? "", accepts_marketing: c.accepts_marketing, roles: n?.roles ?? [] }), [j, C] = q.useState(!1), v = (a) => R.post(p(`commerce/customers/${c.id}/${a}`), {}, { preserveScroll: !0 });
   return /* @__PURE__ */ d("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(
-      q,
+      L,
       {
         title: c.name ?? c.email,
-        description: /* @__PURE__ */ d(S, { children: [
+        description: /* @__PURE__ */ d(_, { children: [
           c.email,
           c.phone ? ` · ${c.phone}` : ""
         ] }),
-        actions: /* @__PURE__ */ d(S, { children: [
+        actions: /* @__PURE__ */ d(_, { children: [
           c.deletion_requested_at && /* @__PURE__ */ e(h, { tone: "warning", children: i("Deletion requested :date", { date: N(c.deletion_requested_at) }) }),
           n ? /* @__PURE__ */ e(h, { tone: "ok", children: i("Registered") }) : /* @__PURE__ */ e(h, { children: i("No account yet") })
         ] })
       }
     ),
-    /* @__PURE__ */ e("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-3", children: [[i("Orders"), String(c.orders_count)], [i("Spent"), c.total_spent], [i("Last order"), N(c.last_order_at)]].map(([a, v]) => /* @__PURE__ */ e(t, { children: /* @__PURE__ */ d(s, { className: "cm:grid cm:gap-1 cm:pt-6", children: [
+    /* @__PURE__ */ e("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-3", children: [[i("Orders"), String(c.orders_count)], [i("Spent"), c.total_spent], [i("Last order"), N(c.last_order_at)]].map(([a, u]) => /* @__PURE__ */ e(t, { children: /* @__PURE__ */ d(s, { className: "cm:grid cm:gap-1 cm:pt-6", children: [
       /* @__PURE__ */ e("span", { className: "cm:text-sm cm:text-muted-foreground", children: a }),
-      /* @__PURE__ */ e("span", { className: "cm:text-xl cm:font-semibold", children: v })
+      /* @__PURE__ */ e("span", { className: "cm:text-xl cm:font-semibold", children: u })
     ] }) }, a)) }),
     /* @__PURE__ */ d("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
       /* @__PURE__ */ d("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
@@ -76,13 +76,13 @@ function O({ customer: c, account: n, roleOptions: _, roleLabels: y, orders: x, 
             ] }),
             n && /* @__PURE__ */ d("fieldset", { className: "cm:grid cm:gap-1.5", children: [
               /* @__PURE__ */ e("legend", { className: "cm:mb-1 cm:text-sm cm:font-medium", children: i("Roles") }),
-              _.map((a) => /* @__PURE__ */ d("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
+              S.map((a) => /* @__PURE__ */ d("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
                 /* @__PURE__ */ e(
                   z,
                   {
                     disabled: !r.edit,
                     checked: l.data.roles.includes(a),
-                    onCheckedChange: (v) => l.setData("roles", v ? [...l.data.roles, a] : l.data.roles.filter((j) => j !== a))
+                    onCheckedChange: (u) => l.setData("roles", u ? [...l.data.roles, a] : l.data.roles.filter((A) => A !== a))
                   }
                 ),
                 y?.[a] ?? a
@@ -99,16 +99,16 @@ function O({ customer: c, account: n, roleOptions: _, roleLabels: y, orders: x, 
               "Google: ",
               n.google
             ] }),
-            r.edit && /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => u("password-reset"), children: i("Send a password reset link") }),
-            r.edit && !n.email_verified && /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => u("verify"), children: i("Mark email verified") })
+            r.edit && /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => v("password-reset"), children: i("Send a password reset link") }),
+            r.edit && !n.email_verified && /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => v("verify"), children: i("Mark email verified") })
           ] })
         ] }),
         r.delete && !c.anonymized && /* @__PURE__ */ d(t, { children: [
           /* @__PURE__ */ e(o, { children: /* @__PURE__ */ e(g, { children: i("Remove personal data") }) }),
           /* @__PURE__ */ d(s, { className: "cm:grid cm:gap-2 cm:text-sm", children: [
             /* @__PURE__ */ e("p", { className: "cm:text-muted-foreground", children: i("Name, email, phone and addresses are deleted; orders keep their amounts.") }),
-            L ? /* @__PURE__ */ d("div", { className: "cm:flex cm:gap-2", children: [
-              /* @__PURE__ */ e(m, { variant: "destructive", size: "sm", onClick: () => u("anonymize"), children: i("Remove for good") }),
+            j ? /* @__PURE__ */ d("div", { className: "cm:flex cm:gap-2", children: [
+              /* @__PURE__ */ e(m, { variant: "destructive", size: "sm", onClick: () => v("anonymize"), children: i("Remove for good") }),
               /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => C(!1), children: i("Cancel") })
             ] }) : /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => C(!0), children: i("Anonymize") })
           ] })

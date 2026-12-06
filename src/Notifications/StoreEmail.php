@@ -9,7 +9,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -23,6 +22,7 @@ use Sunrice\Commerce\Payments\Methods\ManualMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 use Throwable;
 
 /**
@@ -91,10 +91,10 @@ class StoreEmail extends Notification implements ShouldQueue
             'ends' => $this->context['ends'] ?? '',
             // An order paid with a deposit: the balance and when it is due.
             'balance' => $this->order !== null ? app(MoneyFormatter::class)->format($this->order->balanceDue()) : '',
-            'due_date' => $this->order?->balance_due_at?->locale($this->lang)->translatedFormat('j F Y') ?? '',
+            'due_date' => StoreTime::date($this->order?->balance_due_at, 'j F Y', $this->lang),
             // Loyalty emails: the points, their expiry date and the balance.
             'points' => isset($this->context['points']) ? number_format((int) $this->context['points'], 0, ',', '.') : '',
-            'date' => isset($this->context['date']) ? Carbon::parse($this->context['date'])->locale($this->lang)->translatedFormat('j F Y') : '',
+            'date' => isset($this->context['date']) ? StoreTime::date((string) $this->context['date'], 'j F Y', $this->lang) : '',
             'balance_points' => isset($this->context['balance']) ? number_format((int) $this->context['balance'], 0, ',', '.') : '',
         ];
 

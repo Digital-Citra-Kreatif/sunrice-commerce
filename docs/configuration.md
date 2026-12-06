@@ -20,6 +20,12 @@ Read either in code: `config('commerce.cart.cookie')`, `Commerce::settings()->ge
 
 Publish the file with `php artisan vendor:publish --tag=commerce-config` (the installer does).
 
+### timezone
+
+| Key | Default | |
+| --- | --- | --- |
+| `timezone` | `null` (`COMMERCE_TIMEZONE`) | The store's time zone: what shoppers and staff read and type (storefront labels, emails, invoices, admin lists and inputs, report days, the nightly stats run). Null is `app.timezone`. Dates stay stored in `app.timezone`, so changing it converts no data; run `php artisan commerce:stats --rebuild` and `cache:clear` afterwards. Indonesian zones read WIB / WITA / WIT. See [Time zones](time-zones.md) |
+
 ### catalog
 
 | Key | Default | |
@@ -162,7 +168,7 @@ A fresh install publishes these values to `config/commerce/store-portal.php`. Ap
 | `marketing.per_minute` | `0` (`COMMERCE_MARKETING_PER_MINUTE`) | Spread batches to about this many emails a minute; 0 for no limit |
 | `marketing.track` | `true` | Count opens |
 | `marketing.keep_days` | `365` | Recipient rows older than this are pruned |
-| `marketing.timezone` | `null` (`COMMERCE_MARKETING_TIMEZONE`) | Default clock of new automations' quiet hours; null is the site's timezone |
+| `marketing.timezone` | `null` (`COMMERCE_MARKETING_TIMEZONE`) | Default clock of new automations' quiet hours; null is the store's (`timezone`) |
 | `marketing.quiet_hours` | `enabled` true, `21:00`–`08:00` | Quiet hours new automations start with |
 | `marketing.frequency_cap` | 3 `emails` in 7 `days` | Frequency cap new automations start with (0 turns it off) |
 | `marketing.attribution_days` | `7` | An order this many days after a click counts as the email's; 0 turns it off |

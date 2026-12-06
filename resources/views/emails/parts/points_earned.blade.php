@@ -5,6 +5,6 @@
 <x-mail::panel>
 {!! __('commerce::emails.points_earned.balance', ['points' => number_format($balance, 0, ',', '.'), 'value' => $money->format($balance)]) !!}
 @if ($lot?->expires_at)
-<br>{{ __('commerce::emails.points_earned.expires', ['date' => $lot->expires_at->locale($lang)->translatedFormat('j F Y')]) }}
+<br>{{ __('commerce::emails.points_earned.expires', ['date' => commerce_date($lot->expires_at, 'j F Y', $lang)]) }}
 @endif
 </x-mail::panel>

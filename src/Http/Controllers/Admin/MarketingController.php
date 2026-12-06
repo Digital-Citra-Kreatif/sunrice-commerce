@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
@@ -33,6 +32,7 @@ use Sunrice\Commerce\Marketing\StartingPoints;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /** Shop → Marketing (Campaigns and Automations): marketing emails, their audiences and results. */
 class MarketingController extends Controller
@@ -71,8 +71,8 @@ class MarketingController extends Controller
                 'name' => $c->name,
                 'trigger' => $this->triggerSummary($c, $triggers->get($c->trigger)),
                 'when' => match ($c->status) {
-                    'scheduled' => __('Scheduled :date', ['date' => $c->scheduled_at?->isoFormat('D MMM YYYY HH:mm')]),
-                    'sent', 'sending', 'cancelled' => $c->started_at?->isoFormat('D MMM YYYY HH:mm'),
+                    'scheduled' => __('Scheduled :date', ['date' => StoreTime::format($c->scheduled_at, 'j M Y, H:i')]),
+                    'sent', 'sending', 'cancelled' => StoreTime::format($c->started_at, 'j M Y, H:i'),
                     default => null,
                 },
                 'sent_count' => $c->sent_count,
@@ -143,7 +143,8 @@ class MarketingController extends Controller
     public function send(Request $request, Campaign $campaign, LaunchCampaign $launch): RedirectResponse
     {
         $this->guard();
-        $at = $request->filled('at') ? Carbon::parse((string) $request->input('at')) : null;
+        // A time without an offset is the store's (commerce.timezone).
+        $at = $request->filled('at') ? StoreTime::parse((string) $request->input('at')) : null;
         if ($at !== null && $at->isPast()) {
             throw ValidationException::withMessages(['at' => __('Choose a time in the future.')]);
         }
@@ -151,7 +152,7 @@ class MarketingController extends Controller
         app(ActivityRecorder::class)->record($at ? 'scheduled' : 'sent', 'Campaign: '.$campaign->name, [], 'marketing');
 
         return $at !== null
-            ? back()->with('success', __('Scheduled for :date.', ['date' => $at->isoFormat('D MMM YYYY HH:mm')]))
+            ? back()->with('success', __('Scheduled for :date.', ['date' => StoreTime::format($at, 'j M Y, H:i')]))
             : redirect()->route('sunrice.admin.commerce.marketing.show', $campaign)->with('success', 'Sending. The emails go out in the background.');
     }
 

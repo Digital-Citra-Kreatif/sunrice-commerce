@@ -23,6 +23,7 @@ use Sunrice\Commerce\Reviews\Actions\DeleteReviews;
 use Sunrice\Commerce\Reviews\Actions\ReplyToReview;
 use Sunrice\Commerce\Reviews\Actions\SetReviewStatus;
 use Sunrice\Commerce\Reviews\Models\Review;
+use Sunrice\Commerce\Support\StoreTime;
 
 /** Shop → Products → Reviews: create, edit, moderate and delete product reviews. */
 class ReviewsController extends Controller
@@ -67,7 +68,7 @@ class ReviewsController extends Controller
                 'status_tone' => match ($r->status) {
                     'approved' => 'ok', 'pending' => 'warning', default => 'neutral'
                 },
-                'created_at' => $r->created_at?->isoFormat('D MMM YYYY'),
+                'created_at' => StoreTime::date($r->created_at, 'j M Y') ?: null,
             ] : []), [
                 ['key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $k, string $l) => ['value' => $k, 'label' => $l], array_keys(self::STATUS_LABELS), self::STATUS_LABELS)],
                 ['key' => 'rating', 'label' => 'Rating', 'type' => 'select', 'options' => array_map(fn (int $r) => ['value' => (string) $r, 'label' => str_repeat('★', $r)], [5, 4, 3, 2, 1])],
@@ -142,7 +143,7 @@ class ReviewsController extends Controller
         return $this->page('Commerce/Shared/SchemaForm', [
             'title' => __('Review by :name', ['name' => $review->name]),
             'description' => ($title ?? __('Product #:id', ['id' => $review->product_id])).($review->verified() ? ' · '.__('verified purchase') : '')
-                .' · '.$review->created_at?->isoFormat('D MMM YYYY').($review->email ? " · {$review->email}" : ''),
+                .' · '.StoreTime::date($review->created_at, 'j M Y').($review->email ? " · {$review->email}" : ''),
             'form' => SchemaForm::make([
                 ...$this->contentFields(),
                 ['handle' => 'reply', 'type' => 'textarea', 'label' => 'Your reply', 'instructions' => 'Shown under the review, as from the store.', 'validation' => ['max:5000']],

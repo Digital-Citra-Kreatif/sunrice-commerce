@@ -17,6 +17,7 @@ use Sunrice\Commerce\Promotions\Actions\SavePricingRule;
 use Sunrice\Commerce\Promotions\PriceRules\PriceRule;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /** Shop → Pricing rules: bulk, tier and customer-role prices. */
 class PricingRulesController extends Controller
@@ -53,7 +54,7 @@ class PricingRulesController extends Controller
                 'tiers' => collect($rule->tiers)->map(fn (array $t) => "{$t['min_qty']}+: ".match ($t['type']) {
                     'percent_off' => '-'.($t['value'] / 100).'%', 'amount_off' => '-'.$money->format((int) $t['value']), default => $money->format((int) $t['value']),
                 })->implode(', '),
-                'dates' => trim(($rule->starts_at?->isoFormat('D MMM YYYY') ?? '').' – '.($rule->ends_at?->isoFormat('D MMM YYYY') ?? ''), ' –') ?: __('Always'),
+                'dates' => trim(StoreTime::date($rule->starts_at, 'j M Y').' – '.StoreTime::date($rule->ends_at, 'j M Y'), ' –') ?: __('Always'),
                 'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
                     'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'

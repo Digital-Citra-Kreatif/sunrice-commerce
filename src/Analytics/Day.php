@@ -6,10 +6,11 @@ namespace Sunrice\Commerce\Analytics;
 
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
- * Days are the site's local dates (Settings → General → timezone, which
- * Sunrice applies as app.timezone, so stored timestamps are local too).
+ * Days are the store's local dates (commerce.timezone, 0.6.57): a WIB store's
+ * day runs from 00:00 WIB, whatever zone timestamps are stored in.
  */
 final class Day
 {
@@ -18,7 +19,7 @@ final class Day
     {
         $moment ??= now();
 
-        return Carbon::parse($moment)->setTimezone((string) config('app.timezone'))->toDateString();
+        return Carbon::parse($moment, StoreTime::storageZone())->setTimezone(StoreTime::zone())->toDateString();
     }
 
     /**
@@ -28,9 +29,10 @@ final class Day
      */
     public static function bounds(string $date): array
     {
-        $start = Carbon::parse($date, (string) config('app.timezone'))->startOfDay();
+        $start = Carbon::parse($date, StoreTime::zone())->startOfDay();
+        $end = $start->copy()->addDay();
 
-        return [$start->toDateTimeString(), $start->copy()->addDay()->toDateTimeString()];
+        return [$start->setTimezone(StoreTime::storageZone())->toDateTimeString(), $end->setTimezone(StoreTime::storageZone())->toDateTimeString()];
     }
 
     /**

@@ -18,6 +18,7 @@ use Sunrice\Commerce\Loyalty\Redemption;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 use Sunrice\Commerce\Support\ValidationMessages;
 
 /** My Account → Points: the balance, what expires soon, how points are earned and spent, the history and redeeming a gift card. */
@@ -57,7 +58,7 @@ class PointsController
             'history' => $history,
             // The next lot to expire (kept for themes that show only that), and every lot expiring soon, by day.
             'expiring' => $soon->first(),
-            'expiringSoon' => $soon->groupBy(fn (LoyaltyTransaction $l) => $l->expires_at?->toDateString())
+            'expiringSoon' => $soon->groupBy(fn (LoyaltyTransaction $l) => StoreTime::local($l->expires_at)?->toDateString())
                 ->map(fn ($lots) => ['points' => (int) $lots->sum('remaining'), 'date' => $lots->first()->expires_at])->values(),
             'expiringDays' => $days,
             'expires' => (int) $settings->get('loyalty.expiry_days', 0) > 0,

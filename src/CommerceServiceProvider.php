@@ -629,7 +629,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('commerce:tick')->everyMinute()->withoutOverlapping();
             $schedule->command('commerce:prune')->daily();
-            $schedule->command('commerce:stats')->dailyAt('00:20');
+            // After the store's midnight (commerce.timezone), when its day is over, not the server's.
+            $schedule->command('commerce:stats')->dailyAt('00:20')->timezone(Support\StoreTime::zone());
         });
     }
 

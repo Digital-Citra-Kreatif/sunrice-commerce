@@ -16,7 +16,7 @@
     <header class="commerce-account-order__head">
         <h1>{{ $order->isQuote() ? __('commerce::checkout.order.quote_title', ['number' => $order->displayNumber()]) : __('commerce::checkout.order.title', ['number' => $order->displayNumber()]) }}</h1>
         @if ($order->placed_at)
-            <p class="commerce-account-order__date commerce-muted">{{ __('commerce::account.orders.placed_on', ['date' => $order->placed_at->translatedFormat('j F Y, H:i')]) }}</p>
+            <p class="commerce-account-order__date commerce-muted">{{ __('commerce::account.orders.placed_on', ['date' => commerce_time($order->placed_at, 'j F Y, H:i')]) }}</p>
         @endif
     </header>
     <dl class="commerce-order__states">

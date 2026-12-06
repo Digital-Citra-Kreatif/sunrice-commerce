@@ -28,7 +28,7 @@
             @if ($awaiting)
                 <p class="commerce-order__payment-meta">{{ $status::label($status::AWAITING_CONFIRMATION, 'payment') }}</p>
             @elseif ($deadline)
-                <p class="commerce-order__payment-meta">{{ __('commerce::checkout.order.deadline', ['date' => $deadline->translatedFormat('j F Y H:i')]) }}</p>
+                <p class="commerce-order__payment-meta">{{ __('commerce::checkout.order.deadline', ['date' => commerce_time($deadline, 'j F Y, H:i')]) }}</p>
             @endif
         </header>
         @if ($showInstructions)

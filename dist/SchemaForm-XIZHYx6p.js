@@ -1,6 +1,6 @@
-import { R as f, j as o, c as y, b as t, t as r, a as s, i as b, d as F, u as N, P as D, F as P, m as B } from "./main-CdOvQdCk.js";
+import { R as f, j as o, c as y, b as t, t as r, a as s, i as b, d as F, u as N, P as D, F as P, o as B } from "./main-r_7-q7lW.js";
 function j({ codes: a }) {
-  const { Card: v, CardHeader: l, CardTitle: h, CardDescription: i, CardContent: g, Button: m, Input: u, Label: n } = y, [p, x] = f.useState("100"), [c, e] = f.useState(a.prefix ?? ""), [S, w] = f.useState(!1), k = (d) => {
+  const { Card: v, CardHeader: l, CardTitle: h, CardDescription: i, CardContent: g, Button: u, Input: m, Label: n } = y, [p, x] = f.useState("100"), [c, e] = f.useState(a.prefix ?? ""), [S, w] = f.useState(!1), k = (d) => {
     d.preventDefault(), w(!0), b.router.post(s(a.generateUrl), { count: Number(p), prefix: c }, { preserveScroll: !0, onFinish: () => w(!1) });
   };
   return /* @__PURE__ */ o(v, { children: [
@@ -11,21 +11,21 @@ function j({ codes: a }) {
     /* @__PURE__ */ t(g, { children: /* @__PURE__ */ o("form", { onSubmit: k, className: "cm:flex cm:flex-wrap cm:items-end cm:gap-3", children: [
       /* @__PURE__ */ o("div", { className: "cm:grid cm:gap-1.5", children: [
         /* @__PURE__ */ t(n, { htmlFor: "voucher-codes-count", children: r("How many") }),
-        /* @__PURE__ */ t(u, { id: "voucher-codes-count", type: "number", min: 1, max: a.max, value: p, onChange: (d) => x(d.target.value), className: "cm:w-28" })
+        /* @__PURE__ */ t(m, { id: "voucher-codes-count", type: "number", min: 1, max: a.max, value: p, onChange: (d) => x(d.target.value), className: "cm:w-28" })
       ] }),
       /* @__PURE__ */ o("div", { className: "cm:grid cm:gap-1.5", children: [
         /* @__PURE__ */ t(n, { htmlFor: "voucher-codes-prefix", children: r("Prefix") }),
-        /* @__PURE__ */ t(u, { id: "voucher-codes-prefix", value: c, onChange: (d) => e(d.target.value.toUpperCase()), className: "cm:w-44" })
+        /* @__PURE__ */ t(m, { id: "voucher-codes-prefix", value: c, onChange: (d) => e(d.target.value.toUpperCase()), className: "cm:w-44" })
       ] }),
-      /* @__PURE__ */ t(m, { type: "submit", disabled: S, children: r("Generate codes") }),
-      a.total > 0 && /* @__PURE__ */ t(m, { type: "button", variant: "outline", onClick: () => {
+      /* @__PURE__ */ t(u, { type: "submit", disabled: S, children: r("Generate codes") }),
+      a.total > 0 && /* @__PURE__ */ t(u, { type: "button", variant: "outline", onClick: () => {
         window.location.href = s(a.exportUrl);
       }, children: r("Download CSV") })
     ] }) })
   ] });
 }
 const C = "commerce-schema-form";
-function H({ title: a, description: v, form: l, breadcrumbs: h = [], deleteUrl: i, deleteConfirm: g, codes: m, actions: u = [] }) {
+function H({ title: a, description: v, form: l, breadcrumbs: h = [], deleteUrl: i, deleteConfirm: g, codes: u, actions: m = [] }) {
   const { Button: n } = y;
   F(), N([...h.map((e) => ({ ...e, href: e.href ? s(e.href) : void 0 })), { label: a }]);
   const [p, x] = f.useState(!1), c = [...h].reverse().find((e) => e.href && e.href !== "commerce");
@@ -36,8 +36,8 @@ function H({ title: a, description: v, form: l, breadcrumbs: h = [], deleteUrl: 
         title: a,
         description: v,
         back: c?.href ? { href: s(c.href), label: r("Back to :page", { page: c.label.toLowerCase() }) } : void 0,
-        actions: i || u.length > 0 ? /* @__PURE__ */ o(P, { children: [
-          u.map((e) => /* @__PURE__ */ t(
+        actions: i || m.length > 0 ? /* @__PURE__ */ o(P, { children: [
+          m.map((e) => /* @__PURE__ */ t(
             n,
             {
               type: "button",
@@ -62,7 +62,7 @@ function H({ title: a, description: v, form: l, breadcrumbs: h = [], deleteUrl: 
       }
     ),
     /* @__PURE__ */ t(B, { form: l, id: C, onProcessing: x, storageKey: `commerce:form:${l.action.replace(/\/\d+/g, "")}` }),
-    m ? /* @__PURE__ */ t(j, { codes: m }) : null
+    u ? /* @__PURE__ */ t(j, { codes: u }) : null
   ] });
 }
 export {

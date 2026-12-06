@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -59,6 +58,7 @@ use Sunrice\Commerce\Support\Address;
 use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\DomainException;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Shop → Orders: the list (search, filters, columns, bulk actions, export) and the order page. */
@@ -110,7 +110,7 @@ class OrdersController extends Controller
                 }
             });
             $writer->close();
-        }, 'orders-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
+        }, 'orders-'.StoreTime::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
     }
 
     /** @return array<string, string|int|null> */
@@ -119,7 +119,7 @@ class OrdersController extends Controller
         return [
             'number' => $order->displayNumber(),
             'type' => $order->type,
-            'date' => $order->placed_at?->toDateTimeString(),
+            'date' => StoreTime::local($order->placed_at)?->toDateTimeString(),
             'status' => $order->status,
             'payment_status' => $order->payment_status,
             'fulfillment_status' => $order->fulfillment_status,
@@ -268,7 +268,7 @@ class OrdersController extends Controller
                 'shipping' => $order->shipping_method !== null ? ['label' => $order->shipping_method['label'] ?? '', 'cost' => $order->shipping_total] : null,
                 'discount' => $discount > 0 ? ['label' => '', 'amount' => $discount] : null,
                 'needs_shipping' => $order->needsShipping(),
-                'valid_until' => ($order->quote_valid_until ?? now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14)))->toDateString(),
+                'valid_until' => StoreTime::local($order->quote_valid_until ?? now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14)))?->toDateString(),
             ],
             'paymentMethods' => [],
             'canOverride' => true,
@@ -293,12 +293,12 @@ class OrdersController extends Controller
             'lines.*.quantity' => ['required', 'integer', 'min:1'], 'lines.*.unit_price' => ['nullable', 'integer', 'min:0'],
             'shipping.label' => ['nullable', 'string', 'max:120'], 'shipping.cost' => ['nullable', 'integer', 'min:0'],
             'discount.label' => ['nullable', 'string', 'max:120'], 'discount.amount' => ['nullable', 'integer', 'min:0'],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:today'], 'send' => ['boolean'],
+            'valid_until' => ['nullable', 'date', 'after_or_equal:'.StoreTime::today()], 'send' => ['boolean'],
         ]);
         $respond->handle($order, $data['lines'],
             ! empty($data['shipping']['label']) ? ['label' => (string) $data['shipping']['label'], 'cost' => (int) ($data['shipping']['cost'] ?? 0)] : null,
             ($data['discount']['amount'] ?? 0) > 0 ? ['label' => (string) ($data['discount']['label'] ?? ''), 'amount' => (int) $data['discount']['amount']] : null,
-            isset($data['valid_until']) ? Carbon::parse($data['valid_until'])->endOfDay() : null,
+            isset($data['valid_until']) ? StoreTime::endOfDay((string) $data['valid_until']) : null,
             Actor::admin($request->user()), $request->user(), (bool) ($data['send'] ?? true));
 
         return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', ($data['send'] ?? true) ? 'Quote sent to the customer.' : 'Quote saved.');
@@ -586,7 +586,7 @@ class OrdersController extends Controller
         $this->authorize('commerce.payments.verify');
         $data = $request->validate(['reference' => ['nullable', 'string', 'max:120'], 'paid_at' => ['nullable', 'date'], 'account' => ['nullable', 'string', 'max:120']]);
         try {
-            $mark->handle($order, Actor::admin($request->user()), $data['reference'] ?? null, isset($data['paid_at']) ? Carbon::parse($data['paid_at']) : null, $data['account'] ?? null);
+            $mark->handle($order, Actor::admin($request->user()), $data['reference'] ?? null, isset($data['paid_at']) ? StoreTime::parse((string) $data['paid_at']) : null, $data['account'] ?? null);
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -772,11 +772,12 @@ class OrdersController extends Controller
             ->filter('channel', fn (Builder $q, mixed $v) => $q->where('channel', $v))
             ->filter('voucher', fn (Builder $q, mixed $v) => $q->whereHas('adjustments', fn (Builder $a) => $a->where('source_type', 'voucher')->where('code', mb_strtoupper((string) $v))))
             ->filter('date', fn (Builder $q, mixed $v) => match ($v) {
-                'today' => $q->where('placed_at', '>=', now()->startOfDay()),
-                '7d' => $q->where('placed_at', '>=', now()->subDays(7)->startOfDay()),
-                '30d' => $q->where('placed_at', '>=', now()->subDays(30)->startOfDay()),
-                'month' => $q->where('placed_at', '>=', now()->startOfMonth()),
-                'last_month' => $q->whereBetween('placed_at', [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]),
+                // Store days (commerce.timezone), as bounds in the storage zone.
+                'today' => $q->where('placed_at', '>=', StoreTime::startOfDay()),
+                '7d' => $q->where('placed_at', '>=', StoreTime::startOfDay(StoreTime::now()->subDays(7))),
+                '30d' => $q->where('placed_at', '>=', StoreTime::startOfDay(StoreTime::now()->subDays(30))),
+                'month' => $q->where('placed_at', '>=', StoreTime::startOfDay(StoreTime::now()->startOfMonth())),
+                'last_month' => $q->whereBetween('placed_at', [StoreTime::startOfDay(StoreTime::now()->subMonthNoOverflow()->startOfMonth()), StoreTime::endOfDay(StoreTime::now()->subMonthNoOverflow()->endOfMonth())]),
                 // "2026-03-01..2026-03-31": local dates, from report drill-downs.
                 default => preg_match('/^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/', $v, $m) === 1
                     ? $q->where('placed_at', '>=', Day::bounds($m[1])[0])->where('placed_at', '<', Day::bounds($m[2])[1])
@@ -831,7 +832,7 @@ class OrdersController extends Controller
             'id' => $order->id,
             'href' => "commerce/orders/{$order->id}",
             'number' => $order->displayNumber().($order->isQuote() ? ' (quote)' : ''),
-            'date' => $order->placed_at?->isoFormat('D MMM YYYY HH:mm'),
+            'date' => StoreTime::format($order->placed_at, 'j M Y, H:i'),
             'customer' => $order->customer_name ?? $order->email,
             'status' => OrderStatus::label($order->status), 'status_tone' => $order->trashed() ? 'neutral' : $tone($order->status),
             'payment' => $order->isQuote() ? null : ($order->payment_method === 'whatsapp' && $order->isUnpaid() ? $order->payment_method_title : OrderStatus::label($order->payment_status, 'payment')),

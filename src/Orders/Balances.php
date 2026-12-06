@@ -10,6 +10,7 @@ use Sunrice\Commerce\Orders\Events\BalanceOverdue;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 use Throwable;
 
 /**
@@ -42,7 +43,7 @@ class Balances
     {
         return $this->each(now(), 'balance_overdue_at', function (Order $order): void {
             app(Timeline::class)->record($order, 'note', Timeline::text('commerce::orders.timeline.balance_overdue', [
-                'amount' => app(MoneyFormatter::class)->format($order->balanceDue()), 'date' => $order->balance_due_at?->translatedFormat('j F Y') ?? '',
+                'amount' => app(MoneyFormatter::class)->format($order->balanceDue()), 'date' => StoreTime::date($order->balance_due_at),
             ]), [], Actor::system());
             app(Notifier::class)->send('staff_balance_overdue', $order);
             BalanceOverdue::dispatch($order);

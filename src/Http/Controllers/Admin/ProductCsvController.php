@@ -15,6 +15,7 @@ use Sunrice\Commerce\Catalog\Csv\ProductCsv;
 use Sunrice\Commerce\Catalog\Csv\ProductCsvCreator;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\CsvExport;
+use Sunrice\Commerce\Support\StoreTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -36,7 +37,7 @@ class ProductCsvController extends Controller
                 $writer->addRow($row);
             }
             $writer->close();
-        }, 'products-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv', 'Cache-Control' => 'private, no-store']);
+        }, 'products-'.StoreTime::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv', 'Cache-Control' => 'private, no-store']);
     }
 
     public function form(Request $request): Response

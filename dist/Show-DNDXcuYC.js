@@ -1,7 +1,7 @@
-import { i as I, b as t, c as A, j as n, t as r, a as s, M as ae, d as ne, u as ce, R as M, e as le, P as ie, S as C, F as $, p as de } from "./main-CdOvQdCk.js";
-import { P as se } from "./PaymentConfirmationDialog-CYbAZO9w.js";
-function me({ order: u, couriers: a, onClose: k }) {
-  const { Dialog: m, DialogContent: j, DialogFooter: g, DialogHeader: f, DialogTitle: v, Button: h, Input: i, Label: y } = A, x = u.items.filter((c) => c.unfulfilled > 0), l = I.useForm({
+import { i as I, b as t, c as E, j as n, t as r, a as s, M as ae, d as ne, u as ce, R as M, e as le, P as ie, S as C, F as $, n as de } from "./main-r_7-q7lW.js";
+import { P as se } from "./PaymentConfirmationDialog-BOQOtBhv.js";
+function me({ order: h, couriers: a, onClose: k }) {
+  const { Dialog: m, DialogContent: j, DialogFooter: g, DialogHeader: f, DialogTitle: v, Button: u, Input: i, Label: y } = E, x = h.items.filter((c) => c.unfulfilled > 0), l = I.useForm({
     courier: a[0]?.key ?? "",
     courier_name: "",
     service: "",
@@ -11,7 +11,7 @@ function me({ order: u, couriers: a, onClose: k }) {
   return /* @__PURE__ */ t(m, { open: !0, onOpenChange: (c) => !c && k(), children: /* @__PURE__ */ n(j, { children: [
     /* @__PURE__ */ t(f, { children: /* @__PURE__ */ t(v, { children: r("Add a shipment") }) }),
     /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: (c) => {
-      c.preventDefault(), l.post(s(`commerce/orders/${u.id}/shipments`), { preserveScroll: !0, onSuccess: k });
+      c.preventDefault(), l.post(s(`commerce/orders/${h.id}/shipments`), { preserveScroll: !0, onSuccess: k });
     }, children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ t(y, { htmlFor: "s-courier", children: r("Courier") }),
@@ -60,18 +60,18 @@ function me({ order: u, couriers: a, onClose: k }) {
         N.items && /* @__PURE__ */ t("p", { className: "cm:text-sm cm:text-destructive", children: N.items })
       ] }),
       /* @__PURE__ */ n(g, { children: [
-        /* @__PURE__ */ t(h, { type: "button", variant: "outline", onClick: k, children: r("Cancel") }),
-        /* @__PURE__ */ t(h, { type: "submit", disabled: l.processing, children: r("Save shipment") })
+        /* @__PURE__ */ t(u, { type: "button", variant: "outline", onClick: k, children: r("Cancel") }),
+        /* @__PURE__ */ t(u, { type: "submit", disabled: l.processing, children: r("Save shipment") })
       ] })
     ] })
   ] }) });
 }
-function oe({ order: u, onClose: a }) {
-  const { Dialog: k, DialogContent: m, DialogFooter: j, DialogHeader: g, DialogTitle: f, DialogDescription: v, Button: h, Input: i, Label: y, Checkbox: x } = A, l = I.useForm({
-    amount: u.totals.refundable,
+function oe({ order: h, onClose: a }) {
+  const { Dialog: k, DialogContent: m, DialogFooter: j, DialogHeader: g, DialogTitle: f, DialogDescription: v, Button: u, Input: i, Label: y, Checkbox: x } = E, l = I.useForm({
+    amount: h.totals.refundable,
     reason: "",
     restock: !1,
-    items: u.items.map((o) => ({ order_item_id: o.id, quantity: 0 }))
+    items: h.items.map((o) => ({ order_item_id: o.id, quantity: 0 }))
   }), N = l.errors;
   return /* @__PURE__ */ t(k, { open: !0, onOpenChange: (o) => !o && a(), children: /* @__PURE__ */ n(m, { children: [
     /* @__PURE__ */ n(g, { children: [
@@ -79,7 +79,7 @@ function oe({ order: u, onClose: a }) {
       /* @__PURE__ */ t(v, { children: r("Record money you returned to the customer.") })
     ] }),
     /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: (o) => {
-      o.preventDefault(), l.post(s(`commerce/orders/${u.id}/refunds`), { preserveScroll: !0, onSuccess: a });
+      o.preventDefault(), l.post(s(`commerce/orders/${h.id}/refunds`), { preserveScroll: !0, onSuccess: a });
     }, children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ t(y, { htmlFor: "r-amount", children: r("Amount") }),
@@ -88,7 +88,7 @@ function oe({ order: u, onClose: a }) {
       ] }),
       /* @__PURE__ */ n("fieldset", { className: "cm:grid cm:gap-2", children: [
         /* @__PURE__ */ t("legend", { className: "cm:mb-1 cm:text-sm cm:font-medium", children: r("Items returned (optional)") }),
-        u.items.map((o, c) => /* @__PURE__ */ n("label", { className: "cm:flex cm:items-center cm:justify-between cm:gap-3 cm:text-sm", children: [
+        h.items.map((o, c) => /* @__PURE__ */ n("label", { className: "cm:flex cm:items-center cm:justify-between cm:gap-3 cm:text-sm", children: [
           /* @__PURE__ */ n("span", { children: [
             o.name,
             o.variant_title ? ` · ${o.variant_title}` : ""
@@ -116,13 +116,13 @@ function oe({ order: u, onClose: a }) {
         /* @__PURE__ */ t(i, { id: "r-reason", value: l.data.reason, onChange: (o) => l.setData("reason", o.target.value) })
       ] }),
       /* @__PURE__ */ n(j, { children: [
-        /* @__PURE__ */ t(h, { type: "button", variant: "outline", onClick: a, children: r("Cancel") }),
-        /* @__PURE__ */ t(h, { type: "submit", disabled: l.processing, children: r("Record refund") })
+        /* @__PURE__ */ t(u, { type: "button", variant: "outline", onClick: a, children: r("Cancel") }),
+        /* @__PURE__ */ t(u, { type: "submit", disabled: l.processing, children: r("Record refund") })
       ] })
     ] })
   ] }) });
 }
-const b = (u) => u ? new Date(u).toLocaleString(de(), { dateStyle: "medium", timeStyle: "short" }) : "—", T = (u) => ({
+const b = (h) => de(h), T = (h) => ({
   completed: "ok",
   paid: "ok",
   shipped: "ok",
@@ -143,13 +143,13 @@ const b = (u) => u ? new Date(u).toLocaleString(de(), { dateStyle: "medium", tim
   refunded: "error",
   declined: "error",
   expired: "error"
-})[u] ?? "neutral";
-function pe(u) {
-  const { order: a, transitions: k, can: m, panels: j } = u, {
+})[h] ?? "neutral";
+function pe(h) {
+  const { order: a, transitions: k, can: m, panels: j } = h, {
     Card: g,
     CardContent: f,
     CardHeader: v,
-    CardTitle: h,
+    CardTitle: u,
     Button: i,
     Textarea: y,
     Label: x,
@@ -165,9 +165,9 @@ function pe(u) {
     DropdownMenuTrigger: Y,
     DropdownMenuContent: J,
     DropdownMenuItem: V
-  } = A, { Link: O, router: _ } = I;
+  } = E, { Link: O, router: _ } = I;
   ne(), ce([{ label: r("Shop"), href: s("commerce") }, { label: r("Orders"), href: s("commerce/orders") }, { label: a.number }]);
-  const p = `commerce/orders/${a.id}`, [P, z] = M.useState(null), [E, H] = M.useState(""), [X, L] = M.useState(!1), [Z, Q] = M.useState(!1), [ee, U] = M.useState(!1), D = I.useForm({ message: "", customer: !1 }), S = I.useForm({ reference: "", paid_at: "", account: "" }), te = le.orderPanels(), G = k.filter((e) => e.permission && e.allowed), K = (e, d) => _.post(s(`${p}/transition`), { to: e, reason: d ?? null }, { preserveScroll: !0, onFinish: () => z(null) });
+  const p = `commerce/orders/${a.id}`, [P, z] = M.useState(null), [H, L] = M.useState(""), [X, A] = M.useState(!1), [Z, Q] = M.useState(!1), [ee, U] = M.useState(!1), D = I.useForm({ message: "", customer: !1 }), S = I.useForm({ reference: "", paid_at: "", account: "" }), te = le.orderPanels(), G = k.filter((e) => e.permission && e.allowed), K = (e, d) => _.post(s(`${p}/transition`), { to: e, reason: d ?? null }, { preserveScroll: !0, onFinish: () => z(null) });
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ t(
       ie,
@@ -184,10 +184,10 @@ function pe(u) {
           G.length > 0 && /* @__PURE__ */ n(W, { children: [
             /* @__PURE__ */ t(Y, { asChild: !0, children: /* @__PURE__ */ t(i, { type: "button", variant: "outline", children: r("Change status") }) }),
             /* @__PURE__ */ t(J, { align: "end", children: G.map((e) => /* @__PURE__ */ t(V, { variant: e.to === "cancelled" ? "destructive" : "default", onSelect: () => {
-              e.to === "cancelled" || e.to === "on_hold" ? (H(""), z(e)) : K(e.to);
+              e.to === "cancelled" || e.to === "on_hold" ? (L(""), z(e)) : K(e.to);
             }, children: e.to === "cancelled" ? r("Cancel order…") : e.to === "on_hold" ? r("Put on hold…") : r("Mark :status", { status: e.label.toLowerCase() }) }, e.to)) })
           ] }),
-          m.mark_paid && /* @__PURE__ */ t(i, { variant: "outline", onClick: () => L(!0), children: r("Mark paid") }),
+          m.mark_paid && /* @__PURE__ */ t(i, { variant: "outline", onClick: () => A(!0), children: r("Mark paid") }),
           m.pickup_ready && /* @__PURE__ */ t(i, { variant: "outline", onClick: () => _.post(s(`${p}/pickup-ready`), {}, { preserveScroll: !0 }), children: r("Mark ready for pickup") }),
           m.picked_up && /* @__PURE__ */ t(i, { variant: "outline", onClick: () => {
             window.confirm(r("Mark everything left as picked up by the customer?")) && _.post(s(`${p}/picked-up`), {}, { preserveScroll: !0 });
@@ -218,7 +218,7 @@ function pe(u) {
     /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
         /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Items") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Items") }) }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-4", children: [
             /* @__PURE__ */ t("ul", { className: "cm:divide-y cm:divide-border", children: a.items.map((e) => /* @__PURE__ */ n("li", { className: "cm:grid cm:gap-1 cm:py-3 cm:first:pt-0 cm:sm:grid-cols-[1fr_auto] cm:sm:gap-4", children: [
               /* @__PURE__ */ n("div", { className: "cm:min-w-0", children: [
@@ -280,7 +280,7 @@ function pe(u) {
           ] })
         ] }),
         (a.payments.length > 0 || a.confirmations.length > 0) && /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Payments") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Payments") }) }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-2 cm:text-sm", children: [
             a.payments.map((e) => /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3", children: [
               /* @__PURE__ */ n("div", { children: [
@@ -318,7 +318,7 @@ function pe(u) {
           ] })
         ] }),
         a.shipments.length > 0 && /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Shipments") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Shipments") }) }),
           /* @__PURE__ */ t(f, { className: "cm:grid cm:gap-2 cm:text-sm", children: a.shipments.map((e) => /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1 cm:rounded-md cm:border cm:p-3", children: [
             /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:justify-between", children: [
               /* @__PURE__ */ n("span", { className: "cm:font-medium", children: [
@@ -341,7 +341,7 @@ function pe(u) {
           ] }, e.id)) })
         ] }),
         a.downloads.length > 0 && /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Downloads") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Downloads") }) }),
           /* @__PURE__ */ t(f, { className: "cm:grid cm:gap-2 cm:text-sm", children: a.downloads.map((e) => /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3", children: [
             /* @__PURE__ */ n("span", { children: [
               /* @__PURE__ */ t("span", { className: "cm:font-medium", children: e.name }),
@@ -357,7 +357,7 @@ function pe(u) {
           ] }, e.id)) })
         ] }),
         a.refunds.length > 0 && /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Refunds") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Refunds") }) }),
           /* @__PURE__ */ t(f, { className: "cm:grid cm:gap-1 cm:text-sm", children: a.refunds.map((e) => /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
             /* @__PURE__ */ n("p", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-1", children: [
               /* @__PURE__ */ n("span", { children: [
@@ -382,12 +382,12 @@ function pe(u) {
         j.map((e) => {
           const d = te[e.key];
           return d ? /* @__PURE__ */ n(g, { children: [
-            /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: e.label }) }),
+            /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: e.label }) }),
             /* @__PURE__ */ t(f, { children: /* @__PURE__ */ t(d, { order: a, data: e.data }) })
           ] }, e.key) : null;
         }),
         /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Timeline") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Timeline") }) }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-4", children: [
             m.edit && /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-2", onSubmit: (e) => {
               e.preventDefault(), D.post(s(`${p}/notes`), { preserveScroll: !0, onSuccess: () => D.reset() });
@@ -417,7 +417,7 @@ function pe(u) {
       ] }),
       /* @__PURE__ */ n("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
         /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Customer") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Customer") }) }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-1 cm:text-sm", children: [
             /* @__PURE__ */ t("p", { className: "cm:font-medium", children: a.customer.href ? /* @__PURE__ */ t(O, { href: s(a.customer.href), className: "cm:hover:underline", children: a.customer.name ?? a.customer.email }) : a.customer.name ?? a.customer.email }),
             a.customer.email && /* @__PURE__ */ t("a", { href: `mailto:${a.customer.email}`, className: "cm:text-muted-foreground cm:hover:underline", children: a.customer.email }),
@@ -427,7 +427,7 @@ function pe(u) {
         ] }),
         /* @__PURE__ */ n(g, { children: [
           /* @__PURE__ */ n(v, { className: "cm:flex cm:flex-row cm:items-center cm:justify-between", children: [
-            /* @__PURE__ */ t(h, { children: r("Addresses") }),
+            /* @__PURE__ */ t(u, { children: r("Addresses") }),
             m.edit_addresses && /* @__PURE__ */ t(i, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ t(O, { href: s(`${p}/addresses`), children: r("Edit") }) })
           ] }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-3 cm:text-sm", children: [
@@ -460,7 +460,7 @@ function pe(u) {
           ] })
         ] }),
         (a.customer_note || a.fields && Object.keys(a.fields).length > 0) && /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("From the customer") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("From the customer") }) }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-2 cm:text-sm", children: [
             a.customer_note && /* @__PURE__ */ t("p", { className: "cm:whitespace-pre-line", children: a.customer_note }),
             a.fields && Object.entries(a.fields).map(([e, d]) => /* @__PURE__ */ n("p", { children: [
@@ -474,7 +474,7 @@ function pe(u) {
           ] })
         ] }),
         /* @__PURE__ */ n(g, { children: [
-          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(h, { children: r("Details") }) }),
+          /* @__PURE__ */ t(v, { children: /* @__PURE__ */ t(u, { children: r("Details") }) }),
           /* @__PURE__ */ n(f, { className: "cm:grid cm:gap-1 cm:text-sm", children: [
             a.payment_method_title && /* @__PURE__ */ t("p", { children: r("Payment: :method", { method: a.payment_method_title }) }),
             a.expires_at && a.payment_status === "unpaid" && /* @__PURE__ */ t("p", { children: r("Pay before :date", { date: b(a.expires_at) }) }),
@@ -500,20 +500,20 @@ function pe(u) {
       ] }),
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ t(x, { htmlFor: "o-reason", children: r("Reason (on the timeline)") }),
-        /* @__PURE__ */ t(N, { id: "o-reason", value: E, onChange: (e) => H(e.target.value) })
+        /* @__PURE__ */ t(N, { id: "o-reason", value: H, onChange: (e) => L(e.target.value) })
       ] }),
       /* @__PURE__ */ n(q, { children: [
         /* @__PURE__ */ t(i, { variant: "outline", onClick: () => z(null), children: r("Back") }),
-        /* @__PURE__ */ t(i, { onClick: () => P && K(P.to, E), children: r("Confirm") })
+        /* @__PURE__ */ t(i, { onClick: () => P && K(P.to, H), children: r("Confirm") })
       ] })
     ] }) }),
-    /* @__PURE__ */ t(o, { open: X, onOpenChange: L, children: /* @__PURE__ */ n(c, { children: [
+    /* @__PURE__ */ t(o, { open: X, onOpenChange: A, children: /* @__PURE__ */ n(c, { children: [
       /* @__PURE__ */ n(R, { children: [
         /* @__PURE__ */ t(F, { children: r("Mark as paid") }),
         /* @__PURE__ */ t(B, { children: r("Record a payment you received outside the store (:amount).", { amount: a.totals.total }) })
       ] }),
       /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: (e) => {
-        e.preventDefault(), S.post(s(`${p}/mark-paid`), { preserveScroll: !0, onSuccess: () => L(!1) });
+        e.preventDefault(), S.post(s(`${p}/mark-paid`), { preserveScroll: !0, onSuccess: () => A(!1) });
       }, children: [
         /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
           /* @__PURE__ */ t(x, { htmlFor: "p-ref", children: r("Reference") }),
@@ -530,13 +530,13 @@ function pe(u) {
         /* @__PURE__ */ t(q, { children: /* @__PURE__ */ t(i, { type: "submit", disabled: S.processing, children: r("Record payment") }) })
       ] })
     ] }) }),
-    Z && /* @__PURE__ */ t(me, { order: a, couriers: u.couriers, onClose: () => Q(!1) }),
+    Z && /* @__PURE__ */ t(me, { order: a, couriers: h.couriers, onClose: () => Q(!1) }),
     ee && /* @__PURE__ */ t(oe, { order: a, onClose: () => U(!1) })
   ] });
 }
-function w({ label: u, value: a, muted: k, strong: m }) {
+function w({ label: h, value: a, muted: k, strong: m }) {
   return /* @__PURE__ */ n("div", { className: `cm:flex cm:justify-between cm:gap-4 ${k ? "cm:text-muted-foreground" : ""} ${m ? "cm:text-base cm:font-semibold" : ""}`, children: [
-    /* @__PURE__ */ t("dt", { children: u }),
+    /* @__PURE__ */ t("dt", { children: h }),
     /* @__PURE__ */ t("dd", { children: a })
   ] });
 }

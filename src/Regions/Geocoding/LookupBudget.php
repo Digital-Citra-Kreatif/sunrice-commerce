@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use SensitiveParameter;
+use Sunrice\Commerce\Support\StoreTime;
 use Throwable;
 
 /**
@@ -76,7 +77,7 @@ final class LookupBudget
         if ($limit <= 0) {
             return true;
         }
-        $key = 'commerce:geocoder:day:'.now()->format('Y-m-d');
+        $key = 'commerce:geocoder:day:'.StoreTime::today();
         Cache::add($key, 0, now()->endOfDay()->addHour());
 
         return (int) Cache::increment($key) <= $limit;

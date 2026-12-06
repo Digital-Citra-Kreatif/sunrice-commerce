@@ -8,7 +8,7 @@
     <header>
         <div class="commerce-review__rating-row">
             <p class="commerce-rating"><span class="commerce-visually-hidden">{{ trans_choice('commerce::storefront.reviews.stars', $review->rating) }}</span><span aria-hidden="true">{{ $reviewStars($review->rating) }}</span></p>
-            <time datetime="{{ $review->created_at?->toDateString() }}">{{ $review->created_at?->isoFormat('D MMM YYYY') }}</time>
+            <time datetime="{{ commerce_date($review->created_at, 'Y-m-d') }}">{{ commerce_date($review->created_at, 'j M Y') }}</time>
         </div>
         @if ($review->title)<h3>{{ $review->title }}</h3>@endif
         <p class="commerce-review__meta">

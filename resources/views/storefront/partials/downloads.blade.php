@@ -18,7 +18,7 @@
                 </td>
                 <td data-label="{{ __('commerce::digital.expiry_heading') }}">
                     @if ($grant->expires_at)
-                        <time datetime="{{ $grant->expires_at->toDateString() }}">{{ $grant->expires_at->translatedFormat('j M Y') }}</time>
+                        <time datetime="{{ commerce_date($grant->expires_at, 'Y-m-d') }}">{{ commerce_date($grant->expires_at, 'j M Y') }}</time>
                     @else
                         {{ __('commerce::digital.no_expiry') }}
                     @endif

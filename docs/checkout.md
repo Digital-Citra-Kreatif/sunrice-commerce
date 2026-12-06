@@ -253,7 +253,7 @@ cart needed, the same rate limit) and fills only the empty fields. The control i
    **Spending limits (Google and LocationIQ):** `COMMERCE_GEOCODING_DAILY_LIMIT` caps uncached
    lookups per day for the whole store (default `300`, about 9,000 a month, under Google's free
    10,000; `0` removes the cap). Once it is reached the action answers like a failed lookup ("The
-   address lookup failed…") until midnight in the app's timezone, and the shopper enters the
+   address lookup failed…") until midnight in the store's time zone, and the shopper enters the
    address by hand. One answer per position rounded to four decimals (about 11 m) is cached for
    `COMMERCE_GEOCODING_CACHE_SECONDS` (default `86400`, one day; `0` disables it), and cached
    answers don't count against the cap. Commerce also keeps to the provider's per-second limit

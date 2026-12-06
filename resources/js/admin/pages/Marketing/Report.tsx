@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { rate, statusLabel } from '../../lib/marketing';
+import { formatDateTime } from '../../lib/dates';
 
 interface Props {
     campaign: {
@@ -16,7 +17,7 @@ interface Props {
 }
 
 const people = (n: number) => (n === 1 ? t(':count person', { count: n.toLocaleString() }) : t(':count people', { count: n.toLocaleString() }));
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(panelLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const when = (iso: string | null) => formatDateTime(iso);
 const tones: Record<string, string> = { sent: 'ok', queued: 'info', sending: 'info', failed: 'error', skipped: 'neutral', active: 'ok', paused: 'warning', cancelled: 'error', scheduled: 'info' };
 
 /** Commerce/Marketing/Report: a campaign's or automation's results. Refreshes itself while emails are going out. */

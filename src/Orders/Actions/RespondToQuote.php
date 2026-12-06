@@ -16,6 +16,7 @@ use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Orders\Timeline;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Staff price a quote request (ARCHITECTURE.md §12.4): lines, unit
@@ -65,7 +66,7 @@ class RespondToQuote
             if ($state->isEmpty()) {
                 throw ValidationException::withMessages(['lines' => __('A quote needs at least one product.')]);
             }
-            $validUntil ??= now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14))->endOfDay();
+            $validUntil ??= StoreTime::endOfDay(StoreTime::local(now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14))));
 
             $locked->adjustments()->delete();
             OrderItem::query()->where('order_id', $locked->id)->whereNotNull('parent_id')->delete();

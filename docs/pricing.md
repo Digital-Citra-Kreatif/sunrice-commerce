@@ -340,10 +340,10 @@ How it works:
   an active sale (`Promotions\FlashSales\FlashSaleSchedule`, a `lifetimeUsing()` of the CMS page
   cache): a home page kept at 23:59:30 before a midnight sale lives 30 seconds. Saving or deleting a
   sale bumps the catalog version, which drops kept pages and re-reads the times.
-- **Timezones.** The admin form takes times in the browser's timezone and sends them as UTC; they
-  are stored in the store's timezone (`app.timezone`, Settings → General), so "00:00" in Jakarta is
-  00:00 WIB (17:00 UTC the day before) whichever zone the server runs in. The storefront shows times
-  in the store's timezone with its abbreviation ("Ends 13 Dec, 23:59 WIB",
+- **Timezones.** The admin form takes times in the store's zone (`commerce.timezone`, else
+  `app.timezone`; see [Time zones](time-zones.md)) and saves that moment, so "00:00" typed for a
+  Jakarta store is 00:00 WIB (17:00 UTC the day before) whichever zone storage or the server uses.
+  The storefront shows times in the store's zone with its name ("Ends 13 Dec, 23:59 WIB",
   `FlashSaleDates::label()`). Before 0.6.43 a store on any timezone but UTC started and ended its sales
   hours off, and the tick fired "started" again every minute for hours.
 - **When a sale ends during checkout.** The cart and checkout lines show the sale's name and its

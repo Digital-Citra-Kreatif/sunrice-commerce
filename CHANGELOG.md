@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.57 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. No migration. Stores whose shoppers live in another
+zone than `app.timezone` (e.g. UTC storage, a Jakarta store) set `COMMERCE_TIMEZONE=Asia/Jakarta`,
+then run `php artisan commerce:stats --rebuild` and `php artisan cache:clear`. Nothing stored
+changes: every order, sale and voucher keeps its real moment. See docs/time-zones.md.
+
+### Added
+
+- **Store time zone** (`commerce.timezone` / `COMMERCE_TIMEZONE`, falling back to `app.timezone`):
+  what shoppers and staff read and type, apart from the zone dates are stored in. Follows it:
+  storefront labels ("Ends 13 Dec, 22:00 WIB"), order pages and lists, payment deadlines, emails,
+  invoices/quotations ("7 December 2026, 00:30 WIB"), document number dates, admin lists, order and
+  customer pages, date inputs ("Starts (WIB)"), campaign "Send at" and "Paid on", order/customer
+  date filters, report and dashboard days and presets (midnight WIB), the nightly stats run (00:20
+  store time), gift card / quote / points end-of-day, automations' default quiet-hours clock.
+- Zone names shoppers know: WIB (Asia/Jakarta, Asia/Pontianak), WITA (Asia/Makassar), WIT
+  (Asia/Jayapura); tzdata's numeric "+08" reads "UTC+8".
+- `Support\StoreTime` (zone, local, format, date, parse, startOfDay/endOfDay, today, abbreviation)
+  and the Blade helpers `commerce_time()` / `commerce_date()`; admin `lib/dates.ts`
+  `formatDateTime()` / `formatDate()` and the shared `commerce.timezone_label` prop.
+
+### Fixed
+
+- Admin order, customer, loyalty, inventory and campaign pages showed times in the device's zone
+  without saying which; they now use the store's zone with its name.
+- The bank-transfer confirmation refused a transfer dated "today" between 00:00 and 07:00 WIB on a
+  UTC server (`before_or_equal:today` was UTC's today); gift card "Redeem by" and quote "Valid
+  until" had the same off-by-one and ended at 23:59 UTC, not the store day's end.
+- A campaign scheduled in the admin used the device's zone for "Send at".
+
 ## 0.6.56 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.

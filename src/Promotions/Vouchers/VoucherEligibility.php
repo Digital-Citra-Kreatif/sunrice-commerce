@@ -9,6 +9,7 @@ use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Promotions\TargetMatcher;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\MoneyFormatter;
+use Sunrice\Commerce\Support\StoreTime;
 
 /**
  * Checks a voucher against a calculation, in order (ARCHITECTURE.md §9.3);
@@ -29,7 +30,7 @@ class VoucherEligibility
             return new Eligibility('inactive');
         }
         if ($voucher->starts_at !== null && $voucher->starts_at > $now) {
-            return new Eligibility('not_started', params: ['date' => $voucher->starts_at->isoFormat('D MMM YYYY HH:mm')]);
+            return new Eligibility('not_started', params: ['date' => StoreTime::format($voucher->starts_at, 'j M Y, H:i')]);
         }
         if ($voucher->ends_at !== null && $voucher->ends_at <= $now) {
             return new Eligibility('expired');
