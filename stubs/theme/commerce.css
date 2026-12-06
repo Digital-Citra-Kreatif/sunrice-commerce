@@ -1428,6 +1428,8 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-tiers__row > :last-child { padding-inline-end: 8px; }
 .commerce-tiers__next { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--commerce-tier-note, var(--commerce-fg)); }
 .commerce-tiers__next[hidden] { display: none; }
+/* 0.6.45: the last step reached by tapping +: the note keeps its room, invisible, so nothing below it moves. */
+.commerce-tiers__next.is-reached { visibility: hidden; }
 .commerce-card__bulk { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--commerce-sale); }
 [data-commerce-disable~="bulk-hint"] .commerce-card__bulk { display: none; }
 /* 0.6.44: compact — a small tag + the saving on one line, the nudge on the next, with room above the stepper. */
