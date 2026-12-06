@@ -1,5 +1,5 @@
-import { i as ne, d as Ge, u as Je, a as m, t, R as u, m as Ne, j as c, b as e, P as Ue, F as K, S as Qe, c as Ce, n as Ke, q as Ye, r as Ze, s as Y, T as Xe } from "./main-Cr_6RyVE.js";
-import { I as $ } from "./InputError-2vnveHk8.js";
+import { i as ne, d as Ge, u as Je, a as m, t, R as u, m as Ne, j as c, b as e, P as Ue, F as K, S as Qe, c as Ce, n as Ke, q as Ye, r as Ze, s as Y, T as Xe } from "./main-CWMEYPfi.js";
+import { I as $ } from "./InputError-DsTtBYQr.js";
 import { a as ce, u as et, s as tt, g as nt, d as Se, i as ct } from "./marketing-YE-fSu4F.js";
 const at = { active: "ok", paused: "warning", scheduled: "info", draft: "neutral" };
 function mt({ campaign: a, locales: w, mainLocale: j, rules: h, tags: N, triggers: D, templates: S, reachable: E, bodyFields: R, currency: Z, timezones: A = [] }) {
@@ -417,7 +417,7 @@ function mt({ campaign: a, locales: w, mainLocale: j, rules: h, tags: N, trigger
               className: "cm:flex cm:w-full cm:items-baseline cm:justify-between cm:gap-2 cm:rounded cm:px-2 cm:py-1 cm:text-left cm:hover:bg-muted",
               children: [
                 /* @__PURE__ */ e("code", { className: "cm:text-xs", children: `{${n}}` }),
-                /* @__PURE__ */ e("span", { className: "cm:text-xs cm:text-muted-foreground", children: l })
+                /* @__PURE__ */ e("span", { className: "cm:text-xs cm:text-muted-foreground", children: t(l) })
               ]
             }
           ) }, n)) }) })

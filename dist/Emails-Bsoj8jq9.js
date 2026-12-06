@@ -1,4 +1,4 @@
-import { i as b, t as a, b as t, x as v, c as x, j as i, a as c, F as k, S as y } from "./main-Cr_6RyVE.js";
+import { i as b, t as a, b as t, x as v, c as x, j as i, a as c, F as k, S as y } from "./main-CWMEYPfi.js";
 function N({ sections: d, emails: l }) {
   const { CollapsibleCard: o, CollapsibleCardGroup: h, Switch: u, Button: n } = x, { Link: p, router: m } = b, g = [[a("To customers"), l.filter((s) => s.audience === "customer")], [a("To staff"), l.filter((s) => s.audience === "staff")]];
   return /* @__PURE__ */ t(v, { sections: d, current: "emails", title: a("Emails"), description: a("What the store sends, and to whom. Open an email to change its texts, recipients and attachments."), children: /* @__PURE__ */ t(h, { className: "cm:gap-6", children: g.map(([s, r]) => r.length > 0 && // Folds away, remembered per browser; folded, it says how many are sent.

@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Http\Controllers\Admin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Features\BuiltinFeatures;
 use Sunrice\Commerce\Features\FeatureRegistry;
@@ -31,7 +32,7 @@ class FeaturesController extends Controller
                 'switched_on' => $explain['switched_on'],
                 'active' => $explain['active'],
                 'reasons' => array_map(fn (string $reason) => static::reason($reason, $registry), $explain['reasons']),
-                'requires' => array_map(fn (string $k) => $registry->get($k)->label ?? $k, $features->requirements($feature, $mode)),
+                'requires' => array_map(fn (string $k) => AdminWords::say($registry->get($k)->label ?? $k), $features->requirements($feature, $mode)),
                 'dependents' => array_values(array_filter(
                     array_map(fn (string $k) => $features->active($k) ? ['key' => $k, 'label' => $registry->get($k)->label ?? $k] : null, $registry->dependentsOf($feature->key)),
                 )),

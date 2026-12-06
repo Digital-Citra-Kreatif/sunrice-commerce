@@ -1,4 +1,4 @@
-import { i as $, d as A, u as B, a as d, t as r, R as E, j as i, b as e, P as H, F as k, S as b, c as R, g as o, n as D } from "./main-Cr_6RyVE.js";
+import { i as $, d as A, u as B, a as d, t as r, R as E, j as i, b as e, P as H, F as k, S as b, c as R, g as o, n as D } from "./main-CWMEYPfi.js";
 import { s as T, r as u } from "./marketing-YE-fSu4F.js";
 const g = (c) => c === 1 ? r(":count person", { count: c.toLocaleString() }) : r(":count people", { count: c.toLocaleString() }), s = (c) => D(c), j = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info" };
 function U({ campaign: c, stats: n, links: f, recipients: x }) {
