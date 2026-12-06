@@ -259,3 +259,13 @@ it('checks stock while prices are hidden from guests', function () {
     app(AdjustStock::class)->handle($this->mug, 5, set: true);
     expect(app(SendStockAlerts::class)->handle())->toBe(1);
 });
+
+it('takes no alert for a product shoppers can\'t see (draft or removed): its name would reach the address once it\'s back', function () {
+    unpublishEntry($this->mug->product->entry_id);
+    app()->forgetScopedInstances();
+    $this->post('/stock-alerts', ['variant' => $this->mug->id, 'email' => 'x@example.com'])->assertNotFound();
+
+    $this->mug->product->forceFill(['removed_at' => now()])->save();
+    $this->post('/stock-alerts', ['variant' => $this->mug->id, 'email' => 'x@example.com'])->assertNotFound();
+    expect(StockAlert::query()->count())->toBe(0);
+});
