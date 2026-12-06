@@ -713,6 +713,7 @@ underneath takes over.
 | `mega-menu` | `storefront.mega_menu.enabled` | `<x-commerce::mega-menu>` renders nothing, wherever it is placed; the theme's own links stay |
 | `cart-in-place` | `storefront.cart_in_place` | A cart page line's quantity change and Remove are normal form posts that reload the cart at the line |
 | `reviews-dialog` | `storefront.reviews_dialog` | No All reviews dialog; "See all reviews (N)" goes to the reviews page (`reviews/{product}`) |
+| `deferred-sections` | `storefront.deferred_sections` | `<x-commerce::deferred>` parts (the product page's reviews and recommendations) are in the first HTML instead of loading as the shopper scrolls near ([performance.md](performance.md#deferred-sections)) |
 | `address-dialog` | `storefront.account_address_dialog` | My Account → Addresses: Add address and Edit go to the page's address form instead of the address popup |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
@@ -1090,6 +1091,18 @@ document.addEventListener('commerce:toast', (event) => {
   error answer goes to that page of the reviews page instead. `commerce:reviews` follows each page.
 - **Your own:** leave `$dialogUrl` out of a copied `partials.reviews` (or switch the pattern off) and
   open the reviews page, or fetch `reviews/{product}/list` into your own panel.
+
+### Deferred sections
+
+- **Off:** `'deferred_sections' => false`, or `data-commerce-disable="deferred-sections"` on the
+  `<x-commerce::deferred>` component: its slot is rendered in place.
+- **Data:** the page's own address with `?deferred=1` answers every deferred part between
+  `<!--commerce:deferred:NAME-->` and `<!--/commerce:deferred-->` marks (`X-Robots-Tag: noindex, nofollow`).
+- **Keep:** `data-commerce-deferred` (the part's name) and `data-commerce-deferred-url` on the placeholder.
+- **Behaviour:** one request when a placeholder comes within ~1000px of the screen or the `#hash` names
+  it; each placeholder is swapped for its part, its scripts run, its dialogs are set up and
+  `commerce:deferred` fires. Details in [performance.md](performance.md#deferred-sections).
+- **Your own:** fetch `?deferred=1` yourself and cut the marks, or render the parts in place.
 
 ### Live search count
 

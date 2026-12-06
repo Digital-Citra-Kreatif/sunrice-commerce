@@ -140,7 +140,9 @@ it('adds information fields to existing blueprints and preserves published catal
     $page = $this->get('/products/original-shirt')->assertOk();
     $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
     expect($document->querySelector('#size-guide details p')?->textContent)->toBe('Original measurements')
-        ->and($document->querySelector('#size-guide-dialog'))->not->toBeNull();
+        ->and($document->querySelector('#size-guide-dialog'))->not->toBeNull()
+        // 0.6.36: a compact card sized to the table on phones too, not a full screen.
+        ->and($document->querySelector('#size-guide-dialog')?->getAttribute('class'))->toContain('commerce-dialog--compact');
 
     saveCatalogContentProduct('Accordion override', [
         'size_guide' => '<p>Inline measurements</p>',

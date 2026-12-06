@@ -28,6 +28,7 @@ use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
 use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentResult;
+use Sunrice\Commerce\Wishlist\WishlistManager;
 use Workbench\App\Commerce\TestTransfer;
 use Workbench\App\Models\User;
 use Workbench\App\Providers\AdminPanelProvider;
@@ -97,6 +98,34 @@ final class Scenarios
         app(CartManager::class)->refresh();
 
         return app(AddToCart::class)->handle((int) $a['variant'], (int) ($a['quantity'] ?? 1))->cart_id;
+    }
+
+    /**
+     * A tap of the wishlist heart (add, or remove when `remove` is set): by a
+     * guest whose browser has no wishlist cookie yet (`session`) or by an
+     * account (`user`).
+     *
+     * @param  array{session?: string, user?: int, product: int, variant?: int|null, remove?: bool}  $a  @return int the wishlist it used (0 when none)
+     */
+    public static function tapWishlist(array $a): int
+    {
+        if (isset($a['user'])) {
+            self::signIn((int) $a['user']);
+        } else {
+            $session = app('session')->driver();
+            $session->setId((string) $a['session']);
+            $session->start();
+            request()->setLaravelSession($session);
+        }
+        $wishlists = app(WishlistManager::class);
+        $variant = isset($a['variant']) ? (int) $a['variant'] : null;
+        if (! empty($a['remove'])) {
+            $wishlists->remove((int) $a['product'], $variant);
+
+            return $wishlists->current()?->id ?? 0;
+        }
+
+        return $wishlists->add((int) $a['product'], $variant)->wishlist_id;
     }
 
     /** @param  array{payment: int, reference?: string}  $a */

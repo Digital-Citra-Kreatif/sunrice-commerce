@@ -200,6 +200,10 @@ return [
         // On product pages, "See all reviews (23)" opens the reviews in a dialog, 10 a page, with Previous
         // and Next; false: the link goes to the reviews page (/reviews/{product}).
         'reviews_dialog' => true,
+        // Parts of a page far below the fold wrapped in <x-commerce::deferred> (the product page's reviews,
+        // upsells and related products) leave the first HTML and load when the visitor scrolls near them,
+        // so the page fits the first network round trip (docs/performance.md); false: they're in the page.
+        'deferred_sections' => true,
         // My Account → Addresses: Add address and Edit open the same popup as checkout's address and save in
         // place; false: they go to the page's address form.
         'account_address_dialog' => true,

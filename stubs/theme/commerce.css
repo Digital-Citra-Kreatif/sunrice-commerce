@@ -383,12 +383,15 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 :is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose :is(h1, h2, h3, h4, h5, h6) { margin: 22px 0 6px; font-size: var(--commerce-dialog-heading-size); font-weight: var(--commerce-dialog-heading-weight); line-height: 1.35; letter-spacing: 0; text-transform: none; color: var(--commerce-fg); }
 :is(.commerce-dialog, .commerce-checkout-address-dialog) .commerce-prose a { color: var(--commerce-fg); text-decoration: underline; text-underline-offset: 3px; }
 /* Phones: forms and long text fill the screen (no card, corners or double padding); short content and
-   confirmations are bottom sheets (.commerce-dialog--sheet, the cart and order-cancel confirmations). */
+   confirmations are bottom sheets (.commerce-dialog--sheet, the cart and order-cancel confirmations);
+   reference popups (.commerce-dialog--compact, 0.6.36: product information and the size guide) stay the
+   centred card sized to their content, the body scrolling inside when it's taller than the screen. */
 @media (max-width: 599px) {
-    .commerce-dialog:not(.commerce-dialog--sheet) { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-    .commerce-dialog__footer, .commerce-dialog:not(.commerce-dialog--sheet) .commerce-dialog__body:last-child { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .commerce-dialog:not(.commerce-dialog--sheet, .commerce-dialog--compact) { width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+    .commerce-dialog__footer, .commerce-dialog:not(.commerce-dialog--sheet, .commerce-dialog--compact) .commerce-dialog__body:last-child { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .commerce-dialog.commerce-dialog--sheet { width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 48px); border-width: 1px 0 0; border-radius: var(--commerce-sheet-radius, 12px) var(--commerce-sheet-radius, 12px) 0 0; padding-bottom: env(safe-area-inset-bottom); }
     .commerce-dialog--sheet[open] { animation: commerce-sheet-in .2s ease-out; }
+    .commerce-dialog.commerce-dialog--compact { width: calc(100% - 24px); max-width: 720px; max-height: calc(100dvh - 48px); margin: auto; }
 }
 @keyframes commerce-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .commerce-dialog--sheet[open] { animation: none; } }
@@ -516,6 +519,8 @@ dialog:where([class*="commerce-"]) { margin: auto; }
     .commerce-listing__views a { width: 40px; }
 }
 .commerce-listing, .commerce-reviews { scroll-margin-top: calc(var(--commerce-header) + 16px); }
+/* A deferred part's placeholder (<x-commerce::deferred>, 0.6.36): a box to watch, swapped for the part when it nears. */
+.commerce-deferred { min-height: 1px; scroll-margin-top: calc(var(--commerce-header) + 16px); }
 .commerce-products__count { margin: 0 0 16px; font-size: 13px; color: var(--commerce-muted); }
 .commerce-filters { display: flex; flex-direction: column; }
 .commerce-filters__head { display: flex; align-items: center; justify-content: space-between; }

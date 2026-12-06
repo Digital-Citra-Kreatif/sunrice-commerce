@@ -14,6 +14,8 @@ use Sunrice\Cms\Site\Page;
 use Sunrice\Cms\Site\Site;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Catalog\FilterUrls;
+use Sunrice\Commerce\Catalog\ProductGallery;
+use Sunrice\Commerce\Catalog\ProductImageAlt;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\StorefrontStructure;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -147,8 +149,12 @@ final class StoreSeo
             $changes['description'] = $this->productDescription($view);
             $changes['own_description'] = true;
         }
-        if ($this->fallbackImage($tags) && ($image = $schema->images($view)[0] ?? null) !== null) {
-            $changes += self::image($image);
+        $first = $schema->images($view)[0] ?? null;
+        if ($this->fallbackImage($tags) && $first !== null) {
+            $changes += self::image($first, self::productAlt($view));
+        } elseif ($first !== null && is_string($tags['image'] ?? null) && str_contains($tags['image'], pathinfo((string) $first->path, PATHINFO_FILENAME))) {
+            // The CMS took the first photo from the gallery field: its alt text as the gallery shows it (0.6.36).
+            $changes['image_alt'] = self::productAlt($view);
         }
         if ($view->stock['status'] === 'out_of_stock' && (bool) $settings->get('catalog.seo_noindex_out_of_stock', false)) {
             $changes['noindex'] = true;
@@ -196,7 +202,7 @@ final class StoreSeo
             foreach ($listed->entries() as $entry) {
                 $view = commerce_product($entry);
                 if ($view !== null && ($image = app(ProductSchema::class)->images($view)[0] ?? null) !== null) {
-                    $changes += self::image($image);
+                    $changes += self::image($image, self::productAlt($view));
                     break;
                 }
             }
@@ -414,12 +420,20 @@ final class StoreSeo
      *
      * @return array{image: string, image_width: int|null, image_height: int|null, image_alt: string|null}
      */
-    private static function image(Media $media): array
+    private static function image(Media $media, ?string $alt = null): array
     {
-        $alt = $media->altIn();
+        $alt ??= $media->altIn();
 
         return ['image' => url($media->url()), 'image_width' => $media->width, 'image_height' => $media->height,
             'image_alt' => is_string($alt) && trim($alt) !== '' ? Str::squish($alt) : null];
+    }
+
+    /** The product's first photo's alt text, as its gallery shows it (ProductImageAlt). */
+    private static function productAlt(ProductView $view): ?string
+    {
+        ['gallery' => $gallery, 'variantImages' => $variantImages] = ProductGallery::forEntry($view->entry, $view);
+
+        return ProductImageAlt::forGallery($gallery->take(1), $variantImages, $view->title(), $view)[0] ?? null;
     }
 
     /** Plain text: no tags, entities or runs of spaces. */

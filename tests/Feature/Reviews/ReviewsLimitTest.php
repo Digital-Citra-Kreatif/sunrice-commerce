@@ -20,6 +20,8 @@ use Workbench\App\Models\User;
 // opens the All reviews dialog, which loads the pages from /reviews/{product}/list.
 
 beforeEach(function () {
+    // The reviews as the page renders them in place (deferred-sections is covered by DeferredSectionsTest).
+    config(['commerce.storefront.deferred_sections' => false]);
     checkoutStore(['price' => 50000]);
     $this->product = Product::query()->sole();
 });
@@ -193,7 +195,7 @@ it('keeps the link but leaves the dialog out once reviews-dialog is off', functi
         ->and($document->querySelector('[data-commerce-reviews-all]')?->getAttribute('href'))->toBe(url("/reviews/{$this->product->id}"))
         ->and($document->querySelector('[data-commerce-reviews-all]')?->getAttribute('data-commerce-reviews-all'))->toBe('')
         ->and($document->querySelector('[data-commerce-reviews-dialog]'))->toBeNull()
-        ->and($document->querySelector('script[src*="commerce.js"]')?->getAttribute('data-commerce-disable'))->toBe('reviews-dialog');
+        ->and($document->querySelector('script[src*="commerce.js"]')?->getAttribute('data-commerce-disable'))->toBe('reviews-dialog deferred-sections');
 });
 
 it('keeps the buyer\'s own review and the form beside the shortened list', function () {

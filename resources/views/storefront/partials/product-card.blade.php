@@ -29,7 +29,8 @@
     <a href="{{ $entry->url() }}" class="commerce-card__link">
         <span class="commerce-card__media">
             @if ($images->isNotEmpty())
-                <img class="commerce-card__image" src="{{ $images[0]->url() }}" alt="{{ $images[0]->alt ?? $entry->title }}" loading="lazy" width="600" height="750">
+                {{-- No alt text: the link's name is the title right below, so the photo would repeat it (0.6.36). --}}
+                <img class="commerce-card__image" src="{{ $images[0]->url() }}" alt="" loading="lazy" width="600" height="750">
                 @if ($images->count() > 1)
                     <img class="commerce-card__image commerce-card__image--alt" src="{{ $images[1]->url() }}" alt="" loading="lazy" width="600" height="750">
                 @endif

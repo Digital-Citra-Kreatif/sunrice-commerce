@@ -33,6 +33,7 @@ Constructor arguments in camelCase are kebab-case attributes: `onSale` is `on-sa
 - [`commerce::wishlist-button`](#commercewishlist-button)
 - [`commerce::compare-button`](#commercecompare-button)
 - [`commerce::reviews`](#commercereviews)
+- [`commerce::deferred`](#commercedeferred)
 - [`commerce::whatsapp`](#commercewhatsapp)
 - [`@commerceFeature`](#commercefeature)
 
@@ -710,6 +711,13 @@ every review shows), `$dialogUrl` (the dialog's fragment endpoint, or `null` whi
 `reviews-dialog` pattern is off), `$breakdown` (rating => count), `$blocked` (`sign_in`,
 `buyers_only` or `null` when the form shows), `$ownReview`, `$guest` and `$captcha`. Each review is
 `partials.review`.
+
+## commerce::deferred
+
+`<x-commerce::deferred name="reviews" id="reviews">…</x-commerce::deferred>` (since 0.6.36): its slot
+leaves the page's first HTML and loads when the shopper scrolls near (pattern `deferred-sections`).
+`name` tells the parts apart, `id` (optional) goes on the placeholder so a `#reviews` link still
+lands there. See [performance.md](performance.md#deferred-sections).
 
 ## commerce::whatsapp
 

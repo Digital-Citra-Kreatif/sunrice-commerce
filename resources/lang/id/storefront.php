@@ -368,6 +368,8 @@ return [
         'colors' => '[1,*] :count warna',
         'images' => 'Foto produk',
         'image_n' => 'Foto :n',
+        'image_alt_variant' => ':title — :variant',
+        'image_alt_n' => ':title, foto :n dari :count',
         'description' => 'Deskripsi',
         'upsells' => 'Pilihan yang lebih baik',
         'bundle_contents' => 'Isi paket',
