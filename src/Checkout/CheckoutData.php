@@ -8,6 +8,7 @@ use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Pricing\CalculationState;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\AddressRules;
+use Sunrice\Commerce\Support\MapPin;
 
 /**
  * What the customer entered at checkout, kept on the cart
@@ -145,11 +146,14 @@ final class CheckoutData
             return null;
         }
         if ($this->billingSame()) {
-            return $this->shippingAddress();
+            $address = $this->shippingAddress();
+
+            // The map pin is for the courier, not the invoice.
+            return $address === null ? null : MapPin::without($address);
         }
         $address = $this->get('billing_address');
 
-        return is_array($address) && array_filter($address) !== [] ? $address : null;
+        return is_array($address) && array_filter($address) !== [] ? MapPin::without($address) : null;
     }
 
     public function shippingRate(): ?string

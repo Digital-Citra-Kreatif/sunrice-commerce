@@ -7,6 +7,7 @@ import { errorsUnder, fromSelect, isShown, numberValue, optionsOf, SELECT_NONE, 
 import ChoicesField from '../fields/ChoicesField';
 import DateTimeRangeField from '../fields/DateTimeRangeField';
 import MoneyField from '../fields/MoneyField';
+import MapPointField from '../fields/MapPointField';
 import RegionField from '../fields/RegionField';
 import TargetsField from '../fields/TargetsField';
 import { TokenText, type Token } from '../fields/TokenText';
@@ -23,6 +24,7 @@ export const COMMERCE_INPUTS: Record<string, React.ComponentType<FieldProps<any>
     commerce_money: MoneyField,
     commerce_datetime_range: DateTimeRangeField,
     commerce_region: RegionField,
+    commerce_map_point: MapPointField,
     commerce_targets: TargetsField,
     commerce_choices: ChoicesField,
 };

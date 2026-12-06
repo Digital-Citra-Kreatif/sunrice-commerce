@@ -1021,6 +1021,223 @@
         draftFields.find(function (input) { return input.name.endsWith('[country]'); })?.dispatchEvent(new Event('change'));
     }
 
+    // Map pins (partials.address-pin, docs/addresses.md#map-pins). Whether an edit moved the address somewhere else, so
+    // its pin no longer belongs to it: another country, city or district, or the street line rewritten (more than a
+    // third of its letters). Filling in a part that was empty is no change. Support\MapPin::changedSubstantially() is the
+    // same rule on the server.
+    function pinMoved(before, after) {
+        var lower = function (value) { return String(value || '').trim().toLowerCase(); };
+        if ((lower(before.country) || 'id') !== (lower(after.country) || 'id')) return true;
+        if (['city_code', 'district_code', 'city'].some(function (key) { return lower(before[key]) && lower(before[key]) !== lower(after[key]); })) return true;
+        var clean = function (value) { return lower(value).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
+        var a = clean(before.line1);
+        var b = clean(after.line1);
+        if (!a || a === b || b.includes(a)) return false;
+        var row = Array.from({ length: b.length + 1 }, function (_, i) { return i; });
+        for (var i = 1; i <= a.length; i++) {
+            var previous = row[0];
+            row[0] = i;
+            for (var j = 1; j <= b.length; j++) {
+                var saved = row[j];
+                row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+                previous = saved;
+            }
+        }
+        return row[b.length] > Math.max(3, Math.floor(Math.max(a.length, b.length) / 3));
+    }
+
+    // commerce-map.js (Leaflet or Google Maps behind one small API) loads only when a shopper opens a pin's map.
+    var mapScript = null;
+    function loadMapScript(src) {
+        if (window.CommerceMap) return Promise.resolve(window.CommerceMap);
+        mapScript ||= new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = function () { window.CommerceMap ? resolve(window.CommerceMap) : reject(new Error('Map script')); };
+            script.onerror = function () { mapScript = null; reject(new Error('Map script')); };
+            document.head.append(script);
+        });
+        return mapScript;
+    }
+
+    // An address form's map pin: the hidden latitude/longitude/pin_source inputs, the status line, and the map panel
+    // opened by "Set pin on map" / "Adjust pin". A pin is only set by the shopper (Use my location, Use this pin) and
+    // cleared by Remove pin or by rewriting the address (pinMoved). options.dialog: the popup the form lives in.
+    function enhancePin(scope, options) {
+        var box = scope?.querySelector('[data-commerce-pin]');
+        if (!box || patternOff('map-pin', box)) return null;
+        var prefix = box.dataset.prefix + '[';
+        var input = function (key) { return box.querySelector('[data-commerce-pin-field="' + key + '"]'); };
+        var lat = input('latitude');
+        var lng = input('longitude');
+        var source = input('pin_source');
+        var status = box.querySelector('[data-commerce-pin-status]');
+        var openButton = box.querySelector('[data-commerce-pin-open]');
+        var removeButton = box.querySelector('[data-commerce-pin-remove]');
+        var panel = box.querySelector('[data-commerce-pin-panel]');
+        var help = box.querySelector('[data-commerce-pin-help]');
+        var canvas = box.querySelector('[data-commerce-pin-map]');
+        var useButton = box.querySelector('[data-commerce-pin-use]');
+        var cancelButton = box.querySelector('[data-commerce-pin-cancel]');
+        var config = {};
+        try { config = JSON.parse(box.dataset.map || '{}'); } catch (_) { config = {}; }
+        var baseline = null;
+        var mark = '';
+        var map = null;
+        var suggested = '';
+        var opening = 0;
+        if (!lat || !lng || !openButton || !panel || !canvas) return null;
+        openButton.hidden = false;
+
+        function text(key) {
+            var field = scope.querySelector('[name="' + prefix + key + ']"]');
+            return field && !field.disabled ? (field.value || field.dataset.value || '') : '';
+        }
+        function snapshot() {
+            return { country: text('country'), city_code: text('city_code'), district_code: text('district_code'), city: text('city'), line1: text('line1') };
+        }
+        function has() { return lat.value !== '' && lng.value !== ''; }
+        function key() { return lat.value + ',' + lng.value; }
+        function render(message) {
+            status.textContent = status.dataset[message || (has() ? 'saved' : 'none')] || '';
+            openButton.textContent = has() ? openButton.dataset.adjust : openButton.dataset.add;
+            removeButton.hidden = !has();
+        }
+        function changed() {
+            lat.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        function set(latitude, longitude, from) {
+            lat.value = (Math.round(latitude * 1e7) / 1e7).toString();
+            lng.value = (Math.round(longitude * 1e7) / 1e7).toString();
+            source.value = from;
+            baseline = snapshot();
+            mark = key();
+            render();
+            changed();
+        }
+        function clear(message) {
+            lat.value = lng.value = source.value = '';
+            baseline = null;
+            mark = '';
+            render(message);
+            changed();
+        }
+        function close(focus) {
+            opening++;
+            map?.destroy();
+            map = null;
+            panel.hidden = true;
+            openButton.setAttribute('aria-expanded', 'false');
+            if (focus) openButton.focus({ preventScroll: true });
+        }
+        // The form was filled with another address (a saved one, a fresh popup): its pin, if any, belongs to that text.
+        function sync() {
+            close(false);
+            baseline = has() ? snapshot() : null;
+            mark = has() ? key() : '';
+            render();
+        }
+
+        function watch(event) {
+            if (box.contains(event.target) || !has()) return;
+            if (key() !== mark) {
+                // Filled by a script (a saved address, Use my location): start comparing from here.
+                baseline = snapshot();
+                mark = key();
+                return;
+            }
+            if (baseline && pinMoved(baseline, snapshot())) clear('cleared');
+        }
+        scope.addEventListener('input', watch);
+        scope.addEventListener('change', watch);
+        options?.dialog?.addEventListener('close', function () { close(false); });
+
+        removeButton.addEventListener('click', function () {
+            close(false);
+            clear('none');
+            openButton.focus({ preventScroll: true });
+        });
+        cancelButton.addEventListener('click', function () { close(true); });
+
+        function locate() {
+            if (!config.locate) return Promise.resolve(null);
+            var body = snapshot();
+            body.province_code = text('province_code');
+            body.state = text('state');
+            if (!body.city_code && !body.city) return Promise.resolve(null);
+            return fetch(config.locate, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(body),
+                credentials: 'same-origin',
+                cache: 'no-store',
+            }).then(function (response) { return response.ok ? response.json() : null; }).catch(function () { return null; });
+        }
+
+        openButton.addEventListener('click', function () {
+            if (!panel.hidden) {
+                close(true);
+                return;
+            }
+            var attempt = ++opening;
+            panel.hidden = false;
+            openButton.setAttribute('aria-expanded', 'true');
+            help.textContent = help.dataset.loading || '';
+            useButton.disabled = true;
+            Promise.all([loadMapScript(config.script), has() ? null : locate()]).then(function (results) {
+                if (attempt !== opening) return null;
+                var found = results[1];
+                var centre = config.centre || null;
+                var zoom = centre ? 13 : 5;
+                suggested = '';
+                if (has()) {
+                    centre = [parseFloat(lat.value), parseFloat(lng.value)];
+                    zoom = 17;
+                } else if (found && (found.status === 'address' || found.status === 'city')) {
+                    centre = [found.latitude, found.longitude];
+                    zoom = found.status === 'address' ? 17 : 13;
+                    suggested = found.status;
+                }
+                return results[0].create(canvas, {
+                    provider: config.provider,
+                    leaflet: config.leaflet,
+                    tiles: config.tiles,
+                    attribution: config.attribution,
+                    googleKey: config.google_key,
+                    centre: centre || [-2.5, 118],
+                    zoom: zoom,
+                    markerLabel: canvas.dataset.markerLabel || '',
+                    onMove: function () { useButton.disabled = false; },
+                }).then(function (created) {
+                    if (attempt !== opening) {
+                        created.destroy();
+                        return;
+                    }
+                    map = created;
+                    help.textContent = (suggested && help.dataset[suggested]) ? help.dataset[suggested] + ' ' + help.dataset.help : help.dataset.help;
+                    // The store's spot or a country view is no guess at the shopper's door: only a moved pin can be used.
+                    useButton.disabled = !has() && !suggested;
+                    canvas.focus?.({ preventScroll: true });
+                });
+            }).catch(function () {
+                if (attempt !== opening) return;
+                help.textContent = help.dataset.failed || '';
+            });
+        });
+
+        useButton.addEventListener('click', function () {
+            if (!map) return;
+            var point = map.point();
+            var from = map.moved() ? 'map' : (suggested ? 'geocoded' : (source.value || 'map'));
+            set(point[0], point[1], from);
+            close(true);
+        });
+
+        sync();
+        return { sync: sync, set: set, clear: clear, has: has, close: close };
+    }
+
     // "Use my location" ([data-commerce-location], partials.address-location) in an address form: checkout's address
     // and My Account's address popup. options: prefix (the inputs' name), saved (checkout's saved-address select),
     // blocked() (no lookup now), refresh() (after filling an inline form).
@@ -1086,11 +1303,12 @@
         editor.addEventListener('change', edit);
         dialog?.addEventListener('close', function () { reset(false); });
 
+        // Returns false when the shopper's own typing was kept (the position isn't their address then).
         function apply(result, before) {
             var suggested = result.fields || {};
             if (!suggested.country) {
                 stop(result.status);
-                return;
+                return true;
             }
             var same = function (left, right) {
                 return typeof right === 'string' && left.trim().toLowerCase() === right.trim().toLowerCase();
@@ -1104,7 +1322,7 @@
             });
             if (mismatch || (before.line2 && !before.line1)) {
                 stop('preserved');
-                return;
+                return false;
             }
 
             var fill = fields.filter(function (field) {
@@ -1113,12 +1331,13 @@
             });
             if (!fill.length) {
                 stop(hasAddress || edited.size ? 'preserved' : 'ambiguous');
-                return;
+                return !hasAddress && !edited.size;
             }
             // Set the accepted region chain together. The ordinary country handler loads its options.
             stop(result.status);
             fillAddressFields(Object.assign({}, suggested, result.regions), fill, fields);
             if (!dialog) options.refresh?.();
+            return true;
         }
 
         button.addEventListener('click', function () {
@@ -1146,6 +1365,14 @@
                 geolocation.getCurrentPosition(function (position) {
                     if (!current()) return;
                     var coords = position.coords;
+                    // The position also becomes the address's map pin (with pins on), if it is precise enough.
+                    var pin = options.pin && coords.accuracy <= 100 ? function () { options.pin.set(coords.latitude, coords.longitude, 'gps'); } : null;
+                    if (!box.dataset.url) {
+                        // No address lookup in this store: the button only sets the pin.
+                        pin?.();
+                        stop(pin ? 'pinned' : (options.pin ? 'rough' : 'unavailable'));
+                        return;
+                    }
                     var timeout = setTimeout(function () { failed('timeout'); }, 6500);
                     fetch(box.dataset.url, {
                         method: 'POST',
@@ -1161,7 +1388,7 @@
                         if (!response.ok) throw new Error('Address lookup failed');
                         return response.json();
                     }).then(function (result) {
-                        if (current()) apply(result, before);
+                        if (current() && apply(result, before)) pin?.();
                     }).catch(function () {
                         failed('failed');
                     }).finally(function () {
@@ -1257,7 +1484,9 @@
 
         var addressEditor = form.querySelector('[data-commerce-address-editor]');
         var addressDialog = form.closest('.commerce-checkout-page')?.querySelector('[data-commerce-address-dialog]');
+        var pinEditor = enhancePin(addressEditor, { dialog: typeof addressDialog?.showModal === 'function' ? addressDialog : null });
         var locationAutofill = enhanceLocation(addressEditor, typeof addressDialog?.showModal === 'function' ? addressDialog : null, {
+            pin: pinEditor,
             prefix: 'shipping_address',
             saved: form.querySelector('[data-commerce-saved-address]'),
             blocked: function () { return isPickup() || submitting; },
@@ -1325,7 +1554,8 @@
                 var recipient = [activeId ? '' : activeAddress.name, activeAddress.phone].filter(Boolean).join(' · ');
                 var street = [activeAddress.line1, activeAddress.line2, locality,
                     activeAddress.country === 'ID' ? '' : activeAddress.countryLabel].filter(Boolean).join(', ');
-                summary.textContent = [saved && !picker?.hidden ? '' : title, recipient, street].filter(Boolean).join('\n');
+                summary.textContent = [saved && !picker?.hidden ? '' : title, recipient, street,
+                    activeAddress.latitude ? summary.dataset.pinLabel : ''].filter(Boolean).join('\n');
                 summary.hidden = !activeAddress.line1;
                 // A chosen address (saved or typed) is edited from the card; a new one comes from the picker's "A new address".
                 open.textContent = summary.hidden ? open.dataset.addLabel : open.dataset.changeLabel;
@@ -1344,6 +1574,7 @@
                 error.hidden = true;
                 dialog.showModal();
                 locationAutofill?.reset(true);
+            pinEditor?.sync();
                 // Reopened for the server's errors: start at the first invalid field, not the heading.
                 if (forErrors) focusFirstInvalid(dialog);
             }
@@ -1395,6 +1626,7 @@
                                 error.textContent = message || error.dataset.saveFailed || '';
                                 error.hidden = false;
                                 locationAutofill?.reset(true);
+            pinEditor?.sync();
                                 return;
                             }
                             var id = String(result.id);
@@ -1830,7 +2062,8 @@
         form.noValidate = true;
         form.querySelectorAll('[data-commerce-address-form-actions]').forEach(function (el) { el.hidden = true; });
         // "Use my location", as in checkout's address popup (partials.address-location, when the store offers it).
-        var locationAutofill = enhanceLocation(form, dialog, { prefix: 'address' });
+        var pinEditor = enhancePin(form, { dialog: dialog });
+        var locationAutofill = enhanceLocation(form, dialog, { prefix: 'address', pin: pinEditor });
 
         function markOpeners() {
             book.querySelectorAll('[data-commerce-address-open]').forEach(function (link) {
@@ -1860,6 +2093,7 @@
             body.scrollTop = 0;
             dialog.showModal();
             locationAutofill?.reset(true);
+            pinEditor?.sync();
         }
 
         book.addEventListener('click', function (event) {
@@ -1934,6 +2168,7 @@
             title.textContent = editing ? dialog.dataset.titleEdit : dialog.dataset.titleAdd;
             dialog.showModal();
             locationAutofill?.reset(true);
+            pinEditor?.sync();
             // Back with the server's errors: start at the first invalid field, not the heading.
             focusFirstInvalid(dialog);
         }

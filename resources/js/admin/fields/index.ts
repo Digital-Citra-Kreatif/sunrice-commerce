@@ -4,6 +4,7 @@ import ChoicesField from './ChoicesField';
 import DateTimeRangeField from './DateTimeRangeField';
 import GalleryField from './GalleryField';
 import MoneyField from './MoneyField';
+import MapPointField from './MapPointField';
 import RegionField from './RegionField';
 import TargetsField from './TargetsField';
 import { React } from '../lib/sunrice';
@@ -19,6 +20,7 @@ const fields: Record<string, Field> = {
     commerce_money: MoneyField,
     commerce_datetime_range: DateTimeRangeField,
     commerce_region: RegionField,
+    commerce_map_point: MapPointField,
     commerce_targets: TargetsField,
     commerce_product: ProductEditor,
     commerce_gallery: GalleryField,

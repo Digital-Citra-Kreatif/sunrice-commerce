@@ -183,6 +183,10 @@ $address = AddressRules::normalize($input); // names from the region table, phon
 
 The order keeps the address as a snapshot, codes and names together. See [regions.md](regions.md).
 
+A delivery address can also carry a **map pin** (`latitude`, `longitude`, `pin_source`), set only by the shopper
+(Use my location, or Set pin on map → Use this pin) and used by couriers that price by distance. Rules, the map
+provider and privacy: [addresses.md](addresses.md#map-pins).
+
 A signed-in customer with saved addresses starts checkout on their default shipping address (else
 the first one), selected in the picker with its delivery rates listed, unless they already entered a
 whole address on this cart. The form's leftovers from an earlier visit (its country, the contact's name
@@ -208,7 +212,8 @@ billing address is used for any tax rules based on billing. The **Update total**
 ## Use my location
 
 The editable delivery address offers **Use my location** in English and **Gunakan lokasi saya**
-in Indonesian. The shopper starts the lookup and the browser handles permission. In the address
+in Indonesian. With map pins on (default) the position also becomes the address's pin, and the button shows even
+without a geocoder, then only setting the pin ([addresses.md](addresses.md#what-the-shopper-sees)). The shopper starts the lookup and the browser handles permission. In the address
 dialog the shopper reviews the suggestions, adds the house or building number and applies the
 address. Applying uses checkout's existing address validation, shipping quotes and totals. It is
 offered in the popup for a new address and while editing one; the address in use stays until the

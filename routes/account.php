@@ -22,6 +22,7 @@ Route::middleware([StoreAccount::middleware(), SetStoreLocale::class, 'commerce.
         Route::post('addresses', [Account\AccountController::class, 'storeAddress'])->middleware('throttle:commerce-cart')->name('commerce.account.addresses.store'.$suffix);
         Route::put('addresses/{address}', [Account\AccountController::class, 'updateAddress'])->whereNumber('address')->middleware('throttle:commerce-cart')->name('commerce.account.addresses.update'.$suffix);
         Route::post('addresses/location', [Storefront\CheckoutLocationController::class, 'account'])->middleware('throttle:commerce-checkout-location')->name('commerce.account.addresses.location'.$suffix);
+        Route::post('addresses/locate', [Storefront\MapPinController::class, 'locate'])->middleware('throttle:commerce-checkout-location')->name('commerce.account.addresses.locate'.$suffix);
         Route::delete('addresses/{address}', [Account\AccountController::class, 'deleteAddress'])->whereNumber('address')->middleware('throttle:commerce-cart')->name('commerce.account.addresses.delete'.$suffix);
     });
     Route::get('orders', [Account\OrdersController::class, 'index'])->middleware('commerce.feature:orders')->name('commerce.account.orders'.$suffix);

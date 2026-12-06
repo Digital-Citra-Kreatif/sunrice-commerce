@@ -725,6 +725,7 @@ underneath takes over.
 | `voucher-links` | `storefront.voucher_links` | `?voucher=CODE` is ignored, and no link notice toast |
 | `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Settings → Loyalty → Show "Earn N points" on product pages) |
 | `bundle-picker` | `storefront.bundle_picker` | A bundle's component choices (`bundle[position]` selects) stay, but picking one no longer updates the price, saving and worth in place; the bag prices the choice ([catalog.md](catalog.md#bundles)) |
+| `map-pin` | `storefront.map_pins` | No map pin on delivery addresses: no pin row, no map, and Use my location only fills the address (hidden without a geocoder) ([addresses.md](addresses.md#map-pins)) |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -790,6 +791,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Voucher "applied" line | Core | `.commerce-voucher-status*`, `--commerce-voucher-success` | `partials.voucher-status` | `data-commerce-voucher-status`, `-text`, `-icon` | — | OK |
 | Flash sale block, cards and countdown | `flash_sales` feature; per sale "show countdown", "show how much is sold", "announce it" | `.commerce-flash*`, `.commerce-countdown*`, `.commerce-card__flash` | `partials.flash-block`, `partials.flash-card`, `partials.flash-remind`, `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time), `data-zero`, `data-commerce-flash-remind` | `commerce.js` (0.6.43; server clock, zero actions; was an inline script) | OK (the partials are the override points) |
 | Bundle deal, contents and component picker (0.6.46) | `bundle_picker`; `data-commerce-disable="bundle-picker"` (the live update only; the deal line, contents and choices are product data) | `.commerce-bundle-deal*`, `.commerce-bundle-offer*`, `.commerce-badge--bundle`, `.commerce-bundle-contents*` (bag lines), `.commerce-bundle-sets*` (a component's page), `--commerce-bundle-save`, `--commerce-bundle-thumb` | `partials.bundle-savings`, `partials.bundle-items`, `partials.bundle-contents`, `product.bundles`, `partials.badges` | `data-commerce-bundle` (every combination's `price_formatted`, `savings`, `percent`, `worth_formatted`, `available`, `max`, `items`), `bundle[position]` on add to cart, `commerce:bundle`, `commerce:variant`, `ProductView::bundleSavings()`, `BundleOffers::for()`/`containing()`, `CartView::components()` | — | Done: [Bundle picker](#bundle-picker) |
+| Map pin on delivery addresses (0.6.70) | `map_pins`; `data-commerce-disable="map-pin"` | `.commerce-pin*`, `.commerce-pin__marker`, `--commerce-pin-map-height`, `--commerce-pin-radius`, `--commerce-pin-color`, `--commerce-pin-icon` | `partials.address-pin` (in `checkout.shipping-address` and `account.address-form`) | `data-commerce-pin` (`data-map`: the picker's settings), `data-commerce-pin-field`, `-status`, `-open`, `-remove`, `-panel`, `-map`, `-use`, `-cancel`; `window.CommerceMap.create()`; `POST account/addresses/locate` | — | Done: [Map pin](#map-pin) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
 | Bulk prices (quantity ladder, 0.6.37) | Only shown with bulk prices or pricing rules; `bulk_pricing`; `data-commerce-disable="bulk-pricing"` | `.commerce-tiers*` (`__row.is-active`, `__saving`, `__next`), `--commerce-tier-active`, `--commerce-tier-active-bg`, `--commerce-tier-note` | `partials.bulk-pricing` (rows cloned from its `<template data-commerce-tier-row>`) | `data-commerce-tiers` (the ladder JSON), the picker rows' `tiers`, `ProductView::tierLadder()`, `commerce:tier` | — | Done: [Bulk prices](#bulk-prices) |
 | Cart line bulk saving and nudge (0.6.37) | `bulk_pricing` | `.commerce-line-tier*` | `partials.cart-line-tier` (in `cart.line` and `partials.mini-cart-line`) | `CartView::lineTier()`, the cart JSON's `lines[].tier` | — | Done |
@@ -1173,6 +1175,16 @@ document.addEventListener('commerce:toast', (event) => {
   it; each placeholder is swapped for its part, its scripts run, its dialogs are set up and
   `commerce:deferred` fires. Details in [performance.md](performance.md#deferred-sections).
 - **Your own:** fetch `?deferred=1` yourself and cut the marks, or render the parts in place.
+
+### Map pin
+
+- **Off:** `'map_pins' => false` (`COMMERCE_MAP_PINS=false`), or `data-commerce-disable="map-pin"` around an address
+  form (the pin row stays as text; no map, and Use my location no longer sets a pin).
+- **Data:** the pin is three hidden inputs in the address form (`{prefix}[latitude]`, `[longitude]`, `[pin_source]`);
+  saving the form saves it. `data-map` on `[data-commerce-pin]` holds the picker's settings (`provider`, `script`,
+  `leaflet`, `tiles`, `attribution`, `google_key`, `centre`, `locate`).
+- **Your own:** fill the three inputs from any picker; `window.CommerceMap.create(element, options)` (commerce-map.js)
+  gives the bundled one. Rules and privacy: [addresses.md](addresses.md#map-pins).
 
 ### Bundle picker
 

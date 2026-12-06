@@ -57,6 +57,7 @@ use Sunrice\Commerce\Shipping\Couriers;
 use Sunrice\Commerce\Support\Address;
 use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\DomainException;
+use Sunrice\Commerce\Support\MapPin;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\StoreTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -409,6 +410,11 @@ class OrdersController extends Controller
                 ],
                 'shipping_address' => $order->shipping_address, 'billing_address' => $order->billing_address,
                 'shipping_address_text' => $order->shipping_address ? Address::fromArray($order->shipping_address)->format() : null,
+                // The shopper's map pin (Support\MapPin): for couriers, opened in Google Maps.
+                'shipping_pin' => MapPin::has($order->shipping_address) ? [
+                    'url' => MapPin::googleMapsUrl((string) $order->shipping_address['latitude'], (string) $order->shipping_address['longitude']),
+                    'source' => $order->shipping_address['pin_source'] ?? null,
+                ] : null,
                 'billing_address_text' => $order->billing_address ? Address::fromArray($order->billing_address)->format() : null,
                 'shipping_method' => $order->shipping_method, 'pickup' => $order->meta('pickup'),
                 'payment_method_title' => $order->payment_method_title,

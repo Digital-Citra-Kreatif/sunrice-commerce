@@ -86,6 +86,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.bulk_pricing` | `true` | Bulk prices follow the shopper: on the product page the quantity ladder marks the row the quantity (plus what the bag holds) reaches, the price shows that unit price and a note says what the next step needs; cart and drawer lines show their bulk saving and the next step ([pricing.md](pricing.md#bulk-prices-on-the-storefront)). `false`: a plain table, cart lines without the note (pattern `bulk-pricing`). Since 0.6.37. |
 | `storefront.bulk_hint` | `true` | Product cards of products with bulk prices or pricing rules for the visitor say so ("Buy more, save up to 10%", `partials.bulk-hint`). `false`: no hint (pattern `bulk-hint`). Since 0.6.37. |
 | `storefront.bundle_picker` | `true` | On a bundle's page, picking a component's variant (the chairs' finish) updates the set's price, its saving and each component's worth in place, and turns Add to cart off for a sold-out combination; `false`: the choices still post with Add to cart and the bag prices them (pattern `bundle-picker`, [catalog.md](catalog.md#bundles)). Since 0.6.46. |
+| `storefront.map_pins` | `true` (`COMMERCE_MAP_PINS`) | Map pins on delivery addresses: Use my location keeps the point and Set pin on map opens a lazily loaded map in checkout's and My Account's address popups (pattern `map-pin`, [addresses.md](addresses.md#map-pins)). Since 0.6.70. |
 | `storefront.cart_in_place` | `true` | On the cart page a line's quantity change and Remove are saved in the background and the lines and summary are swapped in place, without a reload or a jump; `false`: normal form posts that reload the cart at the line (pattern `cart-in-place`). |
 | `storefront.free_shipping_progress` | `cart` and `mini_cart` `true`, `checkout` and `buy_bar` `false` | Where the [free-shipping progress](blade-components.md#commercefree-shipping-progress) shows: the cart's order summary, the mini-cart drawer, the checkout summary and the product page's sticky buy bar. |
 | `storefront.vouchers_slot` | `product.after_price` | The storefront slot product pages list [store vouchers](pricing.md#store-vouchers-on-product-pages) in; `null` to leave them out and place `<x-commerce::vouchers>` yourself. |
@@ -123,6 +124,17 @@ Without a configured provider the action stays hidden. A store whose published `
 predates these keys gets them filled in from the environment (0.6.18).
 
 See [Use my location](checkout.md#use-my-location) for setup and testing.
+
+### maps
+
+The map-pin picker's provider ([addresses.md](addresses.md#maps-provider)). Since 0.6.70.
+
+| Key | Default | |
+| --- | --- | --- |
+| `maps.google_key` | `COMMERCE_GOOGLE_MAPS_KEY` or `null` | A browser key for the Maps JavaScript API, restricted to the store's domain; set: Google Maps instead of Leaflet. May be the geocoding key if that key allows it. |
+| `maps.tiles` | `COMMERCE_MAP_TILES` or OpenStreetMap's | Leaflet's tile URL template. OpenStreetMap's own tiles suit light use only. |
+| `maps.attribution` | `COMMERCE_MAP_ATTRIBUTION` or © OpenStreetMap contributors | The tiles' credit (HTML), shown on the map. |
+| `maps.indonesia_bounds` | `COMMERCE_MAP_INDONESIA_BOUNDS` or `true` | Indonesian addresses only take pins inside Indonesia. |
 
 ### store-portal
 

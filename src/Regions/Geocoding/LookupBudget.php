@@ -58,6 +58,12 @@ final class LookupBudget
         return $answer;
     }
 
+    /** Whether one more uncached lookup may go to the provider now (not paused, within its per-second and the daily limit). */
+    public function attempt(string $provider, int $perSecond): bool
+    {
+        return ! $this->paused($provider) && $this->slot($provider, $perSecond) && $this->withinDailyLimit();
+    }
+
     /** Stop asking the provider for a minute (quota exceeded, key refused). */
     public function pause(string $provider): void
     {

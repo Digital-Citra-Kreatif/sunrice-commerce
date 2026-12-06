@@ -96,6 +96,7 @@ final class CommercePlugin extends BasePlugin
             Admin\Fields\MoneyField::class,
             Admin\Fields\DateTimeRangeField::class,
             Admin\Fields\RegionField::class,
+            Admin\Fields\MapPointField::class,
             Admin\Fields\TargetsField::class,
             Admin\Fields\ChoicesField::class,
             Catalog\ProductField::class,

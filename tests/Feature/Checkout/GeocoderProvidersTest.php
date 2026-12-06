@@ -64,6 +64,7 @@ it('picks the configured provider: Google first, then LocationIQ, then Pelias; a
 });
 
 it('shows the provider credit under the action only for Google and LocationIQ', function () {
+    config(['commerce.storefront.map_pins' => false]);
     $this->get('http://localhost/checkout')->assertOk()->assertDontSee('data-commerce-use-location', false);
 
     useGoogle();

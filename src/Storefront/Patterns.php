@@ -42,6 +42,7 @@ class Patterns
         'voucher-links' => 'voucher_links',
         'points-earn' => 'points_earn',
         'bundle-picker' => 'bundle_picker',
+        'map-pin' => 'map_pins',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */
