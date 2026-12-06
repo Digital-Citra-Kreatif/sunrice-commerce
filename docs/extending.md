@@ -465,9 +465,12 @@ Commerce::registerReport(PointsReport::class);     // extends Analytics\Reports\
 Commerce::registerHealthCheck(BiteshipKeysCheck::class); // implements Health\HealthCheck
 ```
 
-A report returns `ReportResult(columns, rows, totals, chart, summary)`: columns have a `kind`
-(`text`, `money`, `count`, `percent`, `date`), rows may carry an `href` (drill-down), and `Period`
-gives `from`, `to`, the comparison range and `buckets()` for the interval.
+A report returns `ReportResult(columns, rows, totals, chart, summary, actionLabel)`: columns have a
+`kind` (`text`, `money`, `count`, `percent`, `date`, `datetime` as `Y-m-d H:i`), rows may carry an
+`href` (drill-down) and a `url` (an absolute address the row's `actionLabel` link opens in a new tab),
+and `Period` gives `from`, `to`, the comparison range and `buckets()` for the interval. A report with
+several ways to look at it returns them from `views()` (key => label, shown as tabs, `?view=`) and
+reads the current one with `$this->view()`.
 
 ## Emails
 

@@ -100,7 +100,8 @@ with `Commerce::onTick()`. A failing step is reported and the others still run.
 ## commerce:prune
 
 Daily clean-up: abandoned carts (`cart.prune_days`), unattached uploads, old payment proofs
-(`payments.proof_retention_days`) and IP addresses (`privacy.ip_retention_days`). Extensions add
+(`payments.proof_retention_days`), IP addresses (`privacy.ip_retention_days`) and days of the search
+log older than `analytics.search_log.keep_days` ([analytics.md](analytics.md#searches)). Extensions add
 steps with `Commerce::onPrune()`.
 
 ## commerce:voucher-codes

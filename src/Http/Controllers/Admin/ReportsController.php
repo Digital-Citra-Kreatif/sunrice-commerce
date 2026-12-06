@@ -33,11 +33,13 @@ class ReportsController extends Controller
     public function show(Request $request, Reports $reports, string $report): Response
     {
         $this->guard();
-        $definition = $reports->find($report) ?? abort(404);
+        $definition = ($reports->find($report) ?? abort(404))->withView($this->view($request));
         $period = Period::fromRequest($request);
 
         return $this->page('Commerce/Reports/Show', [
-            'report' => ['key' => $definition->key(), 'label' => $definition->label(), 'description' => $definition->description(), 'usesDates' => $definition->usesDates()],
+            'report' => ['key' => $definition->key(), 'label' => $definition->label(), 'description' => $definition->description(), 'usesDates' => $definition->usesDates(),
+                'views' => array_map(fn (string $key, string $label) => ['key' => $key, 'label' => $label], array_keys($definition->views()), $definition->views()),
+                'view' => $definition->view() ?: null],
             'reports' => array_values(array_map(fn (Report $r) => ['key' => $r->key(), 'label' => $r->label()], $reports->available())),
             'period' => [...$period->toArray(), 'compare' => (string) $request->query('compare', 'previous')],
             'result' => $definition->run($period)->toArray(),
@@ -52,11 +54,12 @@ class ReportsController extends Controller
     {
         $this->guard();
         $this->authorize('commerce.reports.export');
-        $definition = $reports->find($report) ?? abort(404);
+        $definition = ($reports->find($report) ?? abort(404))->withView($this->view($request));
         $period = Period::fromRequest($request);
         $result = $definition->run($period);
         $decimals = (int) app(StoreSettings::class)->get('general.currency.decimals', 0);
-        $name = $definition->key().($definition->usesDates() ? "-{$period->from}-{$period->to}" : '-'.StoreTime::today()).'.csv';
+        $name = $definition->key().($definition->view() !== '' && $definition->view() !== array_key_first($definition->views()) ? '-'.str_replace('_', '-', $definition->view()) : '')
+            .($definition->usesDates() ? "-{$period->from}-{$period->to}" : '-'.StoreTime::today()).'.csv';
 
         return response()->streamDownload(function () use ($result, $decimals): void {
             $writer = CsvExport::toOutput();
@@ -70,6 +73,13 @@ class ReportsController extends Controller
             }
             $writer->close();
         }, $name, ['Content-Type' => 'text/csv']);
+    }
+
+    protected function view(Request $request): ?string
+    {
+        $view = $request->query('view');
+
+        return is_string($view) ? $view : null;
     }
 
     protected function guard(): void

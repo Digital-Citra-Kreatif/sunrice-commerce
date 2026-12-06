@@ -35,6 +35,35 @@ abstract class Report
         return true;
     }
 
+    /**
+     * Ways to look at the report, shown as tabs (`?view=`): key => label, the
+     * first the default. Most reports have one.
+     *
+     * @return array<string, string>
+     */
+    public function views(): array
+    {
+        return [];
+    }
+
+    /** The view being run: one of views(), or '' for reports without views. */
+    protected string $view = '';
+
+    /** This report looking at one of its views() (an unknown or missing key: the first). */
+    public function withView(?string $view): static
+    {
+        $views = $this->views();
+        $report = clone $this;
+        $report->view = $view !== null && isset($views[$view]) ? $view : (string) (array_key_first($views) ?? '');
+
+        return $report;
+    }
+
+    public function view(): string
+    {
+        return $this->view === '' ? (string) (array_key_first($this->views()) ?? '') : $this->view;
+    }
+
     /** @return array{key: string, label: string, kind: string} */
     protected static function column(string $key, string $label, string $kind = 'text'): array
     {

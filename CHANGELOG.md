@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.58 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` (one new table,
+`commerce_search_terms_daily`).
+
+### Added
+
+- **Searches with no results.** Commerce now counts what shoppers search for in the shop: the search
+  page (`/search?q=`, or a product listing with `?q=`) and the live search under a search box, which
+  counts once with the term the shopper stopped on (not every keystroke; `live_search_min_chars`
+  respected). Each search is stored normalised (lower case, trimmed, one space, capped at 80
+  characters) in one counter row per day, language and term — searches, those that found nothing,
+  those followed by a click on a result, the latest result count and when it was last searched —
+  with no IP address, account or cookie. Bots, staff and previews aren't counted. Live searches and
+  clicks arrive in a small `sendBeacon` after the shopper is done and are written after the
+  response, so pages stay cached and nothing waits for it. `commerce:prune` deletes days older than
+  `analytics.search_log.keep_days` (365). New report **Reports → Searches** with two views, **Top
+  searches** and **Searched but not found** (most searched first), each row with **Open search**
+  (the storefront search, filled in), the usual periods, comparison and CSV export; a dashboard card
+  **Top searches with no results** (top 5); `commerce_sales_report` takes `report: searches` and
+  `view: top | not_found`. Reports can now have views (`Report::views()`), a row link
+  (`ReportResult::$actionLabel` + a row `url`) and `datetime` columns. See
+  [Searches](docs/analytics.md#searches).
+  Search days follow the store time zone (0.6.57).
+
 ## 0.6.57 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. No migration. Stores whose shoppers live in another

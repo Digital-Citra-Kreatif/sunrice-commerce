@@ -10,6 +10,7 @@ is the `analytics` feature (on by default); see [features.md](features.md).
 - [Definitions](#definitions)
 - [The statistics tables](#the-statistics-tables)
 - [Views and clicks](#views-and-clicks)
+- [Searches](#searches)
 - [Rebuilding statistics](#rebuilding-statistics)
 - [Timezone](#timezone)
 - [Reports](#reports)
@@ -54,6 +55,10 @@ last week):
 last 7 days, since one day is one point.
 
 **Top products.** The 5 products with the most revenue in the period, refunded items left out.
+
+**Top searches with no results.** The 5 searches of the period that found no product, most searched
+first, each with Open search (the storefront search in a new tab) and View all (Reports → Searches →
+Searched but not found). Shown while the [search log](#searches) is on.
 
 **To do**, each linking to a filtered list and shown only when there is something to do and you have
 the permission:
@@ -177,6 +182,66 @@ be placed before the store confirms payment. See [Events](extending.md#events) f
 payloads, or [Swappable services](extending.md#swappable-services) to forward storefront counters
 via `Contracts\Tracking`.
 
+## Searches
+
+What shoppers search for in the shop, so the store can see what they look for and what it doesn't
+have. **Reports → Searches** lists the top searches and, under **Searched but not found**, the
+searches that found no product, most searched first; the dashboard shows the 5 searches with no
+results of its period (**Top searches with no results**).
+
+**What counts as a search**
+
+| Search | Counted when |
+| --- | --- |
+| Search page | A search results page is served: the site's search page (`/search?q=`) or a product listing with `?q=`, `GET`, status 200. Only a plain search: `?q=` and nothing else (campaign tags like `utm_source` aside). Filtering, sorting, paging or loading more of a search doesn't count it again. Written after the response is sent |
+| Live search | The list under a search box (the [live search](theming.md#live-search-count)), once per search, with the term the shopper stopped on: when they open one of its products, move on to a different search, or leave the page or tab. Refining the term (`rat` → `ratt` → `rattan`) counts only the last one; submitting the box leaves it to the search page, which counts it. Shorter than `storefront.live_search_min_chars`: not counted |
+
+`commerce.js` sends live searches and clicks with a small beacon (`navigator.sendBeacon`, `POST
+commerce/api/search-log`) after the shopper is done, so typing and page loads don't wait for it and
+cached pages stay cached. The server works out the result count itself; the request answers `204` and
+the row is written after the response.
+
+**What is stored** (`commerce_search_terms_daily`), one row per day, language and term:
+
+| Column | |
+| --- | --- |
+| `date` | The store's local date ([Timezone](#timezone)) |
+| `locale` | The storefront language the search was made in |
+| `term` | The search, normalised: lower case, trimmed, runs of spaces as one, control characters removed, cut to `analytics.search_log.max_term_length` characters (80) |
+| `searches` | Searches of the term that day |
+| `empty_searches` | Those that found no product |
+| `clicks` | Searches after which the shopper opened a result (at most one per search): a product of the live list, or the first result link opened on a search page (links in product cards, `[data-commerce-products-grid]`, `[data-commerce-search-results]` and Sunrice's search results) |
+| `results` | Products the day's latest search of the term found |
+| `last_searched_at` | When it was last searched |
+
+No IP address, account, cookie, session or visitor id is kept, and the table grows with the different
+terms per day, not with the number of searches. Bots, staff and previews aren't counted (the same
+rules as [views and clicks](#views-and-clicks)). `commerce:prune` (daily) deletes days older than
+`analytics.search_log.keep_days` (365).
+
+```php
+// config/commerce.php
+'analytics' => [
+    'search_log' => [
+        'enabled' => true,          // COMMERCE_SEARCH_LOG
+        'keep_days' => 365,         // COMMERCE_SEARCH_LOG_KEEP_DAYS
+        'max_term_length' => 80,    // characters kept of a search (100 at most)
+    ],
+],
+```
+
+Record a search from your own code (an app search page, an import) with the same rules:
+
+```php
+use Sunrice\Commerce\Analytics\SearchLog;
+
+app(SearchLog::class)->record('Kursi Rotan', 'id', results: 0);   // stored as "kursi rotan"
+SearchLog::normalize('  Meja   LIPAT ');                         // "meja lipat"
+```
+
+Themes that list search results in their own markup mark the list with `data-commerce-search-results`
+so a click on a result counts.
+
 ## Rebuilding statistics
 
 ```bash
@@ -214,6 +279,7 @@ those WIB days. The nightly `commerce:stats` run is at 00:20 store time. After c
 | Customers | `customers` | Customers who ordered (each once), new, returning and the share who ordered more than once; new and returning per day; the top 100 customers by amount spent after refunds | — |
 | Stock | `stock` | Tracked variants low or out of stock now, the least left first, with units sold in the last 30 days (bundle pieces included), shoppers waiting for a back-in-stock email and, when costs are entered, the stock value at cost | `inventory` |
 | Calls to action | `ctas` | WhatsApp, shop link and inquiry clicks per product, with the click rate | — |
+| Searches | `searches` | Two views (`view`): **Top searches** (`top`) — each term's searches, searches that found nothing, the products its latest search found, searches with a click, click rate and when it was last searched; **Searched but not found** (`not_found`) — terms that found nothing, most searched without results first. Each row opens the same search on the storefront (Open search). Summary: searches, different terms, searches that found nothing (count and share) and searches with a click; a chart of searches per day | — |
 
 Conversion is units sold per 100 product page views; the click rate is clicks per 100 views.
 
@@ -243,10 +309,13 @@ report can be bookmarked or shared with a colleague.
 week or month; a product to its entry editor; a voucher to its edit page; a customer to their page; a
 stock row to Inventory.
 
+A report with views (Searches) shows them as tabs and keeps the view in the address (`view=not_found`).
+
 **CSV export** (with `commerce.reports.export`): the rows and the totals row, with column labels as
 headers. Money is in currency units, not the smallest unit: 150000 stays `150000` in rupiah, and
 becomes `1500` in a currency with two decimals. The file is named after the report and range, for example
-`sales-2026-10-01-2026-10-31.csv`.
+`sales-2026-10-01-2026-10-31.csv`; a view other than the first adds its name
+(`searches-not-found-2026-10-01-2026-10-31.csv`).
 
 AI agents run the same reports with `commerce_sales_report` ([ai-agents.md](ai-agents.md)). Extensions add
 their own with `Commerce::registerReport()` ([extending.md](extending.md#dashboard-widgets-reports-and-health-checks)).

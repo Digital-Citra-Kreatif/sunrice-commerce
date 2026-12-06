@@ -22,6 +22,8 @@ interface Props {
     kpis?: Kpi[];
     sales?: Array<{ date: string; total: number; orders: number; previous: number | null }>;
     topProducts?: Array<{ product_id: number; title: string; href: string | null; units: number; revenue: string }>;
+    /** Top searches with no results; null while the search log is off. */
+    noResultSearches?: Array<{ term: string; language: string; searches: number; url: string }> | null;
     todo?: Array<{ key: string; label: string; count: number; href: string }>;
     widgets?: Record<string, Record<string, unknown>>;
     recentOrders?: Array<{ id: number; number: string; customer: string | null; total: string; status: string; status_key: string; placed_at: string | null; href: string }>;
@@ -34,7 +36,7 @@ const shortDate = (value: string) => dateOnly(value).toLocaleDateString(panelLoc
 const dates = new Intl.DateTimeFormat(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const dateRange = (from: string, to: string) => dates.formatRange(dateOnly(from), dateOnly(to));
 
-export default function Dashboard({ mode, setup, health, period, analytics, canReports, kpis, sales, topProducts, todo, widgets: widgetProps, recentOrders }: Props) {
+export default function Dashboard({ mode, setup, health, period, analytics, canReports, kpis, sales, topProducts, noResultSearches, todo, widgets: widgetProps, recentOrders }: Props) {
     const { Card, CardContent, CardHeader, CardTitle, CardDescription, Button } = ui;
     const { Link } = inertia;
     useCommerceShared();
@@ -162,6 +164,38 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                 </CardContent>
                             </Card>
                         </div>
+                    )}
+
+                    {analytics && noResultSearches !== null && (
+                        <Card className="commerce-dashboard-searches cm:min-w-0">
+                            <CardHeader className="cm:flex cm:flex-row cm:flex-wrap cm:items-center cm:justify-between cm:gap-2">
+                                <div className="cm:grid cm:gap-1">
+                                    <CardTitle>{t('Top searches with no results')}</CardTitle>
+                                    <CardDescription>{t('What shoppers looked for and didn’t find: products to add, or words to add to product names and synonyms.')}</CardDescription>
+                                </div>
+                                {canReports && noResultSearches && noResultSearches.length > 0 && <Button asChild size="sm" variant="outline">
+                                    <Link href={adminUrl(`commerce/reports/searches?view=not_found&period=${period.key}`)}>{t('View all')}</Link>
+                                </Button>}
+                            </CardHeader>
+                            <CardContent>
+                                {noResultSearches === undefined ? <RowsSkeleton rows={3} /> : noResultSearches.length === 0 ? (
+                                    <EmptyState title={t('Every search found something this period')} />
+                                ) : (
+                                    <table className="commerce-dashboard-table">
+                                        <thead><tr><th scope="col">{t('Search term')}</th><th scope="col" className="commerce-dashboard-number">{t('Searches')}</th><th scope="col"><span className="cm:sr-only">{t('Open search')}</span></th></tr></thead>
+                                        <tbody>{noResultSearches.map((search) => (
+                                            <tr key={`${search.language}:${search.term}`}>
+                                                <th scope="row">{search.term}</th>
+                                                <td className="commerce-dashboard-number">{search.searches.toLocaleString(panelLocale())}</td>
+                                                <td className="commerce-dashboard-number">
+                                                    <a href={search.url} target="_blank" rel="noopener noreferrer" aria-label={`${t('Open search')}: ${search.term}`}>{t('Open search')} <span aria-hidden="true">↗</span></a>
+                                                </td>
+                                            </tr>
+                                        ))}</tbody>
+                                    </table>
+                                )}
+                            </CardContent>
+                        </Card>
                     )}
                 </section>
             )}

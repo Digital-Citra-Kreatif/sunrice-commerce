@@ -1218,6 +1218,10 @@ document.addEventListener('commerce:toast', (event) => {
   `[data-commerce-search-status]`, not the list. Escape hides it.
 - **Events:** `commerce:search` on the form (`detail.query`, `detail.count`, `detail.suggestion`)
   after each answer.
+- **Search log:** while it is on, the script tag carries `data-commerce-search-log` (the beacon's
+  address) and the search the shopper stopped on is counted once, with whether they opened one of
+  its products from `[data-commerce-search-products]` ([analytics.md](analytics.md#searches)). On a
+  search results page, mark result lists of your own markup with `data-commerce-search-results`.
 - **Restyle:** `.commerce-search__products`, `__product-link`, `__product-media`, `__product-title`,
   `__product-price`, `__suggestion`; tokens `--commerce-search-thumb` (48px),
   `--commerce-search-thumb-radius`, `--commerce-search-thumb-bg`, `--commerce-search-hover`.

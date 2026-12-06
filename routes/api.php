@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Sunrice\Commerce\Http\Controllers\Api;
 use Sunrice\Commerce\Http\Middleware\JsonResponseHeaders;
@@ -19,6 +20,11 @@ Route::prefix(StorefrontRoutes::path('api'))->middleware(JsonResponseHeaders::cl
     Route::get('product-search/count', Api\ProductSearchCountController::class)
         ->middleware(['commerce.feature:catalog', 'commerce.noindex', 'throttle:commerce-search'])
         ->name('commerce.api.product-search.count'.$suffix);
+    // The search log's beacon (navigator.sendBeacon from commerce.js): a counter, so no CSRF token is needed.
+    Route::post('search-log', Api\SearchLogController::class)
+        ->middleware(['commerce.feature:analytics', 'commerce.noindex', 'throttle:commerce-tracking'])
+        ->withoutMiddleware(PreventRequestForgery::class)
+        ->name('commerce.api.search-log'.$suffix);
 
     Route::middleware(['commerce.feature:cart', 'throttle:commerce-cart', 'commerce.noindex'])->group(function () use ($suffix): void {
         Route::get('cart', [Api\CartApiController::class, 'show'])->name('commerce.api.cart'.$suffix);
