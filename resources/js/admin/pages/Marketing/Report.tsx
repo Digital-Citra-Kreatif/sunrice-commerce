@@ -3,7 +3,7 @@ import { KpiCard } from '../../components/KpiCard';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
-import { rate } from '../../lib/marketing';
+import { rate, statusLabel } from '../../lib/marketing';
 
 interface Props {
     campaign: {
@@ -45,7 +45,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 title={campaign.name}
                 description={<>Subject: {campaign.subject}{campaign.trigger ? ` · ${campaign.trigger}` : ''}{campaign.started_at ? ` · started ${when(campaign.started_at)}` : ''}{campaign.finished_at ? `, finished ${when(campaign.finished_at)}` : ''}</>}
                 actions={<>
-                    <StatusBadge tone={tones[campaign.status] ?? 'neutral'}>{campaign.status}</StatusBadge>
+                    <StatusBadge tone={tones[campaign.status] ?? 'neutral'}>{statusLabel(campaign.status)}</StatusBadge>
                     {campaign.status === 'sending' && (
                         <Button variant="outline" onClick={() => window.confirm('Stop sending? Emails not yet sent won\'t go out.') && router.post(adminUrl(`commerce/marketing/${campaign.id}/cancel`), {}, { preserveScroll: true })}>Stop sending</Button>
                     )}
@@ -108,8 +108,8 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                             <TableBody>
                                 {recipients.map((r) => (
                                     <TableRow key={`${r.email}-${r.sent_at}`}>
-                                        <TableCell>{r.email}{r.unsubscribed && <> <StatusBadge tone="warning">unsubscribed</StatusBadge></>}</TableCell>
-                                        <TableCell><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{r.status}</StatusBadge></span>{r.error && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{r.error}</span>}</TableCell>
+                                        <TableCell>{r.email}{r.unsubscribed && <> <StatusBadge tone="warning">Unsubscribed</StatusBadge></>}</TableCell>
+                                        <TableCell><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{statusLabel(r.status)}</StatusBadge></span>{r.error && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{r.error}</span>}</TableCell>
                                         <TableCell className="cm:whitespace-nowrap">{when(r.sent_at)}</TableCell>
                                         <TableCell className="cm:whitespace-nowrap">{when(r.opened_at)}</TableCell>
                                         <TableCell className="cm:whitespace-nowrap">{when(r.clicked_at)}</TableCell>

@@ -39,7 +39,8 @@ class SaveVoucher
         return [
             ['handle' => 'name', 'section' => 'Voucher', 'width' => 50, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'instructions' => 'Shown to customers in the cart.', 'config' => ['max' => 120]],
             ['handle' => 'automatic', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Automatic discount (no code)'],
-            ['handle' => 'code', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'text', 'label' => 'Code', 'translatable' => false, 'validation' => ['regex:/^[A-Za-z0-9_-]*$/', 'max:64']],
+            ['handle' => 'code', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'text', 'label' => 'Code', 'translatable' => false,
+                'instructions' => 'What shoppers type. Letters, numbers, - and _ only (no spaces).', 'validation' => ['max:64']],
             ['handle' => 'active', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
             ['handle' => 'unique_codes', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'toggle', 'label' => 'Single-use codes only',
                 'instructions' => 'Only codes generated for this voucher work, each once (for example one per email or WhatsApp contact); the code above is just the batch\'s prefix. Generate and download them after saving.'],
@@ -55,10 +56,12 @@ class SaveVoucher
             ['handle' => 'max_discount', 'section' => 'Discount', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'commerce_money', 'label' => 'Maximum discount', 'instructions' => 'For percent off.'],
             ['handle' => 'tiers', 'section' => 'Discount', 'condition' => ['match' => 'any', 'rules' => [['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_cart'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_item']]],
                 'type' => 'repeater', 'label' => 'Spend tiers', 'instructions' => 'Optional. Spend more, save more: from each spend, this percent or amount replaces the one above (for example from Rp10.000.000 5%, from Rp20.000.000 10%). The cart shows how much more to spend for the next tier. The lowest tier is also the minimum spend.',
-                'config' => ['max' => 10, 'fields' => [
-                    ['handle' => 'min_subtotal', 'width' => 50, 'type' => 'commerce_money', 'label' => 'From a spend of'],
-                    ['handle' => 'percent', 'width' => 25, 'type' => 'number', 'label' => 'Percent (percent off)', 'config' => ['min' => 0, 'max' => 100]],
-                    ['handle' => 'amount', 'width' => 25, 'type' => 'commerce_money', 'label' => 'Amount (amount off)'],
+                // 0.6.50: one row is a "tier" ("Add a tier"); it shows the percent or the amount by the voucher's
+                // discount (a row's condition reads the form's `type`), and folds to "From Rp10.000.000 · 5%".
+                'config' => ['max' => 10, 'item_label' => 'tier', 'fields' => [
+                    ['handle' => 'min_subtotal', 'width' => 50, 'type' => 'commerce_money', 'label' => 'From a spend of', 'config' => ['summary_prefix' => 'From ']],
+                    ['handle' => 'percent', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'number', 'label' => 'Percent off', 'config' => ['min' => 0, 'max' => 100, 'summary_suffix' => '%']],
+                    ['handle' => 'amount', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'not_equals', 'value' => 'percent'], 'type' => 'commerce_money', 'label' => 'Amount off'],
                 ]]],
             ['handle' => 'bxgy', 'section' => 'Discount', 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'buy_x_get_y'], 'type' => 'group', 'label' => 'Buy X get Y', 'config' => ['fields' => [
                 ['handle' => 'buy_qty', 'width' => 33, 'type' => 'number', 'label' => 'Buy (units)', 'config' => ['min' => 1], 'validation' => ['integer']],
@@ -89,9 +92,10 @@ class SaveVoucher
                 'config' => ['source' => 'payment_methods', 'placeholder' => 'Any payment method'], 'instructions' => 'Empty: any.'],
             ['handle' => 'shipping_methods', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_choices', 'label' => 'Only with shipping methods', 'translatable' => false,
                 'config' => ['source' => 'shipping_types', 'placeholder' => 'Any shipping method'], 'instructions' => 'Empty: any.'],
-            ['handle' => 'destinations', 'section' => 'Requirements', 'type' => 'repeater', 'label' => 'Only for shipping to', 'config' => ['max' => 50, 'fields' => [
-                ['handle' => 'region', 'type' => 'commerce_region', 'label' => 'Country / province', 'config' => ['depth' => 'city']],
-            ]]],
+            ['handle' => 'destinations', 'section' => 'Requirements', 'type' => 'repeater', 'label' => 'Only for shipping to', 'instructions' => 'Empty: anywhere you ship.',
+                'config' => ['max' => 50, 'item_label' => 'destination', 'fields' => [
+                    ['handle' => 'region', 'type' => 'commerce_region', 'label' => 'Ships to', 'config' => ['depth' => 'city']],
+                ]]],
             ['handle' => 'usage_limit', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'number', 'label' => 'Uses in total', 'config' => ['min' => 1], 'validation' => ['integer']],
             ['handle' => 'usage_limit_per_customer', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'number', 'label' => 'Uses per customer', 'config' => ['min' => 1], 'validation' => ['integer']],
             ['handle' => 'combinable', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'toggle', 'label' => 'Can be combined with other vouchers'],
@@ -144,7 +148,13 @@ class SaveVoucher
         // Codes are stored uppercase (and deleted vouchers keep theirs).
         $input['code'] = is_string($input['code'] ?? null) ? mb_strtoupper(trim($input['code'])) : null;
         $values = SchemaForm::make($this->fields())->validate($input, [
-            'code' => ['required_unless:automatic,true', Rule::unique('commerce_vouchers', 'code')->ignore($voucher->id)],
+            'code' => ['required_unless:automatic,true', Rule::unique('commerce_vouchers', 'code')->ignore($voucher->id),
+                // 0.6.50: said "The code field format is invalid." (a regex rule) before.
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && preg_match('/^[A-Za-z0-9_-]*$/', $value) !== 1) {
+                        $fail('Use only letters, numbers, - and _ in the code (no spaces).');
+                    }
+                }],
             'type' => ['in:'.implode(',', Voucher::TYPES)],
             'audience' => ['in:'.implode(',', Voucher::AUDIENCES)],
             'roles' => ['required_if:audience,roles'],

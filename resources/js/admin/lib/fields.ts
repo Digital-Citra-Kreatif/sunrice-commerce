@@ -92,12 +92,18 @@ const UNSUMMED = new Set(['toggle', 'password', 'secret', 'commerce_region', 'co
  * the values a reader can see, in order, options by their labels, groups
  * flattened beside the rest. Hidden fields keep their values, but don't count.
  */
-export function summaryValues(fields: readonly FieldDef[], values: Record<string, unknown> | null | undefined): unknown[] {
+export function summaryValues(fields: readonly FieldDef[], values: Record<string, unknown> | null | undefined, scope: Record<string, unknown> = {}, money: (amount: number) => string = String): unknown[] {
     if (!values || typeof values !== 'object' || Array.isArray(values)) return [];
+    const context = { ...scope, ...values };
 
-    return fields.filter((field) => isShown(field, values) && !UNSUMMED.has(field.type) && !field.config?.secret).flatMap((field): unknown[] => {
+    return fields.filter((field) => isShown(field, context) && !UNSUMMED.has(field.type) && !field.config?.secret).flatMap((field): unknown[] => {
         const value = values[field.handle];
-        if (field.type === 'group') return summaryValues(field.fields ?? [], value as Record<string, unknown>);
+        if (field.type === 'group') return summaryValues(field.fields ?? [], value as Record<string, unknown>, context, money);
+        // Money as the store writes it ("Rp5.000.000", not 5000000); a number with its words ("From 10 units", "5%").
+        if (field.type === 'commerce_money') return [typeof value === 'number' ? money(value) : value];
+        const prefix = typeof field.config?.summary_prefix === 'string' ? field.config.summary_prefix : '';
+        const suffix = typeof field.config?.summary_suffix === 'string' ? field.config.summary_suffix : '';
+        if ((prefix || suffix) && value !== null && value !== undefined && value !== '') return [`${prefix}${String(value)}${suffix}`];
         if (field.type === 'select' || field.type === 'commerce_choices') {
             const options = optionsOf(field);
             const label = (one: unknown) => options.find((o) => o.value === String(one))?.label ?? one;

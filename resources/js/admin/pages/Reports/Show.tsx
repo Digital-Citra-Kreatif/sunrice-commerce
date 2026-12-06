@@ -4,7 +4,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { KpiCard } from '../../components/KpiCard';
 import { PageHeader } from '../../components/PageHeader';
 import { cn } from '../../lib/cn';
-import { formatMoney } from '../../lib/money';
+import { formatCompactMoney, formatMoney } from '../../lib/money';
 import { useCommerceShared } from '../../lib/store';
 
 type Kind = 'text' | 'money' | 'count' | 'percent' | 'date';
@@ -47,7 +47,8 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
     const [to, setTo] = React.useState(period.to);
     const visit = (query: Record<string, string>) =>
         router.get(adminUrl(`commerce/reports/${report.key}`), { from: period.from, to: period.to, interval: period.interval, compare: period.compare, ...query }, { preserveScroll: true });
-    const chartFormat = result.chart && result.columns.find((c) => c.key === result.chart?.series[0]?.key)?.kind === 'money' ? (v: number) => formatMoney(v) : count;
+    const chartMoney = !!result.chart && result.columns.find((c) => c.key === result.chart?.series[0]?.key)?.kind === 'money';
+    const chartFormat = chartMoney ? (v: number) => formatMoney(v) : count;
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
@@ -135,7 +136,7 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                     </CardHeader>
                     <CardContent>
                         <Chart label={report.label} kind={result.chart.kind} data={result.chart.data} xKey={result.chart.xKey} series={result.chart.series}
-                            format={chartFormat} formatX={result.chart.xKey === 'date' ? (v) => format(v, 'date') : undefined} />
+                            format={chartFormat} formatAxis={chartMoney ? (v: number) => formatCompactMoney(v) : undefined} formatX={result.chart.xKey === 'date' ? (v) => format(v, 'date') : undefined} />
                     </CardContent>
                 </Card>
             )}

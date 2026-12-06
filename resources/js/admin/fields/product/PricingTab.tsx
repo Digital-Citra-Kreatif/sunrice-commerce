@@ -4,8 +4,10 @@ import { Money, NativeSelect, NumberInput, Row, Section } from './controls';
 import type { TabProps, Tier } from './types';
 
 /** The product's own bulk prices: "from 10 units, 5% off". */
-export function PricingTab({ value, update, path }: TabProps) {
+export function PricingTab({ value, update, path, config }: TabProps) {
     const { Button } = ui;
+    // Option values from a taxonomy carry only their term id: name them as the Variants tab does.
+    const termTitles: Record<number, string> = Object.fromEntries((config.attribute_taxonomies ?? []).flatMap((t) => t.terms.map((term) => [term.id, term.title])));
     const set = (i: number, patch: Partial<Tier>) => update({ tiers: value.tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
 
     return (
@@ -27,7 +29,7 @@ export function PricingTab({ value, update, path }: TabProps) {
                     </Row>
                     <Row label="For" htmlFor={`${path}-tier-${i}-variant`}>
                         <NativeSelect id={`${path}-tier-${i}-variant`} value={tier.variant ?? ''} onChange={(variant) => set(i, { variant: variant || null })}
-                            options={[['', 'All variants'], ...(value.type === 'variable' ? value.variants.map((v) => [v.id, variantTitle(value.options, v)] as [string, string]) : [])]} />
+                            options={[['', 'All variants'], ...(value.type === 'variable' ? value.variants.map((v) => [v.id, variantTitle(value.options, v, termTitles)] as [string, string]) : [])]} />
                     </Row>
                     <Button type="button" variant="ghost" size="sm" onClick={() => update({ tiers: value.tiers.filter((_, j) => j !== i) })}>Remove</Button>
                 </div>

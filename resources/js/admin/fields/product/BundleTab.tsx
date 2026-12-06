@@ -32,6 +32,9 @@ export function BundleTab({ value, update, path }: TabProps) {
     const setBundle = (patch: Partial<typeof bundle>) => update({ bundle: { ...bundle, ...patch } });
     const sum = bundle.items.reduce((total, item) => total + (known[item.variant_id ?? 0]?.price ?? 0) * item.quantity, 0);
     const complete = bundle.items.length > 0 && bundle.items.every((item) => known[item.variant_id ?? 0]?.available);
+    // What shoppers pay, as Bundles::priceFromSum() works it out (Money::percentOf rounds half up).
+    const off = bundle.pricing === 'percent_off' ? Math.floor((sum * bundle.value + 5000) / 10000) : bundle.pricing === 'amount_off' ? bundle.value : 0;
+    const pays = Math.max(0, sum - off);
 
     return (
         <div className="cm:grid cm:gap-6">
@@ -49,7 +52,10 @@ export function BundleTab({ value, update, path }: TabProps) {
                                     onChange={(choose) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, choose } : x)) })} />
                             </div>
                         </div>
-                        <div className="cm:w-24"><NumberInput min={1} value={item.quantity} onChange={(q) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, quantity: q ?? 1 } : x)) })} /></div>
+                        <div className="cm:grid cm:w-24 cm:gap-1">
+                            <label htmlFor={`${path}-bundle-qty-${i}`} className="cm:text-xs cm:text-muted-foreground">Quantity</label>
+                            <NumberInput id={`${path}-bundle-qty-${i}`} min={1} value={item.quantity} onChange={(q) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, quantity: q ?? 1 } : x)) })} />
+                        </div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => setBundle({ items: bundle.items.filter((_, j) => j !== i) })}>Remove</Button>
                     </div>
                     );
@@ -79,6 +85,11 @@ export function BundleTab({ value, update, path }: TabProps) {
                     {bundle.pricing === 'percent_off' && <Row label="Percent off" htmlFor={`${path}-bundle-value`}><NumberInput id={`${path}-bundle-value`} value={bundle.value / 100} onChange={(v) => setBundle({ value: Math.round((v ?? 0) * 100) })} /></Row>}
                     {bundle.pricing === 'amount_off' && <Row label="Amount off" htmlFor={`${path}-bundle-value`}><Money id={`${path}-bundle-value`} value={bundle.value} nullable={false} onChange={(v) => setBundle({ value: v ?? 0 })} /></Row>}
                 </div>
+                {complete && bundle.pricing !== 'fixed' && (
+                    <p className="cm:text-sm" data-bundle-result>
+                        Shoppers pay <strong>{formatMoney(pays)}</strong>{sum - pays > 0 && <span className="cm:text-muted-foreground"> (they save {formatMoney(sum - pays)})</span>}.
+                    </p>
+                )}
             </Section>
         </div>
     );

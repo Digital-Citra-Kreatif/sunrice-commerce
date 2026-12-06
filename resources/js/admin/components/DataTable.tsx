@@ -11,7 +11,7 @@ const ui = Ui as unknown as Record<string, AnyComponent>;
 /** The panel's saved table choices (GET/PUT admin/preferences/{key}). */
 const useTablePreferences = (Ui as unknown as { useTablePreferences: (key: string, initial?: { columns?: string[] | null } | null) => { setColumns: (columns: string[] | null) => Promise<unknown> } }).useTablePreferences;
 
-export interface Column { key: string; label: string; sortable?: boolean; type?: string }
+export interface Column { key: string; label: string; sortable?: boolean; type?: string; /** Long text wraps (Column::$wrap). */ wrap?: boolean }
 export interface Filter { key: string; label: string; type: 'select'; options: Array<{ value: string; label: string }> }
 export interface BulkAction { key: string; label: string; variant?: 'destructive'; confirm?: string }
 export interface Paginator<R> { data: R[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null; per_page: number }
@@ -32,6 +32,8 @@ export interface DataTableProps {
     rowHref?: (row: any) => string | null; // eslint-disable-line @typescript-eslint/no-explicit-any
     onRowClick?: (row: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
     renderCell?: (row: any, column: Column) => React.ReactNode | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
+    /** Under "Nothing here yet." when the list is empty and unfiltered (the page's New button). */
+    emptyAction?: React.ReactNode;
 }
 
 const ALL = '__all';
@@ -179,6 +181,7 @@ export function DataTable(props: DataTableProps) {
                                 <TableRow className="cm:hover:bg-transparent">
                                     <TableCell colSpan={span} className="cm:h-24 cm:text-center cm:text-muted-foreground">
                                         {anyActive ? 'Nothing matches.' : 'Nothing here yet.'}
+                                        {!anyActive && props.emptyAction && <div className="cm:mt-3">{props.emptyAction}</div>}
                                     </TableCell>
                                 </TableRow>
                             )}
@@ -204,7 +207,7 @@ export function DataTable(props: DataTableProps) {
                                             const drawn = props.renderCell?.(row, column);
                                             const content = drawn === undefined ? cellText(row[column.key]) : drawn;
                                             return (
-                                                <TableCell key={column.key} className="cm:whitespace-nowrap">
+                                                <TableCell key={column.key} className={column.wrap ? 'cm:min-w-44 cm:max-w-72 cm:whitespace-normal' : 'cm:whitespace-nowrap'}>
                                                     {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
                                                     {i === 0 && mobileBadges.some((badge) => badge.key !== column.key && row[badge.key] != null) && (
                                                         <div aria-hidden="true" data-mobile-badges className="cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden">

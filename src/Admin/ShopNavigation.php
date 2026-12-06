@@ -67,6 +67,11 @@ final class ShopNavigation
                 if ($item['key'] === 'commerce-promotions' && isset($item['children'][0])) {
                     $navigation[$groupIndex]['items'][$itemIndex]['url'] = $item['children'][0]['url'];
                 }
+                // A campaign's or automation's own pages (commerce/marketing/{id}…) sit under neither submenu
+                // link, so the longest match was the shop's Overview (0.6.50): mark Marketing.
+                if ($item['key'] === 'commerce-marketing') {
+                    $navigation[$groupIndex]['items'][$itemIndex]['matches'] = [...($item['matches'] ?? []), 'commerce/marketing'];
+                }
             }
         }
 

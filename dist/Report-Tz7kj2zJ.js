@@ -1,20 +1,20 @@
-import { i as T, d as O, u as j, a as d, R as A, j as i, b as e, P as B, F as p, S as k, c as E, f as a } from "./main-BsLNX-tD.js";
-import { r as m } from "./marketing-Bya9hWH-.js";
-const b = (r) => `${r.toLocaleString()} ${r === 1 ? "person" : "people"}`, o = (r) => r ? new Date(r).toLocaleString(void 0, { dateStyle: "medium", timeStyle: "short" }) : "—", _ = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info" };
-function D({ campaign: r, stats: n, links: g, recipients: f }) {
-  const { Card: x, CardContent: y, CardHeader: w, CardTitle: v, CardDescription: N, Button: h, Table: S, TableBody: C, TableCell: t, TableHead: l, TableHeader: $, TableRow: s } = E, { router: u, Link: q } = T, L = r.type === "automation";
-  return O(), j([
+import { i as O, d as j, u as A, a as d, R as B, j as i, b as e, P as E, F as p, S as k, c as H, f as a } from "./main-DV7jFbZN.js";
+import { s as _, r as m } from "./marketing-C4fYHBs3.js";
+const b = (r) => `${r.toLocaleString()} ${r === 1 ? "person" : "people"}`, o = (r) => r ? new Date(r).toLocaleString(void 0, { dateStyle: "medium", timeStyle: "short" }) : "—", q = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info" };
+function F({ campaign: r, stats: n, links: g, recipients: f }) {
+  const { Card: x, CardContent: y, CardHeader: w, CardTitle: v, CardDescription: N, Button: h, Table: S, TableBody: C, TableCell: t, TableHead: l, TableHeader: $, TableRow: s } = H, { router: u, Link: T } = O, L = r.type === "automation";
+  return j(), A([
     { label: "Shop", href: d("commerce") },
     { label: "Marketing", href: d("commerce/marketing") },
     { label: L ? "Automations" : "Campaigns", href: d(L ? "commerce/marketing/automations" : "commerce/marketing/campaigns") },
     { label: r.name }
-  ]), A.useEffect(() => {
+  ]), B.useEffect(() => {
     if (n.queued === 0 && r.status !== "sending") return;
     const c = setInterval(() => u.reload({ only: ["campaign", "stats", "links", "recipients"] }), 5e3);
     return () => clearInterval(c);
   }, [n.queued, r.status]), /* @__PURE__ */ i("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(
-      B,
+      E,
       {
         title: r.name,
         description: /* @__PURE__ */ i(p, { children: [
@@ -25,9 +25,9 @@ function D({ campaign: r, stats: n, links: g, recipients: f }) {
           r.finished_at ? `, finished ${o(r.finished_at)}` : ""
         ] }),
         actions: /* @__PURE__ */ i(p, { children: [
-          /* @__PURE__ */ e(k, { tone: _[r.status] ?? "neutral", children: r.status }),
+          /* @__PURE__ */ e(k, { tone: q[r.status] ?? "neutral", children: _(r.status) }),
           r.status === "sending" && /* @__PURE__ */ e(h, { variant: "outline", onClick: () => window.confirm("Stop sending? Emails not yet sent won't go out.") && u.post(d(`commerce/marketing/${r.id}/cancel`), {}, { preserveScroll: !0 }), children: "Stop sending" }),
-          r.editable && /* @__PURE__ */ e(h, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e(q, { href: d(`commerce/marketing/${r.id}/edit`), children: "Edit" }) }),
+          r.editable && /* @__PURE__ */ e(h, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e(T, { href: d(`commerce/marketing/${r.id}/edit`), children: "Edit" }) }),
           /* @__PURE__ */ e(h, { variant: "outline", onClick: () => u.post(d(`commerce/marketing/${r.id}/duplicate`)), children: "Duplicate" })
         ] })
       }
@@ -88,11 +88,11 @@ function D({ campaign: r, stats: n, links: g, recipients: f }) {
             c.email,
             c.unsubscribed && /* @__PURE__ */ i(p, { children: [
               " ",
-              /* @__PURE__ */ e(k, { tone: "warning", children: "unsubscribed" })
+              /* @__PURE__ */ e(k, { tone: "warning", children: "Unsubscribed" })
             ] })
           ] }),
           /* @__PURE__ */ i(t, { children: [
-            /* @__PURE__ */ e("span", { title: c.error ?? void 0, children: /* @__PURE__ */ e(k, { tone: _[c.status] ?? "neutral", children: c.status }) }),
+            /* @__PURE__ */ e("span", { title: c.error ?? void 0, children: /* @__PURE__ */ e(k, { tone: q[c.status] ?? "neutral", children: _(c.status) }) }),
             c.error && /* @__PURE__ */ e("span", { className: "cm:ml-2 cm:text-xs cm:text-muted-foreground", children: c.error })
           ] }),
           /* @__PURE__ */ e(t, { className: "cm:whitespace-nowrap", children: o(c.sent_at) }),
@@ -105,5 +105,5 @@ function D({ campaign: r, stats: n, links: g, recipients: f }) {
   ] });
 }
 export {
-  D as default
+  F as default
 };

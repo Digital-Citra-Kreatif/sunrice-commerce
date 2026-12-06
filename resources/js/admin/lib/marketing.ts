@@ -90,3 +90,9 @@ export function unknownTags(text: string, known: string[]): string[] {
 export function rate(part: number, total: number): string {
     return total > 0 ? `${Math.round((part / total) * 1000) / 10}%` : '—';
 }
+
+
+/** A campaign or recipient status as staff read it: "draft" → "Draft". */
+export function statusLabel(status: string): string {
+    return status === '' ? status : status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
+}

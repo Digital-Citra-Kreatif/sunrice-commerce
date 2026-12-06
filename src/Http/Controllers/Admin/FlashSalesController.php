@@ -90,6 +90,16 @@ class FlashSalesController extends Controller
         return back()->with('success', 'Flash sale saved.');
     }
 
+    /** The editor's "End now" for a running sale (0.6.50): it ends this moment and keeps its results. */
+    public function end(FlashSale $sale): RedirectResponse
+    {
+        $this->guard();
+        app(SaveFlashSale::class)->endNow($sale);
+        PageCache::forget('flash_sale_ended');
+
+        return back()->with('success', 'Flash sale ended. Prices are back to normal.');
+    }
+
     public function destroy(FlashSale $sale): RedirectResponse
     {
         $this->guard();
@@ -129,6 +139,12 @@ class FlashSalesController extends Controller
             'form' => $form,
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Flash sales', 'href' => 'commerce/flash-sales']],
             'deleteUrl' => $sale->exists ? "commerce/flash-sales/{$sale->id}" : null,
+            'deleteConfirm' => $sale->exists ? "Delete \"{$sale->name}\"? Its products go back to their normal price and its results are lost. To stop it but keep the results, use End now or switch it off." : null,
+            // A running sale can end early, keeping its results (0.6.50).
+            'actions' => $sale->exists && $sale->active && ! $sale->starts_at->isFuture() && $sale->ends_at->isFuture() ? [[
+                'label' => 'End now', 'url' => "commerce/flash-sales/{$sale->id}/end", 'method' => 'post',
+                'confirm' => "End \"{$sale->name}\" now? Its products go back to their normal price straight away.",
+            ]] : [],
         ]);
     }
 

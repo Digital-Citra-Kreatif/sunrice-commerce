@@ -42,11 +42,17 @@ final class Countries
         return ($locale ?? app()->getLocale()) === 'id' ? $country['id'] : $country['en'];
     }
 
-    /** @return array<int, array{value: string, label: string}> sorted by name, for selects */
+    /**
+     * Withdrawn ISO 3166-1 codes still in the data (old addresses keep their names) but not offered:
+     * they named a country twice in every select ("Germany" for DD and DE, "Serbia" three times…).
+     */
+    public const WITHDRAWN = ['AN', 'BU', 'CS', 'DD', 'DY', 'FX', 'HV', 'NH', 'RH', 'SU', 'TP', 'UK', 'VD', 'YD', 'YU', 'ZR'];
+
+    /** @return array<int, array{value: string, label: string}> sorted by name, for selects (current codes only) */
     public static function options(?string $locale = null): array
     {
         $options = [];
-        foreach (array_keys(self::all()) as $code) {
+        foreach (array_diff(array_keys(self::all()), self::WITHDRAWN) as $code) {
             $options[] = ['value' => $code, 'label' => self::name($code, $locale)];
         }
         usort($options, fn (array $a, array $b) => strcmp($a['label'], $b['label']));

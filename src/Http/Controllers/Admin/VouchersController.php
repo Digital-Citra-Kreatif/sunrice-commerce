@@ -45,8 +45,8 @@ class VouchersController extends Controller
             'createLabel' => 'New voucher',
             ...$this->tableProps('commerce-vouchers', $table, [
                 new Column('code', 'Code', sortable: true),
-                new Column('name', 'Name', sortable: true),
-                new Column('discount', 'Discount'),
+                new Column('name', 'Name', sortable: true, wrap: true),
+                new Column('discount', 'Discount', wrap: true),
                 new Column('times_used', 'Used', sortable: true),
                 new Column('discount_given', 'Discount given'),
                 new Column('ends_at', 'Ends', sortable: true),
@@ -169,6 +169,7 @@ class VouchersController extends Controller
             ),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Vouchers', 'href' => 'commerce/vouchers']],
             'deleteUrl' => $voucher->exists ? "commerce/vouchers/{$voucher->id}" : null,
+            'deleteConfirm' => $voucher->exists ? 'Delete "'.$voucher->label().'"? Shoppers can no longer use it. To stop it for now, switch off Active instead.' : null,
             // Single-use codes: the batch's counts, Generate and Download (rendered under the form).
             'codes' => $voucher->exists && ! $voucher->automatic ? [
                 'enabled' => (bool) $voucher->unique_codes,

@@ -80,6 +80,8 @@ final class CommercePlugin extends BasePlugin
         $panel->share('commerce', fn (): array => [
             'currency' => (array) app(StoreSettings::class)->get('general.currency', []),
             'units' => ['weight' => (string) app(StoreSettings::class)->get('general.weight_unit', 'kg'), 'dimension' => (string) app(StoreSettings::class)->get('general.dimension_unit', 'cm')],
+            // Date-time fields are typed in the store's time zone, as the storefront shows times.
+            'timezone' => (string) config('app.timezone', 'UTC'),
         ]);
         $panel->share('cmsEditor', fn (): array => EditorPresentation::forRequest(request()));
         $panel->tools(...StoreTools::ALL);

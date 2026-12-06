@@ -10,6 +10,8 @@ use Sunrice\Cms\Fields\FieldType;
 
 /**
  * A start and end date-time: {start: ISO 8601|null, end: ISO 8601|null}.
+ * The admin input shows and sends the store's wall-clock time (app.timezone,
+ * shared as `commerce.timezone`), so what the owner types is what the shop shows.
  * config: require_start, require_end.
  */
 class DateTimeRangeField extends FieldType
@@ -47,18 +49,22 @@ class DateTimeRangeField extends FieldType
         $tz = (string) config('app.timezone', 'UTC');
 
         return [
-            'start' => $this->parse($value['start'] ?? null)?->setTimezone($tz)->toIso8601String(),
-            'end' => $this->parse($value['end'] ?? null)?->setTimezone($tz)->toIso8601String(),
+            'start' => $this->parse($value['start'] ?? null, $tz)?->setTimezone($tz)->toIso8601String(),
+            'end' => $this->parse($value['end'] ?? null, $tz)?->setTimezone($tz)->toIso8601String(),
         ];
     }
 
-    protected function parse(mixed $value): ?CarbonImmutable
+    /**
+     * A time with an offset is that moment; one without (the admin form sends the wall-clock time
+     * typed, 0.6.50) is read in the store's timezone.
+     */
+    protected function parse(mixed $value, ?string $timezone = null): ?CarbonImmutable
     {
         if (! is_string($value) || $value === '') {
             return null;
         }
         try {
-            return CarbonImmutable::parse($value);
+            return CarbonImmutable::parse($value, $timezone ?? (string) config('app.timezone', 'UTC'));
         } catch (\Throwable) {
             return null;
         }

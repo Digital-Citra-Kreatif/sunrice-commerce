@@ -49,6 +49,7 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::get('flash-sales/{sale}/edit', [Admin\FlashSalesController::class, 'edit'])->name('flash-sales.edit');
         Route::put('flash-sales/{sale}', [Admin\FlashSalesController::class, 'update'])->name('flash-sales.update');
         Route::delete('flash-sales/{sale}', [Admin\FlashSalesController::class, 'destroy'])->name('flash-sales.destroy');
+        Route::post('flash-sales/{sale}/end', [Admin\FlashSalesController::class, 'end'])->name('flash-sales.end');
 
         Route::get('gift-cards', [Admin\GiftCardsController::class, 'index'])->name('gift-cards');
         Route::get('gift-cards/create', [Admin\GiftCardsController::class, 'create'])->name('gift-cards.create');

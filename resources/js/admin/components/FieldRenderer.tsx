@@ -9,6 +9,7 @@ import MoneyField from '../fields/MoneyField';
 import RegionField from '../fields/RegionField';
 import TargetsField from '../fields/TargetsField';
 import { TokenText, type Token } from '../fields/TokenText';
+import { formatMoney } from '../lib/money';
 
 type AnyComponent = React.ComponentType<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const ui = Ui as unknown as Record<string, AnyComponent>;
@@ -40,7 +41,7 @@ const SPAN: Record<number, string> = {
  * its label, input, help and error. Values are by handle; errors keyed by
  * `pathPrefix.handle` (as the server names them).
  */
-export function FieldRenderer({ fields, values, onChange, errors = {}, pathPrefix = 'values', section }: {
+export function FieldRenderer({ fields, values, onChange, errors = {}, pathPrefix = 'values', section, scope = {} }: {
     fields: readonly FieldDef[] | ReadonlyArray<Record<string, unknown>>;
     values: Values;
     onChange: (values: Values) => void;
@@ -48,16 +49,23 @@ export function FieldRenderer({ fields, values, onChange, errors = {}, pathPrefi
     pathPrefix?: string;
     /** The section's title: a field labelled the same doesn't repeat it. */
     section?: string | null;
+    /**
+     * The values around these fields (a repeater row's form): a condition on a
+     * field the row doesn't have reads it there, so a row can follow the form
+     * (spend tiers show "Percent off" or "Amount off" by the voucher's discount).
+     */
+    scope?: Values;
 }) {
     const defs = fields as readonly FieldDef[];
     const messages = errors as Record<string, string>;
+    const context = { ...scope, ...(values ?? {}) };
     return (
         <div className="cm:grid cm:grid-cols-1 cm:gap-x-5 cm:gap-y-6 cm:md:grid-cols-12">
-            {defs.filter((field) => isShown(field, values ?? {})).map((field) => (
+            {defs.filter((field) => isShown(field, context)).map((field) => (
                 <div key={field.handle} className={cn('cm:min-w-0', SPAN[field.width ?? 100] ?? SPAN[100],
                     // A switch beside an input sits level with the input, not its label.
                     field.type === 'toggle' && (field.width ?? 100) < 100 && 'cm:md:self-end cm:md:pb-2.5')}>
-                    <FieldRow field={field} value={values?.[field.handle]} path={`${pathPrefix}.${field.handle}`} errors={messages} hideLabel={!!section && field.label === section}
+                    <FieldRow field={field} value={values?.[field.handle]} path={`${pathPrefix}.${field.handle}`} errors={messages} hideLabel={!!section && field.label === section} scope={context}
                         onChange={(value) => onChange({ ...values, [field.handle]: value })} />
                 </div>
             ))}
@@ -65,7 +73,7 @@ export function FieldRenderer({ fields, values, onChange, errors = {}, pathPrefi
     );
 }
 
-function FieldRow({ field, value, onChange, path, errors, hideLabel = false }: { field: FieldDef; value: unknown; onChange: (value: unknown) => void; path: string; errors: Record<string, string>; hideLabel?: boolean }) {
+function FieldRow({ field, value, onChange, path, errors, hideLabel = false, scope = {} }: { field: FieldDef; value: unknown; onChange: (value: unknown) => void; path: string; errors: Record<string, string>; hideLabel?: boolean; scope?: Values }) {
     const { Label } = ui;
     const id = path.replace(/[^A-Za-z0-9_-]+/g, '-');
     const error = errors[path];
@@ -87,7 +95,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false }: {
                         {help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
                     </div>
                 )}
-                <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} />
+                <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} scope={scope} />
                 {hideLabel && help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
                 {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
             </div>
@@ -102,15 +110,15 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false }: {
                     {label}{field.required && <span className="cm:text-destructive"> *</span>}
                 </Label>
             )}
-            <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} />
+            <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} scope={scope} />
             {help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
             {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
         </div>
     );
 }
 
-function Input({ field, value, onChange, id, path, errors, describedBy, label }: {
-    field: FieldDef; value: unknown; onChange: (value: unknown) => void; id: string; path: string; errors: Record<string, string>; describedBy?: string; label: string;
+function Input({ field, value, onChange, id, path, errors, describedBy, label, scope = {} }: {
+    field: FieldDef; value: unknown; onChange: (value: unknown) => void; id: string; path: string; errors: Record<string, string>; describedBy?: string; label: string; scope?: Values;
 }) {
     const { Input: TextInput, Textarea, Switch, Label, Button, MediaPickerInput, RichTextEditor, Checkbox, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } = ui;
     const invalid = errors[path] !== undefined;
@@ -187,17 +195,21 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label }:
                 onChange={(html: string | null) => onChange(html ?? '')} />;
         case 'group':
             if (config.per_language === true) return <PerLanguage field={field} value={value} onChange={onChange} path={path} errors={errors} />;
-            return <FieldRenderer fields={field.fields ?? []} values={(value as Values | null) ?? {}} errors={errors} pathPrefix={path} onChange={(next) => onChange(next)} />;
+            return <FieldRenderer fields={field.fields ?? []} values={(value as Values | null) ?? {}} errors={errors} pathPrefix={path} scope={scope} onChange={(next) => onChange(next)} />;
         case 'repeater':
-            return <Repeater field={field} value={value} onChange={onChange} path={path} errors={errors} label={label} />;
+            return <Repeater field={field} value={value} onChange={onChange} path={path} errors={errors} label={label} scope={scope} />;
         default:
             return <TextInput id={id} value={typeof value === 'string' || typeof value === 'number' ? String(value) : ''} aria-invalid={invalid} aria-describedby={describedBy}
                 maxLength={undefined} placeholder={config.placeholder as string | undefined} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)} />;
     }
 }
 
+/** Whether a row holds anything (a region has no summary, but a chosen province is not a "New" row). */
+const filledRow = (row: Values): boolean => Object.values(row ?? {}).some((v) => v !== null && v !== undefined && v !== '' && v !== false
+    && !(Array.isArray(v) && v.length === 0) && !(typeof v === 'object' && !Array.isArray(v) && !filledRow(v as Values)));
+
 /** A repeater: its rows are the only boxes in a form, each folding to a one-line summary. */
-function Repeater({ field, value, onChange, path, errors, label }: { field: FieldDef; value: unknown; onChange: (value: unknown) => void; path: string; errors: Record<string, string>; label: string }) {
+function Repeater({ field, value, onChange, path, errors, label, scope = {} }: { field: FieldDef; value: unknown; onChange: (value: unknown) => void; path: string; errors: Record<string, string>; label: string; scope?: Values }) {
     const { Button } = ui;
     const rows = Array.isArray(value) ? (value as Values[]) : [];
     // Rows are matched to their fold state by a key that moves with them.
@@ -208,7 +220,11 @@ function Repeater({ field, value, onChange, path, errors, label }: { field: Fiel
     // Rows added here start open; the ones the page brought start folded.
     const [open, setOpen] = React.useState<Set<number>>(() => new Set());
     const set = (rowsNext: Values[], keysNext: number[]) => { keys.current = keysNext; onChange(rowsNext); };
-    const blank = () => Object.fromEntries((field.fields ?? []).map((f) => [f.handle, f.type === 'toggle' ? false : null]));
+    // A new row starts with each field's `config.default` (a select's usual choice, say), else empty.
+    const blank = () => Object.fromEntries((field.fields ?? []).map((f) => [f.handle, f.config?.default !== undefined ? f.config.default : f.type === 'toggle' ? false : null]));
+    // What one row is called ("tier", "destination"): "Add a tier", "New tier". Else the field's label.
+    const item = typeof field.config?.item_label === 'string' && field.config.item_label !== '' ? field.config.item_label : null;
+    const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
     const max = typeof field.config?.max === 'number' ? field.config.max : null;
     const swap = <T,>(list: T[], i: number): T[] => list.map((item, j) => (j === i - 1 ? list[i] : j === i ? list[i - 1] : item));
 
@@ -222,7 +238,7 @@ function Repeater({ field, value, onChange, path, errors, label }: { field: Fiel
                 const targets = typeof summaryKey === 'string' ? row[summaryKey] : null;
                 const names = Array.isArray(targets) ? targets.flatMap((target) => typeof target?.label === 'string' && target.label ? [target.label] : []) : [];
                 const targetSummary = names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0];
-                const summary = targetSummary ?? (ui.cardSummary as unknown as (values: unknown[]) => string)(summaryValues(field.fields ?? [], row));
+                const summary = targetSummary ?? (ui.cardSummary as unknown as (values: unknown[]) => string)(summaryValues(field.fields ?? [], row, scope, formatMoney));
                 const shown = failing || open.has(key) || summary === '';
                 const toggle = () => setOpen((current) => {
                     const copy = new Set(current);
@@ -238,7 +254,7 @@ function Repeater({ field, value, onChange, path, errors, label }: { field: Fiel
                                 className="cm:flex cm:min-w-0 cm:flex-1 cm:items-center cm:gap-2 cm:rounded-lg cm:px-3 cm:py-2.5 cm:text-left cm:text-sm cm:disabled:cursor-default cm:focus-visible:ring-2 cm:focus-visible:ring-ring cm:focus-visible:outline-none">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('cm:size-4 cm:shrink-0 cm:text-muted-foreground cm:transition-transform', !shown && 'cm:-rotate-90')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                                 <span className="cm:shrink-0 cm:tabular-nums cm:text-muted-foreground">{i + 1}.</span>
-                                <span className="cm:truncate cm:font-medium">{summary || `New ${label.toLowerCase()}`}</span>
+                                <span className="cm:truncate cm:font-medium">{summary || (filledRow(row) && item ? `${item.charAt(0).toUpperCase()}${item.slice(1)} ${i + 1}` : `New ${item ?? label.toLowerCase()}`)}</span>
                             </button>
                             <Button type="button" size="sm" variant="ghost" disabled={i === 0} aria-label={`Move ${i + 1} up`}
                                 onClick={() => set(swap(rows, i), swap(keys.current, i))}>Move up</Button>
@@ -246,7 +262,7 @@ function Repeater({ field, value, onChange, path, errors, label }: { field: Fiel
                                 onClick={() => set(rows.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))}>Remove</Button>
                         </div>
                         <div id={bodyId} hidden={!shown} className="cm:border-t cm:p-4">
-                            <FieldRenderer fields={field.fields ?? []} values={row} errors={errors} pathPrefix={rowPath}
+                            <FieldRenderer fields={field.fields ?? []} values={row} errors={errors} pathPrefix={rowPath} scope={scope}
                                 onChange={(changed) => set(rows.map((r, j) => (j === i ? changed : r)), keys.current)} />
                         </div>
                     </div>
@@ -255,7 +271,7 @@ function Repeater({ field, value, onChange, path, errors, label }: { field: Fiel
             <div>
                 <Button type="button" size="sm" variant="outline" disabled={max !== null && rows.length >= max}
                     onClick={() => { const key = next.current++; setOpen((current) => new Set(current).add(key)); set([...rows, blank()], [...keys.current, key]); }}>
-                    Add {label.toLowerCase()}
+                    {item ? `Add ${article(item)} ${item}` : `Add ${label.toLowerCase()}`}
                 </Button>
             </div>
         </div>

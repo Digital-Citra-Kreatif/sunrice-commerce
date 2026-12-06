@@ -25,6 +25,7 @@ export default function ResourceIndex(props: DataTableProps & { title: string; d
                 {...props}
                 bulkUrl={props.bulkUrl ? adminUrl(props.bulkUrl) : undefined}
                 rowHref={(row: { href?: string }) => (row.href ? adminUrl(row.href) : null)}
+                emptyAction={props.createUrl ? <Button asChild variant="outline" size="sm"><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? 'New'}</Link></Button> : undefined}
                 renderCell={(row: Record<string, unknown>, column: { key: string; type?: string }) =>
                     column.type === 'badge' && row[column.key] != null
                         ? <StatusBadge tone={(row[`${column.key}_tone`] as string) ?? 'neutral'}>{String(row[column.key])}</StatusBadge>
