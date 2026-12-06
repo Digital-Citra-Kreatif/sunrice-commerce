@@ -1,1 +1,1 @@
-**{{ $context['return'] ?? '' }}** · {{ $order?->customer_name ?? $order?->email }}
+**{{ $context['return'] ?? '' }}** · {{ commerce_mail_text($order?->customer_name ?? $order?->email) }}

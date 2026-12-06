@@ -2,12 +2,12 @@
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
 @if ($card)
 @if (filled($context['from'] ?? null))
-{{ __('commerce::emails.gift_card_received.from', ['from' => $context['from'], 'value' => $money->format($card->value)]) }}
+{{ \Sunrice\Commerce\Support\MailText::fill(fn (array $v): string => __('commerce::emails.gift_card_received.from', $v), ['from' => $context['from'], 'value' => $money->format($card->value)]) }}
 @endif
 
 @if (filled($card->message))
 <x-mail::panel>
-“{{ $card->message }}”
+“{{ commerce_mail_text($card->message) }}”
 </x-mail::panel>
 @endif
 

@@ -4,7 +4,7 @@
 | {{ __('commerce::documents.item') }} | {{ __('commerce::documents.qty') }} | {{ __('commerce::documents.amount') }} |
 |:--|:-:|--:|
 @foreach ($order->items()->whereNull('parent_id')->with('children')->get() as $item)
-| {{ $item->title() }}@foreach ($item->details() as $detail)<br>{{ $detail }}@endforeach @foreach ($item->children as $child)<br><small>{{ $child->quantity }} × {{ $child->title() }}</small>@endforeach | {{ $item->quantity }} | {{ $awaiting ? __('commerce::storefront.quote.to_be_quoted') : $money->format($item->subtotal) }} |
+| {{ commerce_mail_text($item->title()) }}@foreach ($item->details() as $detail)<br>{{ commerce_mail_text($detail) }}@endforeach @foreach ($item->children as $child)<br><small>{{ $child->quantity }} × {{ commerce_mail_text($child->title()) }}</small>@endforeach | {{ $item->quantity }} | {{ $awaiting ? __('commerce::storefront.quote.to_be_quoted') : $money->format($item->subtotal) }} |
 @endforeach
 @if ($awaiting)
 | **{{ __('commerce::documents.total') }}** | | **{{ __('commerce::storefront.quote.to_be_quoted') }}** |

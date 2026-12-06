@@ -21,6 +21,7 @@ use Sunrice\Commerce\Payments\Methods\CashOnDelivery;
 use Sunrice\Commerce\Payments\Methods\ManualMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Support\MailText;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\StoreTime;
 use Throwable;
@@ -106,8 +107,9 @@ class StoreEmail extends Notification implements ShouldQueue
             'variant' => $this->variant,
             'context' => $this->context,
             'replace' => $replace,
-            'heading' => $settings->text($this->key, 'heading', $this->lang, $replace),
-            'intro' => $settings->text($this->key, 'intro', $this->lang, $replace),
+            // Markdown in the email: the values (a shopper's name…) can't add links or formatting (MailText).
+            'heading' => MailText::fill(fn (array $values): string => $settings->text($this->key, 'heading', $this->lang, $values), $replace),
+            'intro' => MailText::fill(fn (array $values): string => $settings->text($this->key, 'intro', $this->lang, $values), $replace),
             'action' => $this->action($settings, $replace),
             'store' => ['name' => commerce_store_name(), 'url' => url('/'), 'logo' => self::logoUrl()],
             'brand' => self::brandColor(),
