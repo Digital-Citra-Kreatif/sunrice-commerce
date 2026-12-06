@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.76 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (theme + admin bundle). Nothing to
 migrate. Theme overrides of the checkout/account address form or `order/sidebar`: see docs/addresses.md#for-developers.
