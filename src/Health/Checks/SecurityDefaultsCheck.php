@@ -31,7 +31,8 @@ class SecurityDefaultsCheck implements HealthCheck
             return HealthResult::error(__('Debug mode is on: any error page shows code, settings and customer data.'), __('Set APP_DEBUG=false in .env, then run php artisan config:cache.'));
         }
         $problems = [];
-        if (str_starts_with((string) config('app.url'), 'https://') && config('session.secure') !== true) {
+        if (str_starts_with((string) config('app.url'), 'https://') && config('session.secure') === false) {
+            // null (Laravel's default) follows the request: Secure on https. Only an explicit false sends it over http too.
             $problems[] = __('the sign-in cookie may also be sent over plain http (SESSION_SECURE_COOKIE=true)');
         }
         if (config('session.http_only') === false) {

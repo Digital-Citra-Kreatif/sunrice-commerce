@@ -55,7 +55,7 @@ it('SEC-5: warns in commerce:doctor about debug pages and an unprotected sign-in
     config(['app.url' => 'https://toko.example', 'session.secure' => true, 'session.http_only' => true, 'session.same_site' => 'lax', 'app.debug' => false]);
     expect($check()->status)->toBe('ok');
 
-    config(['session.secure' => null, 'session.same_site' => 'none']);
+    config(['session.secure' => false, 'session.same_site' => 'none']);
     expect($check())->status->toBe('warning')->message->toContain('SESSION_SECURE_COOKIE')->toContain('SESSION_SAME_SITE');
 
     config(['app.debug' => true]);
