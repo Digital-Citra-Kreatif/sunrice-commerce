@@ -19,7 +19,7 @@ use Sunrice\Commerce\Storefront\StorefrontRoutes;
  * sold, limit (the cap, or null), left (sale units still to sell: the
  * cap's rest, at most the stock; null without a cap), sold_percent,
  * sold_out (the cap is used up: the regular price applies), per_customer
- * (units per customer at the sale price, or null). 0.6.38 added state,
+ * (units per customer at the sale price, or null). 0.6.43 added state,
  * starts_*, *_label, progress, left, sold_out and per_customer; an
  * upcoming sale adds no `sale` badge and changes no price.
  */

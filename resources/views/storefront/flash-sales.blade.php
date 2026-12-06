@@ -1,6 +1,6 @@
 {{--
     All running and upcoming flash sales. $running, $upcoming: FlashSale[].
-    Upcoming ones (announced before they start) show when they start and "Remind me" (0.6.38).
+    Upcoming ones (announced before they start) show when they start and "Remind me" (0.6.43).
 --}}
 @extends(\Sunrice\Commerce\Storefront\Layout::name())
 

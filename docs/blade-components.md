@@ -322,7 +322,7 @@ The running flash sale with its countdown and products, linking to its page. Not
 | --- | --- | --- | --- |
 | `slug` | `?string` | `null` | A particular sale; without it, the running sale that ends first |
 | `limit` | int | `8` | How many products to show |
-| `upcoming` | bool | `false` | 0.6.38: with no sale running, the next sale announced before it starts ("Starts in" and "Remind me") |
+| `upcoming` | bool | `false` | 0.6.43: with no sale running, the next sale announced before it starts ("Starts in" and "Remind me") |
 
 ```blade
 <x-commerce::flash-sale />

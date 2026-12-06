@@ -12,7 +12,7 @@ use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleReminder;
 
 /**
- * "Remind me" (0.6.38): email this address once when the sale starts.
+ * "Remind me" (0.6.43): email this address once when the sale starts.
  * Only for an active sale announced before it starts (show_teaser) that
  * hasn't started; asking twice keeps one reminder. Nothing else is sent to
  * the address and it joins no list (no marketing consent is involved).

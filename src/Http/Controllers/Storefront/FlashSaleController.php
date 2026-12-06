@@ -22,7 +22,7 @@ use Sunrice\Commerce\Support\ValidationMessages;
 
 /**
  * GET /flash-sale (running and upcoming sales) and /flash-sale/{slug};
- * 0.6.38: POST /flash-sale/{id}/remind ("Remind me") and GET
+ * 0.6.43: POST /flash-sale/{id}/remind ("Remind me") and GET
  * /flash-sale/_clock (the server's time, for countdowns).
  */
 class FlashSaleController
@@ -43,7 +43,7 @@ class FlashSaleController
     {
         abort_unless(commerce_feature('flash_sales'), 404);
         $model = FlashSale::query()->where('slug', $sale)->where('active', true)->firstOrFail();
-        // 0.6.38: a sale that ended in the last 30 days says so (its countdown reloads the page at the end, and
+        // 0.6.43: a sale that ended in the last 30 days says so (its countdown reloads the page at the end, and
         // reminder emails link here), with its products at their prices now; older ones are gone.
         $ended = $model->ends_at->isPast();
         abort_if(($ended && $model->ends_at->lt(now()->subDays(EndedSales::DAYS))) || ($model->starts_at->isFuture() && ! $model->show_teaser), 404);

@@ -27,7 +27,7 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use function Pest\Laravel\get;
 
 /*
- * Flash sale urgency (0.6.38): countdowns that are cache-safe and quiet for screen readers,
+ * Flash sale urgency (0.6.43): countdowns that are cache-safe and quiet for screen readers,
  * sold · left, % off, upcoming sales with "Remind me", cart and checkout when a sale ends.
  * The mug: Rp50.000, 5 in stock (checkoutStore()).
  */

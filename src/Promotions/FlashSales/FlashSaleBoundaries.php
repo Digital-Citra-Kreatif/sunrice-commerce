@@ -24,7 +24,7 @@ class FlashSaleBoundaries
     public function __invoke(): void
     {
         $now = now();
-        // 0.6.38: in the app's timezone, as the stored times are: a UTC Carbon (createFromTimestamp()'s default) is
+        // 0.6.43: in the app's timezone, as the stored times are: a UTC Carbon (createFromTimestamp()'s default) is
         // compared by its wall-clock time, so on Asia/Jakarta every tick for 7 hours saw the sale "start" again.
         $last = Carbon::createFromTimestamp((int) Cache::get(self::LAST_TICK, $now->copy()->subMinutes(2)->getTimestamp()), $now->getTimezone());
         Cache::forever(self::LAST_TICK, $now->getTimestamp());
@@ -52,7 +52,7 @@ class FlashSaleBoundaries
     }
 
     /**
-     * Re-index these products' listing prices (0.6.38: a deleted sale's products, read before it goes).
+     * Re-index these products' listing prices (0.6.43: a deleted sale's products, read before it goes).
      *
      * @param  array<int, int>  $productIds
      */

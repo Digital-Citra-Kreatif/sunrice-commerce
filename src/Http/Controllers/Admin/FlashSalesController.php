@@ -47,7 +47,7 @@ class FlashSalesController extends Controller
                 'id' => $sale->id,
                 'href' => "commerce/flash-sales/{$sale->id}/edit",
                 'name' => $sale->name,
-                // 0.6.38: with the store's timezone ("12 Dec 2026 00:00 WIB"): the form shows the browser's.
+                // 0.6.43: with the store's timezone ("12 Dec 2026 00:00 WIB"): the form shows the browser's.
                 'starts_at' => $sale->starts_at->isoFormat('D MMM YYYY HH:mm z'),
                 'ends_at' => $sale->ends_at->isoFormat('D MMM YYYY HH:mm z'),
                 'items_count' => $sale->getAttribute('items_count'),
@@ -93,7 +93,7 @@ class FlashSalesController extends Controller
     public function destroy(FlashSale $sale): RedirectResponse
     {
         $this->guard();
-        // 0.6.38: re-indexed after the sale is gone; before, its products kept the sale price on listings.
+        // 0.6.43: re-indexed after the sale is gone; before, its products kept the sale price on listings.
         $productIds = $sale->items()->distinct()->pluck('product_id')->all();
         $sale->delete();
         FlashSaleBoundaries::refreshProducts($productIds);

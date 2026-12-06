@@ -1,5 +1,5 @@
 {{--
-    A flash sale countdown (0.6.38). $until: ISO 8601. Optional:
+    A flash sale countdown (0.6.43). $until: ISO 8601. Optional:
     $mode `ends` (default: "Ends in 02:14:09") or `starts` ("Starts in 1 day 04:00:00");
     $zero, what happens at zero: `reload` (default; product and sale pages: the page reloads once with
     the new prices, saying "Sale ended" / "On now" meanwhile), `ended` (cards and sections: only the
@@ -11,7 +11,7 @@
     counts down to the moment against the server's clock (correcting a wrong device clock), so a page
     kept in the full-page cache still shows the right time. Screen readers get the date once
     ("Ends 13 Dec, 23:59 WIB"), never a ticking number: the clock is aria-hidden and nothing here is a
-    live region. Before 0.6.38 the partial was only the clock and the caller wrote "Ends in" in front.
+    live region. Before 0.6.43 the partial was only the clock and the caller wrote "Ends in" in front.
 --}}
 @php
     $countdownAt = \Illuminate\Support\Carbon::parse($until);

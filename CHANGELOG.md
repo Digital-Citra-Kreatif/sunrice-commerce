@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.38 (2026-12-06)
+## 0.6.43 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
 `partials.countdown` now writes its own words ("Ends in", "Starts in"): a theme that included it after

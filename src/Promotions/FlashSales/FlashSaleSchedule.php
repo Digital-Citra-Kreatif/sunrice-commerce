@@ -8,7 +8,7 @@ use Sunrice\Commerce\Catalog\CatalogVersion;
 use Sunrice\Commerce\Features\Features;
 
 /**
- * When the next flash sale starts or ends (0.6.38). Kept pages
+ * When the next flash sale starts or ends (0.6.43). Kept pages
  * (Storefront\PageCache) live at most until then, so a page kept before
  * a sale shows the sale price from its first second, and one kept during
  * it shows the regular price from its last: the tick (FlashSaleBoundaries)

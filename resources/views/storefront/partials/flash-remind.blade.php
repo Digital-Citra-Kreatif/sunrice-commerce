@@ -1,5 +1,5 @@
 {{--
-    "Remind me" for a flash sale announced before it starts (0.6.38): $saleId, optional $startsLabel.
+    "Remind me" for a flash sale announced before it starts (0.6.43): $saleId, optional $startsLabel.
     One email when the sale starts (commerce:tick's "flash sale reminders" step, the
     flash_sale_reminder email), in the language asked in; nothing else is sent and the address joins no
     list, so no marketing consent is asked (the note says so). Signed-in customers aren't asked for an

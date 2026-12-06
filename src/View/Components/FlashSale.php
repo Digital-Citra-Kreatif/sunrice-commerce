@@ -13,7 +13,7 @@ use Sunrice\Commerce\Storefront\Layout;
 /**
  * <x-commerce::flash-sale /> — the running flash sale (or the one given
  * by slug) with its countdown and products; nothing when none runs.
- * `upcoming` (0.6.38): with no sale running, the next sale announced
+ * `upcoming` (0.6.43): with no sale running, the next sale announced
  * before it starts (show_teaser), with "Starts in" and "Remind me"
  * (a home page section that is never empty between sales). Kept pages
  * expire when a sale starts or ends (FlashSaleSchedule), so the section

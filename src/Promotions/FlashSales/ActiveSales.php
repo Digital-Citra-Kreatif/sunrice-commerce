@@ -10,7 +10,7 @@ use Sunrice\Commerce\Features\Features;
 
 /**
  * The running flash sale item for a variant (ARCHITECTURE.md §9.2): an
- * item for that variant, or for its product with no variant. 0.6.38: and
+ * item for that variant, or for its product with no variant. 0.6.43: and
  * the soonest upcoming one of sales announced before they start
  * (upcomingFor()). Both are loaded once per request, in two queries
  * (the sales, then their items), one when no sale is on or coming.
@@ -65,7 +65,7 @@ class ActiveSales
     /**
      * The soonest upcoming sale's item for a variant, of active sales
      * announced before they start (show_teaser): product pages and cards
-     * say when it starts (0.6.38).
+     * say when it starts (0.6.43).
      */
     public function upcomingFor(Variant $variant): ?FlashSaleItem
     {

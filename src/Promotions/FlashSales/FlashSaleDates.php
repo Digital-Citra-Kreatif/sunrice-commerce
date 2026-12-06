@@ -8,7 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * How flash sale times read on the storefront (0.6.38): in the store's
+ * How flash sale times read on the storefront (0.6.43): in the store's
  * timezone (app.timezone) with its abbreviation ("13 Dec, 23:59 WIB"),
  * and the countdown clock the server renders before commerce.js takes
  * over ("2 days 04:13:09", "02:14:09"), in the same format, so nothing
