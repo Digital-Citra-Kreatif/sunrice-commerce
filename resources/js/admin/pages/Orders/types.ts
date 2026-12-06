@@ -17,7 +17,7 @@ export interface OrderData {
     customer: { name: string | null; email: string | null; phone: string | null; href: string | null; guest: boolean };
     shipping_address: Record<string, string | null> | null; billing_address: Record<string, string | null> | null;
     shipping_address_text: string | null; billing_address_text: string | null;
-    shipping_pin?: { url: string; source: 'gps' | 'map' | 'geocoded' | null } | null;
+    shipping_pin?: { url: string; source: 'gps' | 'map' | 'geocoded' | null; thumbnail?: PinThumbnail | null } | null;
     shipping_method: { label?: string; method?: string; eta?: string | null } | null;
     pickup: { name: string; address: string | null; ready_at?: string | null } | null;
     payment_method_title: string | null; customer_note: string | null;
@@ -45,4 +45,13 @@ export interface OrderPageProps {
     couriers: Array<{ key: string; name: string }>;
     panels: Array<{ key: string; label: string; data: Record<string, unknown> }>;
     can: Record<'edit' | 'cancel' | 'refund' | 'delete' | 'force_delete' | 'mark_paid' | 'shipments' | 'edit_items' | 'respond_quote' | 'edit_addresses' | 'send_link' | 'pickup_ready' | 'picked_up', boolean>;
+}
+
+/** A static map picture of a delivery pin (MapPins::thumbnail()). */
+export interface PinThumbnail {
+    tiles: { url: string; left: number; top: number }[];
+    offset_x: number;
+    offset_y: number;
+    attribution: string;
+    url: string;
 }

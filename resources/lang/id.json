@@ -2150,5 +2150,6 @@
     "Map pin (optional)": "Pin peta (opsional)",
     "Where couriers pick up: needed for instant and same-day couriers. Pick it on the map, or type latitude, longitude (in Google Maps, right-click the spot and click the numbers to copy them).": "Tempat kurir menjemput paket: diperlukan untuk kurir instan dan same day. Pilih di peta, atau ketik lintang, bujur (di Google Maps, klik kanan titiknya lalu klik angkanya untuk menyalin).",
     "Enter the point as latitude, longitude, e.g. -6.2297, 106.8166.": "Isi titik sebagai lintang, bujur, misalnya -6.2297, 106.8166.",
-    "Map pin": "Pin peta"
+    "Map pin": "Pin peta",
+    "Delivery pin": "Pin pengiriman"
 }

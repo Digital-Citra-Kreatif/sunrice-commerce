@@ -54,6 +54,7 @@ use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Couriers;
+use Sunrice\Commerce\Storefront\MapPins;
 use Sunrice\Commerce\Support\Address;
 use Sunrice\Commerce\Support\CsvExport;
 use Sunrice\Commerce\Support\DomainException;
@@ -414,6 +415,8 @@ class OrdersController extends Controller
                 'shipping_pin' => MapPin::has($order->shipping_address) ? [
                     'url' => MapPin::googleMapsUrl((string) $order->shipping_address['latitude'], (string) $order->shipping_address['longitude']),
                     'source' => $order->shipping_address['pin_source'] ?? null,
+                    // A small static map of the point (tiles from commerce.maps.tiles; admin CSP allows them).
+                    'thumbnail' => MapPins::thumbnail((float) $order->shipping_address['latitude'], (float) $order->shipping_address['longitude']),
                 ] : null,
                 'billing_address_text' => $order->billing_address ? Address::fromArray($order->billing_address)->format() : null,
                 'shipping_method' => $order->shipping_method, 'pickup' => $order->meta('pickup'),

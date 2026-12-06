@@ -63,8 +63,14 @@ final class ResolveShippingAddress
     {
         $fields = ['country' => $country];
         $labels = [];
+        $postcode = $candidate->postalCode;
         if ($country === 'ID') {
-            $rows = $candidate->areas !== [] ? $this->areaChain($candidate->areas, $withVillage) : $this->fieldChain($candidate, $withVillage);
+            // Matched down to the village even when the form stops at the kecamatan: the village knows the postcode.
+            $rows = $candidate->areas !== [] ? $this->areaChain($candidate->areas, true) : $this->fieldChain($candidate, true);
+            $postcode ??= $this->regionPostcode($rows);
+            if (! $withVillage) {
+                unset($rows['village']);
+            }
             foreach ($rows as $level => $row) {
                 $fields[$level.'_code'] = $row->code;
                 $labels[$level] = $row->name;
@@ -73,7 +79,27 @@ final class ResolveShippingAddress
             $fields += array_filter(['city' => $candidate->municipality, 'state' => $candidate->province]);
         }
 
-        return [$fields + array_filter(['line1' => $candidate->street, 'postal_code' => $candidate->postalCode]), $labels];
+        return [$fields + array_filter(['line1' => $candidate->street, 'postal_code' => $postcode]), $labels];
+    }
+
+    /**
+     * The postcode from Commerce's own region data when the provider gave none: the matched village's, else the one
+     * postcode every village of the matched kecamatan shares (none when they differ).
+     *
+     * @param  array<string, Region>  $rows
+     */
+    private function regionPostcode(array $rows): ?string
+    {
+        if (isset($rows['village'])) {
+            return $rows['village']->postal_code ?: null;
+        }
+        if (! isset($rows['district'])) {
+            return null;
+        }
+        $codes = Region::query()->active()->where('level', Region::LEVELS['village'])->where('parent_code', $rows['district']->code)
+            ->whereNotNull('postal_code')->where('postal_code', '!=', '')->distinct()->limit(2)->pluck('postal_code');
+
+        return $codes->count() === 1 ? (string) $codes->first() : null;
     }
 
     /**
@@ -202,7 +228,8 @@ final class ResolveShippingAddress
 
     private function canonicalName(string $name, string $level): string
     {
-        $name = mb_strtolower(str($name)->squish()->toString());
+        // Case, spacing and diacritics don't matter ("Cibeunying Kaler" = "cibeunying kalér").
+        $name = mb_strtolower(str($name)->ascii()->squish()->toString());
         if ($level === 'province') {
             return match ($name) {
                 'jakarta', 'dki jakarta', 'special capital region of jakarta', 'daerah khusus jakarta', 'dk jakarta' => 'daerah khusus ibukota jakarta',

@@ -1,17 +1,21 @@
 /*
- * The map-pin picker for address forms (partials.address-pin, docs/addresses.md#map-pins). commerce.js loads this
- * file only when a shopper opens a pin's map, and this file then loads the map itself: Leaflet (leaflet.js/.css,
- * self-hosted next to it) with the store's tiles (OpenStreetMap's by default, credited on the map), or the Google
- * Maps JavaScript API when the store set a browser key. One marker: drag it, tap/click the map to move it there, or
- * focus the map and move it with the arrow keys (Shift: further). Tiles are fetched only for what is on screen.
+ * The map pin for address forms (partials.address-pin, docs/addresses.md#map-pins). commerce.js loads this file on
+ * pages with an address form that offers pins (checkout, My Account's addresses); the map itself (Leaflet, self-hosted
+ * next to this file, with the store's tiles, or the Google Maps JavaScript API with a browser key) loads only once the
+ * address popup opens. One marker: tap/click the map or drag the marker to move it, or focus the map and move it with
+ * the arrow keys (Shift: further). Tiles are fetched only for what is on screen.
  *
- * It also runs an address form's pin row (window.CommerceMap.pin(scope, box, {dialog, csrf, config}), called by
- * commerce.js on pages that have one): the status line, Set pin on map / Adjust pin / Remove pin, the map panel, and
- * dropping the pin when the address is rewritten (pinMoved, Support\MapPin::changedSubstantially() on the server).
+ * window.CommerceMap.pin(scope, box, {dialog, csrf, config, reverse}) runs an address form's inline map preview: the
+ * pin shown and moved in place (no separate "set pin" step), a guess from the typed address while there is no pin,
+ * "Move pin to this address?" after the address is rewritten, the pin-vs-address warning (reverse lookup of the pin
+ * via `reverse`, the form's Use-my-location URL) and "Address and pin are correct" before saving.
  *
- * window.CommerceMap.create(element, options) → Promise<{ point(): [lat, lng], moved(): bool, destroy() }>
- * options: provider ('leaflet' | 'google'), leaflet {js, css}, tiles, attribution, googleKey, centre [lat, lng],
- * zoom, markerLabel, onMove().
+ * window.CommerceMap.create(element, options) → Promise<{ point(): [lat, lng]|null, moved(): bool, place(lat, lng,
+ * zoom?), clear(), resize(), destroy() }>; options: provider ('leaflet' | 'google'), leaflet {js, css}, tiles,
+ * attribution, googleKey, centre [lat, lng], zoom, marker (false: none until the first tap), markerLabel,
+ * onMove([lat, lng]).
+ * window.CommerceMap.thumbnail(element, lat, lng, config): a static, lazily loaded tile picture with the pin (no
+ * script map), for address cards.
  */
 (function () {
     'use strict';
@@ -76,29 +80,45 @@
                 referrerPolicy: 'strict-origin-when-cross-origin',
             }).addTo(map);
             var icon = L.divIcon({ className: 'commerce-pin__marker', html: '<span></span>', iconSize: [30, 40], iconAnchor: [15, 40] });
-            var marker = L.marker(options.centre, { draggable: true, autoPan: true, keyboard: false, icon: icon, title: options.markerLabel }).addTo(map);
-            marker.getElement()?.setAttribute('aria-hidden', 'true');
+            var marker = null;
             function changed() {
                 moved = true;
-                options.onMove?.();
+                var at = marker.getLatLng();
+                options.onMove?.([at.lat, at.lng]);
             }
-            marker.on('dragend', changed);
+            function show(at) {
+                if (marker) {
+                    marker.setLatLng(at);
+                    return;
+                }
+                marker = L.marker(at, { draggable: true, autoPan: true, keyboard: false, icon: icon, title: options.markerLabel }).addTo(map);
+                marker.getElement()?.setAttribute('aria-hidden', 'true');
+                marker.on('dragend', changed);
+            }
+            if (options.marker !== false) show(options.centre);
             map.on('click', function (event) {
-                marker.setLatLng(event.latlng);
+                show(event.latlng);
                 changed();
             });
             map.getContainer().setAttribute('tabindex', '0');
             var release = keyboard(map.getContainer(), function (dx, dy) {
+                if (!marker) show(map.getCenter());
                 var point = map.latLngToContainerPoint(marker.getLatLng()).add([dx, dy]);
                 marker.setLatLng(map.containerPointToLatLng(point));
                 map.panInside(marker.getLatLng(), { padding: [40, 40] });
                 changed();
             });
-            // The panel was hidden until now: measure again once it is on screen.
+            // The box may have just been shown: measure again once it is on screen.
             setTimeout(function () { map.invalidateSize(); }, 0);
             return {
-                point: function () { var at = marker.getLatLng(); return [at.lat, at.lng]; },
+                point: function () { if (!marker) return null; var at = marker.getLatLng(); return [at.lat, at.lng]; },
                 moved: function () { return moved; },
+                place: function (lat, lng, zoom) {
+                    show({ lat: lat, lng: lng });
+                    map.setView([lat, lng], zoom || map.getZoom(), { animate: false });
+                },
+                clear: function () { marker?.remove(); marker = null; },
+                resize: function () { map.invalidateSize(); if (marker) map.panTo(marker.getLatLng(), { animate: false }); },
                 destroy: function () { release(); map.remove(); },
             };
         });
@@ -128,20 +148,30 @@
                 clickableIcons: false,
                 keyboardShortcuts: true,
             });
-            var marker = new maps.Marker({ map: map, position: map.getCenter(), draggable: true, title: options.markerLabel });
+            var marker = null;
             function changed() {
                 moved = true;
-                options.onMove?.();
+                var at = marker.getPosition();
+                options.onMove?.([at.lat(), at.lng()]);
             }
-            marker.addListener('dragend', changed);
+            function show(at) {
+                if (marker) {
+                    marker.setPosition(at);
+                    return;
+                }
+                marker = new maps.Marker({ map: map, position: at, draggable: true, title: options.markerLabel });
+                marker.addListener('dragend', changed);
+            }
+            if (options.marker !== false) show(map.getCenter());
             map.addListener('click', function (event) {
-                marker.setPosition(event.latLng);
+                show(event.latLng);
                 changed();
             });
             element.setAttribute('tabindex', '0');
             var release = keyboard(element, function (dx, dy) {
                 var projection = map.getProjection();
                 if (!projection) return;
+                if (!marker) show(map.getCenter());
                 var scale = Math.pow(2, map.getZoom());
                 var world = projection.fromLatLngToPoint(marker.getPosition());
                 var next = projection.fromPointToLatLng(new maps.Point(world.x + dx / scale, world.y + dy / scale));
@@ -150,11 +180,18 @@
                 changed();
             });
             return {
-                point: function () { var at = marker.getPosition(); return [at.lat(), at.lng()]; },
+                point: function () { if (!marker) return null; var at = marker.getPosition(); return [at.lat(), at.lng()]; },
                 moved: function () { return moved; },
+                place: function (lat, lng, zoom) {
+                    show({ lat: lat, lng: lng });
+                    map.setCenter({ lat: lat, lng: lng });
+                    if (zoom) map.setZoom(zoom);
+                },
+                clear: function () { marker?.setMap(null); marker = null; },
+                resize: function () { if (marker) map.setCenter(marker.getPosition()); },
                 destroy: function () {
                     release();
-                    marker.setMap(null);
+                    marker?.setMap(null);
                     maps.event.clearInstanceListeners(map);
                     element.replaceChildren();
                 },
@@ -187,107 +224,116 @@
         return row[b.length] > Math.max(3, Math.floor(Math.max(a.length, b.length) / 3));
     }
 
+    // A static picture of the pin (address cards): 3×2 tiles around the point at street zoom, lazily loaded, the point
+    // in the middle under a marker. Same maths as MapPins::thumbnail() (order pages, admin).
+    function thumbnail(element, lat, lng, config) {
+        element.replaceChildren();
+        var tiles = config?.tiles;
+        if (!tiles || !isFinite(lat) || !isFinite(lng)) return false;
+        var zoom = 16;
+        var scale = 256 * Math.pow(2, zoom);
+        var rad = lat * Math.PI / 180;
+        var x = (lng + 180) / 360 * scale;
+        var y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * scale;
+        var tx = Math.floor(x / 256);
+        var ty = Math.floor(y / 256);
+        var top = y - ty * 256 < 128 ? ty - 1 : ty;
+        var layer = document.createElement('div');
+        layer.className = 'commerce-pin-thumb__tiles';
+        layer.style.left = 'calc(50% - ' + Math.round(x - (tx - 1) * 256) + 'px)';
+        layer.style.top = 'calc(50% - ' + Math.round(y - top * 256) + 'px)';
+        for (var row = 0; row < 2; row++) {
+            for (var col = 0; col < 3; col++) {
+                var img = document.createElement('img');
+                img.alt = '';
+                img.width = img.height = 256;
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.referrerPolicy = 'strict-origin-when-cross-origin';
+                img.style.left = col * 256 + 'px';
+                img.style.top = row * 256 + 'px';
+                img.src = tiles.replace('{s}', 'a').replace('{z}', zoom).replace('{x}', tx - 1 + col).replace('{y}', top + row);
+                layer.append(img);
+            }
+        }
+        var marker = document.createElement('span');
+        marker.className = 'commerce-pin-thumb__marker';
+        marker.setAttribute('aria-hidden', 'true');
+        element.append(layer, marker);
+        if (config.attribution) {
+            var credit = document.createElement('small');
+            credit.className = 'commerce-pin-thumb__credit';
+            credit.textContent = String(config.attribution).replace(/<[^>]*>/g, '').replace(/&copy;/g, '©').trim();
+            element.append(credit);
+        }
+        return true;
+    }
+
     function pin(scope, box, options) {
         var csrf = options.csrf;
+        var config = options.config || {};
         var prefix = box.dataset.prefix + '[';
+        var part = function (name) { return box.querySelector('[data-commerce-pin-' + name + ']'); };
         var input = function (key) { return box.querySelector('[data-commerce-pin-field="' + key + '"]'); };
         var lat = input('latitude');
         var lng = input('longitude');
         var source = input('pin_source');
-        var status = box.querySelector('[data-commerce-pin-status]');
-        var openButton = box.querySelector('[data-commerce-pin-open]');
-        var removeButton = box.querySelector('[data-commerce-pin-remove]');
-        var panel = box.querySelector('[data-commerce-pin-panel]');
-        var help = box.querySelector('[data-commerce-pin-help]');
-        var canvas = box.querySelector('[data-commerce-pin-map]');
-        var useButton = box.querySelector('[data-commerce-pin-use]');
-        var cancelButton = box.querySelector('[data-commerce-pin-cancel]');
-        var config = options.config || {};
-        var baseline = null;
-        var mark = '';
+        var preview = part('preview');
+        var canvas = part('map');
+        var expand = part('expand');
+        var row = part('row');
+        var note = part('note');
+        var removeButton = part('remove');
+        var offer = part('offer');
+        var warning = part('warning');
+        var warningText = part('warning-text');
+        var confirmLabel = scope.querySelector('[data-commerce-pin-confirm]');
+        var confirmBox = confirmLabel?.querySelector('input');
+        if (!lat || !lng || !preview || !canvas) return null;
+        // Shown (and its height reserved) before the popup opens: nothing moves when the map arrives.
+        preview.hidden = false;
+        row.hidden = false;
+
         var map = null;
-        var suggested = '';
         var opening = 0;
-        if (!lat || !lng || !openButton || !panel || !canvas) return null;
-        openButton.hidden = false;
+        var guess = null;        // [lat, lng] shown from the typed address, not saved until confirmed or moved
+        var offered = null;      // [lat, lng] for "Move pin to this address?"
+        var baseline = null;     // the address the saved pin was set for
+        var isNew = false;
+        var mismatch = null;     // 'open' (must be answered before saving) | 'kept'
+        var checked = {};        // reverse lookups per pin position
+        var timer = 0;
+        var sequence = 0;        // address lookups (guess, offer)
+        var checking = 0;        // reverse lookups (warning)
 
         function text(key) {
             var field = scope.querySelector('[name="' + prefix + key + ']"]');
             return field && !field.disabled ? (field.value || field.dataset.value || '') : '';
         }
+        function label(key) {
+            var field = scope.querySelector('[name="' + prefix + key + ']"]');
+            return field?.value && field.selectedOptions ? (field.selectedOptions[0]?.text || '') : '';
+        }
         function snapshot() {
             return { country: text('country'), city_code: text('city_code'), district_code: text('district_code'), city: text('city'), line1: text('line1') };
         }
         function has() { return lat.value !== '' && lng.value !== ''; }
-        function key() { return lat.value + ',' + lng.value; }
+        function point() { return [parseFloat(lat.value), parseFloat(lng.value)]; }
+        function rewritten() { return !!baseline && pinMoved(baseline, snapshot()); }
+        function needsConfirm() { return (has() && (isNew || rewritten())) || (!!guess && !has()); }
+
         function render(message) {
-            status.textContent = status.dataset[message || (has() ? 'saved' : 'none')] || '';
-            openButton.textContent = has() ? openButton.dataset.adjust : openButton.dataset.add;
+            note.textContent = note.dataset[message || (has() || guess ? 'check' : 'tap')] || '';
             removeButton.hidden = !has();
-        }
-        function changed() {
-            lat.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        function set(latitude, longitude, from) {
-            lat.value = (Math.round(latitude * 1e7) / 1e7).toString();
-            lng.value = (Math.round(longitude * 1e7) / 1e7).toString();
-            source.value = from;
-            baseline = snapshot();
-            mark = key();
-            render();
-            changed();
-        }
-        function clear(message) {
-            lat.value = lng.value = source.value = '';
-            baseline = null;
-            mark = '';
-            render(message);
-            changed();
-        }
-        function close(focus) {
-            opening++;
-            map?.destroy();
-            map = null;
-            panel.hidden = true;
-            openButton.setAttribute('aria-expanded', 'false');
-            if (focus) openButton.focus({ preventScroll: true });
-        }
-        // The form was filled with another address (a saved one, a fresh popup): its pin, if any, belongs to that text.
-        function sync() {
-            close(false);
-            baseline = has() ? snapshot() : null;
-            mark = has() ? key() : '';
-            render();
-        }
-
-        function watch(event) {
-            if (box.contains(event.target) || !has()) return;
-            if (key() !== mark) {
-                // Filled by a script (a saved address, Use my location): start comparing from here.
-                baseline = snapshot();
-                mark = key();
-                return;
+            if (confirmLabel) {
+                var show = needsConfirm();
+                confirmLabel.hidden = !show;
+                confirmBox.disabled = !show;
+                if (!show) confirmBox.checked = false;
             }
-            if (baseline && pinMoved(baseline, snapshot())) clear('cleared');
         }
-        scope.addEventListener('input', watch);
-        scope.addEventListener('change', watch);
-        options.dialog?.addEventListener('close', function () { close(false); });
-
-        removeButton.addEventListener('click', function () {
-            close(false);
-            clear('none');
-            openButton.focus({ preventScroll: true });
-        });
-        cancelButton.addEventListener('click', function () { close(true); });
-
-        function locate() {
-            if (!config.locate) return Promise.resolve(null);
-            var body = snapshot();
-            body.province_code = text('province_code');
-            body.state = text('state');
-            if (!body.city_code && !body.city) return Promise.resolve(null);
-            return fetch(config.locate, {
+        function post(url, body) {
+            return fetch(url, {
                 method: 'POST',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
                 body: JSON.stringify(body),
@@ -295,69 +341,247 @@
                 cache: 'no-store',
             }).then(function (response) { return response.ok ? response.json() : null; }).catch(function () { return null; });
         }
+        function commit(latitude, longitude, from, message) {
+            lat.value = (Math.round(latitude * 1e7) / 1e7).toString();
+            lng.value = (Math.round(longitude * 1e7) / 1e7).toString();
+            source.value = from;
+            guess = null;
+            offered = null;
+            offer.hidden = true;
+            baseline = snapshot();
+            // From the location or the address: zoom in to the door; a tap on the map keeps the view.
+            map?.place(latitude, longitude, from === 'map' ? 0 : 17);
+            render(message);
+            lat.dispatchEvent(new Event('change', { bubbles: true }));
+            check();
+        }
+        function clear() {
+            lat.value = lng.value = source.value = '';
+            baseline = null;
+            guess = null;
+            offered = null;
+            offer.hidden = true;
+            showWarning(null);
+            map?.clear();
+            render();
+            lat.dispatchEvent(new Event('change', { bubbles: true }));
+        }
 
-        openButton.addEventListener('click', function () {
-            if (!panel.hidden) {
-                close(true);
+        // Where the typed address is (the store's geocoder): {status: address|city|none, latitude, longitude}.
+        function locate() {
+            if (!config.locate) return Promise.resolve(null);
+            var body = snapshot();
+            body.province_code = text('province_code');
+            body.state = text('state');
+            if (!body.city_code && !body.city) return Promise.resolve(null);
+            return post(config.locate, body).then(function (found) {
+                return found && (found.status === 'address' || found.status === 'city') ? found : null;
+            });
+        }
+        function distance(a, b) {
+            var rad = Math.PI / 180;
+            var h = Math.pow(Math.sin((b[0] - a[0]) * rad / 2), 2) + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.pow(Math.sin((b[1] - a[1]) * rad / 2), 2);
+            return 12742000 * Math.asin(Math.sqrt(h));
+        }
+        function guessFromAddress() {
+            var attempt = sequence;
+            return locate().then(function (found) {
+                if (attempt !== sequence || has() || !map) return;
+                if (!found) {
+                    render('tap');
+                    return;
+                }
+                guess = [found.latitude, found.longitude];
+                map.place(guess[0], guess[1], found.status === 'address' ? 17 : 14);
+                render('check');
+            });
+        }
+
+        // The pin's own area (reverse lookup) against the address's kecamatan / city.
+        function showWarning(text) {
+            warning.hidden = !text;
+            warningText.textContent = text || '';
+            if (!text && mismatch === 'open') mismatch = null;
+        }
+        function check() {
+            var url = options.reverse;
+            if (!url || !has() || (text('country') || 'ID') !== 'ID' || mismatch === 'kept') {
+                showWarning(null);
+                return Promise.resolve();
+            }
+            var key = lat.value + ',' + lng.value;
+            var attempt = ++checking;
+            checked[key] ||= post(url, { latitude: point()[0], longitude: point()[1], accuracy: 10 });
+            return checked[key].then(function (result) {
+                if (attempt !== checking || mismatch === 'kept') return;
+                var fields = result?.fields || {};
+                var regions = result?.regions || {};
+                var city = text('city_code');
+                var district = text('district_code');
+                var level = fields.city_code && city && fields.city_code !== city ? 'city'
+                    : (fields.district_code && district && fields.district_code !== district ? 'district' : null);
+                if (!level) {
+                    showWarning(null);
+                    return;
+                }
+                mismatch = 'open';
+                showWarning(warningText.dataset.template
+                    .replace(':pin', regions[level] || regions.city || '')
+                    .replace(':address', label(level + '_code') || (level === 'city' ? city : district)));
+            });
+        }
+
+        function addressChanged() {
+            if (!map) return;
+            if (!has()) {
+                sequence++;
+                guessFromAddress();
                 return;
             }
+            check();
+            if (!rewritten()) {
+                offer.hidden = true;
+                return;
+            }
+            var attempt = sequence;
+            locate().then(function (found) {
+                if (attempt !== sequence || !found || found.status !== 'address' || !has()) return;
+                if (distance(point(), [found.latitude, found.longitude]) < 100) return;
+                offered = [found.latitude, found.longitude];
+                offer.hidden = false;
+            });
+            render();
+        }
+        function watch(event) {
+            if (box.contains(event.target) || confirmLabel?.contains(event.target)) return;
+            clearTimeout(timer);
+            timer = setTimeout(addressChanged, 700);
+        }
+        scope.addEventListener('input', watch);
+        scope.addEventListener('change', watch);
+
+        function open() {
             var attempt = ++opening;
-            panel.hidden = false;
-            openButton.setAttribute('aria-expanded', 'true');
-            help.textContent = help.dataset.loading || '';
-            useButton.disabled = true;
-            Promise.all([has() ? null : locate()]).then(function (results) {
-                if (attempt !== opening) return null;
-                var found = results[0];
-                var centre = config.centre || null;
-                var zoom = centre ? 13 : 5;
-                suggested = '';
-                if (has()) {
-                    centre = [parseFloat(lat.value), parseFloat(lng.value)];
-                    zoom = 17;
-                } else if (found && (found.status === 'address' || found.status === 'city')) {
-                    centre = [found.latitude, found.longitude];
-                    zoom = found.status === 'address' ? 17 : 13;
-                    suggested = found.status;
+            note.textContent = note.dataset.loading || '';
+            var centre = has() ? point() : (config.centre || [-2.5, 118]);
+            return Promise.resolve().then(function () { return create(canvas, {
+                provider: config.provider,
+                leaflet: config.leaflet,
+                tiles: config.tiles,
+                attribution: config.attribution,
+                googleKey: config.google_key,
+                centre: centre,
+                zoom: has() ? 17 : (config.centre ? 12 : 5),
+                marker: has(),
+                markerLabel: canvas.dataset.markerLabel || '',
+                onMove: function (at) {
+                    mismatch = mismatch === 'kept' ? null : mismatch;
+                    commit(at[0], at[1], 'map');
+                },
+            }); }).then(function (created) {
+                if (attempt !== opening) {
+                    created.destroy();
+                    return;
                 }
-                return create(canvas, {
-                    provider: config.provider,
-                    leaflet: config.leaflet,
-                    tiles: config.tiles,
-                    attribution: config.attribution,
-                    googleKey: config.google_key,
-                    centre: centre || [-2.5, 118],
-                    zoom: zoom,
-                    markerLabel: canvas.dataset.markerLabel || '',
-                    onMove: function () { useButton.disabled = false; },
-                }).then(function (created) {
-                    if (attempt !== opening) {
-                        created.destroy();
-                        return;
-                    }
-                    map = created;
-                    help.textContent = (suggested && help.dataset[suggested]) ? help.dataset[suggested] + ' ' + help.dataset.help : help.dataset.help;
-                    // The store's spot or a country view is no guess at the shopper's door: only a moved pin can be used.
-                    useButton.disabled = !has() && !suggested;
-                    canvas.focus?.({ preventScroll: true });
-                });
+                map = created;
+                render();
+                // A pin set while the map loaded (Use my location).
+                if (has()) map.place(point()[0], point()[1], 17);
+                if (has()) check();
+                else guessFromAddress();
             }).catch(function () {
-                if (attempt !== opening) return;
-                help.textContent = help.dataset.failed || '';
+                if (attempt === opening) note.textContent = note.dataset.failed || '';
+            });
+        }
+        function close() {
+            opening++;
+            sequence++;
+            checking++;
+            clearTimeout(timer);
+            map?.destroy();
+            map = null;
+            preview.classList.remove('commerce-pin__preview--expanded');
+            expand.setAttribute('aria-expanded', 'false');
+            expand.textContent = expand.dataset.expand;
+        }
+        // The form was filled for another address (a popup opened): its pin, if any, belongs to that text.
+        function sync(fresh) {
+            close();
+            isNew = !!fresh;
+            guess = null;
+            offered = null;
+            mismatch = null;
+            offer.hidden = true;
+            showWarning(null);
+            baseline = has() ? snapshot() : null;
+            if (confirmBox) confirmBox.checked = false;
+            render();
+            if (!options.dialog || options.dialog.open) open();
+        }
+        options.dialog?.addEventListener('close', close);
+
+        expand.addEventListener('click', function () {
+            var big = preview.classList.toggle('commerce-pin__preview--expanded');
+            expand.setAttribute('aria-expanded', big ? 'true' : 'false');
+            expand.textContent = big ? expand.dataset.collapse : expand.dataset.expand;
+            setTimeout(function () { map?.resize(); }, 0);
+        });
+        removeButton.addEventListener('click', function () {
+            clear();
+            canvas.focus?.({ preventScroll: true });
+        });
+        part('move').addEventListener('click', function () {
+            if (offered) commit(offered[0], offered[1], 'geocoded', 'moved');
+        });
+        part('fix').addEventListener('click', function () {
+            locate().then(function (found) {
+                if (!found) {
+                    render('not_found');
+                    return;
+                }
+                mismatch = null;
+                commit(found.latitude, found.longitude, 'geocoded', 'moved');
             });
         });
-
-        useButton.addEventListener('click', function () {
-            if (!map) return;
-            var point = map.point();
-            var from = map.moved() ? 'map' : (suggested ? 'geocoded' : (source.value || 'map'));
-            set(point[0], point[1], from);
-            close(true);
+        part('keep').addEventListener('click', function () {
+            mismatch = 'kept';
+            showWarning(null);
+            if (confirmBox && needsConfirm()) confirmBox.checked = true;
+            canvas.focus?.({ preventScroll: true });
+        });
+        confirmBox?.addEventListener('change', function () {
+            // Confirming a guessed pin saves it where it is shown.
+            if (confirmBox.checked && guess && !has()) {
+                var at = map?.point() || guess;
+                commit(at[0], at[1], 'geocoded');
+                confirmBox.checked = true;
+            }
         });
 
-        sync();
-        return { sync: sync, set: set, clear: clear, has: has, close: close };
+        // Before saving: '' when the pin may be saved, else the message to show (and the control is focused).
+        function problem() {
+            if (mismatch === 'open' && !warning.hidden) {
+                warning.focus({ preventScroll: false });
+                return warning.dataset.required || '';
+            }
+            if (confirmLabel && !confirmLabel.hidden && has() && needsConfirm() && !confirmBox.checked) {
+                confirmBox.focus();
+                return confirmBox.dataset.required || '';
+            }
+            return '';
+        }
+
+        render();
+        return {
+            sync: sync,
+            set: function (latitude, longitude, from) { commit(latitude, longitude, from); },
+            clear: clear,
+            has: has,
+            close: close,
+            problem: problem,
+            thumbnail: function (element, latitude, longitude) { return thumbnail(element, latitude, longitude, config); },
+        };
     }
 
-    window.CommerceMap = { create: create, pin: pin, pinMoved: pinMoved };
+    window.CommerceMap = { create: create, pin: pin, pinMoved: pinMoved, thumbnail: thumbnail };
 })();

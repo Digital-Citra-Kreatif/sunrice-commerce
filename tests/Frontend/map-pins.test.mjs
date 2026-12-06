@@ -30,7 +30,7 @@ test('a pin is dropped when the address moves, kept for corrections and for fill
     assert.equal(pinMoved({ country: 'ID', city_code: '', district_code: '', city: '', line1: '' }, before), false);
 });
 
-test('product pages get no pin code: commerce.js loads commerce-map.js only for a pin row, Leaflet loads when the map opens', () => {
+test('product pages get no pin code: commerce.js loads commerce-map.js only for a pin row, the map loads when the popup opens', () => {
     assert.match(theme, /patternOff\('map-pin', box\)/);
     assert.doesNotMatch(theme, /leaflet\.(js|css)/);
     assert.doesNotMatch(theme, /maps\.googleapis\.com/);
@@ -39,18 +39,22 @@ test('product pages get no pin code: commerce.js loads commerce-map.js only for 
     const enhance = theme.indexOf('    function enhancePin(');
     assert.ok(enhance > 0 && theme.indexOf('loadMapScript(config.script)') > enhance);
     assert.equal(theme.split('loadMapScript(').length - 1, 2);
-    // commerce-map.js creates the map only inside the \"Set pin on map\" click handler.
-    const handler = mapScript.indexOf("openButton.addEventListener('click'");
-    assert.ok(handler > 0 && mapScript.indexOf('return create(canvas') > handler);
+    // commerce-map.js creates the map only in open(), which sync() calls once the popup is open.
     assert.equal(mapScript.split('create(canvas').length - 1, 1);
-    // The map's height is reserved in CSS: nothing below it moves when tiles arrive.
-    assert.match(css, /\.commerce-pin__map \{[^}]*height: var\(--commerce-pin-map-height/);
+    assert.match(mapScript, /function open\(\) \{[\s\S]*?return create\(canvas/);
+    assert.match(mapScript, /if \(!options\.dialog \|\| options\.dialog\.open\) open\(\);/);
+    // The preview's height is reserved in CSS and shown before the popup opens: nothing moves when tiles arrive.
+    assert.match(css, /\.commerce-pin__map \{[^}]*height: var\(--commerce-pin-map-height, 160px\)/);
+    assert.match(theme, /\[data-commerce-pin-preview\], \[data-commerce-pin-row\]'\)\.forEach\(function \(el\) \{ el\.hidden = false; \}\)/);
 });
 
-test('Use my location keeps a precise position as the pin, and only sets the pin without a geocoder', () => {
-    assert.match(theme, /options\.pin && coords\.accuracy <= 100/);
-    assert.match(theme, /if \(!box\.dataset\.url\) \{[\s\S]*?pin\?\.\(\);[\s\S]*?'pinned'/);
-    assert.match(theme, /if \(current\(\) && apply\(result, before\)\) pin\?\.\(\);/);
+test('Use my location: a full-width button with an icon and helper text, styled for each state', () => {
+    assert.match(css, /\.commerce-location__button \{[^}]*width: 100%;[^}]*min-height: 44px;/);
+    assert.match(css, /\.commerce-location\[data-state="working"\] \.commerce-location__spinner/);
+    assert.match(css, /\.commerce-location\[data-state="done"\] \.commerce-location__status/);
+    assert.match(css, /\.commerce-location\[data-state="error"\] \.commerce-location__status/);
+    // :hover only where hovering exists (no sticky grey after a tap).
+    assert.match(css, /@media \(hover: hover\) \{ \.commerce-location__button:hover/);
 });
 
 function fakeLeaflet() {
@@ -88,7 +92,7 @@ function fakeLeaflet() {
         map: (element, options) => { calls.map = options; return map; },
         tileLayer: (url, options) => { calls.tiles = { url, options }; return { addTo() {} }; },
         divIcon: (options) => options,
-        marker: (centre, options) => { marker.at = { lat: centre[0], lng: centre[1] }; calls.marker = options; return marker; },
+        marker: (centre, options) => { marker.at = Array.isArray(centre) ? { lat: centre[0], lng: centre[1] } : centre; calls.marker = options; return marker; },
     };
     return { L, calls, marker, click: (latlng) => clickHandler({ latlng }), drag: () => markerListeners.dragend(), key: (event) => containerListeners.keydown(event) };
 }
@@ -155,46 +159,119 @@ function node(props = {}) {
     };
 }
 
-test('the pin row: Use my location sets it with the note, rewriting the street clears it, Remove pin empties it', () => {
-    const { CommerceMap } = loadMap({});
+function loadPinMap(L, fetch) {
+    const document = {
+        head: { append: (node) => { setTimeout(() => node.onload?.(), 0); } },
+        createElement: (tag) => ({ tag, remove() {} }),
+    };
+    const window = { L };
+    runInNewContext(mapScript, {
+        window, document, Promise, encodeURIComponent, JSON, Math, fetch,
+        setTimeout: (fn) => setTimeout(fn, 0), clearTimeout,
+        Event: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
+    });
+    return window.CommerceMap;
+}
+const flush = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+test('the inline map: shown at once, the pin moved in place, checked against the address, confirmed before saving', async () => {
+    const fake = fakeLeaflet();
+    const map = fake.L.map;
+    fake.L.map = (element, options) => Object.assign(map(element, options), { setView() {}, getCenter: () => ({ lat: 0, lng: 0 }), panTo() {}, getZoom: () => 17 });
+    fake.marker.remove = () => {};
+    const sent = [];
+    const answers = {
+        '/rev': () => ({ status: 'review', fields: { country: 'ID', city_code: '32.73', district_code: '32.73.02' }, regions: { city: 'Kota Bandung', district: 'Coblong' } }),
+        '/loc': () => ({ status: 'address', latitude: -6.86, longitude: 107.59 }),
+    };
+    const fetch = (url, init) => {
+        sent.push(url);
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(answers[url](JSON.parse(init.body))) });
+    };
+    const CommerceMap = loadPinMap(fake.L, fetch);
+
     const fields = { latitude: node(), longitude: node(), pin_source: node() };
-    const status = node({ dataset: { none: 'No map pin yet.', saved: 'Your pin is saved so couriers can find you.', cleared: 'Pin removed: the address changed.' } });
-    const open = node({ hidden: true, dataset: { add: 'Set pin on map', adjust: 'Adjust pin' } });
-    const remove = node();
+    const note = node({ dataset: { check: 'Check the pin is at your door.', tap: 'Tap the map at your door to set the pin.', loading: 'Loading…', moved: 'Pin moved to the address.' } });
     const parts = {
-        '[data-commerce-pin-status]': status, '[data-commerce-pin-open]': open, '[data-commerce-pin-remove]': remove,
-        '[data-commerce-pin-panel]': node({ hidden: true }), '[data-commerce-pin-help]': node({ dataset: {} }),
-        '[data-commerce-pin-map]': node({ dataset: {} }), '[data-commerce-pin-use]': node(), '[data-commerce-pin-cancel]': node(),
+        preview: node({ hidden: true, classList: { toggle: () => true, remove() {} } }), map: node({ dataset: {} }), expand: node({ dataset: { expand: 'Expand map' } }),
+        row: node({ hidden: true }), note, remove: node(), offer: node({ hidden: true }), move: node(),
+        warning: node({ hidden: true, dataset: { required: 'Fix the pin or the address first.' } }),
+        'warning-text': node({ dataset: { template: 'The pin is in :pin, but your address says :address.' } }), fix: node(), keep: node(),
     };
     const box = node({
         dataset: { prefix: 'address' },
-        contains: (el) => Object.values(fields).includes(el),
-        querySelector: (selector) => parts[selector] ?? fields[/pin-field="(\w+)"/.exec(selector)?.[1]] ?? null,
+        contains: (el) => Object.values(fields).includes(el) || Object.values(parts).includes(el),
+        querySelector: (selector) => parts[/data-commerce-pin-([\w-]+)\]$/.exec(selector)?.[1]] ?? fields[/pin-field="(\w+)"/.exec(selector)?.[1]] ?? null,
     });
-    const text = { country: node({ value: 'ID' }), city_code: node({ value: '' }), district_code: node({ value: '' }), city: node({ value: '' }), line1: node({ value: '' }) };
-    const scope = node({ querySelector: (selector) => text[/\[(\w+)\]"\]$/.exec(selector)?.[1]] ?? null });
+    const confirmBox = node({ checked: false, disabled: true, dataset: { required: 'Tick “Address and pin are correct”.' } });
+    const confirm = node({ hidden: true, contains: (el) => el === confirmBox, querySelector: () => confirmBox });
+    const text = {
+        country: node({ value: 'ID' }), province_code: node({ value: '32' }), state: node(), city: node(),
+        city_code: node({ value: '32.73', selectedOptions: [{ text: 'Kota Bandung' }] }),
+        district_code: node({ value: '32.73.09', selectedOptions: [{ text: 'Sukajadi' }] }),
+        line1: node({ value: 'Jl. Ir. H. Juanda 108' }),
+    };
+    const scope = node({ querySelector: (selector) => selector === '[data-commerce-pin-confirm]' ? confirm : (text[/\[(\w+)\]"\]$/.exec(selector)?.[1]] ?? null) });
+    const dialog = node({ open: true });
 
-    const pin = CommerceMap.pin(scope, box, { csrf: () => 'token', config: {} });
-    assert.equal(open.hidden, false);
-    assert.equal(status.textContent, 'No map pin yet.');
-    assert.equal(remove.hidden, true);
+    const pin = CommerceMap.pin(scope, box, { csrf: () => 'token', dialog, reverse: '/rev',
+        config: { provider: 'leaflet', leaflet: { js: 'l.js', css: 'l.css' }, tiles: 'https://tile/{z}/{x}/{y}.png', locate: '/loc' } });
+    assert.equal(parts.preview.hidden, false, 'the reserved box shows before the map loads');
 
-    pin.set(-6.884123456, 107.61325, 'gps');
-    assert.deepEqual([fields.latitude.value, fields.longitude.value, fields.pin_source.value], ['-6.8841235', '107.61325', 'gps']);
-    assert.equal(status.textContent, 'Your pin is saved so couriers can find you.');
-    assert.equal(open.textContent, 'Adjust pin');
+    // A new address, no pin yet: the map opens on the typed address, the guess is shown but not saved.
+    pin.sync(true);
+    await flush(); await flush();
+    assert.equal(fields.latitude.value, '');
+    assert.deepEqual([fake.marker.at.lat, fake.marker.at.lng], [-6.86, 107.59]);
+    assert.equal(note.textContent, 'Check the pin is at your door.');
+    assert.equal(confirm.hidden, false, 'confirming the guess saves it');
 
-    // Typing the street into a blank form keeps the pin; rewriting it afterwards drops it.
-    text.line1.value = 'Jl. Ir. H. Juanda 120';
-    scope.fire('input', text.line1);
-    assert.equal(fields.latitude.value, '-6.8841235');
-    pin.sync();
+    // Use my location: the pin is saved; its kecamatan (Coblong) isn't the address's (Sukajadi): a warning that must be answered.
+    pin.set(-6.8925552, 107.6135454, 'gps');
+    await flush();
+    assert.deepEqual([fields.latitude.value, fields.pin_source.value], ['-6.8925552', 'gps']);
+    assert.equal(parts.warning.hidden, false);
+    assert.equal(parts['warning-text'].textContent, 'The pin is in Coblong, but your address says Sukajadi.');
+    assert.equal(pin.problem(), 'Fix the pin or the address first.');
+    parts.keep.fire('click', parts.keep);
+    assert.equal(parts.warning.hidden, true);
+    assert.equal(confirmBox.checked, true, '"The pin is right" confirms it');
+    assert.equal(pin.problem(), '');
+    confirmBox.checked = false;
+    assert.equal(pin.problem(), 'Tick “Address and pin are correct”.');
+
+    // A tap on the map moves the pin itself (no separate step).
+    fake.click({ lat: -6.8930, lng: 107.6140 });
+    assert.deepEqual([fields.latitude.value, fields.pin_source.value], ['-6.893', 'map']);
+
+    // Rewriting the street: offer to move the pin to the new address.
     text.line1.value = 'Jl. Setiabudi 200';
     scope.fire('input', text.line1);
-    assert.equal(fields.latitude.value, '');
-    assert.equal(status.textContent, 'Pin removed: the address changed.');
+    await flush(); await flush();
+    assert.equal(parts.offer.hidden, false);
+    parts.move.fire('click', parts.move);
+    assert.deepEqual([fields.latitude.value, fields.longitude.value, fields.pin_source.value], ['-6.86', '107.59', 'geocoded']);
+    assert.equal(note.textContent, 'Pin moved to the address.');
+    assert.equal(parts.offer.hidden, true);
 
-    pin.set(-6.9, 107.6, 'map');
-    remove.fire('click', remove);
-    assert.deepEqual([fields.latitude.value, fields.pin_source.value, remove.hidden], ['', '', true]);
+    parts.remove.fire('click', parts.remove);
+    assert.deepEqual([fields.latitude.value, fields.pin_source.value, parts.remove.hidden], ['', '', true]);
+    assert.equal(note.textContent, 'Tap the map at your door to set the pin.');
+});
+
+test('a pin thumbnail is 3×2 lazy tiles with the point in the middle, as on the server', () => {
+    const CommerceMap = loadPinMap({}, () => Promise.resolve(null));
+    const appended = [];
+    const created = [];
+    const doc = { createElement: (tag) => { const el = { tag, style: {}, append(...nodes) { (this.children ||= []).push(...nodes); }, setAttribute() {} }; created.push(el); return el; } };
+    const element = { replaceChildren() {}, append: (...nodes) => appended.push(...nodes) };
+    const ctx = { window: {}, document: doc, Promise, Math, JSON, setTimeout, clearTimeout, encodeURIComponent, isFinite, String };
+    runInNewContext(mapScript, ctx);
+    assert.equal(ctx.window.CommerceMap.thumbnail(element, -6.8925552, 107.6135454, { tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors' }), true);
+    const images = created.filter((el) => el.tag === 'img');
+    assert.equal(images.length, 6);
+    assert.ok(images.every((img) => img.loading === 'lazy' && img.src.startsWith('https://tile.openstreetmap.org/16/')));
+    assert.equal(images[0].src, 'https://tile.openstreetmap.org/16/52357/34025.png');
+    assert.equal(appended.at(-1).textContent, '© OpenStreetMap contributors');
+    assert.equal(CommerceMap.thumbnail(element, -6.9, 107.6, {}), false, 'no tiles, no picture');
 });

@@ -291,8 +291,16 @@ return [
         'locationiq_region' => env('COMMERCE_LOCATIONIQ_REGION', 'us1'),
         'pelias_url' => env('COMMERCE_PELIAS_REVERSE_URL'),
         'pelias_token' => env('COMMERCE_PELIAS_TOKEN'),
-        // Google and LocationIQ only: uncached lookups per day for the whole store (0 = no cap), and how long
-        // one answer per rounded position (~11 m) is reused.
+        // OpenStreetMap's Nominatim: the free last fallback, used only when none of the above is configured (and the
+        // store has a real contact email). The public server allows light use only (max 1 request/second for the
+        // whole store, enforced here, plus the cache and daily cap below); busy stores use Google/LocationIQ or a
+        // self-hosted Nominatim (https URL of its /reverse). COMMERCE_NOMINATIM=false switches it off.
+        'nominatim' => (bool) env('COMMERCE_NOMINATIM', true),
+        'nominatim_url' => env('COMMERCE_NOMINATIM_URL', 'https://nominatim.openstreetmap.org/reverse'),
+        // The contact the usage policy requires (sent as `email`); empty = the mail "from" address.
+        'nominatim_email' => env('COMMERCE_NOMINATIM_EMAIL'),
+        // Hosted lookups (Google, LocationIQ, Nominatim): uncached lookups per day for the whole store (0 = no cap),
+        // and how long one answer per rounded position (~11 m) is reused.
         'daily_limit' => (int) env('COMMERCE_GEOCODING_DAILY_LIMIT', 300),
         'cache_seconds' => (int) env('COMMERCE_GEOCODING_CACHE_SECONDS', 86400),
     ],
