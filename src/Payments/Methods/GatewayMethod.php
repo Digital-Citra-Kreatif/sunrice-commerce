@@ -182,7 +182,9 @@ abstract class GatewayMethod extends PaymentMethodBase implements HandlesReturn,
         $status = fn (array $names) => implode(', ', array_map(fn (string $config, string $env) => $env.' ('.__(filled(config($config)) ? 'set' : 'missing').')', array_keys($names), $names));
 
         return [
-            ['handle' => 'sandbox', 'type' => 'toggle', 'label' => 'Sandbox (test mode)', 'instructions' => __('On: uses :sandbox. Off: uses :live. Payment notification URL: :url', ['sandbox' => $status($keys['sandbox']), 'live' => $status($keys['live']), 'url' => route('commerce.webhooks', ['method' => static::key()])])],
+            // The form must show the switch on until it's switched off (sandbox() reads true when nothing is saved): a toggle
+            // shows its config default, so without one it looked off and saving the form unchanged turned the live keys on.
+            ['handle' => 'sandbox', 'type' => 'toggle', 'label' => 'Sandbox (test mode)', 'config' => ['default' => true], 'instructions' => __('On: uses :sandbox. Off: uses :live. Payment notification URL: :url', ['sandbox' => $status($keys['sandbox']), 'live' => $status($keys['live']), 'url' => route('commerce.webhooks', ['method' => static::key()])])],
             SchemaForm::perLanguage('instructions', 'Instructions on the order page and in the email', 'textarea', 3000),
         ];
     }

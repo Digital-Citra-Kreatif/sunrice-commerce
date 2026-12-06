@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Workbench\App\Commerce\FakeRedirectGateway;
 
@@ -108,4 +109,18 @@ it('tells the shopper when the gateway does not answer, and lets them pay again 
     FakeRedirectGateway::$down = false;
     $this->post("/order/{$order->order_key}/pay", ['payment_method' => 'fake_redirect'])->assertRedirectContains('https://redirect.example/');
     expect($order->payments()->count())->toBe(1)->and(FakeRedirectGateway::$created)->toBe(1);
+});
+
+it('shows the sandbox switch on until it is switched off, so saving the form unchanged never goes live', function () {
+    $gateway = app(PaymentManager::class)->get('fake_redirect');
+    $switch = collect($gateway->settingsSchema())->firstWhere('handle', 'sandbox');
+
+    expect($gateway->sandbox())->toBeTrue()
+        ->and($switch['type'])->toBe('toggle')
+        ->and($switch['config']['default'] ?? null)->toBeTrue();
+
+    $stored = (array) app(StoreSettings::class)->get('payments.methods');
+    app(StoreSettings::class)->saveSection('payments', ['methods' => [...$stored, 'fake_redirect' => [...$stored['fake_redirect'], 'sandbox' => false]]]);
+    app()->forgetScopedInstances();
+    expect(app(PaymentManager::class)->get('fake_redirect')->sandbox())->toBeFalse();
 });

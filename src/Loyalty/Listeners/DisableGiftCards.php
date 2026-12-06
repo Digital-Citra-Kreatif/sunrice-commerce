@@ -11,25 +11,26 @@ use Sunrice\Commerce\Orders\Events\OrderRefunded;
 /** An order cancelled, or refunded in full: the gift cards it bought that aren't redeemed yet stop working. */
 class DisableGiftCards
 {
-    public function __construct(protected GiftCards $cards) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(OrderCancelled|OrderRefunded $event): void
     {
         $order = $event->order->fresh() ?? $event->order;
         if ($event instanceof OrderRefunded) {
             if ($order->refunded_total >= $order->total) {
-                $this->cards->disableFor($order);
+                app(GiftCards::class)->disableFor($order);
 
                 return;
             }
             foreach ((array) ($event->refund->items ?? []) as $row) {
                 if ($row['quantity'] > 0) {
-                    $this->cards->disableForItem((int) $row['order_item_id'], (int) $row['quantity']);
+                    app(GiftCards::class)->disableForItem((int) $row['order_item_id'], (int) $row['quantity']);
                 }
             }
 
             return;
         }
-        $this->cards->disableFor($order);
+        app(GiftCards::class)->disableFor($order);
     }
 }

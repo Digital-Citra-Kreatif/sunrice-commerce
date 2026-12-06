@@ -284,6 +284,20 @@ Emails are never sent to the placeholder address. Extensions that store personal
 add their own clean-up with `AnonymizeCustomer::scrubOrdersUsing(fn (Customer $customer, string
 $placeholderEmail) => …)`.
 
+**Deleting a user** outright (Administration → Users, `$user->delete()`, a script) is handled by
+`Customers\Listeners\ForgetDeletedUser`:
+
+- while the user has an open order (pending, on hold or processing) the delete is refused with a
+  message saying so, and nothing is removed: complete or cancel the order first, or anonymize the
+  customer instead;
+- otherwise their customer record and orders are unlinked from the user id and kept as they are:
+  for the books, and for the same person (a verified account with the same email joins the record
+  again). A later account given the same id never inherits them. Sunrice Account removes its own
+  records (profile, Google links) on the same event. Removing the person's data is a separate step:
+  **Anonymize** (above), never a side effect of deleting.
+
+A soft-deleting user model keeps everything until it is force-deleted.
+
 **Retention**, run daily by `commerce:prune` ([commands.md](commands.md)):
 
 | Data | Kept for | Config |

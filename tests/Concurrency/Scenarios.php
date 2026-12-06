@@ -27,8 +27,10 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
 use Sunrice\Commerce\Payments\Models\Payment;
+use Sunrice\Commerce\Payments\PaymentRecheck;
 use Sunrice\Commerce\Payments\PaymentResult;
 use Sunrice\Commerce\Wishlist\WishlistManager;
+use Workbench\App\Commerce\FakeRedirectGateway;
 use Workbench\App\Commerce\TestTransfer;
 use Workbench\App\Models\User;
 use Workbench\App\Providers\AdminPanelProvider;
@@ -134,6 +136,18 @@ final class Scenarios
         $payment = Payment::query()->findOrFail((int) $a['payment']);
 
         return app(RecordPaymentResult::class)->handle($payment, PaymentResult::paid($payment->amount, $a['reference'] ?? 'GW-1'), Actor::gateway('test_transfer'));
+    }
+
+    /**
+     * commerce:tick's payment re-check, on a gateway that says the payment is paid (two servers' ticks, or one
+     * overlapping the next). @return int how many payments it changed
+     */
+    public static function recheck(): int
+    {
+        app(Commerce::class)->registerPaymentMethod(FakeRedirectGateway::class);
+        FakeRedirectGateway::$status = 'paid';
+
+        return app(PaymentRecheck::class)();
     }
 
     /** @param  array{payment: int}  $a */

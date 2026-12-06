@@ -137,3 +137,15 @@ it('says so on store pages that are missing their theme, instead of rendering th
         ->and($html)->toContain('vendor/commerce/theme/commerce.css?v=')
         ->and($html)->not->toContain('commerce-theme-missing');
 });
+
+it('warns again once the hour has passed, in the same long-lived process (an Octane worker, a parallel test run)', function () {
+    app(ScaffoldStore::class)->handle();
+    Log::spy();
+
+    $this->get('/cart')->assertOk();
+    $this->get('/cart')->assertOk();   // within the hour: once
+    Cache::forget('commerce:theme-assets-missing');
+    $this->get('/cart')->assertOk();
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'missing their theme'))->twice();
+});

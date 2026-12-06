@@ -21,14 +21,15 @@ use Sunrice\Commerce\Settings\StoreSettings;
  */
 class GrantDownloads
 {
-    public function __construct(protected StoreSettings $settings) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(OrderPaid|OrderCompleted $event): void
     {
         if (! commerce_feature('digital')) {
             return;
         }
-        $on = (string) $this->settings->get('digital.grant_on', 'paid');
+        $on = (string) app(StoreSettings::class)->get('digital.grant_on', 'paid');
         if (($on === 'completed') !== ($event instanceof OrderCompleted)) {
             return;
         }
@@ -44,8 +45,8 @@ class GrantDownloads
                 continue;
             }
             $delivery = (array) ($item->product->delivery ?? []);
-            $limit = $delivery['download_limit'] ?? $this->settings->get('digital.download_limit');
-            $days = $delivery['expiry_days'] ?? $this->settings->get('digital.expiry_days');
+            $limit = $delivery['download_limit'] ?? app(StoreSettings::class)->get('digital.download_limit');
+            $days = $delivery['expiry_days'] ?? app(StoreSettings::class)->get('digital.expiry_days');
             $files = DownloadFile::query()->where('product_id', $item->product_id)
                 ->where(fn ($q) => $q->whereNull('variant_id')->orWhere('variant_id', $item->variant_id))->get();
             foreach ($files as $file) {

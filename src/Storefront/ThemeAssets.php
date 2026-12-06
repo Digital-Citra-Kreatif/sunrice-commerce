@@ -37,8 +37,6 @@ final class ThemeAssets
     /** @var list<string> */
     public const array FILES = ['commerce.css', 'commerce.js'];
 
-    private static bool $reported = false;
-
     /** The theme as the package ships it. */
     public static function source(): string
     {
@@ -144,10 +142,13 @@ final class ThemeAssets
      */
     public static function reportMissing(array $missing): void
     {
-        if ($missing === [] || self::$reported) {
+        // Once per request (the cache then makes it once an hour). Not a static flag: that lived as long as the
+        // PHP process (an Octane worker, a test run), so one early miss silenced every later one.
+        $request = app()->bound('request') ? request() : null;
+        if ($missing === [] || $request?->attributes->get('commerce.theme_missing_reported') === true) {
             return;
         }
-        self::$reported = true;
+        $request?->attributes->set('commerce.theme_missing_reported', true);
         try {
             if (! Cache::add('commerce:theme-assets-missing', true, 3600)) {
                 return;

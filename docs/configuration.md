@@ -203,6 +203,9 @@ See [webhooks.md](webhooks.md).
 | `payments.proof_max_kb` | `5120` | Largest proof upload |
 | `payments.proof_retention_days` | `365` | Proofs older than this are deleted by `commerce:prune` |
 | `payments.banks` | BCA, Mandiri, BNI, BRI, BSI, CIMB Niaga, Permata, Danamon, BTN, Jago | Banks offered for bank transfer accounts and confirmations (`key => name`) |
+| `payments.recheck.enabled` | `true` (`COMMERCE_PAYMENT_RECHECK`) | Ask gateways again about unpaid payments in case a webhook was missed ([payments.md](payments.md#missed-notifications)) |
+| `payments.recheck.intervals` | `[2, 5, 10, 20, 30, 60]` | Minutes before the first ask and between the next ones (the last repeats) |
+| `payments.recheck.max_hours` | `72` | Stop asking about a payment without a deadline after this |
 
 ### shipping
 

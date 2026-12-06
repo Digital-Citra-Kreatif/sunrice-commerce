@@ -19,6 +19,7 @@ Gateways come from extension packages.
 - [Marking an order paid](#marking-an-order-paid)
 - [Payment states](#payment-states)
 - [Webhooks](#webhooks)
+- [Missed notifications](#missed-notifications)
 - [Gateways](#gateways)
 
 ## Modules
@@ -325,6 +326,44 @@ status, error, payment):
 4. The result goes through `RecordPaymentResult`. The call is logged `processed`, or `ignored`
    when the result changed nothing. An exception answers `500` so the gateway retries: the failed
    call gives its event id back (kept in its error), so the retry is processed, not ignored.
+
+## Missed notifications
+
+A gateway tells the store about a payment with a webhook. If that call never arrives (the store was
+down or deploying, a firewall, a wrong notification URL in the gateway's dashboard), the order would
+stay unpaid although the shopper paid. `commerce:tick` (every minute) therefore asks the gateway
+again about each payment still waiting (`Payments\PaymentRecheck`):
+
+- only methods that can be asked: `SupportsStatusCheck::check()` (Midtrans, Xendit and every
+  `GatewayMethod`), or `StartsCheckoutSession::checkoutStatus()` for a hosted checkout not yet
+  promoted to an order;
+- first 2 minutes after the payment page was made (the webhook usually comes first), then backing
+  off: 5, 10, 20, 30 minutes, then hourly;
+- it stops at the payment's deadline, where the order expiry asks one last time and expires it
+  ([Deadlines](#deadlines)), or after 72 hours for a payment without one;
+- what the gateway says goes through the same code as its webhook (`RecordPaymentResult`, which only
+  moves a payment forward under a row lock; `ResolveCheckoutSession::promote()` for a hosted
+  checkout), so a webhook and a re-check reporting the same payment change it once — one timeline
+  line, one `OrderPaid`, one email;
+- the next ask is saved on the payment (`meta.recheck`: count, last and next time) before the
+  gateway is called, so overlapping runs or a hanging gateway never ask twice in a row; a payment
+  whose check fails is reported and asked again at its next time; at most 50 payments are asked per
+  run. After a scheduler outage, the next run asks every payment that is due.
+
+```php
+// config/commerce.php
+'payments' => [
+    'recheck' => [
+        'enabled' => env('COMMERCE_PAYMENT_RECHECK', true), // false: webhooks only
+        'intervals' => [2, 5, 10, 20, 30, 60],              // minutes between asks; the last one repeats
+        'max_hours' => 72,                                  // payments without a deadline
+    ],
+],
+```
+
+A published `config/commerce.php` without the `recheck` block keeps these defaults. Status checks
+count against the gateway's API limits: with hourly asks after the first hour, a payment waiting a
+day is asked about 30 times. Webhooks stay the main path; the re-check is the safety net.
 
 ## Gateways
 

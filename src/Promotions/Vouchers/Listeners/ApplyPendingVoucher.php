@@ -13,11 +13,12 @@ use Sunrice\Commerce\Promotions\Vouchers\VoucherLinks;
  */
 class ApplyPendingVoucher
 {
-    public function __construct(protected VoucherLinks $links) {}
+    // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request
+    // services (settings, features, the cart …) are looked up when the listener runs, never kept.
 
     public function handle(object $event): void
     {
-        $code = $this->links->applyPending();
+        $code = app(VoucherLinks::class)->applyPending();
         if ($code !== null) {
             // Shown as a toast by commerce.js (after the add, or on the next page).
             Cookie::queue(VoucherLinks::notice(__('commerce::storefront.voucher_link.applied', ['code' => $code])));

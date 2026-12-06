@@ -5,7 +5,10 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Checkout\Actions\PlaceOrder;
 use Sunrice\Commerce\Checkout\CheckoutData;
+use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Settings\StoreSettings;
+use Workbench\App\Commerce\FakeRedirectGateway;
 
 /** An unpaid order of 2 mugs (test transfer), placed in this process. */
 function raceOrder(): Order
@@ -33,6 +36,29 @@ it('records a payment gateway\'s repeated notification once', function () {
         ->and($order->paid_total)->toBe($order->total)
         ->and($order->payments()->where('status', 'paid')->count())->toBe(1)
         ->and(DB::table('commerce_order_events')->where('order_id', $order->id)->where('type', 'payment')->count())->toBe(1);
+});
+
+it('records a payment once when re-checks and the gateway\'s notification arrive together', function () {
+    $order = raceOrder();
+    $payment = $order->payments()->sole();
+    // A gateway payment, page made five minutes ago, its webhook not seen yet.
+    app(Commerce::class)->registerPaymentMethod(FakeRedirectGateway::class);
+    $stored = (array) app(StoreSettings::class)->get('payments.methods');
+    app(StoreSettings::class)->saveSection('payments', ['methods' => [...$stored, 'fake_redirect' => ['active' => true]]]);
+    DB::table('commerce_payments')->where('id', $payment->id)->update(['method' => 'fake_redirect', 'reference' => 'GW-1', 'created_at' => now()->subMinutes(5)]);
+
+    $results = $this->race([
+        ['recheck', []], ['recheck', []], ['recheck', []], ['recheck', []],
+        ['gatewayPaid', ['payment' => $payment->id, 'reference' => 'GW-1']], ['gatewayPaid', ['payment' => $payment->id, 'reference' => 'GW-1']],
+    ]);
+
+    $order->refresh();
+    expect($this->unexpected($results, []))->toBe([])
+        ->and($order->payment_status)->toBe('paid')
+        ->and($order->paid_total)->toBe($order->total)
+        ->and(DB::table('commerce_order_events')->where('order_id', $order->id)->where('type', 'payment')->count())->toBe(1)
+        // Exactly one of them changed it (the others found it paid, or not due again).
+        ->and(collect($results)->sum(fn ($r) => is_int($r['result'] ?? null) ? $r['result'] : (($r['result'] ?? false) === true ? 1 : 0)))->toBe(1);
 });
 
 it('settles a cancel, an expiry and payments arriving together in one consistent state', function () {

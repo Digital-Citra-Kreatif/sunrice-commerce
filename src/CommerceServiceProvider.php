@@ -232,12 +232,12 @@ class CommerceServiceProvider extends PackageServiceProvider
         $router->aliasMiddleware('commerce.noindex', Http\Middleware\NoIndex::class);
         // ?voucher=CODE links on any page (Promotions\Vouchers\VoucherLinks); their notice cookie is read by commerce.js.
         // Through the HTTP kernel, which keeps its own copy of the groups and syncs the router's from it.
-        $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\ApplyVoucherLink::class);
+        app()->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\ApplyVoucherLink::class);
         EncryptCookies::except(Promotions\Vouchers\VoucherLinks::COOKIE);
         // Shopping events for the data layer (docs/tracking.md): recorded per request, handed to commerce.js in
         // JSON answers or through the session + the plain `commerce_track` flag cookie; connector origins join the CSP.
         $this->app->scoped(Tracking\Tracker::class);
-        $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
+        app()->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
         EncryptCookies::except(Tracking\Tracker::COOKIE);
         Tracking\RecordTrackingEvents::register();
         // Titles, descriptions, share cards, structured data and sitemap images for the store's pages.
@@ -320,16 +320,19 @@ class CommerceServiceProvider extends PackageServiceProvider
         // An account named after its email (a sign-in code): the profile's name field starts empty, the greeting uses the email.
         \Illuminate\Support\Facades\View::composer(Customers\AccountNameView::VIEWS, Customers\AccountNameView::class);
 
+        // A user deleted outright: refused while they have open orders, else their customer is anonymised and unlinked.
+        Customers\Listeners\ForgetDeletedUser::register();
+
         // Staff removed an account's personal data (Administration → Accounts, or Shop → Customers): the store's records follow.
         Event::listen(Anonymized::class, function (Anonymized $event): void {
             $customer = Customers\Models\Customer::query()->where('user_id', $event->user->getAuthIdentifier())->first();
             if ($customer !== null && $customer->anonymized_at === null) {
-                $this->app->make(Customers\Actions\AnonymizeCustomer::class)->handle($customer);
+                app()->make(Customers\Actions\AnonymizeCustomer::class)->handle($customer);
             }
         });
 
         // The store's pages in My Account (the account package draws the menu, the profile and the sign-in pages).
-        $account = $this->app->make(Account::class);
+        $account = app()->make(Account::class);
         $account->routes(function (string $suffix): void {
             require __DIR__.'/../routes/account.php';
         }, signedIn: false);
@@ -344,7 +347,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             }, $position);
         $page('orders', fn () => __('commerce::account.orders.title'), 'commerce.account.orders', 'orders', 20);
         $page('quotes', fn () => __('commerce::account.orders.quotes'), 'commerce.account.quotes',
-            fn (): bool => commerce_feature('orders') && $this->app->make(Checkout\CheckoutMode::class)->quotesPossible(), 25);
+            fn (): bool => commerce_feature('orders') && app()->make(Checkout\CheckoutMode::class)->quotesPossible(), 25);
         $page('downloads', fn () => __('commerce::digital.title'), 'commerce.account.downloads',
             fn (): bool => Digital\Models\DownloadGrant::query()->whereHas('order', fn ($q) => $q->where('user_id', commerce_customer()?->getAuthIdentifier()))->exists(), 30);
         $page('points', fn () => __('commerce::account.points.title'), 'commerce.account.points', 'loyalty', 35);
@@ -357,7 +360,7 @@ class CommerceServiceProvider extends PackageServiceProvider
     protected function registerOrders(): void
     {
         // Amounts are stored in the currency's minor units: changing it would change every order.
-        $commerce = $this->app->make(Commerce::class);
+        $commerce = app()->make(Commerce::class);
         $commerce->registerFeeProvider(Payments\PaymentFeeProvider::class);
         $commerce->registerPaymentMethod(Payments\Methods\BankTransfer::class);
         $commerce->registerPaymentMethod(Payments\Methods\PaymentInstructions::class);
@@ -370,12 +373,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         }
         Event::listen(Orders\Events\OrderPaid::class, Orders\Listeners\RecordSalesCount::class);
         Event::listen(Orders\Events\OrderRefunded::class, Orders\Listeners\RecordSalesCount::class);
-        $this->app->make(Commerce::class)->onTick('checkout session expiry', fn () => $this->app->make(Checkout\Actions\ResolveCheckoutSession::class)->expire());
-        $this->app->make(Commerce::class)->onTick('order expiry', fn () => (new Orders\Expiry)());
-        $this->app->make(Commerce::class)->onTick('release retries', fn () => (new Orders\ReleaseRetries)());
-        $this->app->make(Commerce::class)->onTick('confirmation reminders', fn () => commerce_feature('manual_payments') ? (new Payments\ConfirmationReminders)() : 0);
-        $this->app->make(Commerce::class)->onTick('balances', fn () => commerce_feature('payments') ? (new Orders\Balances)() : 0);
-        $this->app->make(Commerce::class)->onTick('shipment tracking', fn () => $this->app->make(Shipping\ShipmentTracker::class)());
+        app()->make(Commerce::class)->onTick('checkout session expiry', fn () => app()->make(Checkout\Actions\ResolveCheckoutSession::class)->expire());
+        // A missed gateway notification can't leave a paid order unpaid: waiting gateway payments are asked again.
+        app()->make(Commerce::class)->onTick('payment re-check', fn () => app()->make(Payments\PaymentRecheck::class)());
+        app()->make(Commerce::class)->onTick('order expiry', fn () => (new Orders\Expiry)());
+        app()->make(Commerce::class)->onTick('release retries', fn () => (new Orders\ReleaseRetries)());
+        app()->make(Commerce::class)->onTick('confirmation reminders', fn () => commerce_feature('manual_payments') ? (new Payments\ConfirmationReminders)() : 0);
+        app()->make(Commerce::class)->onTick('balances', fn () => commerce_feature('payments') ? (new Orders\Balances)() : 0);
+        app()->make(Commerce::class)->onTick('shipment tracking', fn () => app()->make(Shipping\ShipmentTracker::class)());
         RateLimiter::for('commerce-confirm', function (Request $request): array {
             $order = $request->input('order');
             $orderKey = is_scalar($order) ? (string) $order : '';
@@ -397,11 +402,11 @@ class CommerceServiceProvider extends PackageServiceProvider
         });
         // Stock alerts: a month after they were sent, half a year when the product never came back.
         // Loyalty points past their expiry leave the wallets.
-        $commerce->onPrune('loyalty points', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\Wallet::class)->expireDue() : 0);
+        $commerce->onPrune('loyalty points', fn (): int => commerce_feature('loyalty') ? app()->make(Loyalty\Wallet::class)->expireDue() : 0);
         // "Your points expire soon" emails (Settings → Loyalty → Remind customers before points expire).
-        $commerce->onTick('loyalty expiry reminders', fn (): int => commerce_feature('loyalty') ? $this->app->make(Loyalty\ExpiryReminders::class)() : 0);
+        $commerce->onTick('loyalty expiry reminders', fn (): int => commerce_feature('loyalty') ? app()->make(Loyalty\ExpiryReminders::class)() : 0);
         // The search log keeps analytics.search_log.keep_days days (365 by default).
-        $commerce->onPrune('search terms', fn (): int => $this->app->make(Analytics\SearchLog::class)->prune());
+        $commerce->onPrune('search terms', fn (): int => app()->make(Analytics\SearchLog::class)->prune());
         $commerce->onPrune('webhook deliveries', fn (): int => Webhooks\Models\WebhookDelivery::query()
             ->where('created_at', '<', now()->subDays(max(1, (int) config('commerce.webhooks.keep_days', 30))))->delete());
         $commerce->onPrune('payment webhook calls', function (): int {
@@ -435,15 +440,17 @@ class CommerceServiceProvider extends PackageServiceProvider
         Event::subscribe(Notifications\SendStoreEmails::class);
         Event::subscribe(Analytics\Listeners\QueueStatsRecompute::class);
         $this->app->singleton(Analytics\Listeners\RecordProductView::class);
-        Event::listen(RequestHandled::class, Analytics\Listeners\RecordProductView::class);
-        $this->app->terminating(fn () => $this->app->make(Analytics\Listeners\RecordProductView::class)->flush());
+        // Octane: resolved in the request's container (app()), as is the terminating flush below — the event
+        // dispatcher would build the listener in the worker's long-lived one, and the flush would find another copy.
+        Event::listen(RequestHandled::class, fn (RequestHandled $event) => app(Analytics\Listeners\RecordProductView::class)->handle($event));
+        $this->app->terminating(fn () => app()->make(Analytics\Listeners\RecordProductView::class)->flush());
         // Searches (Reports → Searches): a search page counts its search after the response is sent.
         $this->app->singleton(Analytics\Listeners\RecordSearchPage::class);
-        Event::listen(RequestHandled::class, Analytics\Listeners\RecordSearchPage::class);
+        Event::listen(RequestHandled::class, fn (RequestHandled $event) => app(Analytics\Listeners\RecordSearchPage::class)->handle($event));
         $this->app->singleton(Analytics\SearchLog::class);
         $this->app->terminating(function (): void {
-            $this->app->make(Analytics\Listeners\RecordSearchPage::class)->flush();
-            $this->app->make(Analytics\SearchLog::class)->flush();
+            app()->make(Analytics\Listeners\RecordSearchPage::class)->flush();
+            app()->make(Analytics\SearchLog::class)->flush();
         });
         Event::listen(Orders\Events\OrderPlaced::class, Documents\AssignInvoiceNumber::class);
         Event::listen(Orders\Events\OrderPaid::class, Documents\AssignInvoiceNumber::class);
@@ -453,14 +460,14 @@ class CommerceServiceProvider extends PackageServiceProvider
         Event::listen(Orders\Events\OrderRefunded::class, Loyalty\Listeners\RevokePoints::class);
         Event::listen(Orders\Events\OrderPaid::class, Loyalty\Listeners\IssueGiftCards::class);
         // A gift card line says who it is for, and the message, wherever the line shows.
-        $this->app->make(Cart\LineDetails::class)->register(fn (array $meta): array => Loyalty\GiftCardRecipient::describe($meta));
+        app()->make(Cart\LineDetails::class)->register(fn (array $meta): array => Loyalty\GiftCardRecipient::describe($meta));
         Event::listen([Orders\Events\OrderCancelled::class, Orders\Events\OrderRefunded::class], Loyalty\Listeners\DisableGiftCards::class);
         Event::listen(Payments\Events\PaymentRecorded::class, Loyalty\Listeners\RevokePoints::class);
         // Bonus points: a new account, an approved review (Settings → Loyalty → Bonus points).
-        Event::listen(Registered::class, fn (Registered $event) => $this->app->make(Loyalty\Bonuses::class)->signup($event->user));
+        Event::listen(Registered::class, fn (Registered $event) => app()->make(Loyalty\Bonuses::class)->signup($event->user));
         Reviews\Models\Review::saved(function (Reviews\Models\Review $review): void {
             if ($review->status === 'approved' && ($review->wasRecentlyCreated || $review->wasChanged('status'))) {
-                $this->app->make(Loyalty\Bonuses::class)->review($review);
+                app()->make(Loyalty\Bonuses::class)->review($review);
             }
         });
         Event::listen(array_keys(Webhooks\Listeners\SendWebhooks::MAP), Webhooks\Listeners\SendWebhooks::class);
@@ -494,13 +501,13 @@ class CommerceServiceProvider extends PackageServiceProvider
     /** Marketing emails: scheduled campaigns, automations, pruning, tracking links' rate limit. */
     protected function registerMarketing(): void
     {
-        $commerce = $this->app->make(Commerce::class);
+        $commerce = app()->make(Commerce::class);
         $commerce->onTick('marketing', function (): void {
             if (! commerce_feature('marketing')) {
                 return;
             }
             foreach (Marketing\Models\Campaign::query()->where('type', 'campaign')->where('status', 'scheduled')->where('scheduled_at', '<=', now())->get() as $campaign) {
-                $this->app->make(Marketing\Actions\LaunchCampaign::class)->start($campaign);
+                app()->make(Marketing\Actions\LaunchCampaign::class)->start($campaign);
             }
             if (Marketing\Models\Campaign::query()->where('type', 'automation')->where('status', 'active')->exists()) {
                 Marketing\Jobs\RunAutomations::dispatch()->onQueue(config('commerce.marketing.queue'));
@@ -512,7 +519,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         // An order after clicking a marketing email is its conversion (the results' orders and revenue).
         Event::listen(Orders\Events\OrderPlaced::class, function (Orders\Events\OrderPlaced $event): void {
             if (commerce_feature('marketing')) {
-                $this->app->make(Marketing\Conversions::class)->record($event->order);
+                app()->make(Marketing\Conversions::class)->record($event->order);
             }
         });
     }
@@ -520,7 +527,7 @@ class CommerceServiceProvider extends PackageServiceProvider
     /** Carts: pruning abandoned ones. */
     protected function registerCart(): void
     {
-        $this->app->make(Commerce::class)->onPrune('abandoned carts', function (): int {
+        app()->make(Commerce::class)->onPrune('abandoned carts', function (): int {
             $days = (int) config('commerce.cart.prune_days', 30);
             $marked = Cart\Models\Cart::query()->where('status', 'active')->where('last_activity_at', '<', now()->subDays($days))->update(['status' => 'abandoned']);
             $deleted = Cart\Models\Cart::query()->whereIn('status', ['abandoned', 'merged'])->where('last_activity_at', '<', now()->subDays($days * 2))->delete();
@@ -532,7 +539,7 @@ class CommerceServiceProvider extends PackageServiceProvider
     /** Pricing rules, flash sales and vouchers. */
     protected function registerPromotions(): void
     {
-        $commerce = $this->app->make(Commerce::class);
+        $commerce = app()->make(Commerce::class);
         $commerce->registerPriceCandidateProvider(Pricing\Providers\ProductTierPrice::class, 10);
         $commerce->registerPriceCandidateProvider(Pricing\Providers\PriceRulePrice::class, 20);
         $commerce->registerPriceCandidateProvider(Pricing\Providers\FlashSalePrice::class, 5);
@@ -541,27 +548,27 @@ class CommerceServiceProvider extends PackageServiceProvider
         // the product's own price (a bundle's from its pricing mode; its variant price is 0), never
         // from a price another adjuster already lowered, so discounts don't stack.
         $flashPrice = function (Catalog\Models\Variant $variant, int $price): int {
-            $item = $this->app->make(Promotions\FlashSales\ActiveSales::class)->for($variant);
+            $item = app()->make(Promotions\FlashSales\ActiveSales::class)->for($variant);
             if ($item === null || ($item->remaining() ?? 1) <= 0) {
                 return $price;
             }
             $product = $variant->product;
-            $base = $product->isBundle() ? $this->app->make(Catalog\Bundles::class)->price($product, $variant) : (int) $variant->price;
+            $base = $product->isBundle() ? app()->make(Catalog\Bundles::class)->price($product, $variant) : (int) $variant->price;
 
             return min($price, $item->priceFor($base));
         };
-        $this->app->make(Catalog\PriceIndex::class)->adjustUsing(fn (Catalog\Models\Product $product, Catalog\Models\Variant $variant, int $price) => $flashPrice($variant, $price));
+        app()->make(Catalog\PriceIndex::class)->adjustUsing(fn (Catalog\Models\Product $product, Catalog\Models\Variant $variant, int $price) => $flashPrice($variant, $price));
         Catalog\ProductViewFactory::adjustPricesUsing($flashPrice);
         // 0.6.37: a pricing rule's price from one unit (a role's wholesale price, a rule for everyone) is the
         // visitor's price on product pages and cards too, not only in the cart. Signed-in visitors never get a
         // kept page (Storefront\PageCache::personal()), so a role price is never shown to anyone else.
         Catalog\ProductViewFactory::adjustPricesUsing(function (Catalog\Models\Variant $variant, int $price): int {
-            if (! $this->app->make(Features\Features::class)->active('pricing_rules')) {
+            if (! app()->make(Features\Features::class)->active('pricing_rules')) {
                 return $price;
             }
             $product = $variant->product;
-            $base = $product->isBundle() ? $this->app->make(Catalog\Bundles::class)->price($product, $variant) : (int) $variant->price;
-            $single = $this->app->make(Promotions\TierLadder::class)->singleUnitPrice($product, $variant, Pricing\PricingContext::current(), $base);
+            $base = $product->isBundle() ? app()->make(Catalog\Bundles::class)->price($product, $variant) : (int) $variant->price;
+            $single = app()->make(Promotions\TierLadder::class)->singleUnitPrice($product, $variant, Pricing\PricingContext::current(), $base);
 
             return $single === null ? $price : min($price, $single);
         });
@@ -592,8 +599,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         });
         $commerce->onTick('flash sales', fn () => (new Promotions\FlashSales\FlashSaleBoundaries)());
         // 0.6.43: "Remind me" emails for sales that started (after the boundaries step, which saw them start).
-        $commerce->onTick('flash sale reminders', fn (): int => commerce_feature('flash_sales') ? $this->app->make(Promotions\Actions\SendFlashSaleReminders::class)->handle() : 0);
-        $commerce->onTick('stock alerts', fn (): int => commerce_feature('stock_alerts') ? $this->app->make(StockAlerts\Actions\SendStockAlerts::class)->handle() : 0);
+        $commerce->onTick('flash sale reminders', fn (): int => commerce_feature('flash_sales') ? app()->make(Promotions\Actions\SendFlashSaleReminders::class)->handle() : 0);
+        $commerce->onTick('stock alerts', fn (): int => commerce_feature('stock_alerts') ? app()->make(StockAlerts\Actions\SendStockAlerts::class)->handle() : 0);
     }
 
     /** Product projection on publish. */
@@ -603,7 +610,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         Event::listen(EntryDeleted::class, [Catalog\Listeners\ProjectProducts::class, 'deleted']);
 
         // Uploaded digital files never attached to a published product.
-        $this->app->make(Commerce::class)->onPrune('unattached downloads', function (): int {
+        app()->make(Commerce::class)->onPrune('unattached downloads', function (): int {
             $count = 0;
             Catalog\Models\DownloadFile::query()->whereNull('product_id')->where('attached', false)->where('created_at', '<', now()->subDays(7))
                 ->each(function (Catalog\Models\DownloadFile $file) use (&$count): void {
@@ -621,8 +628,8 @@ class CommerceServiceProvider extends PackageServiceProvider
     /** Shop navigation, Settings → Store, admin routes and field types. */
     protected function registerAdmin(): void
     {
-        Settings\Sections\BuiltinSections::register($this->app->make(Settings\SettingsRegistry::class));
-        Admin\Setup\SetupChecklist::registerBuiltin($this->app->make(Admin\Setup\SetupChecklist::class));
+        Settings\Sections\BuiltinSections::register(app()->make(Settings\SettingsRegistry::class));
+        Admin\Setup\SetupChecklist::registerBuiltin(app()->make(Admin\Setup\SetupChecklist::class));
 
     }
 
@@ -637,7 +644,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         foreach ([Inventory\Events\StockOut::class, Inventory\Events\StockLow::class, Inventory\Events\StockBackIn::class] as $event) {
             Event::listen($event, fn () => Storefront\PageCache::forget('stock_changed'));
         }
-        $health = $this->app->make(Health\HealthRegistry::class);
+        $health = app()->make(Health\HealthRegistry::class);
         foreach ([Health\Checks\MailCheck::class, Health\Checks\QueueCheck::class, Health\Checks\SchedulerCheck::class, Health\Checks\FullPageCacheCheck::class, Health\Checks\StoreReadinessCheck::class, Health\Checks\CatalogDataCheck::class, Health\Checks\ProductFeedCheck::class, Health\Checks\StorefrontAssetsCheck::class, Health\Checks\SecurityDefaultsCheck::class] as $check) {
             $health->register($check);
         }
@@ -654,8 +661,8 @@ class CommerceServiceProvider extends PackageServiceProvider
     protected function registerFeatureGates(): void
     {
         $this->app['router']->aliasMiddleware('commerce.feature', Features\Http\EnsureFeatureActive::class);
-        Blade::if('commerceFeature', fn (string $feature) => $this->app->make(Features\Features::class)->active($feature));
-        Event::listen(Events\StoreSettingsSaved::class, fn () => $this->app->make(Features\Features::class)->flush());
+        Blade::if('commerceFeature', fn (string $feature) => app()->make(Features\Features::class)->active($feature));
+        Event::listen(Events\StoreSettingsSaved::class, fn () => app()->make(Features\Features::class)->flush());
     }
 
     protected function registerCommands(): void
@@ -700,7 +707,7 @@ class CommerceServiceProvider extends PackageServiceProvider
         });
         $this->publishes(Storefront\Templates::publishable(), 'commerce-templates');
         // Remember which package version each published template came from (commerce:overrides).
-        Event::listen(VendorTagPublished::class, fn (VendorTagPublished $event) => $this->app->make(Storefront\Overrides::class)->recordPublished($event->paths));
+        Event::listen(VendorTagPublished::class, fn (VendorTagPublished $event) => app()->make(Storefront\Overrides::class)->recordPublished($event->paths));
         $this->publishes([__DIR__.'/../stubs/config/store-portal.php' => config_path('commerce/store-portal.php')], 'commerce-store-portal');
         $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/commerce')], 'commerce-translations');
     }
