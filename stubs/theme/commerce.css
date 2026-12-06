@@ -1257,14 +1257,20 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-flash-sale__header h2 { margin: 0; font-size: clamp(18px, 2.4vw, 24px); text-transform: uppercase; color: var(--commerce-sale); }
 .commerce-flash-sale__timer { margin: 0; font-size: 14px; font-weight: 600; }
 .commerce-flash-sale__more { margin-left: auto; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.commerce-countdown { display: inline-block; padding: 2px 8px; background: var(--commerce-sale); color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+/* Countdowns (0.6.37, partials.countdown): words and a tabular clock in one line, so ticking moves nothing. */
+.commerce-countdown { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.commerce-countdown__clock { font-weight: 800; letter-spacing: .02em; }
+.commerce-countdown.is-done .commerce-countdown__label { font-weight: 700; }
 .commerce-flash-sale__banner { padding: 32px 24px; margin-bottom: 32px; background: var(--commerce-sale); color: #fff; }
 .commerce-flash-sale__banner .commerce-eyebrow { color: rgba(255, 255, 255, .8); }
 .commerce-flash-sale__banner .commerce-page-title { margin: 0 0 8px; }
 .commerce-flash-sale__banner p { margin: 0 0 8px; }
-.commerce-flash-sale__banner .commerce-countdown { background: #fff; color: var(--commerce-sale); }
+.commerce-flash-sale__banner .commerce-countdown__clock { padding: 1px 6px; background: #fff; color: var(--commerce-sale); }
+.commerce-flash-sale__banner a { color: inherit; }
+.commerce-flash-sale--upcoming > .commerce-flash-remind { max-width: 420px; margin-bottom: 20px; }
 .commerce-flash-sales__upcoming { list-style: none; padding: 0; display: grid; gap: 8px; }
-.commerce-flash-sales__upcoming li { padding: 14px 16px; border: 1px solid var(--commerce-line); }
+.commerce-flash-sales__upcoming li { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--commerce-line); }
+.commerce-flash-sales__name { font-weight: 800; }
 
 /* 14. Product page --------------------------------------------------------- */
 .commerce-product, .commerce-product__primary { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
@@ -1428,10 +1434,28 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-line-tier__saving { color: var(--commerce-sale); font-weight: 600; }
 .commerce-line-tier__next { color: var(--commerce-muted); }
 .commerce-order__was { margin-inline-end: 4px; color: var(--commerce-muted); font-size: .9em; }
-.commerce-flash { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 14px; background: var(--commerce-sale); color: #fff; font-size: 13px; }
-.commerce-flash strong { text-transform: uppercase; letter-spacing: .08em; }
-.commerce-flash .commerce-countdown { background: #fff; color: var(--commerce-sale); }
-.commerce-flash progress { width: 120px; accent-color: #fff; }
+/* The flash sale on a product page (0.6.37, partials.flash-block): name + countdown, "12 sold · 3 left" with a bar,
+   the per-customer limit; upcoming: "Starts in" + Remind me. Tokens: --commerce-flash-bg, -border, -track. */
+.commerce-flash { display: grid; gap: 8px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--commerce-flash-border, var(--commerce-sale)); border-radius: var(--commerce-radius); background: var(--commerce-flash-bg, transparent); font-size: 14px; }
+.commerce-flash__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.commerce-flash__name { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--commerce-sale); text-decoration: none; }
+.commerce-flash .commerce-countdown__clock { color: var(--commerce-sale); }
+.commerce-flash__progress { display: grid; gap: 6px; }
+.commerce-flash__bar { display: block; height: 6px; border-radius: 999px; background: var(--commerce-flash-track, var(--commerce-line)); overflow: hidden; }
+.commerce-flash__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--commerce-sale); }
+.commerce-flash__stock { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.commerce-flash__note { margin: 0; font-size: 13px; color: var(--commerce-muted); }
+.commerce-flash--upcoming, .commerce-flash--sold-out { --commerce-flash-border: var(--commerce-line); }
+.commerce-flash--upcoming .commerce-flash__name, .commerce-flash--upcoming .commerce-countdown__clock { color: inherit; }
+.commerce-flash-remind { display: grid; gap: 8px; margin: 0; }
+.commerce-flash-remind__note { margin: 0; font-size: 12px; color: var(--commerce-muted); }
+.commerce-flash-remind__done { margin: 0; font-weight: 700; color: var(--commerce-ok); }
+.commerce-flash-remind.is-done > :not(.commerce-flash-remind__done) { display: none; }
+/* Product cards: one quiet line under the price; cart and checkout lines: the sale and its countdown. */
+.commerce-card__flash { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--commerce-sale); }
+.commerce-card__flash--upcoming { color: var(--commerce-muted); }
+.commerce-cart__flash { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--commerce-sale); }
+.commerce-summary__flash { display: block; font-size: 12px; color: var(--commerce-sale); }
 .commerce-cta { display: grid; gap: 8px; }
 /* WhatsApp (<x-commerce::whatsapp>, Sunrice CMS's button): the CTA keeps the CTA's look and gains the glyph; the floating
    one sits above the bottom navigation or buy bar (--commerce-sticky-space; the CMS adds the safe area itself). */

@@ -28,6 +28,7 @@ class Emails
             new EmailDefinition('customer_note', 'Note to the customer', feature: 'orders', description: 'Notes staff send from the order page.'),
             new EmailDefinition('return_updated', 'Return updated', feature: 'returns', description: 'When staff approve, reject, receive or close a return, with their note.'),
             new EmailDefinition('back_in_stock', 'Back in stock', feature: 'stock_alerts', description: 'To customers who asked to be told when a sold-out product is back.'),
+            new EmailDefinition('flash_sale_reminder', 'Flash sale starting', feature: 'flash_sales', description: 'To shoppers who pressed "Remind me" on a flash sale announced before it starts: once, when it starts.'),
             new EmailDefinition('downloads_ready', 'Downloads ready', feature: 'digital', attachments: ['downloads'], defaultAttachments: ['downloads']),
             new EmailDefinition('gift_card_issued', 'Gift card codes', feature: 'loyalty', description: 'When a gift card is paid for: its codes, to redeem for points in My Account.'),
             new EmailDefinition('gift_card_received', 'Gift card for a recipient', feature: 'loyalty', description: 'To the person a gift card was bought for: the code, who sent it and their message.'),

@@ -5,15 +5,26 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Http\Controllers\Storefront;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\ProductQuery;
+use Sunrice\Commerce\Customers\CurrentCustomer;
+use Sunrice\Commerce\Promotions\Actions\RemindOfFlashSale;
+use Sunrice\Commerce\Promotions\FlashSales\EndedSales;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
+use Sunrice\Commerce\Support\ValidationMessages;
 use Sunrice\Commerce\Seo\StoreSeo;
 use Sunrice\Commerce\Storefront\Layout;
 
-/** GET /flash-sale (running and upcoming sales) and /flash-sale/{slug}. */
+/**
+ * GET /flash-sale (running and upcoming sales) and /flash-sale/{slug};
+ * 0.6.37: POST /flash-sale/{id}/remind ("Remind me") and GET
+ * /flash-sale/_clock (the server's time, for countdowns).
+ */
 class FlashSaleController
 {
     public function index(): View
@@ -32,10 +43,36 @@ class FlashSaleController
     {
         abort_unless(commerce_feature('flash_sales'), 404);
         $model = FlashSale::query()->where('slug', $sale)->where('active', true)->firstOrFail();
-        abort_if($model->ends_at->isPast() || ($model->starts_at->isFuture() && ! $model->show_teaser), 404);
+        // 0.6.37: a sale that ended in the last 30 days says so (its countdown reloads the page at the end, and
+        // reminder emails link here), with its products at their prices now; older ones are gone.
+        $ended = $model->ends_at->isPast();
+        abort_if(($ended && $model->ends_at->lt(now()->subDays(EndedSales::DAYS))) || ($model->starts_at->isFuture() && ! $model->show_teaser), 404);
+        if ($ended) {
+            request()->attributes->set('commerce.noindex', true);
+        }
         StoreSeo::describe(__('commerce::seo.flash_sale', ['name' => $model->name, 'store' => commerce_store_name(), 'date' => $model->ends_at->translatedFormat('j F Y')]));
 
-        return view(Layout::view('flash-sale'), ['sale' => $model, 'products' => static::products($model), 'seoTitle' => $model->name]);
+        return view(Layout::view('flash-sale'), ['sale' => $model, 'products' => static::products($model), 'seoTitle' => $model->name, 'ended' => $ended]);
+    }
+
+    /** "Remind me": one email when the sale starts. */
+    public function remind(Request $request, int $sale, CurrentCustomer $current, RemindOfFlashSale $remind): RedirectResponse|JsonResponse
+    {
+        $model = FlashSale::query()->where('active', true)->where('show_teaser', true)->findOrFail($sale);
+        $customer = $current->get();
+        $data = $request->validate([
+            'email' => [$customer === null ? 'required' : 'nullable', 'email', 'max:255'],
+        ], ValidationMessages::all());
+        $remind->handle($model, (string) ($customer->email ?? $data['email']), $customer);
+        $message = __('commerce::storefront.flash.remind.saved');
+
+        return $request->expectsJson() ? response()->json(['message' => $message]) : back()->with('commerce.success', $message);
+    }
+
+    /** The server's time in milliseconds, never cached: countdowns correct a device clock that is off. */
+    public function clock(): JsonResponse
+    {
+        return response()->json(['now' => now()->getTimestampMs()])->header('Cache-Control', 'no-store, private');
     }
 
     /** @return Collection<int, EntryTranslation> */

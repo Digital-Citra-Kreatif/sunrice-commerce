@@ -79,6 +79,7 @@ return [
         'excl_tax' => 'excl. tax',
         'from' => 'From :price',
         'sale' => 'Sale',
+        'percent_off' => '-:percent%', // 0.6.37: the sale badge
         'new' => 'New',
         'featured' => 'Featured',
         'tiers' => 'Buy more, pay less',
@@ -164,6 +165,28 @@ return [
         'limit_reached' => 'Flash sale limit reached — regular price applies.',
         'upcoming' => 'Coming soon',
         'none' => 'No flash sales right now.',
+        // 0.6.37
+        'ends_at' => 'Ends :date',
+        'starts_at' => 'Starts :date',
+        'ended' => 'Sale ended',
+        'live' => 'On now',
+        'days' => ':count day|:count days',
+        'sold_left' => ':sold sold · :left left',
+        'left' => 'Only :count left at this price',
+        'sold_out' => 'The sale price is sold out. The regular price applies.',
+        'per_customer' => 'Limit :count per customer at this price.',
+        'ended_line' => 'The :sale flash sale has ended: :product is back at its regular price, :to (was :from).',
+        'updating' => 'Updating prices…',
+        'view' => 'See the sale',
+        'upcoming_note' => 'On sale from :date',
+        'remind' => [
+            'title' => 'Get a reminder',
+            'submit' => 'Remind me',
+            'email' => 'Email',
+            'note' => 'We\'ll email you once, when the sale starts. No newsletter, nothing else.',
+            'saved' => 'Done. We\'ll email you when the sale starts.',
+            'started' => 'This sale has already started.',
+        ],
     ],
     'cart' => [
         // 0.6.37: a cart line's bulk price (partials.cart-line-tier).

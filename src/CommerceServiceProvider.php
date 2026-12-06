@@ -407,6 +407,10 @@ class CommerceServiceProvider extends PackageServiceProvider
         $commerce->onPrune('stock alerts', fn (): int => StockAlerts\Models\StockAlert::query()
             ->where(fn ($q) => $q->where('notified_at', '<', now()->subDays(30))->orWhere(fn ($q) => $q->whereNull('notified_at')->where('created_at', '<', now()->subDays(180))))
             ->delete());
+        // 0.6.37: reminders once their sale is over (sent or not).
+        $commerce->onPrune('flash sale reminders', fn (): int => Promotions\FlashSales\FlashSaleReminder::query()
+            ->whereIn('flash_sale_id', Promotions\FlashSales\FlashSale::query()->where('ends_at', '<', now()->subDays(7))->select('id'))
+            ->delete());
         $commerce->onPrune('payment proofs', function (): int {
             $count = 0;
             Payments\Models\PaymentConfirmation::query()->whereNotNull('proof_path')
@@ -571,6 +575,8 @@ class CommerceServiceProvider extends PackageServiceProvider
             ];
         });
         $commerce->onTick('flash sales', fn () => (new Promotions\FlashSales\FlashSaleBoundaries)());
+        // 0.6.37: "Remind me" emails for sales that started (after the boundaries step, which saw them start).
+        $commerce->onTick('flash sale reminders', fn (): int => commerce_feature('flash_sales') ? $this->app->make(Promotions\Actions\SendFlashSaleReminders::class)->handle() : 0);
         $commerce->onTick('stock alerts', fn (): int => commerce_feature('stock_alerts') ? $this->app->make(StockAlerts\Actions\SendStockAlerts::class)->handle() : 0);
     }
 

@@ -13,16 +13,30 @@ use Sunrice\Commerce\Storefront\Layout;
 /**
  * <x-commerce::flash-sale /> — the running flash sale (or the one given
  * by slug) with its countdown and products; nothing when none runs.
+ * `upcoming` (0.6.37): with no sale running, the next sale announced
+ * before it starts (show_teaser), with "Starts in" and "Remind me"
+ * (a home page section that is never empty between sales). Kept pages
+ * expire when a sale starts or ends (FlashSaleSchedule), so the section
+ * switches on time.
  */
 class FlashSale extends Component
 {
     public ?Sale $sale;
 
-    public function __construct(?string $slug = null, public int $limit = 8)
+    public function __construct(?string $slug = null, public int $limit = 8, bool $upcoming = false)
     {
-        $this->sale = ! commerce_feature('flash_sales') ? null : ($slug !== null
+        if (! commerce_feature('flash_sales')) {
+            $this->sale = null;
+
+            return;
+        }
+        $this->sale = $slug !== null
             ? Sale::query()->running()->where('slug', $slug)->first()
-            : Sale::query()->running()->orderBy('ends_at')->first());
+            : Sale::query()->running()->orderBy('ends_at')->first();
+        if ($this->sale === null && $upcoming) {
+            $this->sale = Sale::query()->upcoming()->where('show_teaser', true)
+                ->when($slug !== null, fn ($q) => $q->where('slug', $slug))->orderBy('starts_at')->first();
+        }
     }
 
     public function shouldRender(): bool

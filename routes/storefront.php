@@ -21,6 +21,11 @@ Route::get(StorefrontRoutes::path('go').'/{type}/{entry}', Storefront\GoControll
 Route::get(StorefrontRoutes::path('brands'), Storefront\BrandsController::class)->name('commerce.brands'.$suffix);
 
 Route::get(StorefrontRoutes::path('flash_sale'), [Storefront\FlashSaleController::class, 'index'])->name('commerce.flash-sale'.$suffix);
+// 0.6.37: the server's clock for countdowns (no slug has an underscore), and "Remind me".
+Route::get(StorefrontRoutes::path('flash_sale').'/_clock', [Storefront\FlashSaleController::class, 'clock'])
+    ->middleware(['commerce.noindex', 'throttle:commerce-search'])->name('commerce.flash-sale.clock'.$suffix);
+Route::post(StorefrontRoutes::path('flash_sale').'/{sale}/remind', [Storefront\FlashSaleController::class, 'remind'])->whereNumber('sale')
+    ->middleware(['commerce.feature:flash_sales', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-stock-alerts'])->name('commerce.flash-sale.remind'.$suffix);
 Route::get(StorefrontRoutes::path('flash_sale').'/{sale}', [Storefront\FlashSaleController::class, 'show'])->name('commerce.flash-sale.show'.$suffix);
 
 Route::middleware(['commerce.feature:cart', 'commerce.noindex'])->prefix(StorefrontRoutes::path('cart'))->group(function () use ($suffix): void {

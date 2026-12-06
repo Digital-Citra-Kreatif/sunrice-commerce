@@ -47,8 +47,9 @@ class FlashSalesController extends Controller
                 'id' => $sale->id,
                 'href' => "commerce/flash-sales/{$sale->id}/edit",
                 'name' => $sale->name,
-                'starts_at' => $sale->starts_at->isoFormat('D MMM YYYY HH:mm'),
-                'ends_at' => $sale->ends_at->isoFormat('D MMM YYYY HH:mm'),
+                // 0.6.37: with the store's timezone ("12 Dec 2026 00:00 WIB"): the form shows the browser's.
+                'starts_at' => $sale->starts_at->isoFormat('D MMM YYYY HH:mm z'),
+                'ends_at' => $sale->ends_at->isoFormat('D MMM YYYY HH:mm z'),
                 'items_count' => $sale->getAttribute('items_count'),
                 'sold' => (int) $sale->getAttribute('items_sum_sold_quantity'),
                 'status' => $status = match (true) {

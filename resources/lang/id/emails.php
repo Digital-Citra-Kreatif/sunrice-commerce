@@ -100,6 +100,12 @@ return [
         'intro' => 'Anda meminta kami mengabari saat produk ini bisa dipesan lagi. Sekarang sudah bisa, selama stok masih ada.',
         'action' => 'Pesan sekarang',
     ],
+    'flash_sale_reminder' => [
+        'subject' => 'Sudah dimulai: :sale',
+        'heading' => ':sale sudah dimulai',
+        'intro' => 'Anda meminta kami mengabari saat flash sale ini dimulai. Harga flash sale berlaku sampai :ends, selama stok masih ada.',
+        'action' => 'Belanja sekarang',
+    ],
     'gift_card_issued' => [
         'sent_to' => 'Dikirim ke :who.',
         'subject' => 'Kartu hadiah Anda untuk :number',

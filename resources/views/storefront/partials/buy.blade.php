@@ -9,20 +9,10 @@
 @endif
 {{-- commerce-buy--sold-out (0.6.21): the chosen variant is sold out; partials.sold-out takes the quantity's and Add to cart's place. --}}
 <div @class(['commerce-buy', 'commerce-buy--sold-out' => $product->cta['type'] === 'cart' && $product->variantSoldOut($default)]) data-commerce-product="{{ $product->id() }}">
-    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'))
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.badges'), ['variantPrice' => $variantPrice])
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.price'), ['variantPrice' => $variantPrice, 'updateVariantPrice' => $product->isVariable()])
-    @if ($product->flashSale)
-        <div class="commerce-flash" data-commerce-flash>
-            <strong>{{ $product->flashSale['badge'] ?: $product->flashSale['name'] }}</strong>
-            @if ($product->flashSale['countdown'])
-                {{ __('commerce::storefront.flash.ends_in') }} @include(\Sunrice\Commerce\Storefront\Layout::view('partials.countdown'), ['until' => $product->flashSale['ends_at']])
-            @endif
-            @if ($product->flashSale['sold_percent'] !== null)
-                <progress max="100" value="{{ $product->flashSale['sold_percent'] }}">{{ $product->flashSale['sold_percent'] }}%</progress>
-                <span>{{ __('commerce::storefront.flash.sold', ['sold' => $product->flashSale['sold'], 'limit' => $product->flashSale['limit']]) }}</span>
-            @endif
-        </div>
-    @endif
+    {{-- 0.6.37: the running or upcoming flash sale (countdown, sold · left, limit, Remind me). --}}
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.flash-block'))
 
     @include(\Sunrice\Commerce\Storefront\Layout::view('partials.points-earn'))
 

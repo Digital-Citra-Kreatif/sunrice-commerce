@@ -85,7 +85,7 @@ it('shows the sale on the product page and its own page', function () {
     saleWithMug($this->product, ['badge' => '12.12'], ['quantity_limit' => 10, 'sold_quantity' => 4]);
     FlashSaleBoundaries::refresh([FlashSale::query()->value('id')]);
 
-    $this->get('/products/mug')->assertOk()->assertSee('Rp40.000')->assertSee('Rp50.000')->assertSee('12.12')->assertSee('data-commerce-countdown', false)->assertSee('Terjual 4 dari 10');
+    $this->get('/products/mug')->assertOk()->assertSee('Rp40.000')->assertSee('Rp50.000')->assertSee('12.12')->assertSee('data-commerce-countdown', false)->assertSee('Terjual 4 · sisa 6');
     $this->get('/flash-sale/payday')->assertOk()->assertSee('Mug')->assertSee('Rp40.000');
     $this->get('/flash-sale')->assertOk()->assertSee('Payday');
 });
