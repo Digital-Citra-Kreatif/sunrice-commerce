@@ -132,8 +132,8 @@ test('folds a repeater row with money formatted, number words and the form\'s va
     ];
     const money = (n) => `Rp${n.toLocaleString('id-ID')}`;
     // The row has no `type`: the voucher form's decides which of percent / amount shows.
-    assert.deepEqual(summaryValues(tierFields, { min_subtotal: 5000000, percent: 5, amount: null }, { type: 'percent' }, money), ['Rp5.000.000', '5%']);
-    assert.deepEqual(summaryValues(tierFields, { min_subtotal: 5000000, percent: 5, amount: 250000 }, { type: 'fixed_cart' }, money), ['Rp5.000.000', 'Rp250.000']);
+    assert.deepEqual(summaryValues(tierFields, { min_subtotal: 5000000, percent: 5, amount: null }, { type: 'percent' }, money), ['From Rp5.000.000', '5%']);
+    assert.deepEqual(summaryValues(tierFields, { min_subtotal: 5000000, percent: 5, amount: 250000 }, { type: 'fixed_cart' }, money), ['From Rp5.000.000', 'Rp250.000']);
     assert.deepEqual(summaryValues([{ handle: 'min_qty', type: 'number', config: { summary_prefix: 'From ', summary_suffix: ' units' } }], { min_qty: 10 }), ['From 10 units']);
     // A field's own row value still wins over the form's.
     assert.equal(isShown(tierFields[1], { ...{ type: 'fixed_cart' }, ...{ type: 'percent' } }), true);

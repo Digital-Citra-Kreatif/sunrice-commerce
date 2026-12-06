@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.51 (2026-12-06)
+
+### Fixed
+
+- **A deleted voucher's code could never be used again**: the unique code index counted deleted
+  vouchers, so re-creating WELCOME10 after deleting it said "The code has already been taken." for a
+  voucher the list no longer shows. Deleting now frees the code (the deleted voucher keeps
+  "WELCOME10~12"; orders keep the code they used); restoring takes it back when it's still free.
+- Spend tiers fold to "From Rp5.000.000 · 5%" (0.6.50 dropped the "From" before money).
+
 ## 0.6.50 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. No migration. From a store owner clicking through every

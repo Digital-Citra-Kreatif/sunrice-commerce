@@ -100,6 +100,21 @@ class Voucher extends Model
         static::saved($changed);
         static::deleted($changed);
         static::restored($changed);
+        // 0.6.50: a deleted voucher frees its code ("WELCOME10~12" stays with it), so the owner can make
+        // a new WELCOME10; the unique code index counted deleted vouchers ("The code has already been taken."
+        // for a voucher the list no longer shows). Orders keep the code they used (adjustments, redemptions).
+        static::softDeleted(function (Voucher $voucher): void {
+            if ($voucher->code !== null && ! str_contains($voucher->code, '~')) {
+                $suffix = '~'.$voucher->id;
+                $voucher->forceFill(['code' => mb_substr($voucher->code, 0, 64 - strlen($suffix)).$suffix])->saveQuietly();
+            }
+        });
+        static::restoring(function (Voucher $voucher): void {
+            $original = $voucher->code === null ? null : preg_replace('/~'.$voucher->id.'$/', '', $voucher->code);
+            if ($original !== null && $original !== $voucher->code && ! static::query()->where('code', $original)->exists()) {
+                $voucher->code = $original;
+            }
+        });
     }
 
     /** @return HasMany<VoucherTarget, $this> */
