@@ -3562,17 +3562,18 @@
             if (note) {
                 var upcoming = steps[index + 1];
                 var text = '';
-                // 0.6.44: nothing once the last step is reached: the marked row and the live subtotal say it.
                 if (upcoming) {
                     text = message(basis === 'product' && variantIds.length > 1 ? 'data-message-next-any' : 'data-message-next',
                         { count: String(upcoming.min_qty - counted), price: upcoming.price, percent: String(upcoming.label || '').replace(/^-/, '') });
+                } else if (index > 0 && block.hasAttribute('data-message-best')) {
+                    // 0.6.46: at the last step the note says so ("You have the best price"), so the box keeps one
+                    // line under the table at every quantity: no blank strip, and the stepper never moves.
+                    text = message('data-message-best', { price: step.price || '', percent: String(step.label || '').replace(/^-/, '') });
                 }
-                // 0.6.45: reaching the last step while tapping + keeps the note's room (is-reached: invisible, its last
-                // words kept), so the stepper never jumps up under the finger; on load or another variant it goes.
-                var keep = text === '' && index > 0 && note.textContent !== '' && !note.hidden && settled;
-                note.classList.toggle('is-reached', keep);
-                if (!keep && note.textContent !== text) note.textContent = text;
-                note.hidden = text === '' && !keep;
+                note.classList.toggle('is-best', !upcoming && index > 0);
+                note.classList.remove('is-reached');
+                if (note.textContent !== text) note.textContent = text;
+                note.hidden = text === '';
             }
             root.dispatchEvent(new CustomEvent('commerce:tier', { detail: { step: step, index: index, counted: counted }, bubbles: true }));
         }

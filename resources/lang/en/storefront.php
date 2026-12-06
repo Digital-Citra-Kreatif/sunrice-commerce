@@ -94,6 +94,7 @@ return [
         'tier_next' => 'Add :count more to pay :price each (save :percent)',
         'tier_next_any' => 'Add :count more, in any option, to pay :price each (save :percent)',
         'tier_reached' => 'Bulk price: :price each (save :percent)',
+        'tier_best' => 'You have the best price: :price each (save :percent)',
         'tier_hint' => 'Buy more, save up to :percent',
     ],
     'product' => [

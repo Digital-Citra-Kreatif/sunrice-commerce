@@ -55,6 +55,7 @@ function page({ disabled = '', inCart = {}, basis = 'product', variants = [20, 2
     [['data-commerce-tiers', JSON.stringify({ basis, variants, steps })],
         ['data-message-next', 'Add :count more to pay :price each (save :percent)'],
         ['data-message-next-any', 'Add :count more, in any option, to pay :price each (save :percent)'],
+        ['data-message-best', 'You have the best price: :price each (save :percent)'],
         ['data-label-range', ':min–:max pcs'], ['data-label-from', ':min+ pcs'], ['data-label-one', ':count pc|:count pcs']]
         .forEach(([name, value]) => block.setAttribute(name, value));
     const quantity = element({ value: '1', name: 'quantity' });
@@ -113,26 +114,25 @@ test('the quantity marks its row, shows that unit price and what the next step n
     p.type(7);
     assert.equal(p.active(), 2);
     assert.equal(p.amount.textContent, 'Rp1.755.000');
-    // 0.6.44: nothing under the table at the last step (the marked row and the live subtotal say it); 0.6.45:
-    // reached by changing the quantity, the note keeps its room invisibly so the stepper below doesn't jump.
+    // 0.6.46: the last step says it is the best price (one line at every quantity, so the stepper doesn't jump).
     assert.equal(p.note.hidden, false);
-    assert.equal(p.note.classes.has('is-reached'), true);
-    assert.equal(p.note.textContent, 'Add 2 more, in any option, to pay Rp1.755.000 each (save 10%)');
+    assert.equal(p.note.classes.has('is-best'), true);
+    assert.equal(p.note.textContent, 'You have the best price: Rp1.755.000 each (save 10%)');
 
     // Back below the first step: the variant's own price again, nothing struck through.
     p.type(2);
     assert.equal(p.active(), 0);
     assert.equal(p.amount.textContent, 'Rp1.950.000');
     assert.equal(p.compare.hidden, true);
-    assert.equal(p.note.classes.has('is-reached'), false);
+    assert.equal(p.note.classes.has('is-best'), false);
     assert.equal(p.note.textContent, 'Add 2 more, in any option, to pay Rp1.852.500 each (save 5%)');
 });
 
-test('a page that opens at the last step (the bag counts) shows no note at all', () => {
+test('a page that opens at the last step (the bag counts) says it is the best price', () => {
     const p = page({ inCart: { 21: 7 } });
     assert.equal(p.active(), 2);
-    assert.equal(p.note.hidden, true);
-    assert.equal(p.note.classes.has('is-reached'), false);
+    assert.equal(p.note.hidden, false);
+    assert.equal(p.note.classes.has('is-best'), true);
 });
 
 test('what the cart holds counts: every finish for a product ladder, the variant only for its own', () => {
