@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.47 (2026-12-06)
+
+- Bulk prices on the product page: at the last step the note under the table says "You have the best price: Rp1.755.000 each (save 10%)" (`storefront.price.tier_best`, class `is-best`) instead of an empty strip, so the box keeps one line at every quantity and the stepper never moves.
+
 ## 0.6.46 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
