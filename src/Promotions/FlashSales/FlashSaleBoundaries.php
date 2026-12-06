@@ -48,8 +48,17 @@ class FlashSaleBoundaries
     /** @param  array<int, int>  $saleIds  re-index the products of these sales */
     public static function refresh(array $saleIds): void
     {
+        static::refreshProducts(FlashSaleItem::query()->whereIn('flash_sale_id', $saleIds)->distinct()->pluck('product_id')->all());
+    }
+
+    /**
+     * Re-index these products' listing prices (0.6.37: a deleted sale's products, read before it goes).
+     *
+     * @param  array<int, int>  $productIds
+     */
+    public static function refreshProducts(array $productIds): void
+    {
         app(ActiveSales::class)->flush();
-        $productIds = FlashSaleItem::query()->whereIn('flash_sale_id', $saleIds)->distinct()->pluck('product_id');
         foreach (Product::query()->whereIn('id', $productIds)->get() as $product) {
             app(PriceIndex::class)->refresh($product);
         }

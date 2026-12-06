@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
@@ -13,6 +14,8 @@ use Sunrice\Commerce\Promotions\FlashSales\Events\FlashSaleEnded;
 use Sunrice\Commerce\Promotions\FlashSales\Events\FlashSaleStarted;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleBoundaries;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleSchedule;
+use Sunrice\Cms\Site\PageCache as SitePageCache;
 
 /*
  * Start and end on time whatever the store's timezone (app.timezone, from Sunrice's settings):
@@ -99,4 +102,42 @@ it('fires started and ended once each from the tick in Asia/Jakarta', function (
     }
     Event::assertDispatchedTimes(FlashSaleStarted::class, 1);
     Event::assertDispatchedTimes(FlashSaleEnded::class, 1);
+});
+
+it('keeps no page past the next start or end, so cached pages flip on time', function () {
+    $this->travelTo(Carbon::parse('2026-12-11T16:58:30Z'));
+    saveSale($this->product->id, '2026-12-11T17:00:00Z', '2026-12-11T18:00:00Z');
+    $lifetime = fn () => app(SitePageCache::class)->lifetime(Request::create('/about'), null);
+
+    expect(FlashSaleSchedule::secondsToNextChange())->toBe(90)
+        ->and($lifetime())->toBe(90);
+    $this->travelTo(Carbon::parse('2026-12-11T17:00:00Z'));
+    expect($lifetime())->toBe(3600);   // at most until the end
+    $this->travelTo(Carbon::parse('2026-12-11T17:59:59Z'));
+    expect($lifetime())->toBe(1);
+    $this->travelTo(Carbon::parse('2026-12-11T18:00:00Z'));
+    expect(FlashSaleSchedule::secondsToNextChange())->toBeNull();
+
+    // A product page: the shorter of the product pages' lifetime and the next change.
+    $this->travelTo(Carbon::parse('2026-12-11T16:59:00Z'));
+    expect(app(SitePageCache::class)->lifetime(Request::create('/products/mug'), null))->toBe(60);
+});
+
+it('reads the times again when a sale is saved', function () {
+    $this->travelTo(Carbon::parse('2026-12-11T16:00:00Z'));
+    $sale = saveSale($this->product->id, '2026-12-11T17:00:00Z', '2026-12-11T18:00:00Z');
+    expect(FlashSaleSchedule::secondsToNextChange())->toBe(3600);
+
+    app(SaveFlashSale::class)->handle($sale, [...app(SaveFlashSale::class)->values($sale), 'dates' => ['start' => '2026-12-11T16:30:00Z', 'end' => '2026-12-11T18:00:00Z']]);
+    expect(FlashSaleSchedule::secondsToNextChange())->toBe(1800);
+});
+
+it('puts listing prices back when a running sale is deleted', function () {
+    actingAsSuperAdmin();
+    $sale = saveSale($this->product->id, now()->subHour()->toIso8601String(), now()->addHour()->toIso8601String());
+    expect($this->product->fresh()->min_price)->toBe(40000);
+
+    $this->delete("/admin/commerce/flash-sales/{$sale->id}")->assertRedirect();
+    expect($this->product->fresh()->min_price)->toBe(50000)
+        ->and(FlashSaleSchedule::secondsToNextChange())->toBeNull();
 });

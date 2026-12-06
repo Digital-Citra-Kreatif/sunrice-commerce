@@ -92,9 +92,10 @@ class FlashSalesController extends Controller
     public function destroy(FlashSale $sale): RedirectResponse
     {
         $this->guard();
-        $id = $sale->id;
-        FlashSaleBoundaries::refresh([$id]);
+        // 0.6.37: re-indexed after the sale is gone; before, its products kept the sale price on listings.
+        $productIds = $sale->items()->distinct()->pluck('product_id')->all();
         $sale->delete();
+        FlashSaleBoundaries::refreshProducts($productIds);
         PageCache::forget('flash_sale_deleted');
         app(ActivityRecorder::class)->record('deleted', "Flash sale: {$sale->name}", [], 'flash_sale');
 
