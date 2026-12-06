@@ -215,12 +215,12 @@ it('limits location lookups independently of rate refreshes', function () {
     config(['commerce.address_autofill.pelias_url' => $this->provider]);
     Http::fake([$this->provider.'*' => Http::response(['features' => []])]);
 
-    foreach (range(1, 6) as $_) {
+    foreach (range(1, 20) as $_) {
         $this->withCredentials()->postJson('/checkout/location', $this->coordinates)->assertOk();
     }
     $this->postJson('/checkout/location', $this->coordinates)->assertTooManyRequests();
     $this->postJson('/checkout/refresh', checkoutInput())->assertOk();
-    Http::assertSentCount(6);
+    Http::assertSentCount(20);
 });
 
 it('accepts a host reverse geocoder without configuring Pelias', function () {
