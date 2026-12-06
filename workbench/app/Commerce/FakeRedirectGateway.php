@@ -23,6 +23,9 @@ class FakeRedirectGateway extends GatewayMethod
 
     public static string $status = 'pending';
 
+    /** The gateway doesn't answer: creating a page throws. */
+    public static bool $down = false;
+
     public static function key(): string
     {
         return 'fake_redirect';
@@ -50,6 +53,9 @@ class FakeRedirectGateway extends GatewayMethod
 
     protected function createPayment(Order $order, Payment $payment, string $reference): array
     {
+        if (static::$down) {
+            throw new \RuntimeException('Fake redirect could not be reached.');
+        }
         static::$created++;
 
         return ['url' => 'https://redirect.example/'.$reference, 'meta' => ['token' => 'tok-'.static::$created]];

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.61 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. No migration.
+
+### Fixed
+
+- **A payment gateway that doesn't answer now says so.** When a gateway (Midtrans, Xendit…) can't
+  open its payment page, checkout shows "Midtrans isn't responding right now. Choose another payment
+  method or try again in a few minutes. You haven't been charged." (`checkout.errors.payment_unavailable`,
+  English and Indonesian) instead of "We couldn't confirm your payment status". The pay page shows
+  the same message and keeps the open payment for the next try; an order placed with a gateway that
+  didn't open its page lands on the order page with it.
+
 ## 0.6.60 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.

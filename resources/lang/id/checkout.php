@@ -113,6 +113,7 @@ return [
     'errors' => [
         'on_request' => 'Beberapa produk di keranjang belum ada harganya untuk Anda. Kirim keranjang sebagai permintaan penawaran.',
         'payment_status' => 'Status pembayaran belum dapat dipastikan. Coba periksa kembali sebelum mengubah checkout Anda.',
+        'payment_unavailable' => ':method sedang tidak merespons. Pilih metode pembayaran lain atau coba lagi beberapa menit lagi. Anda belum ditagih.',
         'empty' => 'Keranjang Anda kosong.',
         'sign_in' => 'Silakan masuk untuk checkout.',
         'verify_email' => 'Toko sudah punya pelanggan dengan alamat email Anda. Verifikasi email Anda (minta tautannya di halaman akun) untuk checkout.',
