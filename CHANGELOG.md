@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.63 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate. New: [docs/security.md](docs/security.md)
+(what the store protects, what to set before going live).
+
+### Security
+
+- **Typed text can't add links to store emails.** A shopper's name, order note, cancellation or return
+  reason, gift card sender and message, or a payment confirmation's sender and bank were printed into
+  Markdown emails as Markdown: a name like `[Approve payment](https://evil.example)` became a real link
+  in a staff or customer email sent under the store's name. They are now printed as plain text
+  (`commerce_mail_text()`, `Support\MailText::fill()` for headings and intros from Settings → Emails).
+  Use them for any value you didn't write in your own email templates.
+- **The Searches report can't be flooded.** The search beacon needs no form token, so a script could
+  add any number of made-up searches. Each visitor address now counts at most
+  `analytics.search_log.per_visitor_hourly` searches an hour (`COMMERCE_SEARCH_LOG_PER_HOUR`, 60; 0 = no limit).
+- **No stock alerts for hidden products.** "Email me when it's back" accepted any variant id, also of
+  draft or removed products, revealing they exist and sending their names by email later. It now
+  takes only published products.
+- **`commerce:doctor` checks the security settings.** A new *Security settings* check fails when debug
+  pages are on in production and warns when the sign-in cookie could travel over plain http
+  (`SESSION_SECURE_COOKIE=false`), be read by scripts or be sent by other sites.
+
 ## 0.6.62 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.
