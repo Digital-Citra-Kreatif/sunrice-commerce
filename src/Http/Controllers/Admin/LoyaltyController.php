@@ -137,6 +137,13 @@ class LoyaltyController extends Controller
         $data = $request->validate([
             'values.points' => ['required', 'integer', 'not_in:0', 'min:-1000000000000', 'max:1000000000000'],
             'values.note' => ['nullable', 'string', 'max:500'],
+        ], [
+            // 0.6.50: Laravel's defaults named the field "values.points" ("The selected values.points is invalid.").
+            'values.points.required' => 'Enter how many points to add (or a negative number to deduct).',
+            'values.points.integer' => 'Enter a whole number of points.',
+            'values.points.not_in' => 'Enter a number other than 0: positive to add points, negative to deduct.',
+            'values.points.min' => 'That is more points than can be deducted at once.',
+            'values.points.max' => 'That is more points than can be added at once.',
         ]);
         $adjust->handle($customer, (int) $data['values']['points'], $data['values']['note'] ?? null, (int) $request->user()->getAuthIdentifier());
         app(ActivityRecorder::class)->record('updated', 'Points of '.($customer->email ?? $customer->name), ['points' => (int) $data['values']['points']], 'customer');

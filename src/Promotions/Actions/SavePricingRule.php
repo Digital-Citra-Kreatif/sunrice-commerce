@@ -50,13 +50,14 @@ class SavePricingRule
                 ['value' => 'variant', 'label' => 'Per variant (each size/color separately)'], ['value' => 'product', 'label' => 'Per product (all its variants together)'],
                 ['value' => 'rule', 'label' => 'Across every product of this rule'],
             ]]],
-            ['handle' => 'tiers', 'section' => 'Prices', 'type' => 'repeater', 'label' => 'Prices', 'required' => true, 'config' => ['min' => 1, 'max' => 20, 'fields' => [
-                ['handle' => 'min_qty', 'width' => 33, 'type' => 'number', 'label' => 'From (units)', 'required' => true, 'config' => ['min' => 1], 'validation' => ['integer']],
-                ['handle' => 'type', 'width' => 33, 'type' => 'select', 'label' => 'Price', 'required' => true, 'config' => ['options' => [
+            // 0.6.50: a row is a "price" ("Add a price"), folding to "From 10 units · Percent off · 5%" (was "10 · Percent off · 5").
+            ['handle' => 'tiers', 'section' => 'Prices', 'type' => 'repeater', 'label' => 'Prices', 'required' => true, 'config' => ['min' => 1, 'max' => 20, 'item_label' => 'price', 'fields' => [
+                ['handle' => 'min_qty', 'width' => 33, 'type' => 'number', 'label' => 'From (units)', 'required' => true, 'config' => ['min' => 1, 'summary_prefix' => 'From ', 'summary_suffix' => ' units'], 'validation' => ['integer']],
+                ['handle' => 'type', 'width' => 33, 'type' => 'select', 'label' => 'Price', 'required' => true, 'config' => ['default' => 'percent_off', 'options' => [
                     ['value' => 'percent_off', 'label' => 'Percent off'], ['value' => 'amount_off', 'label' => 'Amount off per unit'], ['value' => 'fixed_price', 'label' => 'Fixed unit price'],
                 ]]],
-                ['handle' => 'percent', 'width' => 33, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent_off'], 'type' => 'number', 'label' => 'Percent (for percent off)', 'config' => ['min' => 0, 'max' => 100]],
-                ['handle' => 'amount', 'width' => 33, 'condition' => ['field' => 'type', 'operator' => 'not_equals', 'value' => 'percent_off'], 'type' => 'commerce_money', 'label' => 'Amount (for amount off or fixed price)'],
+                ['handle' => 'percent', 'width' => 33, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent_off'], 'type' => 'number', 'label' => 'Percent off', 'config' => ['min' => 0, 'max' => 100, 'summary_suffix' => '%']],
+                ['handle' => 'amount', 'width' => 33, 'condition' => ['field' => 'type', 'operator' => 'not_equals', 'value' => 'percent_off'], 'type' => 'commerce_money', 'label' => 'Amount'],
             ]]],
             ['handle' => 'priority', 'section' => 'Rule', 'width' => 50, 'type' => 'number', 'label' => 'Priority', 'instructions' => 'Only for display order: the best price always wins.', 'validation' => ['integer']],
         ];

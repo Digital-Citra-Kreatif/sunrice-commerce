@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.6.50 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. No migration. From a store owner clicking through every
+promotion and marketing screen on a real store (Furnishop staging).
+
+### Fixed
+
+- **Date-times in promotion forms were typed in the device's time zone**, while lists, countdowns and the
+  storefront show the store's: on a store set to UTC, an owner in Jakarta typing a flash sale for 10:00
+  saw "10 Jan 2027 03:00 UTC" in the list and on the product page. `commerce_datetime_range` (flash sales,
+  vouchers, pricing rules, loyalty rules) now shows and takes the store's wall-clock time and says which
+  zone it is ("Store time (Asia/Jakarta)"); the server reads a time without an offset in `app.timezone`
+  (`commerce.timezone` shared prop, docs/extending.md#settings-sections).
+- **Bulk pricing tab named variants "#18", "#19"** for options taken from a taxonomy (Finish: Natural
+  teak…): it now uses the variant names, as the Variants tab does.
+- **Countries were listed twice or three times** in every country select (admin destinations, region
+  fields): withdrawn ISO codes (DD, YU, UK, SU…) stay readable for old addresses but aren't offered
+  (`Countries::WITHDRAWN`).
+- **Validation messages in field-name speak**: "The code field format is invalid.", "The slug field format
+  is invalid." and "The selected values.points is invalid." (a 0-point adjustment) now say what to type.
+- **Campaign preview cut the email off** in the side column; it shows the whole email scaled to fit.
+- **Automations' quiet-hours times were clipped** ("09:00 P") in 12-hour browsers; the status badge read
+  "draft"/"paused"/"sent" in lower case.
+- **The sidebar marked the shop's Overview** on a campaign's or automation's own pages (edit, results);
+  it marks Marketing.
+- **Report charts cut the money axis** ("p12.000.000"): money axes use short amounts ("Rp12M").
+- **Picking a product in a targets picker left the list open over the fields below**, so the next click
+  (on "Discount method", say) added another product. The list closes after a pick, Escape closes it,
+  and a search without results says "No matches".
+
+### Changed
+
+- **Flash sales: "End now"** on a running sale's editor ends it this moment (prices back, countdown gone),
+  keeping it and its results as Ended (`SaveFlashSale::endNow()`, `POST …/flash-sales/{sale}/end`).
+  Deleting asks with the sale's name and points to End now.
+- **Overlapping flash sales name the products and the other sale's dates**: "Sora Lamp is already in
+  \"Harbolnas\" (13 Dec, 00:00 WIB – 14 Dec, 00:00 WIB). …" (`OverlapCheck::find()`).
+- **Repeater rows read as owners say them**: spend tiers "Add a tier" and fold to "From Rp5.000.000 · 5%"
+  (they showed "5000000 · 5"), with only "Percent off" or "Amount off" by the voucher's discount;
+  pricing rule prices "From 10 units · Percent off · 5%"; flash sale rows "Add a product" with Percent
+  off chosen; voucher destinations "Add a destination" ("Destination 1" once chosen). New repeater
+  options `item_label`, `config.default`, `summary_prefix`/`summary_suffix` and form-aware row conditions
+  (docs/extending.md#settings-sections).
+- **Bundles show what shoppers pay** under the bundle price ("Shoppers pay Rp16.065.000 (they save
+  Rp1.785.000).") and label each product's quantity.
+- **Vouchers list**: the name and discount columns wrap, so Ends and Status stay on screen at 1440px
+  (`Column::$wrap`); empty lists offer their New button; deleting a voucher asks with its code.
+- Voucher code help ("Letters, numbers, - and _ only"), Settings → Loyalty's first card is titled
+  "Earning".
+
 ## 0.6.49 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate`.

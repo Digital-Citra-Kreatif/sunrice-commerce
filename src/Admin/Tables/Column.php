@@ -14,11 +14,13 @@ final readonly class Column implements JsonSerializable
         public string $label,
         public bool $sortable = false,
         public string $type = 'text',
+        /** Long text (a voucher's tiers) wraps instead of pushing the last columns out of view. */
+        public bool $wrap = false,
     ) {}
 
-    /** @return array{key: string, label: string, sortable: bool, type: string} */
+    /** @return array{key: string, label: string, sortable: bool, type: string, wrap?: true} */
     public function jsonSerialize(): array
     {
-        return ['key' => $this->key, 'label' => $this->label, 'sortable' => $this->sortable, 'type' => $this->type];
+        return ['key' => $this->key, 'label' => $this->label, 'sortable' => $this->sortable, 'type' => $this->type] + ($this->wrap ? ['wrap' => true] : []);
     }
 }

@@ -13,13 +13,14 @@ export default function TargetsField({ field, value, onChange, id }: FieldProps<
     const [query, setQuery] = React.useState('');
     const [results, setResults] = React.useState<Target[]>([]);
     const [open, setOpen] = React.useState(false);
+    const [answered, setAnswered] = React.useState<string | null>(null);
 
     React.useEffect(() => {
         if (!open) return;
         const params = new URLSearchParams({ q: query });
         ((config.types as string[]) ?? []).forEach((t) => params.append('types[]', t));
         ((config.taxonomies as string[]) ?? []).forEach((t) => params.append('taxonomies[]', t));
-        const timer = setTimeout(() => fetchJson<{ data: Target[] }>(`${config.api}?${params}`).then((r) => setResults(r.data)).catch(() => setResults([])), 200);
+        const timer = setTimeout(() => fetchJson<{ data: Target[] }>(`${config.api}?${params}`).then((r) => { setResults(r.data); setAnswered(query); }).catch(() => { setResults([]); setAnswered(query); }), 200);
 
         return () => clearTimeout(timer);
     }, [query, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -41,8 +42,12 @@ export default function TargetsField({ field, value, onChange, id }: FieldProps<
             )}
             <div className="cm:relative">
                 <Input id={id} value={query} placeholder={productsOnly ? 'Search products…' : config.types && (config.types as string[]).every((type) => type !== 'term')
-                    ? 'Search products, variants or SKUs…' : 'Search products, SKUs, categories, brands…'} onFocus={() => setOpen(true)}
-                    onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} />
+                    ? 'Search products, variants or SKUs…' : 'Search products, SKUs, categories, brands…'} onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+                    onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape' && open) { e.preventDefault(); setOpen(false); } }}
+                    onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setQuery(e.target.value); setOpen(true); }} />
+                {open && results.length === 0 && query.trim() !== '' && answered === query && (
+                    <p role="status" className="cm:absolute cm:z-20 cm:mt-1 cm:w-full cm:rounded-md cm:border cm:bg-background cm:px-3 cm:py-2 cm:text-sm cm:text-muted-foreground cm:shadow">No matches for “{query.trim()}”.</p>
+                )}
                 {open && results.length > 0 && (
                     <ul className="cm:absolute cm:z-20 cm:mt-1 cm:max-h-72 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow">
                         {results.map((r) => (
@@ -52,7 +57,9 @@ export default function TargetsField({ field, value, onChange, id }: FieldProps<
                                         const target = { type: r.type, id: r.id, label: r.label };
                                         onChange(single ? [target] : [...targets, target]);
                                         setQuery('');
-                                        if (single) setOpen(false);
+                                        // Close after a pick (typing or a click opens it again): an open list over the
+                                        // fields below took the next click as another pick.
+                                        setOpen(false);
                                     }}>
                                     <span>{r.label}</span><span className="cm:text-xs cm:text-muted-foreground">{r.group}</span>
                                 </button>

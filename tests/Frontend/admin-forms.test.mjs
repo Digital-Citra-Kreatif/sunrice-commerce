@@ -12,6 +12,7 @@ const load = async (path) => {
 };
 const { tableQuery, cellText } = await load('table.ts');
 const { optionsOf, errorsUnder, numberValue, isShown, selectValue, fromSelect, toSelect, summaryValues } = await load('fields.ts');
+const { toLocal, fromLocal } = await load('dates.ts');
 
 const meta = { search: 'mug', sort: 'code', direction: 'asc', filters: { kind: 'code', empty: '' }, perPage: 25 };
 
@@ -121,4 +122,31 @@ test('puts a placeholder where the caret is, apart from the words around it', ()
     assert.deepEqual(insertToken('', ':store', 0, 0), { text: ':store', caret: 6 });
     // A selection is replaced.
     assert.deepEqual(insertToken('Order NUM is in', ':number', 6, 9), { text: 'Order :number is in', caret: 13 });
+});
+
+test('folds a repeater row with money formatted, number words and the form\'s values (0.6.50)', () => {
+    const tierFields = [
+        { handle: 'min_subtotal', type: 'commerce_money', config: { summary_prefix: 'From ' } },
+        { handle: 'percent', type: 'number', config: { summary_suffix: '%' }, condition: { field: 'type', operator: 'equals', value: 'percent' } },
+        { handle: 'amount', type: 'commerce_money', condition: { field: 'type', operator: 'not_equals', value: 'percent' } },
+    ];
+    const money = (n) => `Rp${n.toLocaleString('id-ID')}`;
+    // The row has no `type`: the voucher form's decides which of percent / amount shows.
+    assert.deepEqual(summaryValues(tierFields, { min_subtotal: 5000000, percent: 5, amount: null }, { type: 'percent' }, money), ['Rp5.000.000', '5%']);
+    assert.deepEqual(summaryValues(tierFields, { min_subtotal: 5000000, percent: 5, amount: 250000 }, { type: 'fixed_cart' }, money), ['Rp5.000.000', 'Rp250.000']);
+    assert.deepEqual(summaryValues([{ handle: 'min_qty', type: 'number', config: { summary_prefix: 'From ', summary_suffix: ' units' } }], { min_qty: 10 }), ['From 10 units']);
+    // A field's own row value still wins over the form's.
+    assert.equal(isShown(tierFields[1], { ...{ type: 'fixed_cart' }, ...{ type: 'percent' } }), true);
+});
+
+test('shows and sends date-times in the store\'s time zone, not the device\'s (0.6.50)', () => {
+    // 13 Dec 22:00 UTC is 14 Dec 05:00 in Jakarta, whatever zone the browser is in.
+    assert.equal(toLocal('2026-12-13T22:00:00+00:00', 'Asia/Jakarta'), '2026-12-14T05:00');
+    assert.equal(toLocal('2026-12-14T05:00:00+07:00', 'UTC'), '2026-12-13T22:00');
+    // A time typed here and not saved yet is already the store's wall clock.
+    assert.equal(toLocal('2027-01-10T10:00:00', 'Asia/Jakarta'), '2027-01-10T10:00');
+    assert.equal(toLocal(null, 'UTC'), '');
+    // Sent without an offset: the server reads it in the store's zone.
+    assert.equal(fromLocal('2027-01-10T10:00'), '2027-01-10T10:00:00');
+    assert.equal(fromLocal(''), null);
 });

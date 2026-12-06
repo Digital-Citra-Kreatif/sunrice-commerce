@@ -16,6 +16,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Http\Controllers\Admin\TargetLabels;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleBoundaries;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleDates;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleItem;
 use Sunrice\Commerce\Promotions\FlashSales\OverlapCheck;
 use Sunrice\Commerce\Support\ActivityRecorder;
@@ -41,11 +42,11 @@ class SaveFlashSale
 
         return [
             ['handle' => 'name', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],
-            ['handle' => 'slug', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'URL slug', 'translatable' => false, 'instructions' => 'Its page: /flash-sale/{slug}. Empty: from the name.', 'validation' => ['regex:/^[a-z0-9-]*$/', 'max:120']],
+            ['handle' => 'slug', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'URL slug', 'translatable' => false, 'instructions' => 'Its page: /flash-sale/{slug}. Empty: from the name.', 'validation' => ['max:120']],
             ['handle' => 'active', 'section' => 'Sale', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
             ['handle' => 'dates', 'section' => 'Sale', 'type' => 'commerce_datetime_range', 'label' => 'When', 'required' => true, 'config' => ['require_start' => true, 'require_end' => true],
-                // 0.6.43: the form's times are the browser's; say which zone the store (and its countdowns) uses.
-                'instructions' => 'In your device\'s time zone. The store shows times in '.config('app.timezone').'; prices change on the second.'],
+                // 0.6.50: typed in the store's time zone, as its countdowns and the list show it (the browser's before).
+                'instructions' => 'Prices change on the second.'],
             ['handle' => 'badge', 'section' => 'Sale', 'width' => 50, 'type' => 'text', 'label' => 'Badge', 'translatable' => false, 'instructions' => 'e.g. "12.12"', 'config' => ['max' => 40]],
             ['handle' => 'description', 'section' => 'Sale page', 'type' => 'group', 'label' => 'Description', 'config' => ['fields' => $descriptions]],
             ['handle' => 'banner', 'section' => 'Sale page', 'type' => 'asset', 'label' => 'Banner', 'config' => ['image_only' => true]],
@@ -53,10 +54,10 @@ class SaveFlashSale
             ['handle' => 'show_progress', 'section' => 'Sale page', 'type' => 'toggle', 'label' => 'Show how much is sold (items with a cap)'],
             ['handle' => 'show_teaser', 'section' => 'Sale page', 'type' => 'toggle', 'label' => 'Announce it before it starts'],
             ['handle' => 'per_customer_limit', 'section' => 'Sale', 'width' => 50, 'type' => 'number', 'label' => 'Units per customer', 'instructions' => 'At the sale price, per item. Empty: no limit.', 'config' => ['min' => 1], 'validation' => ['integer']],
-            ['handle' => 'items', 'section' => 'Products', 'type' => 'repeater', 'label' => 'Product rule', 'required' => true,
-                'config' => ['min' => 1, 'max' => 200, 'summary_targets' => 'target', 'fields' => [
+            ['handle' => 'items', 'section' => 'Products', 'type' => 'repeater', 'label' => 'Products on sale', 'required' => true,
+                'config' => ['min' => 1, 'max' => 200, 'summary_targets' => 'target', 'item_label' => 'product', 'fields' => [
                     ['handle' => 'target', 'width' => 100, 'type' => 'commerce_targets', 'label' => 'Products and variants', 'instructions' => 'Each selection gets its own price and limits.', 'required' => true, 'config' => ['types' => ['product', 'variant']]],
-                    ['handle' => 'discount_type', 'width' => 50, 'type' => 'select', 'label' => 'Discount method', 'required' => true, 'config' => ['options' => [
+                    ['handle' => 'discount_type', 'width' => 50, 'type' => 'select', 'label' => 'Discount method', 'required' => true, 'config' => ['default' => 'percent_off', 'options' => [
                         ['value' => 'percent_off', 'label' => 'Percent off'], ['value' => 'amount_off', 'label' => 'Amount off'], ['value' => 'fixed_price', 'label' => 'Fixed price'],
                     ]]],
                     ['handle' => 'percent', 'width' => 50, 'condition' => ['field' => 'discount_type', 'operator' => 'equals', 'value' => 'percent_off'], 'type' => 'number', 'label' => 'Discount (%)', 'required' => true, 'config' => ['min' => 0, 'max' => 100]],
@@ -69,6 +70,24 @@ class SaveFlashSale
                     ['handle' => 'per_customer_limit', 'width' => 50, 'type' => 'number', 'label' => 'Units per customer', 'instructions' => 'Leave blank to use the sale-wide limit.', 'config' => ['min' => 1], 'validation' => ['integer']],
                 ]]],
         ];
+    }
+
+    /**
+     * Ends a running sale now (0.6.50, the editor's "End now"): its end
+     * becomes this moment, so prices go back and the countdown stops at
+     * once; it stays in the list as Ended, with its sold counts.
+     */
+    public function endNow(FlashSale $sale): FlashSale
+    {
+        $now = now()->setTimezone((string) config('app.timezone'));
+        if (! $sale->active || $sale->starts_at->isFuture() || $sale->ends_at->lessThanOrEqualTo($now)) {
+            throw ValidationException::withMessages(['sale' => 'Only a running flash sale can be ended now.']);
+        }
+        $sale->forceFill(['ends_at' => $now])->save();
+        FlashSaleBoundaries::refresh([$sale->id]);
+        app(ActivityRecorder::class)->record('updated', "Flash sale: {$sale->name} (ended early)", [], 'flash_sale');
+
+        return $sale;
     }
 
     /** @return array<string, mixed> */
@@ -100,7 +119,13 @@ class SaveFlashSale
     public function handle(FlashSale $sale, array $input): FlashSale
     {
         $values = SchemaForm::make($this->fields())->validate($input, [
-            'slug' => [Rule::unique('commerce_flash_sales', 'slug')->ignore($sale->id)],
+            'slug' => [Rule::unique('commerce_flash_sales', 'slug')->ignore($sale->id),
+                // 0.6.50: said "The slug field format is invalid." (a regex rule) before.
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && preg_match('/^[a-z0-9-]*$/', $value) !== 1) {
+                        $fail('Use only lowercase letters, numbers and dashes in the URL slug, e.g. year-end-sale.');
+                    }
+                }],
         ]);
         $targets = collect((array) $values['items'])->flatMap(fn (array $row): array => $row['target'] ?? []);
         $products = Product::query()->whereNull('removed_at')->findMany($targets->where('type', 'product')->pluck('id')->unique()->values())->keyBy('id');
@@ -142,8 +167,13 @@ class SaveFlashSale
         // so a store on Asia/Jakarta started its sales 7 hours late.
         $starts = Carbon::parse($values['dates']['start'])->setTimezone((string) config('app.timezone'));
         $ends = Carbon::parse($values['dates']['end'])->setTimezone((string) config('app.timezone'));
-        if ((bool) $values['active'] && ($other = OverlapCheck::conflict($items, $starts, $ends, $sale->id)) !== null) {
-            throw SchemaForm::prefixed(ValidationException::withMessages(['items' => "Some of these products are in \"{$other}\" at the same time. A product can be in one flash sale at a time."]));
+        if ((bool) $values['active'] && ($overlap = OverlapCheck::find($items, $starts, $ends, $sale->id)) !== null) {
+            // 0.6.50: names the products and the other sale's dates (was "Some of these products are in …").
+            $other = $overlap['sale'];
+            $products = $overlap['products'] === [] ? 'Some of these products' : implode(', ', $overlap['products']);
+            $when = FlashSaleDates::label($other->starts_at).' – '.FlashSaleDates::label($other->ends_at);
+            throw SchemaForm::prefixed(ValidationException::withMessages(['items' => "{$products} ".(count($overlap['products']) > 1 ? 'are' : 'is')
+                ." already in \"{$other->name}\" ({$when}). A product can be in one flash sale at a time: change the dates, or remove it from one of the sales."]));
         }
 
         $before = $sale->exists ? [$sale->id] : [];

@@ -4,7 +4,7 @@ import { FieldRenderer } from '../../components/FieldRenderer';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
-import { audienceComplete, defaultValue, groupRules, insertTag, unknownTags, type AudienceValue, type RuleDef } from '../../lib/marketing';
+import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unknownTags, type AudienceValue, type RuleDef } from '../../lib/marketing';
 import TargetsField from '../../fields/TargetsField';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
@@ -179,7 +179,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     ? 'Sent by itself to each customer the trigger finds, while it is on.'
                     : 'Sent once, to the customers who match the audience and accept marketing.'}
                 actions={<>
-                    {campaign.id && <StatusBadge tone={statusTone[campaign.status] ?? 'neutral'}>{campaign.status}</StatusBadge>}
+                    {campaign.id && <StatusBadge tone={statusTone[campaign.status] ?? 'neutral'}>{statusLabel(campaign.status)}</StatusBadge>}
                     {campaign.id && automation && (
                         <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm">
                             <Switch checked={campaign.status === 'active'} disabled={isDirty} aria-label="Automation on"
@@ -278,10 +278,10 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                                     {data.quiet_hours.enabled && (
                                         <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm">
                                             <span>No emails from</span>
-                                            <Input type="time" aria-label="Quiet from" className="cm:w-28" value={data.quiet_hours.start}
+                                            <Input type="time" aria-label="Quiet from" className="cm:w-36" value={data.quiet_hours.start}
                                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('quiet_hours', { ...data.quiet_hours, start: e.target.value })} />
                                             <span>to</span>
-                                            <Input type="time" aria-label="Quiet until" className="cm:w-28" value={data.quiet_hours.end}
+                                            <Input type="time" aria-label="Quiet until" className="cm:w-36" value={data.quiet_hours.end}
                                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('quiet_hours', { ...data.quiet_hours, end: e.target.value })} />
                                             <Select value={data.quiet_hours.timezone} onValueChange={(v: string) => setData('quiet_hours', { ...data.quiet_hours, timezone: v })}>
                                                 <SelectTrigger className="cm:w-48" aria-label="Timezone"><SelectValue /></SelectTrigger>
@@ -444,7 +444,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                                 <p className="cm:text-sm"><span className="cm:text-muted-foreground">Subject:</span> {preview.subject}</p>
                                 <Button type="button" variant="link" size="sm" className="cm:justify-self-start cm:h-auto cm:p-0 cm:text-xs"
                                     onClick={() => setPreviewOpen(true)}>Open full size</Button>
-                                <iframe title="Email preview" srcDoc={preview.html} sandbox="" className="cm:h-[32rem] cm:w-full cm:rounded-md cm:border cm:bg-white" />
+                                <ScaledPreview html={preview.html} />
                             </>}
                         </CardContent>
                     </Card>
@@ -521,6 +521,30 @@ function RuleValue({ def, value, currency, path, onChange }: { def: RuleDef | un
             <Input aria-label={def.label} type={numeric ? 'number' : 'text'} min={numeric ? 0 : undefined} value={String(value ?? '')}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(numeric && e.target.value !== '' ? Number(e.target.value) : e.target.value)} />
             {def.input === 'days' && <span className="cm:text-sm cm:text-muted-foreground">days</span>}
+        </div>
+    );
+}
+
+/** The email at its real width (~600px), scaled down to fit the side column, so nothing is cut off. */
+function ScaledPreview({ html }: { html: string }) {
+    const WIDTH = 640;
+    const HEIGHT = 900;
+    const box = React.useRef<HTMLDivElement>(null);
+    const [scale, setScale] = React.useState(0.45);
+    React.useEffect(() => {
+        const element = box.current;
+        if (!element) return;
+        const measure = () => setScale(Math.min(1, element.clientWidth / WIDTH) || 0.45);
+        measure();
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+        observer?.observe(element);
+
+        return () => observer?.disconnect();
+    }, []);
+
+    return (
+        <div ref={box} data-email-preview className="cm:w-full cm:overflow-hidden cm:rounded-md cm:border cm:bg-white" style={{ height: HEIGHT * scale }}>
+            <iframe title="Email preview" srcDoc={html} sandbox="" style={{ width: WIDTH, height: HEIGHT, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0' }} />
         </div>
     );
 }

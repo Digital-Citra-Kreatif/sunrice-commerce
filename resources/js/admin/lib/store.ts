@@ -6,6 +6,8 @@ import { setUnits } from './units';
 export interface CommerceShared {
     currency?: Partial<MoneyFormat>;
     units?: { weight?: string; dimension?: string };
+    /** The store's time zone (app.timezone): date-time fields are typed in it. */
+    timezone?: string;
 }
 
 /** Keep the money format and units in step with the page props. */

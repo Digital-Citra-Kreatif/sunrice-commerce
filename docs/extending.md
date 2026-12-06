@@ -82,6 +82,21 @@ lists them (`[{value, label}]` or strings), or `config.source` fills them when t
 typed unless `creatable` is `false`; `uppercase` stores them in capitals. A comma-separated string
 is read as its parts.
 
+`commerce_datetime_range` stores `{start, end}` as ISO 8601 in the store's timezone (`app.timezone`).
+The admin input shows and takes the store's wall-clock time, whatever the device's zone, and says
+which zone it is ("Store time (Asia/Jakarta)"); a value sent without an offset is read in that zone,
+one with an offset is that moment. Panel pages get the zone as the shared `commerce.timezone` prop.
+
+Repeater fields in these forms (and in Commerce's own promotion forms) also read:
+
+- `config.item_label`: what one row is called (`'tier'`): the button says "Add a tier", a new row "New
+  tier", a filled row without a summary "Tier 2". Without it, the field's label is used.
+- `config.default` on a row's field: the value a new row starts with (`'percent_off'`).
+- `config.summary_prefix` / `config.summary_suffix` on a row's field: words around its value in the
+  folded row ("From 10 units", "5%"). `commerce_money` values fold as money ("Rp5.000.000").
+- A row field's `condition` on a handle the row doesn't have reads the form around it, so a row can
+  follow the form (a voucher's spend tiers show "Percent off" or "Amount off" by its discount).
+
 ```php
 Commerce::registerSettingsSection(new SettingsSection(
     key: 'loyalty',
