@@ -63,6 +63,7 @@ table) is on and the email is switched on.
 | `staff_low_stock` | Low stock | `inventory` | A variant reaches its low-stock level |
 | `staff_out_of_stock` | Out of stock | `inventory` | A variant runs out |
 | `staff_return_requested` | Return requested | `returns` | A customer asks to return items |
+| `staff_campaign_missed` | Campaign not sent | `marketing` | A scheduled campaign was reached too late after a scheduler/queue outage and was not sent ([marketing.md](marketing.md#late-and-missed-campaigns)) |
 
 All of these are on by default.
 

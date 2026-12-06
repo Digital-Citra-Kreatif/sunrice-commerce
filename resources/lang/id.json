@@ -2118,5 +2118,15 @@
     "G-XXXXXXXXXX": "G-XXXXXXXXXX",
     "GTM-XXXXXXX": "GTM-XXXXXXX",
     "C0XXXXXXXXXXXXXXXXXX": "C0XXXXXXXXXXXXXXXXXX",
-    "123456789012345": "123456789012345"
+    "123456789012345": "123456789012345",
+    "Missed": "Terlewat",
+    "Due :date · not sent": "Jadwal :date · tidak terkirim",
+    "Campaigns not sent (missed)": "Kampanye tidak terkirim (terlewat)",
+    "Campaign not sent": "Kampanye tidak terkirim",
+    "A scheduled campaign was reached too late (the scheduler or queue was down) and was not sent.": "Kampanye terjadwal baru terjangkau terlambat (penjadwal atau antrean mati) dan tidak dikirim.",
+    "Not sent: due :date": "Tidak terkirim: dijadwalkan :date",
+    "The store's scheduler or queue was down when it was due.": "Penjadwal atau antrean toko mati saat jadwal kirimnya.",
+    "The store's scheduler or queue was down when it was due, and it was reached more than :minutes minutes late, so it was not sent.": "Penjadwal atau antrean toko mati saat jadwal kirimnya dan kampanye baru terjangkau lebih dari :minutes menit terlambat, jadi tidak dikirim.",
+    "Reschedule": "Jadwalkan ulang",
+    "Send \":name\" now? It goes to everyone who matches the audience today.": "Kirim \":name\" sekarang? Kampanye dikirim ke semua yang cocok dengan audiens hari ini."
 }

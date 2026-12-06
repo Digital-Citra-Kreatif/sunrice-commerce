@@ -197,6 +197,12 @@ return [
         'intro' => 'Pelunasan :balance untuk pesanan :number jatuh tempo :due_date dan belum dibayar.',
         'action' => 'Buka pesanan',
     ],
+    'staff_campaign_missed' => [
+        'subject' => 'Kampanye tidak terkirim: :campaign',
+        'heading' => 'Kampanye tidak terkirim',
+        'intro' => 'Kampanye ":campaign" dijadwalkan :due, tetapi penjadwal atau antrean toko sedang mati dan baru menjangkaunya terlambat, jadi kampanye tidak dikirim. Kirim sekarang, jadwalkan ulang, atau hapus.',
+        'action' => 'Buka kampanye',
+    ],
     'points_earned' => [
         'subject' => 'Anda mendapat :points poin',
         'heading' => 'Anda mendapat :points poin',

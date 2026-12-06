@@ -14,7 +14,9 @@ use Sunrice\Cms\Support\Locales;
  * now or at scheduled_at) or an automation (type automation, sent to each
  * customer its trigger finds while it is active).
  *
- * Campaign statuses: draft | scheduled | sending | sent | cancelled.
+ * Campaign statuses: draft | scheduled | sending | sent | cancelled | missed (0.6.69: due while the
+ * scheduler or queue was down and reached more than commerce.marketing.late_grace_minutes late, so not
+ * sent; missed_at says when that was noticed, scheduled_at when it was due).
  * Automation statuses: draft | active | paused.
  *
  * @property int $id
@@ -26,6 +28,7 @@ use Sunrice\Cms\Support\Locales;
  * @property array{match?: string, rules?: array<int, array{rule: string, value?: mixed}>}|null $audience
  * @property array<string, array<string, string|null>>|null $content locale => subject, preheader, body, button_label, button_url
  * @property Carbon|null $scheduled_at
+ * @property Carbon|null $missed_at
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
  * @property Carbon|null $last_run_at
@@ -47,6 +50,9 @@ class Campaign extends Model
 
     public const AUTOMATION = 'automation';
 
+    /** Campaign statuses it can be sent or scheduled from. */
+    public const LAUNCHABLE = ['draft', 'scheduled', 'missed'];
+
     protected $table = 'commerce_campaigns';
 
     protected $guarded = [];
@@ -56,6 +62,7 @@ class Campaign extends Model
         'audience' => 'array',
         'content' => 'array',
         'scheduled_at' => 'datetime',
+        'missed_at' => 'datetime',
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
         'last_run_at' => 'datetime',
@@ -81,7 +88,7 @@ class Campaign extends Model
     /** Whether its content and audience can still be changed. */
     public function editable(): bool
     {
-        return $this->isAutomation() || in_array($this->status, ['draft', 'scheduled'], true);
+        return $this->isAutomation() || in_array($this->status, self::LAUNCHABLE, true);
     }
 
     /**

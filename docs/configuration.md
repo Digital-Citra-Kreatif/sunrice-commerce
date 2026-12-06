@@ -173,6 +173,7 @@ A fresh install publishes these values to `config/commerce/store-portal.php`. Ap
 | `marketing.quiet_hours` | `enabled` true, `21:00`–`08:00` | Quiet hours new automations start with |
 | `marketing.frequency_cap` | 3 `emails` in 7 `days` | Frequency cap new automations start with (0 turns it off) |
 | `marketing.attribution_days` | `7` | An order this many days after a click counts as the email's; 0 turns it off |
+| `marketing.late_grace_minutes` | `60` (`COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES`) | How late a scheduled campaign may still be sent after a scheduler/queue outage; later it is marked missed and staff are told. 0: only on time; null: always ([marketing.md](marketing.md#late-and-missed-campaigns)) |
 
 See [marketing.md](marketing.md#sending-queue-batches-and-limits).
 

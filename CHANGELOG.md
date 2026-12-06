@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.69 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` (adds `commerce_campaigns.missed_at`).
+
+### Changed
+
+- **A scheduled campaign is no longer sent hours late after an outage.** When the scheduler or the queue worker
+  was down at its send time, a campaign reached at most `marketing.late_grace_minutes` (60,
+  `COMMERCE_CAMPAIGN_LATE_GRACE_MINUTES`; 0 = only on time, null = always) late is still sent; later than that it
+  becomes **Missed** (*Terlewat*): nothing is sent, the list and the campaign show when it was due and that it
+  wasn't sent, with **Send now** (confirmed) and **Reschedule**, the dashboard has a *Campaigns not sent* to-do and
+  staff get the new *Campaign not sent* email (`staff_campaign_missed`). Marked once however often the scheduler
+  runs (`Marketing\LateSend`, `Marketing\MissedCampaigns`). docs/marketing.md#late-and-missed-campaigns.
+- **Store emails about a moment that has passed are dropped by the queue** (`StoreEmail::shouldSend()`): a flash
+  sale's "it has started" reminder once the sale ended or was switched off, a points-expiry reminder after the
+  points expired, a balance reminder once paid or overdue. Context `send_before` does this for any store email.
+
 ## 0.6.68 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.

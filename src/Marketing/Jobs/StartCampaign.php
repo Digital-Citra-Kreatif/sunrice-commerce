@@ -12,10 +12,16 @@ use Illuminate\Queue\InteractsWithQueue;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Marketing\Audience;
 use Sunrice\Commerce\Marketing\Dispatcher;
+use Sunrice\Commerce\Marketing\LateSend;
+use Sunrice\Commerce\Marketing\MissedCampaigns;
 use Sunrice\Commerce\Marketing\Models\Campaign;
 use Sunrice\Commerce\Marketing\Recipient;
 
-/** Finds a campaign's audience when it starts sending and queues an email for each. */
+/**
+ * Finds a campaign's audience when it starts sending and queues an email for each. A queue worker
+ * that was down picks this up late: more than the grace period after the send moment (LateSend),
+ * before anyone was queued, the campaign is marked missed instead of sent.
+ */
 class StartCampaign implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
@@ -31,6 +37,11 @@ class StartCampaign implements ShouldBeUnique, ShouldQueue
     {
         $campaign = Campaign::query()->find($this->campaignId);
         if ($campaign === null || $campaign->status !== 'sending') {
+            return;
+        }
+        if (LateSend::tooLate($campaign->scheduled_at) && ! $campaign->sends()->exists()) {
+            app(MissedCampaigns::class)->miss($campaign, 'sending');
+
             return;
         }
         $recipients = (function () use ($audience, $campaign) {
