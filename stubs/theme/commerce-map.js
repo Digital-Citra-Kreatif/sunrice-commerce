@@ -463,7 +463,7 @@
             var attempt = ++opening;
             note.textContent = note.dataset.loading || '';
             var centre = has() ? point() : (config.centre || [-2.5, 118]);
-            return create(canvas, {
+            return Promise.resolve().then(function () { return create(canvas, {
                 provider: config.provider,
                 leaflet: config.leaflet,
                 tiles: config.tiles,
@@ -477,7 +477,7 @@
                     mismatch = mismatch === 'kept' ? null : mismatch;
                     commit(at[0], at[1], 'map');
                 },
-            }).then(function (created) {
+            }); }).then(function (created) {
                 if (attempt !== opening) {
                     created.destroy();
                     return;

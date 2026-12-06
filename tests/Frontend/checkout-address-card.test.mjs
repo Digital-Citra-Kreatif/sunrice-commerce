@@ -35,7 +35,7 @@ function checkout() {
     ];
     fields[3].value = 'ID';
     const editor = el({
-        querySelectorAll: (selector) => selector === '[name^="shipping_address["]' ? fields : [],
+        querySelectorAll: (selector) => selector.startsWith('[name^="shipping_address["]') ? fields : [],
         querySelector: (selector) => selector === '[name=save_address]' ? save : (selector === '[data-commerce-country]' ? fields[3] : null),
         hasAttribute: () => false,
         before() {},

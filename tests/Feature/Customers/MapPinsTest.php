@@ -68,14 +68,24 @@ it('saves a pin with an address in My Account and shows the note, never the map 
 
     $html = $this->get('http://localhost/account/addresses')->assertOk()->getContent();
     expect($html)->toContain('data-commerce-pin data-prefix="address"')
-        ->toContain('Pin Anda disimpan agar kurir bisa menemukan Anda.')
+        // The inline map preview (shown by commerce.js, height reserved) and "Address and pin are correct".
+        ->toContain('data-commerce-pin-preview hidden')
+        ->toContain('data-check="Pastikan pin tepat di depan pintu Anda.')
+        ->toContain('name="address[pin_confirmed]" value="1" disabled')
+        ->toContain('Alamat dan pin sudah benar')
         ->toContain('commerce-map.js')
-        // The map scripts are only named (data-map) for commerce.js to load on "Set pin on map"; never linked.
+        // The map scripts are only named (data-map) for commerce-map.js to load once the popup opens; never linked.
         ->not->toContain('<script src="'.asset('vendor/commerce/theme/leaflet.js'))
         ->not->toContain('<link rel="stylesheet" href="'.asset('vendor/commerce/theme/leaflet.css'))
-        // "Use my location" shows without a geocoder: it then only sets the pin.
-        ->toContain('data-commerce-location  hidden')
-        ->toContain('data-pinned="Pin dipasang di lokasi Anda. Periksa kolom alamat."');
+        // No "No map pin yet" row any more.
+        ->not->toContain('Belum ada pin di peta')
+        // "Use my location" shows without a geocoder: it then only sets the pin, and says so.
+        ->toContain('class="commerce-location" data-commerce-location  hidden')
+        ->toContain('Memasang pin peta di lokasi Anda saat ini')
+        ->toContain('data-pinned="Pin disimpan. Silakan ketik alamat Anda di bawah."');
+    // The map sits right under the button, at the top of the form.
+    expect(strpos($html, 'data-commerce-pin-preview'))->toBeGreaterThan(strpos($html, 'data-commerce-use-location'))
+        ->toBeLessThan(strpos($html, 'name="address[label]"'));
 });
 
 it('refuses a pin outside the address\'s country or out of range', function () {
@@ -124,11 +134,15 @@ it('carries the pin into the order for couriers and staff, not into billing, and
         ->and(Address::query()->sole()->latitude)->toBe('-6.8712345');
     // Not in the tracking cookie or the order page's text.
     expect(implode(' ', array_map(fn ($c) => (string) $c->getValue(), $response->headers->getCookies())))->not->toContain('107.58');
-    expect($this->get($order->url())->getContent())->not->toContain('107.5812345');
+    // The shopper's order page shows the pin as a small static map (tiles around it), not the coordinates.
+    $page = $this->get($order->url())->assertOk()->getContent();
+    expect($page)->not->toContain('107.5812345')->not->toContain('107.58')
+        ->toContain('class="commerce-pin-thumb"')->toContain('https://tile.openstreetmap.org/16/')->toContain('loading="lazy"');
 
     actingAsSuperAdmin();
     $this->get("/admin/commerce/orders/{$order->id}")->assertOk()->assertInertia(fn ($page) => $page
         ->where('order.shipping_pin.url', 'https://www.google.com/maps/search/?api=1&query=-6.8712345%2C107.5812345')
+        ->where('order.shipping_pin.thumbnail.tiles', fn ($tiles) => count($tiles) === 6 && str_starts_with($tiles[0]['url'], 'https://tile.openstreetmap.org/16/'))
         ->where('order.shipping_pin.source', 'gps'));
 });
 
@@ -174,7 +188,7 @@ it('loads nothing about maps on product and listing pages, and the switch remove
     buyer();
     cartWith([[$this->mug, 1]]);
     expect($this->get('http://localhost/checkout')->getContent())->toContain('data-commerce-pin data-prefix="shipping_address"')
-        ->toContain('data-pin-label="Pin di peta"');
+        ->toContain('data-commerce-pin-confirm')->not->toContain('data-pin-label');
 
     config(['commerce.storefront.map_pins' => false]);
     expect($this->get('http://localhost/checkout')->getContent())->not->toContain('data-commerce-pin')->not->toContain('data-commerce-use-location')
@@ -227,4 +241,25 @@ it('lets the admin panel load the store-pin map\'s tiles, or Google Maps with a 
     expect(MapPins::adminCspSources())->toBe(['img-src' => ['https://*.tile.example.com']]);
     config(['commerce.maps.google_key' => str_repeat('g', 39)]);
     expect(MapPins::adminCspSources()['script-src'])->toBe(['https://maps.googleapis.com']);
+});
+
+it('draws a pin thumbnail like commerce-map.js does, only for https tile templates', function () {
+    $thumb = MapPins::thumbnail(-6.8925552, 107.6135454);
+    expect($thumb['tiles'][0]['url'])->toBe('https://tile.openstreetmap.org/16/52357/34025.png')
+        ->and($thumb['tiles'])->toHaveCount(6)
+        ->and($thumb['attribution'])->toBe('© OpenStreetMap contributors');
+    config(['commerce.maps.tiles' => 'http://tiles.example/{z}/{x}/{y}.png']);
+    expect(MapPins::thumbnail(-6.89, 107.61))->toBeNull();
+});
+
+it('keeps a confirmed pin when the address is rewritten, drops an unconfirmed one', function () {
+    buyer();
+    $this->postJson('/account/addresses', ['address' => [...$this->address, ...$this->pin]])->assertOk();
+    $saved = Customer::query()->sole()->addresses()->sole();
+    $moved = [...$this->address, ...$this->pin, 'line1' => 'Jl. Setiabudi 200'];
+
+    $this->putJson("/account/addresses/{$saved->id}", ['address' => [...$moved, 'pin_confirmed' => '1']])->assertOk();
+    expect($saved->fresh()->latitude)->toBe('-6.8712345');
+    $this->putJson("/account/addresses/{$saved->id}", ['address' => [...$moved, 'line1' => 'Jl. Dago Pojok 3']])->assertOk();
+    expect($saved->fresh()->latitude)->toBeNull();
 });

@@ -487,7 +487,8 @@ class CommerceServiceProvider extends PackageServiceProvider
             $id = $request->user(Customers\CurrentCustomer::guard())?->getAuthIdentifier() ?? $request->ip();
 
             return [
-                Limit::perMinute(6)->by('location-account:'.$id),
+                // The address popup's map also checks its pin's area (one lookup per pin position, cached).
+                Limit::perMinute(20)->by('location-account:'.$id),
                 Limit::perMinute(30)->by('location-ip:'.$request->ip()),
             ];
         });

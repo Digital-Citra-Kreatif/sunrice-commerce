@@ -6,6 +6,7 @@ same-day: GoSend, GrabExpress, Lalamove, Borzo, Paxel…) can quote and find the
 
 - [Map pins](#map-pins)
 - [What the shopper sees](#what-the-shopper-sees)
+- [Address lookup (Use my location)](#address-lookup)
 - [What staff see](#what-staff-see)
 - [The store's pin](#the-stores-pin)
 - [Maps provider](#maps-provider)
@@ -19,8 +20,8 @@ A pin is a point (latitude and longitude, WGS84, 7 decimals) and where it came f
 | `pin_source` | Set by |
 | --- | --- |
 | `gps` | **Use my location**: the browser's position (only when it is within 100 m), kept as well as the address text it filled |
-| `map` | The shopper moved the pin on the map (drag, tap or arrow keys) and pressed **Use this pin** |
-| `geocoded` | The map opened on the shopper's typed address and they pressed **Use this pin** without moving it |
+| `map` | The shopper moved the pin on the map preview (tap, drag or arrow keys) |
+| `geocoded` | The pin was placed on the shopper's typed address (shown on the map) and they confirmed it ("Address and pin are correct" or **Move pin**) |
 
 Saved addresses keep it in `commerce_addresses.latitude` / `longitude` (`decimal(10,7)`, nullable) and
 `pin_source`; an order keeps it in its `shipping_address` snapshot (the same three keys), never in the billing
@@ -29,43 +30,98 @@ finite and in range, not `0,0`, and for an Indonesian address inside Indonesia's
 (`commerce.maps.indonesia_bounds`, on by default); anything else drops the whole pin. Typed (posted) pins are
 validated with the address (`MapPin::rules()`, the message `commerce::validation.map_pin`).
 
-A pin is **never guessed or added by the store**: it exists only after the shopper's own action (Use my location,
-Use this pin), and the address form says so: "Your pin is saved so couriers can find you." It goes away when:
+A pin is **never saved without the shopper's action** (Use my location, a tap/drag on the map, Move pin, or ticking
+"Address and pin are correct" under a pin shown from their typed address). It goes away when:
 
 - the shopper presses **Remove pin**;
 - the shopper rewrites the address (another country, city or district, or the street line changed by more than a
-  third of its letters); filling in a blank part, fixing a typo or adding "Blok C" keeps it. commerce.js does this
-  as they type ("Pin removed: the address changed.") and the server checks again on save
-  (`MapPin::changedSubstantially()`), so an old page or a form without JavaScript can't keep a stale pin;
+  third of its letters) **and** doesn't confirm the pin: the popup offers "Move pin to this address?" and, when the
+  pin's own area differs, a warning; a pin sent back unchanged with rewritten text is dropped on save
+  (`MapPin::changedSubstantially()`) unless the shopper ticked "Address and pin are correct" (`{prefix}[pin_confirmed]`),
+  so an old page or a form without JavaScript can't keep a stale pin;
 - staff move the order's address in the admin (a correction keeps it);
 - the account is deleted or anonymized (see [Privacy](#privacy)).
 
 ## What the shopper sees
 
-In checkout's address popup and My Account's address popup, under the address fields:
+The pin is **visible**, so shopper, store and courier look at the same point. At the top of checkout's address popup
+and My Account's address popup:
 
-- a pin icon and a status line: "No map pin yet." or "Your pin is saved so couriers can find you.";
-- **Set pin on map** (or **Adjust pin**) and **Remove pin**;
-- **Use my location** above the fields fills the address (with a geocoder, see
-  [checkout.md](checkout.md#use-my-location)) and sets the pin. Without a geocoder it is still offered while pins
-  are on: it then only sets the pin ("Pin set at your location. Check the address fields.").
+1. **Use my location**: a full-width soft button (44px, location icon) with one helper line ("Fills in your address
+   from where you are"; without an address lookup "Puts the map pin where you are"). While it works the icon turns
+   into a spinner; then one honest line under it:
+   - the address was filled in: "Address filled in from your location — please check it." (or "Part of your
+     address was filled in…" when only some fields could be matched);
+   - only the pin could be set (no lookup configured, the lookup failed, timed out or found nothing): "Pin saved.
+     Please type your address below." and the first empty address field gets the focus;
+   - denied / unavailable / not precise enough: says so (the address can still be typed).
+2. **An inline map preview** (160px, full width, height reserved so nothing jumps), right under the button, always
+   there once the popup is open. Its scripts (Leaflet or Google Maps, and the tiles) load when the popup opens —
+   never on product or listing pages. It shows the pin; **a tap on the map or a drag of the pin moves it directly**
+   (no separate "set pin" step); arrow keys move it when the map has focus. **Expand map** makes it taller
+   (min(420px, 60% of the screen)) for fine placing on phones. Without a pin it opens on the typed address (or its
+   city), shows a pin there — not saved until the shopper confirms or moves it — with the note "Check the pin is at
+   your door. Tap the map or drag the pin to move it." With nothing to go on: "Tap the map at your door to set
+   the pin."
+3. **Keeping pin and address together**:
+   - when the address comes from Use my location, the pin is that location;
+   - when the shopper rewrites the address and a geocoder is configured: "Move pin to this address? Move pin"
+     (offered when the address's spot is more than 100 m from the pin);
+   - when the pin's own kecamatan or city (a reverse lookup of the pin, cached per position) isn't the address's:
+     a visible warning "The pin is in Coblong, but your address says Sukajadi." with **Move pin to the address**
+     and **The pin is right**. Saving is refused (in the popup) until one is chosen or either is fixed.
+4. **"Address and pin are correct"**: one checkbox above the popup's buttons, shown for a **new** address with a
+   pin (and for a rewritten one); it must be ticked to save. Ticking it under a pin shown from the typed address
+   saves that pin.
 
-**Set pin on map** opens a map panel in place (its height is reserved, nothing below jumps): centred on the pin,
-else on the typed address or its city (looked up with the store's geocoder, `POST account/addresses/locate`), else
-on the store's pin. The shopper drags the pin, taps the map, or focuses the map and moves the pin with the arrow
-keys (Shift: further), then presses **Use this pin** (off until the pin is moved when the map only shows the store
-or the whole country). The checkout address card shows "Pin on the map" under the address. Works with touch at
-390px; the map is a 320px (max 52% of the screen) panel inside the popup.
+The checkout address card shows the pin as a small static map (lazy tiles) under the address; the shopper's order
+page (and My Account → Orders) shows the same picture with **Open in Google Maps**.
 
 The pin travels with the address: choosing a saved address at checkout brings its pin; the order and the shipping
 quote get it, so Biteship and other distance couriers list their instant/same-day services only when both the
 store and the shopper have a pin (otherwise only the regular couriers, without a message).
 
+## Address lookup
+
+"Use my location" turns the position into address fields with a reverse geocoder (`commerce.address_autofill`).
+The first configured provider wins: Google (`COMMERCE_GOOGLE_GEOCODING_KEY`), LocationIQ (`COMMERCE_LOCATIONIQ_KEY`),
+Pelias (`COMMERCE_PELIAS_REVERSE_URL`), then **Nominatim (OpenStreetMap), free, on by default when none of the
+others is configured**. `COMMERCE_GEOCODING_DRIVER` pins one (`google`, `locationiq`, `pelias`, `nominatim`) or
+`none` turns lookups off.
+
+| Setting | Env | Default |
+| --- | --- | --- |
+| `address_autofill.nominatim` | `COMMERCE_NOMINATIM` | `true` (the fallback's switch) |
+| `address_autofill.nominatim_url` | `COMMERCE_NOMINATIM_URL` | `https://nominatim.openstreetmap.org/reverse` (https only; a self-hosted server's `/reverse`) |
+| `address_autofill.nominatim_email` | `COMMERCE_NOMINATIM_EMAIL` | empty: the mail "from" address |
+| `address_autofill.daily_limit` | `COMMERCE_GEOCODING_DAILY_LIMIT` | `300` uncached lookups a day, store-wide |
+| `address_autofill.cache_seconds` | `COMMERCE_GEOCODING_CACHE_SECONDS` | `86400` per rounded position (~11 m) |
+
+**Nominatim's public server is run by volunteers for light use**
+([usage policy](https://operations.osmfoundation.org/policies/nominatim/)), and Commerce keeps to it: every
+request names the store (User-Agent `SunriceCommerce/1.0 (<store host>; …)` plus the contact `email`; without a real
+contact — placeholders like `hello@example.com` or `.test` don't count — the driver stays off), **at most one request
+per second for the whole store** (a shared limiter in the cache store, across PHP workers; a second lookup within
+the same second waits ~0.6 s, then gives up and the shopper gets "Pin saved. Please type your address below."),
+each rounded position is answered from the cache for a day, the daily cap applies, a 403/429 pauses lookups for a
+minute, requests ask for street level (`zoom=18`) in Indonesian (`accept-language=id`). The credit "Address data ©
+OpenStreetMap contributors" shows under the button while this driver is used. **A busy store should use Google or
+LocationIQ (keys), or run its own Nominatim** and set `COMMERCE_NOMINATIM_URL` to it.
+
+The answer is mapped into Commerce's own region data so the dropdowns are really selected: street + house number
+(the number only when the matched building is within the position's accuracy), kelurahan/desa, kecamatan,
+city/regency and province, matched level by level down the region tree (names compared without
+"Kota"/"Kabupaten"/"Kecamatan"/"Kelurahan"/"Desa" prefixes, case or diacritics; OpenStreetMap's loosely levelled
+names — a kecamatan tagged `suburb` or `town` — are tried at each level they can stand for). The postcode comes from
+the provider when it has one, else from the region data: the matched kelurahan's postcode, or the single postcode
+all kelurahan of the matched kecamatan share (none is guessed when they differ). This applies to every provider.
+
 ## What staff see
 
-The order page's **Addresses** card shows **Open in Google Maps** under the shipping address when it has a pin,
-with where it came from ("Pin from the customer's location", "Pin placed by the customer", "Pin from the address,
-confirmed by the customer"). `order.shipping_pin` (`url`, `source`) in the page's props.
+The order page's **Addresses** card shows the pin as a small static map under the shipping address (tiles from
+`maps.tiles`; the admin CSP allows that host) and **Open in Google Maps** (to share with the courier), with where it
+came from ("Pin from the customer's location", "Pin placed by the customer", "Pin from the address, confirmed by
+the customer"). `order.shipping_pin` (`url`, `source`, `thumbnail`) in the page's props.
 
 ## The store's pin
 
@@ -79,8 +135,8 @@ Settings → Store → General → store address (or the separate shipping origi
 
 Nothing about maps reaches product or listing pages: they carry no pin markup and commerce.js holds only a small
 loader. On a page with an address form that offers pins (checkout, My Account → Addresses) commerce.js adds
-`commerce-map.js` from the theme folder (`public/vendor/commerce/theme`, ~3 KB gzip: the pin row's behaviour), and
-that file loads the map library only when the shopper opens the map.
+`commerce-map.js` from the theme folder (`public/vendor/commerce/theme`, ~5 KB gzip: the inline map's behaviour),
+and that file loads the map library and tiles only when the address popup opens.
 
 | Setting | Env | Default |
 | --- | --- | --- |
@@ -111,8 +167,9 @@ A pin says where someone lives, to the metre. Sunrice Commerce treats it as pers
   address, and "Use my location"'s lookup still keeps nothing on the server (the browser holds the point until the
   shopper saves the address). Answers of the map's starting-point lookup are cached under a keyed hash of the
   address text.
-- **Never in cached HTML**: pins appear only on checkout and My Account pages (signed-in, personal, never kept by the
-  page cache) and in the admin.
+- **Never in cached HTML**: pins appear only on checkout, My Account and order pages (`commerce.*` routes, never kept
+  by the page cache) and in the admin. The static pictures request map tiles around the point from the tile server,
+  as the interactive map does.
 - **Shared only with the courier** that needs it (Biteship's rate and order requests) and with staff.
 - **Deleted with the person**: deleting a user (Administration → Users) clears the pins of their saved addresses and
   of their past orders' snapshots (the address text stays, per the deletion policy in
@@ -122,14 +179,24 @@ A pin says where someone lives, to the metre. Sunrice Commerce treats it as pers
 
 - `Support\MapPin`: `rules($prefix)`, `valid($lat, $lng, $country)`, `clean($address)`, `without($address)`,
   `has($address)`, `changedSubstantially($before, $after)`, `googleMapsUrl($lat, $lng)`, `format($degrees)`.
-- `Storefront\MapPins`: `enabled()`, `provider()`, `options()` (the picker's `data-map` JSON), `googleKey()`,
-  `adminCspSources()`.
-- `partials.address-pin` (`$prefix`, `$address`): the hidden `{prefix}[latitude]`, `[longitude]`, `[pin_source]`
-  inputs and the pin row; hooks `data-commerce-pin`, `data-commerce-pin-field`, `-status`, `-open`, `-remove`,
-  `-panel`, `-help`, `-map`, `-use`, `-cancel`. Classes `.commerce-pin*`, `.commerce-pin__marker`; tokens
-  `--commerce-pin-map-height`, `--commerce-pin-radius`, `--commerce-pin-color`, `--commerce-pin-icon`.
-- `window.CommerceMap.create(element, options)` (commerce-map.js): `{ point(), moved(), destroy() }`, for a theme's
-  own picker; the admin's `commerce_map_point` field uses it too. `window.CommerceMap.pin(scope, box, options)` runs
-  a pin row; `window.CommerceMap.pinMoved(before, after)` is the "address rewritten" rule.
-- A theme overriding the checkout or account address form keeps `@include(… 'partials.address-pin' …)` after the
-  address fields, or the store has no pins there.
+- `Storefront\MapPins`: `enabled()`, `provider()`, `options()` (the map's `data-map` JSON), `googleKey()`,
+  `adminCspSources()`, `thumbnail($lat, $lng)` (tiles + offsets for a static picture).
+- `partials.address-pin` (`$prefix`, `$address`; `'part' => 'confirm'` for the checkbox): the hidden
+  `{prefix}[latitude]`, `[longitude]`, `[pin_source]` inputs and the inline map; hooks `data-commerce-pin`,
+  `data-commerce-pin-field`, `-preview`, `-map`, `-expand`, `-row`, `-note`, `-remove`, `-offer`, `-move`,
+  `-warning`, `-warning-text`, `-fix`, `-keep`, `-confirm`. Classes `.commerce-pin*`, `.commerce-pin__marker`,
+  `.commerce-pin-thumb*`; tokens `--commerce-pin-map-height` (160px), `--commerce-pin-map-height-expanded`,
+  `--commerce-pin-thumb-height`, `--commerce-pin-radius`, `--commerce-pin-color`.
+- `partials.pin-thumbnail` (`$address`: an order's shipping snapshot): the static picture + Open in Google Maps.
+- `partials.address-location` (`$url`, `$pins`, `$prefix`): Use my location; `.commerce-location`,
+  `.commerce-location__button` (tokens `--commerce-location-bg`, `-fg`, `-border`, `-radius`, `-bg-hover`), state in
+  `data-state` (working / done / pinned / error).
+- `window.CommerceMap.create(element, options)` (commerce-map.js): `{ point(), moved(), place(), clear(), resize(),
+  destroy() }`, for a theme's own picker; the admin's `commerce_map_point` field uses it too.
+  `window.CommerceMap.pin(scope, box, options)` runs the inline map (`problem()` before saving: '' or a message);
+  `window.CommerceMap.thumbnail(element, lat, lng, config)`; `window.CommerceMap.pinMoved(before, after)` is the
+  "address rewritten" rule.
+- A theme overriding the checkout or account address form keeps `@include(… 'partials.address-pin' …)` right after
+  `partials.address-location` and the `'part' => 'confirm'` include above its buttons, or the store has no pins
+  there. A theme overriding `order/sidebar` adds `@include(… 'partials.pin-thumbnail', ['address' =>
+  $order->shipping_address])` under the shipping address.

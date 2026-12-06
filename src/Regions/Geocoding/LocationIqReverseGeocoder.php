@@ -24,7 +24,6 @@ final class LocationIqReverseGeocoder implements AttributedReverseGeocoder
     /** Rounded to ~11 m: nearby lookups share a cached answer and the provider never sees a finer position. */
     private const PRECISION = 4;
 
-
     public function available(): bool
     {
         return $this->key() !== null && $this->host() !== null;

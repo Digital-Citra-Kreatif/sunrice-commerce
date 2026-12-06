@@ -184,7 +184,7 @@ $address = AddressRules::normalize($input); // names from the region table, phon
 The order keeps the address as a snapshot, codes and names together. See [regions.md](regions.md).
 
 A delivery address can also carry a **map pin** (`latitude`, `longitude`, `pin_source`), set only by the shopper
-(Use my location, or Set pin on map → Use this pin) and used by couriers that price by distance. Rules, the map
+(Use my location, a tap or drag on the address popup's map, or confirming the pin shown for the typed address) and used by couriers that price by distance. Rules, the map
 provider and privacy: [addresses.md](addresses.md#map-pins).
 
 A signed-in customer with saved addresses starts checkout on their default shipping address (else
@@ -239,8 +239,9 @@ cart needed, the same rate limit) and fills only the empty fields. The control i
    | **Google Maps Geocoding API** (recommended) | `COMMERCE_GOOGLE_GEOCODING_KEY` | Best Indonesian coverage: province, kota/kabupaten, kecamatan and kelurahan/desa, plus street and house number where Google has them. |
    | **LocationIQ** (OpenStreetMap) | `COMMERCE_LOCATIONIQ_KEY`, optional `COMMERCE_LOCATIONIQ_REGION` (`us1` default, `eu1`) | Free tier: 5,000 lookups a day, 2 a second. Fewer street names in Indonesia; region names come from OpenStreetMap. |
    | **Pelias** (self-hosted) | `COMMERCE_PELIAS_REVERSE_URL`, optional `COMMERCE_PELIAS_TOKEN` | A shop-controlled [Pelias](https://github.com/pelias/documentation/blob/master/README.md) instance or a trusted endpoint compatible with [Pelias reverse](https://github.com/pelias/documentation/blob/master/reverse.md), such as `https://geocoder.example.com/v1/reverse`. |
+   | **Nominatim** (OpenStreetMap, free; the default when none of the above is set) | optional `COMMERCE_NOMINATIM_URL`, `COMMERCE_NOMINATIM_EMAIL`, `COMMERCE_NOMINATIM=false` to switch off | No key. The public server allows light use only: Commerce sends at most one request a second for the whole store, names the store and its contact, caches each position for a day and keeps the daily cap. Busy stores use Google/LocationIQ or a self-hosted Nominatim. Details: [addresses.md](addresses.md#address-lookup). |
 
-   `COMMERCE_GEOCODING_DRIVER` (`google`, `locationiq`, `pelias` or `none`) pins one provider;
+   `COMMERCE_GEOCODING_DRIVER` (`google`, `locationiq`, `pelias`, `nominatim` or `none`) pins one provider;
    `none` turns the action off with keys still set. All of them are read through
    `commerce.address_autofill` (see [Configuration](configuration.md#address_autofill)).
 
