@@ -28,11 +28,11 @@
     "Sales": "Penjualan",
     "Share of all orders": "Porsi dari semua pesanan",
     "Shoppers waiting for restock": "Pembeli menunggu restok",
-    "Sold in last 30 days": "Terjual 30 hari terakhir",
+    "Sold, 30 days": "Terjual, 30 hari",
     "This week": "Minggu ini",
     "Type": "Jenis",
     "Units": "Unit",
     "Variants low or out of stock right now, the least left first. Sold counts the last 30 days; waiting is shoppers who asked to be emailed when it's back.": "Varian yang stoknya menipis atau habis saat ini, yang paling sedikit lebih dulu. Terjual menghitung 30 hari terakhir; menunggu adalah pembeli yang minta dikabari lewat email saat tersedia lagi.",
     "Voucher": "Voucher",
-    "Waiting for restock": "Menunggu restok"
+    "Waiting": "Menunggu"
 }

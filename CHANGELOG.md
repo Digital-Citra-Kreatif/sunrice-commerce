@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.55 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. No migration.
+
+### Fixed
+
+- Stock report's last column ("Waiting for restock") was cut off at 1440px: the new columns are
+  "Sold, 30 days" and "Waiting" (the description says what they count).
+
 ## 0.6.54 (2026-12-06)
 
 Update with `composer update sunrice/commerce`. No migration.
