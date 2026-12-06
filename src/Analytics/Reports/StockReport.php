@@ -73,7 +73,7 @@ class StockReport extends Report
         return new ReportResult(
             columns: [self::column('product', 'Product'), self::column('variant', 'Variant'), self::column('sku', 'SKU'),
                 self::column('stock', 'In stock', 'count'), self::column('status', 'Status'),
-                self::column('sold', 'Sold in last 30 days', 'count'), self::column('waiting', 'Waiting for restock', 'count'),
+                self::column('sold', 'Sold, 30 days', 'count'), self::column('waiting', 'Waiting', 'count'),
                 ...($costed ? [self::column('value', 'Value at cost', 'money')] : [])],
             rows: $list,
             summary: self::summary(['low' => $lowCount, 'out' => $out, 'waiting' => array_sum($waiting), ...($costed ? ['value' => $value] : [])], null, [
