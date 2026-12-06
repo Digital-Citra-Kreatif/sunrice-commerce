@@ -129,7 +129,7 @@ and its email. It starts from the trigger's template.
 | Wishlist price drop | when products in their wishlist cost at least N% (default 5) less than when they saved them, and are in stock | product and price | nothing is that cheap any more, or they bought it |
 
 The price drop compares today's price for everyone (a flash sale included) with the price saved with
-the wishlist item (`price_seen`; items saved before 0.6.37 start at that day's price). It doesn't
+the wishlist item (`price_seen`; items saved before 0.6.38 start at that day's price). It doesn't
 look back to a moment, so turning it on emails drops already running. A deeper cut is news again.
 
 There is no birthday trigger (customers have no birthday field) and no browse-abandonment trigger

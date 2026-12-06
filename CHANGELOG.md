@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.38 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` (wishlist prices and
 marketing conversions) and `php artisan sunrice:assets` (admin bundle).
@@ -37,6 +37,7 @@ marketing conversions) and `php artisan sunrice:assets` (admin bundle).
   the subject instead of the store name from the header.
 - The store logo in every email header has a fixed height (44px, `height` attribute too), so a large
   logo file no longer shows at its natural size in Outlook, which ignores `max-height`.
+
 ## 0.6.37 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. A theme that copies
