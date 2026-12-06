@@ -183,7 +183,7 @@ overview and profile are still available. Extensions add pages the same way, or 
 | An order | `commerce.account.orders.show` | The items with their photos, delivery address and tracking, payment instructions and confirmation, invoice download, downloads, buy again, cancel |
 | Quotes | `commerce.account.quotes` | Quote requests (shown in Quotation mode, and in Online store mode when customers can also request a quote) |
 | Downloads | `commerce.account.downloads` | The digital library (shown once the customer has downloads) |
-| Points | `commerce.account.points` | The loyalty balance, how points are earned, the next expiry and the history (needs `loyalty`; see [pricing.md](pricing.md#loyalty-points)) |
+| Points | `commerce.account.points` | The loyalty balance, points expiring soon, how points are earned (default rate, earning rules, bonuses) and spent (the spending rules), gift cards and the history (needs `loyalty`; see [pricing.md](pricing.md#what-shoppers-see)) |
 | Wishlist | `commerce.wishlist` | The wishlist page (needs `wishlist`) |
 | Addresses | `commerce.account.addresses` | An expandable address book with shipping and billing defaults |
 

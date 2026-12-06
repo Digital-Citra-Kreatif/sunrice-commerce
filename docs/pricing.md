@@ -541,47 +541,188 @@ CartView::for($cart)->discountProgress()?->message(); // "Spend Rp2.500.000 more
 a wallet on each customer account. 1 point is worth 1 unit of the store's currency (1 point is
 Rp1 in rupiah).
 
-**Earning** (Settings → Store → Loyalty, `commerce.settings.loyalty`):
+- [Earning](#earning-points): the default rate, earning rules (per category, dates, roles), the order's minimum and maximum
+- [Spending](#spending-points): minimum, maximum, share of the order, sale items, steps
+- [Bonus points](#bonus-points): signing up, the first order, reviews
+- [What shoppers see](#what-shoppers-see): product page, cart, checkout, My Account → Points, emails
+- [Refunds, cancellations and expiry](#refunds-cancellations-and-expiry)
+- [Staff](#points-for-staff): balances, history, adjustments
+- [A worked example](#loyalty-example)
 
-- **Points earned (%)**: the share of an order's products, after discounts, that comes back as
-  points. Shipping, fees and taxes don't earn, and neither does the part paid with points.
-- **Only for** / **Except**: products, variants, categories or brands that earn (empty: all).
-- **Minimum order**: products after discounts; smaller orders earn nothing.
-- **Maximum points per order**: the most one order earns (`loyalty.max_points`); empty: no limit.
-  A refund takes back its share of the points the order actually earned, after the cap.
-- **Points expire after (days)**: from when points are earned or given back; 0 (the default): never.
+### Earning points
 
-A customer with an account earns when the order is **completed** (`OrderCompleted`), once, on
-prices without the tax they include. A refund takes back the same share of what the order earned
-(as far as the balance allows), including a refund made before the order was completed.
+Customers with an account earn when an order is **completed** (`OrderCompleted`), once. Each product
+line earns **its rate** of its price after discounts, without the tax the price includes. Shipping,
+fees and taxes don't earn, and neither does the part paid with points; a gift card neither earns nor
+counts towards the minimum.
 
-**Spending.** Signed-in customers with points see their balance at checkout and choose **Pay with
-my points** next to the payment options. Points act as store credit. The `Loyalty\Loyalty` stage runs after the
-totals, so prices, discounts and taxes are as without them, and the points pay what is left, up to
-the balance, with no cap (`totals.points`; `totals.total` is what remains to pay). An order paid in
-full with points is placed as paid. Orders keep the points as an adjustment of kind `points`.
+A line's rate (`Loyalty\EarnRules`, in basis points: 500 = 5%):
+
+1. **Rate rules** (Shop → Customers → Loyalty rules, kind *Earn a percentage*): of the active rules
+   running at that moment for the customer's roles that cover the product, the one with the
+   **highest priority** sets the rate (equal priorities: the bigger rate). A rate rule of 0% makes
+   products earn nothing (a clearance).
+2. Otherwise **the default** (Settings → Store → Loyalty, `commerce.settings.loyalty`):
+   **Points earned (%)** (`earn_percent`), for the products in **Only for** (`include`, empty: all)
+   and not in **Except** (`exclude`).
+3. **Multiplier rules** (kind *Multiply what is earned*, e.g. ×2 for a "double points weekend"): the
+   highest-priority one covering the product multiplies its rate. Multipliers don't stack with each
+   other. The rate is at most 100%.
+
+| Rule field | |
+| --- | --- |
+| Name, Active, Priority | Highest priority wins among the rules of one kind that cover a product |
+| Kind | `rate` (`percent`, two decimals) or `multiplier` (`multiplier`, 1–10, two decimals) |
+| When | An optional start and end (`starts_at`, `ends_at`): the order's **placing** time counts |
+| Products / Except | Products, variants, categories (with their subcategories) or brands; empty: every product |
+| Customers | Every customer with an account, or customers with chosen **roles** (tiers such as VIP or Reseller) |
+
+The whole order:
+
+- **Minimum order** (`min_subtotal`): the products after discounts (without included tax); a
+  smaller order earns nothing.
+- **Maximum points per order** (`max_points`): the most one order earns, after the rates; the lines
+  share the capped total in proportion to what they would have earned.
+
+**What checkout promised is what completion credits.** The rates are worked out while the customer
+shops (`Loyalty` stage, `$state->data['loyalty']['rates']`) and kept on the order's lines when it is
+placed (`order_items.meta.points_rate`). An order completed after its "double points weekend" ended,
+or after a rule was edited, earns at the rates it was placed with. Orders without kept rates (manual
+orders, staff edits, orders placed before 0.6.42) use the rules running when they were placed, for the
+customer's roles. Each line's share of what the order earned is kept in the order's meta
+(`loyalty.items`) for refunds.
+
+```php
+use Sunrice\Commerce\Loyalty\Loyalty;
+use Sunrice\Commerce\Loyalty\EarnRules;
+
+app(EarnRules::class)->rate($variant, now(), ['vip']);   // basis points for that variant
+app(EarnRules::class)->explain($variant, now(), []);     // ['rate', 'base', 'rule', 'multiplier']
+app(Loyalty::class)->earning($order);                     // ['points' => 54000, 'items' => [itemId => points]]
+```
+
+Rules are saved through `Loyalty\Actions\SaveLoyaltyRule` (the admin form's values), so code and the
+admin share one validation.
+
+### Spending points
+
+Signed-in customers with points see their balance at checkout and choose **Pay with my points**, then
+how many (**Points to use**, the most allowed by default). Points act as store credit: the
+`Loyalty\Loyalty` stage runs after the totals, so prices, discounts and taxes are as without them, and
+the points pay what is left within the **spending rules** (Settings → Loyalty → Spending,
+`Loyalty\Redemption`):
+
+| Setting | Key | |
+| --- | --- | --- |
+| Minimum points to redeem | `redeem_min_points` | A smaller balance can't be used yet; less can't be used at once (a smaller amount typed becomes the minimum) |
+| Maximum points per order | `redeem_max_points` | An absolute cap |
+| Maximum share of the order (%) | `redeem_max_percent` | Of the order total before points (with shipping and tax); two decimals |
+| Minimum order to redeem | `redeem_min_order` | The products after discounts, without included tax |
+| Not for sale items | `redeem_exclude_sale` | Lines on sale (a flash sale, or a unit price below the compare-at price) and their tax are paid otherwise; shipping can still be |
+| Use points in steps of | `redeem_step` | E.g. 1.000: whole thousands, rounded down |
+
+All empty: the balance pays up to the whole total (the behaviour before 0.6.42). The checkout section
+says why the balance can't be used when it can't ("Points can be used from 10.000 points. You have
+4.000"), how many may be used on this order, and lists the limits that apply; it is swapped from the
+checkout refresh's `points_html` after each change. `totals.points` is what the points pay and
+`totals.total` what remains. An order paid in full with points is placed as paid. Orders keep the
+points as an adjustment of kind `points`.
 
 - Placing the order takes the points in its transaction (`Loyalty::commit()`, a
   `ReservesDiscounts`): points spent elsewhere in between refuse the order ("Your points balance
   changed").
 - Spending uses the points that expire first.
-- Cancelling the order, or its expiry unpaid, gives the points back, with a new expiry.
-- A refund goes to the money paid first (only that part is sent to the payment provider), then back
-  onto the wallet; the order is Refunded once both are back. An order paid in full with points is
-  refunded onto the wallet. Refunds of one order are serialized (the order is locked).
 - Orders paid partly with points can't be edited (re-pricing would drop them) and orders that took
   points can't be deleted for good. Staff pricing (manual orders, edits, quotes) takes no points.
 - Reports count what points paid as sales (total sales, the Customers report and customers' total
   spent).
 
+Checkout input: `use_points` (`1`/`0`) and `points_amount` (digits, thousands separators allowed;
+empty: the most allowed). `PricingContext::$usePoints`, `::$pointsAmount`.
+
+### Bonus points
+
+Settings → Loyalty → Bonus points (`Loyalty\Bonuses`). Each is given once per customer: the ledger
+line's `reference` is unique per customer (`signup`, `first_order`, `review:{product id}`), checked with
+the customer row locked and backed by a unique key. Ledger kind `bonus`; bonuses expire like earned
+points.
+
+| Bonus | Key | When |
+| --- | --- | --- |
+| Signing up | `bonus_signup` | The account is created (`Sunrice\Account\Events\Registered`, also for sign-in-code accounts) |
+| First order | `bonus_first_order` | The customer's first order is completed (no other completed before). Refunding that order in full takes it back |
+| A review | `bonus_review` | A review is approved (or saved approved), once per product. With **Only for reviews of a purchase** (`bonus_review_verified`, on by default) only reviews linked to an order |
+
+A sign-up bonus is free points for a new address: keep it small or pair it with **Minimum order to
+redeem**. Rejecting a review later doesn't take its bonus back; staff can (Loyalty points → the
+customer → Add or take points).
+
+### What shoppers see
+
+- **Product page:** "Earn 1.095 points" under the price (`partials.points-earn`, pattern
+  `points-earn`): what one unit of the chosen variant earns at its price for this visitor (guests: the
+  rules for every customer; signed-in: their roles), without included tax (the store address's
+  rates), up to the order maximum. `commerce.js` follows the variant and the quantity. Hidden for gift
+  cards, hidden prices and products that earn nothing. Off: **Show "Earn N points" on product pages**
+  (`loyalty.show_on_product`) or `commerce.storefront.points_earn` = `false`.
+- **Cart and checkout:** "You'll earn 54.000 points with this order." under the totals (guests: "Sign
+  in to earn …" with a sign-in link), from the same calculation that completion uses.
+- **Checkout:** the Loyalty points section described [above](#spending-points).
+- **My Account → Points:** the balance and its value, **Expiring soon** (points expiring in the next 30
+  days, or the reminder's days when longer, by date), **How you earn** (the default rate, the rules
+  running now or starting within 30 days for the customer's roles, the bonuses), **How you spend**
+  (the spending rules), redeeming a gift card and the history (each line with its order and, for
+  points still there, when they expire).
+- **Emails** (Settings → Emails): **Points earned** (`points_earned`, transactional: after a completed
+  order earns points, with the balance) and **Points expiring soon** (`points_expiring`, see below).
+
+### Refunds, cancellations and expiry
+
+- **Refunds take back what was earned for what came back.** A refund that names order lines takes
+  what those lines earned (`loyalty.items`; a part of the quantity, its share), and less when the
+  refund is smaller than those lines' value (a goodwill split). A refund of an amount without lines,
+  or one the payment provider reports, takes the same share of the order's points as of its total.
+  A full refund takes everything the order earned and its first order bonus. Points are taken as far
+  as the balance allows; a refund before completion is taken off at completion.
+- A refund goes to the money paid first (only that part is sent to the payment provider), then back
+  onto the wallet; the order is Refunded once both are back. An order paid in full with points is
+  refunded onto the wallet. Refunds of one order are serialized (the order is locked).
+- **Cancelling** the order, or its expiry unpaid, gives the points it took back, with a new expiry.
+- **Expiry:** **Points expire after (days)** (`expiry_days`, from when they are earned, given back or
+  given as a bonus; 0: never). Expired points leave the wallets in `commerce:prune` ("loyalty
+  points"). Lots expire at the end of their day in the app's timezone.
+- **Reminder:** **Remind customers before points expire (days)** (`expiry_reminder_days`, default 14;
+  0: none). `commerce:tick` emails each customer once per batch of points entering that window
+  (`Loyalty\ExpiryReminders`, the lot's `reminded_at`, claimed with a conditional update). It is a
+  promotional email, so it follows [marketing consent](marketing.md#who-gets-marketing-email): only
+  customers who accept marketing get it, with an unsubscribe link and one-click unsubscribe headers
+  (`List-Unsubscribe`, RFC 8058) that withdraw the consent (`Marketing\CustomerUnsubscribe`, a link
+  signed per customer under `/mail/uc/`). Points earned is an account notice and goes to everyone.
+
+### Points for staff
+
 **Staff** with `commerce.loyalty.manage` see balances in Shop → Customers → Loyalty points, open a
 customer's history, and add or take points with a note (never below zero). The paginated history
 shows each movement's timestamp, point change, resulting balance, order, source, expiry and note.
-Filter it by activity or search the notes. Expired points leave the
-wallets in `commerce:prune` ("loyalty points"). Every change goes through `Loyalty\Wallet`
-(`credit()`, `debit()`), with the customer row locked, so a balance always matches its ledger
-(`commerce_loyalty_transactions`).
+Filter it by activity or search the notes. The same permission manages Shop → Customers → **Loyalty
+rules**. Every change goes through `Loyalty\Wallet` (`credit()`, `debit()`), with the customer row
+locked, so a balance always matches its ledger (`commerce_loyalty_transactions`).
 
+### Loyalty example
+
+Default 2%, "Sofas earn 5%" (Sofas category), "Accessories earn 3%", maximum 500.000 points per order;
+spending: minimum 10.000 points, at most 30% of the order, steps of 1.000. Prices without tax.
+
+A cart with a sofa (1.000.000), a vase (100.000, Accessories) and a mug (50.000), shipping 10.000:
+
+- Earns 50.000 + 3.000 + 1.000 = **54.000 points** ("You'll earn 54.000 points with this order").
+- With 400.000 points the customer can use up to 30% of 1.160.000 = **348.000 points**; they use
+  150.000. The order then earns on the 1.010.000 paid otherwise: 54.000 × 1.010.000 / 1.160.000 =
+  **47.017 points**.
+- During "Double points weekend" (×2, Friday 00:00 – Sunday 23:59) the same cart earns 108.000, even
+  when the order is completed on Tuesday.
+- Refunding the vase (its line, 100.000) takes back the vase's share (3.000 of the 54.000 without
+  points), not 54.000 × 100.000 / 1.160.000.
 
 - **Free shipping** vouchers apply in the shipping discounts stage, to the chosen rate's cost (and
   only when a line needs shipping). A free-shipping voucher limited to shipping methods doesn't

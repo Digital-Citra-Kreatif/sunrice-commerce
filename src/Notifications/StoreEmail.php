@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -58,6 +59,13 @@ class StoreEmail extends Notification implements ShouldQueue
             ->subject($settings->text($this->key, 'subject', $this->lang, $data['replace']))
             ->markdown(app(Templates::class)->frameView(), $data)
             ->theme(app(Templates::class)->themeView());
+        // A promotional email (points expiring soon) carries one-click unsubscribe headers, like marketing emails.
+        if (is_string($unsubscribe = $this->context['unsubscribe_url'] ?? null)) {
+            $mail->withSymfonyMessage(function ($message) use ($unsubscribe): void {
+                $message->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$unsubscribe.'>');
+                $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+            });
+        }
         if (($copies = $settings->copies($this->key)) !== []) {
             $mail->bcc($copies);
         }
@@ -81,6 +89,10 @@ class StoreEmail extends Notification implements ShouldQueue
             // An order paid with a deposit: the balance and when it is due.
             'balance' => $this->order !== null ? app(MoneyFormatter::class)->format($this->order->balanceDue()) : '',
             'due_date' => $this->order?->balance_due_at?->locale($this->lang)->translatedFormat('j F Y') ?? '',
+            // Loyalty emails: the points, their expiry date and the balance.
+            'points' => isset($this->context['points']) ? number_format((int) $this->context['points'], 0, ',', '.') : '',
+            'date' => isset($this->context['date']) ? Carbon::parse($this->context['date'])->locale($this->lang)->translatedFormat('j F Y') : '',
+            'balance_points' => isset($this->context['balance']) ? number_format((int) $this->context['balance'], 0, ',', '.') : '',
         ];
 
         return [
@@ -135,7 +147,7 @@ class StoreEmail extends Notification implements ShouldQueue
             str_starts_with($this->key, 'staff_') && $this->order !== null => route('sunrice.admin.commerce.orders.show', $this->order),
             $this->key === 'staff_payment_confirmation' => route('sunrice.admin.commerce.confirmations'),
             // Gift cards are redeemed in My Account → Points (signing in first, when needed).
-            in_array($this->key, ['gift_card_issued', 'gift_card_received'], true) => commerce_url('commerce.account.points', [], $this->lang),
+            in_array($this->key, ['gift_card_issued', 'gift_card_received', 'points_earned', 'points_expiring'], true) => commerce_url('commerce.account.points', [], $this->lang),
             $this->order?->isQuote() === true => commerce_url('commerce.account.quotes', [], $this->lang),
             $this->order !== null => commerce_url('commerce.account.orders.show', ['order' => $this->order->id], $this->lang),
             default => null,

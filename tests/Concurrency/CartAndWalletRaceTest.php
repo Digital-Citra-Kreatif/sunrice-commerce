@@ -67,3 +67,14 @@ it('spends points once, however many checkouts read the balance first', function
         ->and((int) DB::table('commerce_loyalty_transactions')->where('customer_id', $customer->id)->sum('points'))->toBe(10)
         ->and((int) DB::table('commerce_loyalty_transactions')->where('customer_id', $customer->id)->sum('remaining'))->toBe(10);
 });
+
+it('gives a bonus once, however many credit it at the same time', function () {
+    $customer = Customer::forUser(buyer());
+
+    $results = $this->race(array_fill(0, 6, ['creditBonus', ['customer' => $customer->id, 'points' => 10000, 'reference' => 'signup']]));
+
+    expect($this->unexpected($results, []))->toBe([])
+        ->and(array_sum(array_column($results, 'result')))->toBe(10000)
+        ->and($customer->fresh()->loyalty_points)->toBe(10000)
+        ->and(DB::table('commerce_loyalty_transactions')->where('customer_id', $customer->id)->where('reference', 'signup')->count())->toBe(1);
+});

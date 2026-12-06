@@ -333,8 +333,13 @@ class PlaceOrder
     {
         $locale = (string) ($order->locale ?? Locales::default());
         $this->loadSnapshots($state);
-        foreach ($state->lines as $line) {
-            $item = OrderItem::query()->create($this->lineAttributes($order, $line, $locale));
+        foreach ($state->lines as $key => $line) {
+            $attributes = $this->lineAttributes($order, $line, $locale);
+            // The loyalty rate the line earns (Loyalty stage): completion credits what checkout promised.
+            if (is_int($rate = $state->data['loyalty']['rates'][$key] ?? null)) {
+                $attributes['meta'] = [...(array) $attributes['meta'], 'points_rate' => $rate];
+            }
+            $item = OrderItem::query()->create($attributes);
             $product = $line->product();
             if ($product->isBundle()) {
                 foreach (app(Bundles::class)->explode($product, $line->quantity) as $component) {

@@ -191,4 +191,21 @@ return [
         'intro' => 'The balance of :balance for order :number was due by :due_date and is not paid.',
         'action' => 'Open the order',
     ],
+    'points_earned' => [
+        'subject' => 'You earned :points points',
+        'heading' => 'You earned :points points',
+        'intro' => 'Thank you for your order :number. Your points are ready to use at checkout.',
+        'action' => 'See your points',
+        'balance' => 'Your balance: **:points points** (worth :value).',
+        'expires' => 'These points expire on :date.',
+    ],
+    'points_expiring' => [
+        'subject' => ':points points expire on :date',
+        'heading' => 'Your points expire soon',
+        'intro' => ':points of your points expire on :date. Use them on your next order: 1 point is worth 1 of our currency at checkout.',
+        'action' => 'See your points',
+        'balance' => 'Your balance: **:points points** (worth :value).',
+        'why' => 'You get this reminder because you accept news from :store.',
+        'unsubscribe' => 'Unsubscribe',
+    ],
 ];

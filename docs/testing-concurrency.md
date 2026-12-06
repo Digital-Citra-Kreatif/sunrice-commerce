@@ -73,6 +73,7 @@ session id itself (`guestAddToCart`). Add a scenario method to `Scenarios` for a
 | … a guest's parallel first taps | 8 taps before any cart cookie: one cart, one line, quantity 8 |
 | … never adds more than the stock | stock 3, 8 taps: 3 in the cart |
 | … spends points once | 5 debits of 30 from 100 points, each after reading the balance: 90 taken, balance 10 = ledger |
+| … gives a bonus once | 6 credits of one bonus reference (sign-up) at once: 10.000 added once, one ledger line |
 | `PaymentsRaceTest` | a gateway's repeated notification recorded once; cancel, expiry and payment together end consistent; refunds never exceed what was paid, restock once |
 
 ## Patterns that held up

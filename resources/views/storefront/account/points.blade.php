@@ -1,30 +1,71 @@
 {{--
-    My Account → Points. $balance: int, $history: LoyaltyTransaction[],
-    $expiring: the next lot to expire, or null; $percent: what orders earn; $max: the most one order earns (0: no limit).
+    My Account → Points. $balance: int, $history: LoyaltyTransaction[], $expiring: the next lot to expire, or null;
+    $expiringSoon: [{points, date}] by day within $expiringDays; $expires: points expire at all;
+    $percent: the default rate (%), $restricted: only some products earn it; $rules: earning rules running now or soon (LoyaltyRule[]);
+    $bonuses: signup, first_order, review (points) and review_verified; $spending: Redemption::rules(); $max: the most one order earns (0: no limit).
 --}}
 @extends(\Sunrice\Commerce\Storefront\Layout::view('account.layout'))
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
+@php($n = fn (int $points): string => number_format($points, 0, ',', '.'))
+@php($pct = fn (float $value): string => rtrim(rtrim(number_format($value, 2, ',', '.'), '0'), ','))
+@php($spending = $spending ?? [])
+@php($bonuses = $bonuses ?? [])
 
 @section('commerce-account')
     <h1>{{ __('commerce::account.points.title') }}</h1>
     <div class="commerce-points__summary">
         <div class="commerce-points__card">
             <p>{{ __('commerce::account.points.available') }}</p>
-            <p class="commerce-points__amount">{{ number_format($balance, 0, ',', '.') }} <span>{{ __('commerce::account.points.points') }}</span></p>
+            <p class="commerce-points__amount">{{ $n($balance) }} <span>{{ __('commerce::account.points.points') }}</span></p>
             <p>{{ __('commerce::account.points.value', ['value' => $money->format($balance)]) }}</p>
         </div>
-        @if ($percent > 0 || $expiring)
+        @if (($expires ?? false) || $expiring)
             <div class="commerce-points__notes">
-                @if ($percent > 0)
-                    <p>{{ __('commerce::account.points.how', ['percent' => rtrim(rtrim(number_format($percent, 2, ',', '.'), '0'), ',')]) }}
-                        @if (($max ?? 0) > 0) {{ __('commerce::account.points.max', ['max' => number_format($max, 0, ',', '.')]) }} @endif</p>
-                @endif
-                @if ($expiring)
-                    <p class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => number_format($expiring->remaining, 0, ',', '.'), 'date' => $expiring->expires_at?->isoFormat('D MMMM YYYY')]) }}</p>
+                <h2 class="commerce-points__expiring-title">{{ __('commerce::account.points.expiring_title') }}</h2>
+                @if (($expiringSoon ?? collect())->isNotEmpty())
+                    <ul class="commerce-points__expiring">
+                        @foreach ($expiringSoon as $lot)
+                            <li class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => $n($lot['points']), 'date' => $lot['date']?->isoFormat('D MMMM YYYY')]) }}</li>
+                        @endforeach
+                    </ul>
+                @elseif ($expiring)
+                    <p class="commerce-points__expiry">{{ __('commerce::account.points.expiring', ['points' => $n($expiring->remaining), 'date' => $expiring->expires_at?->isoFormat('D MMMM YYYY')]) }}</p>
+                @else
+                    <p class="commerce-muted">{{ __('commerce::account.points.expiring_none', ['days' => $expiringDays ?? 30]) }}</p>
                 @endif
             </div>
         @endif
     </div>
+
+    <div class="commerce-points__how">
+        <section>
+            <h2>{{ __('commerce::account.points.earn_title') }}</h2>
+            <ul class="commerce-points__rules">
+                @if ($percent > 0)
+                    <li>{{ __(($restricted ?? false) ? 'commerce::account.points.earn_default_some' : 'commerce::account.points.earn_default', ['percent' => $pct((float) $percent)]) }}
+                        @if (($max ?? 0) > 0) {{ __('commerce::account.points.max', ['max' => $n($max)]) }} @endif</li>
+                @endif
+                @foreach ($rules ?? [] as $rule)
+                    <li>{{ __('commerce::account.points.earn_rule', ['name' => $rule->name, 'rate' => $rule->describe()]) }}@if ($rule->starts_at?->isFuture()) ({{ __('commerce::account.points.rule_from', ['date' => $rule->starts_at->isoFormat('D MMM')]) }}@if ($rule->ends_at), {{ __('commerce::account.points.rule_until', ['date' => $rule->ends_at->isoFormat('D MMM')]) }}@endif)@elseif ($rule->ends_at) ({{ __('commerce::account.points.rule_until', ['date' => $rule->ends_at->isoFormat('D MMM')]) }})@endif</li>
+                @endforeach
+                @if (($bonuses['signup'] ?? 0) > 0)<li>{{ __('commerce::account.points.bonus_signup', ['points' => $n($bonuses['signup'])]) }}</li>@endif
+                @if (($bonuses['first_order'] ?? 0) > 0)<li>{{ __('commerce::account.points.bonus_first_order', ['points' => $n($bonuses['first_order'])]) }}</li>@endif
+                @if (($bonuses['review'] ?? 0) > 0)<li>{{ __(($bonuses['review_verified'] ?? true) ? 'commerce::account.points.bonus_review' : 'commerce::account.points.bonus_review_any', ['points' => $n($bonuses['review'])]) }}</li>@endif
+            </ul>
+        </section>
+        <section>
+            <h2>{{ __('commerce::account.points.spend_title') }}</h2>
+            <ul class="commerce-points__rules">
+                <li>{{ __('commerce::account.points.spend', ['value' => $money->format(1)]) }}</li>
+                @if (($spending['min_points'] ?? 0) > 0)<li>{{ __('commerce::checkout.points.min_points', ['points' => $n($spending['min_points'])]) }}</li>@endif
+                @if (($spending['min_order'] ?? 0) > 0)<li>{{ __('commerce::checkout.points.blocked_min_order', ['amount' => $money->format($spending['min_order'])]) }}</li>@endif
+                @if (($spending['max_percent'] ?? 0) > 0)<li>{{ __('commerce::checkout.points.limit_max_percent', ['percent' => $pct($spending['max_percent'] / 100)]) }}</li>@endif
+                @if (($spending['max_points'] ?? 0) > 0)<li>{{ __('commerce::checkout.points.limit_max_points', ['points' => $n($spending['max_points'])]) }}</li>@endif
+                @if ($spending['exclude_sale'] ?? false)<li>{{ __('commerce::checkout.points.limit_sale') }}</li>@endif
+            </ul>
+        </section>
+    </div>
+
     <form method="POST" action="{{ commerce_url('commerce.account.points.redeem') }}" class="commerce-form commerce-points__redeem">
         @csrf
         <h2>{{ __('commerce::account.points.gift_card.title') }}</h2>
@@ -45,8 +86,9 @@
                 @foreach ($history as $row)
                     <tr>
                         <td data-label="{{ __('commerce::account.points.date') }}">{{ $row->created_at?->isoFormat('D MMM YYYY') }}</td>
-                        <td data-label="{{ __('commerce::account.points.what') }}">{{ __('commerce::account.points.kinds.'.$row->kind) }}@if ($row->order) · <a href="{{ commerce_url('commerce.account.orders.show', ['order' => $row->order->id]) }}">{{ $row->order->displayNumber() }}</a>@endif</td>
-                        <td class="commerce-num" data-label="{{ __('commerce::account.points.points') }}">{{ $row->points > 0 ? '+' : '' }}{{ number_format($row->points, 0, ',', '.') }}</td>
+                        <td data-label="{{ __('commerce::account.points.what') }}">{{ $row->kind === 'bonus' ? \Sunrice\Commerce\Loyalty\Bonuses::label($row) : __('commerce::account.points.kinds.'.$row->kind) }}@if ($row->order) · <a href="{{ commerce_url('commerce.account.orders.show', ['order' => $row->order->id]) }}">{{ $row->order->displayNumber() }}</a>@endif
+                            @if ($row->points > 0 && $row->remaining > 0 && $row->expires_at)<small class="commerce-points__expires">{{ __('commerce::account.points.expires', ['date' => $row->expires_at->isoFormat('D MMM YYYY')]) }}</small>@endif</td>
+                        <td class="commerce-num" data-label="{{ __('commerce::account.points.points') }}">{{ $row->points > 0 ? '+' : '' }}{{ $n($row->points) }}</td>
                     </tr>
                 @endforeach
             </tbody>

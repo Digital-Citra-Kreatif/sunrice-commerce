@@ -31,6 +31,8 @@ class Emails
             new EmailDefinition('downloads_ready', 'Downloads ready', feature: 'digital', attachments: ['downloads'], defaultAttachments: ['downloads']),
             new EmailDefinition('gift_card_issued', 'Gift card codes', feature: 'loyalty', description: 'When a gift card is paid for: its codes, to redeem for points in My Account.'),
             new EmailDefinition('gift_card_received', 'Gift card for a recipient', feature: 'loyalty', description: 'To the person a gift card was bought for: the code, who sent it and their message.'),
+            new EmailDefinition('points_earned', 'Points earned', feature: 'loyalty', description: 'When a completed order earns loyalty points: how many, and the balance.'),
+            new EmailDefinition('points_expiring', 'Points expiring soon', feature: 'loyalty', description: 'Before points expire (Settings → Loyalty), only to customers who accept marketing emails, with an unsubscribe link.'),
             new EmailDefinition('balance_reminder', 'Balance reminder', feature: 'payments', description: 'Before the balance of an order paid with a deposit is due (Settings → Checkout).'),
             new EmailDefinition('quote_received', 'Quote request received', feature: 'orders'),
             new EmailDefinition('quote_ready', 'Quote ready', feature: 'orders', attachments: ['quotation'], defaultAttachments: ['quotation']),

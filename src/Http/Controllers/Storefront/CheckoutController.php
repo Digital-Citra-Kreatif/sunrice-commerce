@@ -319,6 +319,8 @@ class CheckoutController
             'payments_html' => view(Layout::view('partials.payment-methods'), $props)->render(),
             'vouchers_html' => $voucherFeedback === [] ? null : view(Layout::view('partials.checkout-vouchers'), [...$props, ...$voucherFeedback])->render(),
             'summary' => view(Layout::view('checkout.summary'), $props)->render(),
+            // Paying with points: the amount allowed and the limits follow the totals.
+            'points_html' => ($props['loyaltyPoints'] ?? 0) > 0 && $this->mode()->payment() ? view(Layout::view('checkout.points'), $props)->render() : null,
         ]);
     }
 

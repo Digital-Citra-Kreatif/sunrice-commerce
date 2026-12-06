@@ -40,6 +40,7 @@ class Patterns
         'voucher-offers' => 'voucher_offers',
         'discount-progress' => 'discount_progress.cart',
         'voucher-links' => 'voucher_links',
+        'points-earn' => 'points_earn',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */
