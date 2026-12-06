@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.52 (2026-12-06)
 
 ### Fixed
 
