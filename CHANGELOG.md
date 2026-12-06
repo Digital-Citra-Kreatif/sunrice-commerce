@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.48 (2026-12-06)
+
+### Fixed
+
+- **An order the shopper cancelled said "Cancelled automatically … the payment wasn't received in time".**
+  The shopper's own cancellation is recorded with the `storefront` source (`Actor::customer()`), which
+  `OrderStatus::shopperCancellation()` (0.6.35) counted as automatic; it now reads "Cancelled by you on …".
+
 ## 0.6.47 (2026-12-06)
 
 - Bulk prices on the product page: at the last step the note under the table says "You have the best price: Rp1.755.000 each (save 10%)" (`storefront.price.tier_best`, class `is-best`) instead of an empty strip, so the box keeps one line at every quantity and the stepper never moves.
