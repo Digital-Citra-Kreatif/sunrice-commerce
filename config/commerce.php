@@ -511,6 +511,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Tracking (docs/tracking.md)
+    |--------------------------------------------------------------------------
+    |
+    | Shopping events in the GA4 ecommerce schema (view_item, add_to_cart,
+    | purchase…), pushed to window.dataLayer and sent as `commerce:track` DOM
+    | events by commerce.js. No personal data. The connectors (GA4, Google Tag
+    | Manager, Meta Pixel, TikTok Pixel) stay off until an ID is set, here or
+    | in Settings → Tracking (which wins); with none set no script is added.
+    |
+    */
+
+    'tracking' => [
+        // The data layer and commerce:track events (false: none at all).
+        'enabled' => (bool) env('COMMERCE_TRACKING', true),
+        'ga4_id' => env('COMMERCE_GA4_ID'),              // G-XXXXXXXXXX
+        'gtm_id' => env('COMMERCE_GTM_ID'),              // GTM-XXXXXXX
+        'meta_pixel_id' => env('COMMERCE_META_PIXEL_ID'), // digits
+        'tiktok_pixel_id' => env('COMMERCE_TIKTOK_PIXEL_ID'),
+        // Google Consent Mode v2 with everything denied until a banner calls commerceConsent.update().
+        'require_consent' => (bool) env('COMMERCE_TRACKING_CONSENT', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Privacy
     |--------------------------------------------------------------------------
     */

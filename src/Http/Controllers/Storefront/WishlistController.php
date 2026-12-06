@@ -9,9 +9,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Sunrice\Commerce\Cart\CartException;
+use Sunrice\Commerce\Catalog\Models\Product;
+use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
+use Sunrice\Commerce\Tracking\Events as TrackingEvents;
+use Sunrice\Commerce\Tracking\Tracker;
 use Sunrice\Commerce\Wishlist\Wishlist;
 use Sunrice\Commerce\Wishlist\WishlistManager;
 use Sunrice\Commerce\Wishlist\WishlistProducts;
@@ -53,6 +57,12 @@ class WishlistController
         $data = $request->validate(['product' => ['required', 'integer'], 'variant' => ['nullable', 'integer']]);
         try {
             $wishlists->add((int) $data['product'], isset($data['variant']) ? (int) $data['variant'] : null);
+            app(Tracker::class)->recordUsing(function () use ($data): ?array {
+                $entry = Product::query()->find((int) $data['product'])?->entry();
+                $view = $entry !== null ? app(ProductViewFactory::class)->forEntry($entry) : null;
+
+                return $view !== null ? app(TrackingEvents::class)->addToWishlist($view) : null;
+            });
         } catch (CartException $e) {
             return $this->respond($request, $e->getMessage(), false, $wishlists);
         }

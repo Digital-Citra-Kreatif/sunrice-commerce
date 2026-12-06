@@ -20,6 +20,7 @@ use Sunrice\Commerce\Settings\SettingsSection;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\Coordinates;
 use Sunrice\Commerce\Support\NumberFormat;
+use Sunrice\Commerce\Tracking\TrackingSettings;
 
 /**
  * The Settings → Store sections commerce itself provides. Sections of
@@ -39,6 +40,8 @@ final class BuiltinSections
         $registry->register(new SettingsSection('taxes', 'Taxes', fn () => self::taxes(), feature: 'taxes', position: 50));
         $registry->register(new SettingsSection('loyalty', 'Loyalty', fn () => self::loyalty(), feature: 'loyalty', position: 65));
         $registry->register(new SettingsSection('digital', 'Digital products', fn () => self::digital(), feature: 'digital', permission: 'commerce.settings.catalog', position: 25));
+        // Tracking (docs/tracking.md): connectors stay off until an ID is set; staff who manage the store settings manage it.
+        $registry->register(new SettingsSection('tracking', 'Tracking', fn () => self::tracking(), permission: 'commerce.settings.general', position: 90));
         $registry->register(new SettingsSection('documents', 'Documents', fn () => self::documents(), feature: 'documents', position: 80, rules: [
             'invoice_number_format' => [self::formatRule()],
         ]));
@@ -326,6 +329,25 @@ final class BuiltinSections
                 'instructions' => 'From when a code is made. 0: any time.', 'config' => ['min' => 0, 'max' => 3650], 'validation' => ['integer', 'min:0', 'max:3650']],
             ['handle' => 'gift_card_points_expiry_days', 'section' => 'Gift cards', 'type' => 'number', 'label' => 'Points from a gift card expire after (days)',
                 'instructions' => 'From when the code is redeemed; separate from the points customers earn. 0: never.', 'config' => ['min' => 0, 'max' => 3650], 'validation' => ['integer', 'min:0', 'max:3650']],
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    protected static function tracking(): array
+    {
+        $id = fn (string $handle, string $label, string $placeholder, string $instructions): array => ['handle' => $handle, 'section' => 'Connectors', 'width' => 50, 'type' => 'text',
+            'label' => $label, 'translatable' => false, 'instructions' => $instructions, 'config' => ['max' => 40, 'placeholder' => $placeholder],
+            'validation' => ['nullable', 'regex:'.TrackingSettings::PATTERNS[$handle].'i']];
+
+        return [
+            ['handle' => 'enabled', 'section' => 'Events', 'type' => 'toggle', 'label' => 'Send shopping events', 'config' => ['default' => true],
+                'instructions' => 'Views, cart, checkout and purchase events in the GA4 format for the data layer (Google Tag Manager) and the connectors below. No personal data. Off: none at all.'],
+            $id('ga4_id', 'Google Analytics 4 measurement ID', 'G-XXXXXXXXXX', 'Empty: off. Not needed when GA4 runs inside your Tag Manager container.'),
+            $id('gtm_id', 'Google Tag Manager container', 'GTM-XXXXXXX', 'Empty: off. The container reads the data layer events.'),
+            $id('meta_pixel_id', 'Meta Pixel ID', '123456789012345', 'Empty: off. Facebook and Instagram ads.'),
+            $id('tiktok_pixel_id', 'TikTok Pixel ID', 'C0XXXXXXXXXXXXXXXXXX', 'Empty: off.'),
+            ['handle' => 'require_consent', 'section' => 'Privacy', 'type' => 'toggle', 'label' => 'Ask for consent first',
+                'instructions' => 'Analytics and ad cookies stay off (Google Consent Mode v2: denied) until your cookie banner calls commerceConsent.update(). See docs/tracking.md.'],
         ];
     }
 

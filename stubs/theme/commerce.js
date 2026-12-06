@@ -28,6 +28,179 @@
             // Counting a search must never break the page.
         }
     }
+    // Tracking (docs/tracking.md): shopping events in the GA4 ecommerce schema, pushed to window.dataLayer
+    // (Google Tag Manager reads it) and sent as a `commerce:track` DOM event on document (the connectors in
+    // partials.tracking-head and any theme script listen). data-commerce-track on the script tag is the
+    // tracking API's address, present only while tracking is on: without it nothing here runs or fetches.
+    // The server's events (add_to_cart, begin_checkout, purchase, login…) come in a JSON answer's `track`
+    // key or, after a page load/redirect, behind the commerce_track cookie; catalog items for view_item /
+    // view_item_list come from track/items, so pages carry no tracking data at all.
+    var trackUrl = document.currentScript?.getAttribute?.('data-commerce-track') || '';
+    var trackItems = {};
+    var trackCurrency = '';
+    function track(event) {
+        if (!trackUrl || !event || !event.event) return;
+        if (!event.event_id) event.event_id = event.event + '.' + Math.random().toString(36).slice(2, 14);
+        try {
+            var layer = window.dataLayer = window.dataLayer || [];
+            if (event.ecommerce) layer.push({ ecommerce: null });
+            layer.push(event);
+            document.dispatchEvent(new CustomEvent('commerce:track', { detail: event }));
+        } catch (e) {
+            // Tracking must never break the page.
+        }
+    }
+    function trackAll(events) {
+        if (Array.isArray(events)) events.forEach(track);
+    }
+    var nativeFetch = typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
+    // Every fetch below goes through this while tracking is on: a JSON answer's `track` events are pushed once it arrives.
+    var fetch = !trackUrl || !nativeFetch ? globalThis.fetch : function (url, options) {
+        return nativeFetch(url, options).then(function (response) {
+            try {
+                if (response && response.clone && /json/.test(response.headers?.get?.('Content-Type') || '')) {
+                    response.clone().json().then(function (json) { if (json && json.track) trackAll(json.track); }).catch(function () {});
+                }
+            } catch (e) {
+                // A response we can't read simply carries no events.
+            }
+            return response;
+        });
+    };
+    function trackPending() {
+        if (!trackUrl || !/(^|;\s*)commerce_track=1/.test(document.cookie || '')) return;
+        document.cookie = 'commerce_track=; Max-Age=0; path=/; SameSite=Lax';
+        fetch(trackUrl + '/events', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' });
+    }
+    // GA4 items by key (p<product id>, v<variant id>, s<page slug>), fetched once per key.
+    function trackLookup(keys) {
+        var wanted = { p: [], v: [], s: [] };
+        keys.forEach(function (key) { if (key && !(key in trackItems) && wanted[key[0]].indexOf(key.slice(1)) === -1) wanted[key[0]].push(key.slice(1)); });
+        if (!wanted.p.length && !wanted.v.length && !wanted.s.length) return Promise.resolve();
+        var query = Object.keys(wanted).filter(function (k) { return wanted[k].length; })
+            .map(function (k) { return k + '=' + encodeURIComponent(wanted[k].slice(0, 48).join(',')); }).join('&');
+        return nativeFetch(trackUrl + '/items?' + query, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+            .then(function (response) { return response.ok ? response.json() : {}; })
+            .then(function (json) {
+                if (json.currency) trackCurrency = json.currency;
+                keys.forEach(function (key) { trackItems[key] = (json.items || {})[key] || null; });
+            })
+            .catch(function () {});
+    }
+    function itemValue(items) {
+        return items.reduce(function (sum, item) { return sum + (item.price || 0) * (item.quantity || 1); }, 0);
+    }
+    function cardSlug(card) {
+        var link = card.querySelector('a[href]');
+        if (!link) return '';
+        try {
+            var url = new URL(link.href, location.href);
+            return url.origin === location.origin ? decodeURIComponent(url.pathname.replace(/\/+$/, '').split('/').pop() || '') : '';
+        } catch (e) {
+            return '';
+        }
+    }
+    function listOf(card) {
+        var holder = card.closest('[data-commerce-list]');
+        var name = holder ? holder.getAttribute('data-commerce-list') : '';
+        if (!name) {
+            var section = card.closest('section, [data-commerce-products-grid], .commerce-grid');
+            var heading = section?.closest?.('section')?.querySelector?.('h1, h2') || document.querySelector('h1');
+            name = (heading?.textContent || document.title || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+        }
+        return { item_list_id: name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 100), item_list_name: name };
+    }
+    var cardSelector = '.commerce-card, [data-commerce-card], [data-fs-card], [data-commerce-products-grid] > article';
+    var listed = typeof WeakSet === 'function' ? new WeakSet() : null;
+    function trackCards(cards) {
+        cards = cards.filter(function (card) { return listed && !listed.has(card) && cardSlug(card) && !card.closest('[data-commerce-product-search]'); });
+        if (!cards.length) return;
+        cards.forEach(function (card) { listed.add(card); });
+        trackLookup(cards.map(function (card) { return 's' + cardSlug(card); })).then(function () {
+            var lists = new Map();
+            cards.forEach(function (card) {
+                var item = trackItems['s' + cardSlug(card)];
+                if (!item) return;
+                var list = listOf(card);
+                var group = lists.get(list.item_list_id) || { list: list, items: [] };
+                var all = Array.prototype.indexOf.call(document.querySelectorAll(cardSelector), card);
+                group.items.push(Object.assign({}, item, list, { index: all < 0 ? group.items.length : all }));
+                lists.set(list.item_list_id, group);
+            });
+            lists.forEach(function (group) {
+                track({ event: 'view_item_list', ecommerce: Object.assign({}, group.list, { items: group.items }) });
+            });
+        });
+    }
+    if (trackUrl) {
+        var trackStart = function () {
+            trackPending();
+            // view_item: the product page's buy form ([data-commerce-product]) and its chosen variant.
+            var buy = document.querySelector('[data-commerce-product]');
+            var variant = buy?.querySelector?.('[data-commerce-variant]')?.value;
+            var productKey = variant ? 'v' + variant : (buy ? 'p' + buy.getAttribute('data-commerce-product') : '');
+            if (productKey) {
+                trackLookup([productKey]).then(function () {
+                    var item = trackItems[productKey];
+                    if (item) track({ event: 'view_item', ecommerce: { currency: trackCurrency, value: itemValue([item]), items: [item] } });
+                });
+            }
+            // search: a page showing results for ?q=.
+            var query = (new URLSearchParams(location.search).get('q') || '').trim();
+            if (query) track({ event: 'search', search_term: query.slice(0, 100) });
+            // Promotions: a flash sale shown on the page, or any element a theme marks with data-promotion-name
+            // (+ data-promotion-id, data-creative-name, data-creative-slot): view_promotion, then select_promotion on a click.
+            var promotions = Array.prototype.slice.call(document.querySelectorAll('[data-promotion-name], .commerce-flash__name'));
+            var promotion = function (el) {
+                var name = el.getAttribute('data-promotion-name') || (el.textContent || '').trim().replace(/\s+/g, ' ');
+                var out = { promotion_name: name.slice(0, 100) };
+                out.promotion_id = el.getAttribute('data-promotion-id') || (el.classList.contains('commerce-flash__name') ? 'flash_sale' : '');
+                if (el.getAttribute('data-creative-name')) out.creative_name = el.getAttribute('data-creative-name');
+                if (el.getAttribute('data-creative-slot')) out.creative_slot = el.getAttribute('data-creative-slot');
+                if (!out.promotion_id) delete out.promotion_id;
+                return out;
+            };
+            if (promotions.length) {
+                var withItem = function (event, el) {
+                    var data = promotion(el);
+                    var item = productKey ? trackItems[productKey] : null;
+                    data.items = item ? [Object.assign({}, item, { promotion_name: data.promotion_name })] : [];
+                    track({ event: event, ecommerce: data });
+                };
+                var shown = function () { promotions.forEach(function (el) { withItem('view_promotion', el); }); };
+                productKey ? trackLookup([productKey]).then(shown) : shown();
+                promotions.forEach(function (el) {
+                    (el.closest('a[href]') || el).addEventListener('click', function () { withItem('select_promotion', el); });
+                });
+            }
+            // view_item_list for the product cards on the page (and those a listing adds later), select_item on a click.
+            trackCards(Array.prototype.slice.call(document.querySelectorAll(cardSelector)));
+            document.addEventListener('commerce:cards-added', function () { trackCards(Array.prototype.slice.call(document.querySelectorAll(cardSelector))); });
+            document.addEventListener('commerce:deferred', function () { trackCards(Array.prototype.slice.call(document.querySelectorAll(cardSelector))); });
+            document.addEventListener('click', function (event) {
+                var link = event.target?.closest?.('a[href]');
+                var card = link?.closest?.(cardSelector);
+                var item = card ? trackItems['s' + cardSlug(card)] : null;
+                if (item && !link.closest('form')) {
+                    var list = listOf(card);
+                    track({ event: 'select_item', ecommerce: Object.assign({}, list, { items: [Object.assign({}, item, list)] }) });
+                }
+                // generate_lead: a WhatsApp chat about the store or a product.
+                if (link && (link.hasAttribute('data-commerce-whatsapp') || /\/go\/whatsapp|wa\.me\/|api\.whatsapp\.com/.test(link.href))) {
+                    track({ event: 'generate_lead', lead_source: 'whatsapp' });
+                }
+            }, true);
+            // generate_lead: a form a theme marks data-commerce-lead="contact" (contact, inquiry, newsletter…).
+            document.addEventListener('submit', function (event) {
+                var form = event.target?.closest?.('[data-commerce-lead]');
+                if (form) track({ event: 'generate_lead', lead_source: form.getAttribute('data-commerce-lead') || 'form' });
+            }, true);
+            // A page shown again from the back/forward cache may have new events waiting.
+            window.addEventListener('pageshow', function (event) { if (event.persisted) trackPending(); });
+        };
+        document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', trackStart) : setTimeout(trackStart, 0);
+    }
+
     // 0.6.43: flash sale countdowns: the server clock's address and the words (data-commerce-flash on the script tag).
     var flashConfig = {};
     try {

@@ -26,6 +26,12 @@ Route::prefix(StorefrontRoutes::path('api'))->middleware(JsonResponseHeaders::cl
         ->withoutMiddleware(PreventRequestForgery::class)
         ->name('commerce.api.search-log'.$suffix);
 
+    // Tracking (docs/tracking.md): catalog items for view_item / view_item_list, and the events kept for the next page.
+    Route::get('track/items', [Api\TrackingController::class, 'items'])
+        ->middleware(['commerce.noindex', 'throttle:commerce-tracking'])->name('commerce.api.track.items'.$suffix);
+    Route::get('track/events', [Api\TrackingController::class, 'events'])
+        ->middleware(['commerce.noindex', 'throttle:commerce-tracking'])->name('commerce.api.track.events'.$suffix);
+
     Route::middleware(['commerce.feature:cart', 'throttle:commerce-cart', 'commerce.noindex'])->group(function () use ($suffix): void {
         Route::get('cart', [Api\CartApiController::class, 'show'])->name('commerce.api.cart'.$suffix);
         Route::post('cart/items', [Api\CartApiController::class, 'add'])->name('commerce.api.cart.add'.$suffix);

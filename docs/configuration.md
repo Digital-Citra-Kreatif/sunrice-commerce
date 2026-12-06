@@ -237,6 +237,12 @@ See [Digital products](catalog.md#digital-products) for how files are served and
 | `analytics.search_log.enabled` | `true` (`COMMERCE_SEARCH_LOG`) | Count what shoppers search for (Reports → Searches; [analytics.md](analytics.md#searches)) |
 | `analytics.search_log.keep_days` | `365` (`COMMERCE_SEARCH_LOG_KEEP_DAYS`) | Days of searches kept; `commerce:prune` deletes older days |
 | `analytics.search_log.max_term_length` | `80` | Characters of a search that are stored (100 at most) |
+| `tracking.enabled` | `true` (`COMMERCE_TRACKING`) | Shopping events in the GA4 format for `window.dataLayer` and `commerce:track` ([tracking.md](tracking.md)); `false`: none at all. Settings → Tracking wins. Since 0.6.64. |
+| `tracking.ga4_id` | `null` (`COMMERCE_GA4_ID`) | Google Analytics 4 measurement ID (`G-…`); empty: off |
+| `tracking.gtm_id` | `null` (`COMMERCE_GTM_ID`) | Google Tag Manager container (`GTM-…`); empty: off |
+| `tracking.meta_pixel_id` | `null` (`COMMERCE_META_PIXEL_ID`) | Meta Pixel ID (digits); empty: off |
+| `tracking.tiktok_pixel_id` | `null` (`COMMERCE_TIKTOK_PIXEL_ID`) | TikTok Pixel ID; empty: off |
+| `tracking.require_consent` | `false` (`COMMERCE_TRACKING_CONSENT`) | Google Consent Mode v2 denied (Meta revoked, TikTok held) until a cookie banner calls `commerceConsent.update()` ([tracking.md](tracking.md#consent)) |
 | `privacy.ip_retention_days` | `365` | IP addresses (and user agents) on orders, download logs and payment confirmations are cleared after this many days by `commerce:prune` |
 
 ### defaults
@@ -258,6 +264,7 @@ Weights are always stored in grams and sizes in millimetres. `weight_unit` (`g`,
 `dimension_unit` (`mm`, `cm`, `m`) only set how they are shown and typed: in the product editor
 and on the storefront compare table (`Support\Units`). Changing them converts nothing. The product
 CSV's `weight` column stays in grams.
+| `tracking` (Tracking) | `enabled`, `ga4_id`, `gtm_id`, `meta_pixel_id`, `tiktok_pixel_id`, `require_consent` ([tracking.md](tracking.md)) |
 | `features` (Features) | One switch per module — see [features.md](features.md) |
 | `catalog` (Catalog) | `price_visibility`, `price_visibility_roles`, `call_to_action`, `show_stock`, `low_stock_threshold`, `hide_out_of_stock`, `new_badge_days`, `price_range`, `attribute_taxonomies`, `compare_max`, `compare_fields`, `reviews_approval`, `reviews_on_product` (reviews shown on the product page, 1–50, default `5`), `store_vouchers` (`product`, `product_and_cards`, `off`), `store_vouchers_card_limit`, `seo_product_title` (`product_category`, `product`), `seo_descriptions`, `seo_noindex_out_of_stock` ([SEO](seo.md#store-settings)) |
 | `digital` (Digital products; catalog permission) | `delivery`, `grant_on`, `download_limit`, `expiry_days` |
