@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.53 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, run `php artisan migrate`, then
+`php artisan commerce:stats --rebuild` so past days get the corrected product figures. From a store
+owner checking every dashboard figure and report against the database (Furnishop staging).
+
+### Fixed
+
+- **Refunded items still counted as best sellers**: a sofa sold and fully refunded stayed in Top
+  products and the Products report with its revenue. Product units and revenue now leave refunded
+  items out (a line of 4 with 1 refunded counts 3 units and ¾ of its total).
+- **Top customers' "Spent" ignored refunds** (a refunded Rp10.950.000 order still showed as spent).
+- **Automatic discounts were missing from the Vouchers report**: it grouped by code and automatic
+  discounts have none. It now groups by voucher (single-use codes fold into their voucher) and shows
+  the name.
+- **"This month", "Last month" and "This year" compared with the wrong period**: the same number of
+  days just before (1–6 December against 25–30 November). They now compare with the calendar period
+  before: 1–6 November, the month before, the same dates last year. Weeks start on Monday everywhere.
+- **Returning customers were counted once per day they ordered**: the Customers report's figures now
+  count each person once (Customers, New, Returning, Ordered more than once).
+- **Stats could miss days**: orders placed before they were created (imports) were left out of
+  `commerce:stats --rebuild`, and orders changed without an event stayed stale. The rebuild starts at
+  the earliest placed order and the nightly run also recomputes older days whose orders changed.
+- Stock showed "Stock value at cost Rp0" on stores without cost prices; the figure and column only
+  show once costs are entered. Report dates read "7 Nov 2026" instead of "11/7/2026".
+
+### Added
+
+- **Promotions report**: every deal side by side, most sales first — voucher codes, automatic
+  discounts, flash sales, bulk prices (product tiers and pricing rules), bundles and loyalty points —
+  with orders, units, discount given and sales, plus orders with a promotion and their share of all
+  orders, against the previous period. Also in `commerce_sales_report` (`promotions`).
+- **Bundles count per piece too**: the Products report has an "In bundles" column (a dining set sold
+  sells 6 chairs) when the period has bundle sales (`commerce_product_stats_daily.bundle_units`).
+- **Stock report answers "what should I restock"**: the least left first, with units sold in the
+  last 30 days (bundle pieces included) and shoppers waiting for a back-in-stock email.
+- "This week" and "Last week" presets in Reports, "This week" on the dashboard.
+- Index on `commerce_refunds (status, created_at)` for the daily recompute.
+
 ## 0.6.52 (2026-12-06)
 
 ### Fixed

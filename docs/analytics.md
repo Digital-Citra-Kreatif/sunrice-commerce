@@ -38,8 +38,9 @@ checks run in `php artisan commerce:doctor` ([commands.md](commands.md)):
 
 Extensions add checks with `Commerce::registerHealthCheck()` ([extending.md](extending.md#dashboard-widgets-reports-and-health-checks)).
 
-**Figures** for today, the last 7 days (default) or the last 30 days, each against the period just
-before it (the change in percent):
+**Figures** for today, this week (Monday to today), the last 7 days (default) or the last 30 days,
+each against the period just before it (the change in percent; this week against the same days of
+last week):
 
 | Figure | |
 | --- | --- |
@@ -52,7 +53,7 @@ before it (the change in percent):
 **Sales chart.** Total sales per day, with the previous period as a second line. "Today" shows the
 last 7 days, since one day is one point.
 
-**Top products.** The 5 products with the most revenue in the period.
+**Top products.** The 5 products with the most revenue in the period, refunded items left out.
 
 **To do**, each linking to a filtered list and shown only when there is something to do and you have
 the permission:
@@ -85,8 +86,10 @@ Completed (for example cash on delivery). It counts on the day it was **placed**
 | Shipping, Taxes, Fees | The orders' shipping, tax and fee totals |
 | Total sales | The orders' totals − refunds: what customers paid. Taxes included in prices aren't added again |
 | Average order value | Net sales ÷ orders (in the period's totals) |
-| Items sold | Units of the orders' lines |
+| Items sold | Units of the orders' lines (a bundle counts once per set) |
 | New / returning customers | A customer is new on the day of their first counted order, returning on later ones |
+| Product units and revenue | Each product's units and line totals (after the line's share of discounts), less refunded items: a line of 4 with 1 refunded counts 3 units and ¾ of its total, on the day the order was placed |
+| In bundles | Units of a product sold as a piece of a bundle (a dining set of 1 table and 6 chairs sells 6 chairs), less refunded sets. Not in the product's own units or revenue: the money is the bundle's |
 
 Cancelled and failed orders, quotes and trashed orders never count, nor do their refunds. A refund on
 an order placed last month lowers today's net sales, not last month's.
@@ -98,13 +101,13 @@ All amounts are integers in the currency's smallest unit.
 | Table | One row per | Columns |
 | --- | --- | --- |
 | `commerce_stats_daily` | Day | `orders`, `items_sold`, `gross_sales`, `discounts`, `refunds`, `net_sales`, `shipping`, `taxes`, `fees`, `total_sales`, `new_customers`, `returning_customers`, `quotes_requested`, `carts_created`, `checkouts_started` |
-| `commerce_product_stats_daily` | Day and product | `units_sold`, `revenue`, `views`, `add_to_carts`, `cta_whatsapp`, `cta_external`, `cta_inquiry` |
+| `commerce_product_stats_daily` | Day and product | `units_sold`, `revenue`, `bundle_units`, `views`, `add_to_carts`, `cta_whatsapp`, `cta_external`, `cta_inquiry` |
 
 Columns come in two kinds:
 
 - **Recomputed from orders and refunds** (`Analytics\StatsRecorder`): everything about sales —
   orders, items, gross, discounts, refunds, net, shipping, taxes, fees, total, new and returning
-  customers, quotes requested, and each product's units sold and revenue. Recomputing a day is
+  customers, quotes requested, and each product's units sold, revenue and units in bundles. Recomputing a day is
   idempotent: running it twice, or late, gives the same row.
 - **Counted as they happen** (`Analytics\StatsTracking`): carts created, checkouts started, and each
   product's views, add-to-carts and call-to-action clicks. These can't be recomputed, so rebuilding
@@ -177,9 +180,9 @@ via `Contracts\Tracking`.
 ## Rebuilding statistics
 
 ```bash
-php artisan commerce:stats                     # yesterday and today (the nightly run)
+php artisan commerce:stats                     # yesterday and today, plus older days whose orders changed since (the nightly run)
 php artisan commerce:stats --from=2026-01-01   # from a date to today
-php artisan commerce:stats --rebuild           # from the first order to today
+php artisan commerce:stats --rebuild           # from the first order (created or placed) to today
 ```
 
 The nightly run is scheduled at 00:20 for you; run Laravel's scheduler every minute
@@ -201,22 +204,34 @@ are local too, so "today" on the dashboard is today in the store's timezone, and
 | Report | Key | Shows | Needs |
 | --- | --- | --- | --- |
 | Sales over time | `sales` | Orders, items, gross, discounts, refunds, net, shipping, taxes, fees and total per day, week or month; a chart of net and total | — |
-| Products | `products` | Units sold, revenue, views, add-to-carts and conversion per product | — |
+| Products | `products` | Units sold, units in bundles (when the period has bundle sales), revenue, views, add-to-carts and conversion per product; refunded items left out | — |
 | Categories | `categories` | Products, units, revenue, views and conversion per category | — |
 | Brands | `brands` | The same per brand | `brands` |
-| Vouchers | `vouchers` | Orders, discount given and revenue per code | `vouchers` |
-| Customers | `customers` | New and returning customers over time; the top 100 customers by amount spent | — |
-| Stock | `stock` | Tracked variants low or out of stock now, and the stock value at cost | `inventory` |
+| Promotions | `promotions` | Every deal side by side, most sales first: voucher codes, automatic discounts, flash sales, bulk prices (product tiers and pricing rules), bundles and loyalty points, with orders, units, discount given and sales; orders with a promotion and their share of all orders | — |
+| Vouchers | `vouchers` | Orders, discount given and revenue per voucher, automatic discounts included | `vouchers` |
+| Customers | `customers` | Customers who ordered (each once), new, returning and the share who ordered more than once; new and returning per day; the top 100 customers by amount spent after refunds | — |
+| Stock | `stock` | Tracked variants low or out of stock now, the least left first, with units sold in the last 30 days (bundle pieces included), shoppers waiting for a back-in-stock email and, when costs are entered, the stock value at cost | `inventory` |
 | Calls to action | `ctas` | WhatsApp, shop link and inquiry clicks per product, with the click rate | — |
 
 Conversion is units sold per 100 product page views; the click rate is clicks per 100 views.
+
+In Promotions, **sales** are what the promotion's orders paid for order-level deals (vouchers,
+automatic discounts, points) and what its items brought in for item-level deals (flash sales, bulk
+prices, bundles); **discount given** is the order discount, or the difference with the regular price
+for item-level deals. One order can use several deals, so the rows don't add up to total sales.
 
 Every report except Stock (which is about now) takes:
 
 | Option | Query | Values |
 | --- | --- | --- |
-| Date range | `period` or `from` and `to` (`Y-m-d`) | Today, last 7, 30 (default) or 90 days, this month, last month, this year, or any range |
-| Comparison | `compare` | `previous` (default: the same number of days just before), `year` (the same dates a year earlier), `none` |
+| Date range | `period` or `from` and `to` (`Y-m-d`) | Today, this week, last week, last 7, 30 (default) or 90 days, this month, last month, this year, or any range |
+| Comparison | `compare` | `previous` (default), `year` (the same dates a year earlier), `none` |
+
+`previous` compares with the period just before: the same number of days before for rolling ranges
+and custom dates; for calendar presets the calendar period before — this week so far with the same
+days of last week, this month so far with the same days of last month (1–6 December with 1–6
+November), last month with the month before, this year so far with the same dates last year. Weeks
+start on Monday.
 | Interval | `interval` | `day`, `week`, `month`; by default day up to 31 days, week up to 92, month above |
 
 Summary figures show the change against the comparison period. The URL keeps the options, so a

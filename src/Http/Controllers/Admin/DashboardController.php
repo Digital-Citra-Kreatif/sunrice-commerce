@@ -22,7 +22,7 @@ use Sunrice\Commerce\Support\MoneyFormatter;
 /** Shop → Dashboard: the setup checklist, health, figures, chart, to-dos and recent orders. */
 class DashboardController extends Controller
 {
-    public const PERIODS = ['today', '7d', '30d'];
+    public const PERIODS = ['today', 'week', '7d', '30d'];
 
     public function __invoke(Request $request, SetupChecklist $checklist, HealthRegistry $health, Features $features, DashboardCards $cards, Stats $stats): Response
     {

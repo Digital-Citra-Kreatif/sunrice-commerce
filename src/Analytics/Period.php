@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Analytics;
 
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -13,7 +14,7 @@ use Illuminate\Support\Carbon;
  */
 final readonly class Period
 {
-    public const PRESETS = ['today' => 'Today', '7d' => 'Last 7 days', '30d' => 'Last 30 days', '90d' => 'Last 90 days', 'month' => 'This month', 'last_month' => 'Last month', 'year' => 'This year'];
+    public const PRESETS = ['today' => 'Today', 'week' => 'This week', 'last_week' => 'Last week', '7d' => 'Last 7 days', '30d' => 'Last 30 days', '90d' => 'Last 90 days', 'month' => 'This month', 'last_month' => 'Last month', 'year' => 'This year'];
 
     public const INTERVALS = ['day', 'week', 'month'];
 
@@ -32,6 +33,8 @@ final readonly class Period
         $today = Carbon::parse(Day::of(now()));
         [$from, $to] = match ($key) {
             'today' => [$today->copy(), $today->copy()],
+            'week' => [$today->copy()->startOfWeek(CarbonInterface::MONDAY), $today->copy()],
+            'last_week' => [$today->copy()->subWeek()->startOfWeek(CarbonInterface::MONDAY), $today->copy()->subWeek()->endOfWeek(CarbonInterface::SUNDAY)],
             '7d' => [$today->copy()->subDays(6), $today->copy()],
             '90d' => [$today->copy()->subDays(89), $today->copy()],
             'month' => [$today->copy()->startOfMonth(), $today->copy()],
@@ -66,7 +69,15 @@ final readonly class Period
         $from = Carbon::parse($this->from);
         $to = Carbon::parse($this->to);
         [$cf, $ct] = match ($mode) {
-            'previous' => [$from->copy()->subDays($this->days()), $from->copy()->subDay()],
+            // Calendar presets compare with the calendar period before: this month so far with
+            // the same days of last month, last month with the month before, this week with last week.
+            'previous' => match ($this->preset) {
+                'week', 'last_week' => [$from->copy()->subWeek(), $to->copy()->subWeek()],
+                'month' => [$from->copy()->subMonthNoOverflow(), $to->copy()->subMonthNoOverflow()],
+                'last_month' => [$from->copy()->subMonthNoOverflow()->startOfMonth(), $from->copy()->subMonthNoOverflow()->endOfMonth()],
+                'year' => [$from->copy()->subYearNoOverflow(), $to->copy()->subYearNoOverflow()],
+                default => [$from->copy()->subDays($this->days()), $from->copy()->subDay()],
+            },
             'year' => [$from->copy()->subYearNoOverflow(), $to->copy()->subYearNoOverflow()],
             default => [null, null],
         };
@@ -101,7 +112,7 @@ final readonly class Period
         $day = Carbon::parse($date);
 
         return match ($this->interval) {
-            'week' => $day->startOfWeek()->toDateString(),
+            'week' => $day->startOfWeek(CarbonInterface::MONDAY)->toDateString(),
             'month' => $day->startOfMonth()->toDateString(),
             default => $day->toDateString(),
         };
