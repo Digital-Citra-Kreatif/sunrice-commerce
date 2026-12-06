@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.78 (2026-12-06)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- **Totals: amounts no longer wrap.** With a long shipping method under its label, "Free" broke into "Fre / e" on phones; the amount column now keeps its width and the label wraps.
+
 ## 0.6.77 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
