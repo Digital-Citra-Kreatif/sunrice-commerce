@@ -635,6 +635,12 @@ class CommerceServiceProvider extends PackageServiceProvider
     {
         Settings\Sections\BuiltinSections::register(app()->make(Settings\SettingsRegistry::class));
         Admin\Setup\SetupChecklist::registerBuiltin(app()->make(Admin\Setup\SetupChecklist::class));
+        // The store-pin map in Settings → General loads tiles (or Google Maps) the panel's CSP would block.
+        $csp = (array) config('sunrice-admin.security.csp.sources', []);
+        foreach (Storefront\MapPins::adminCspSources() as $directive => $sources) {
+            $csp[$directive] = array_values(array_unique([...(array) ($csp[$directive] ?? []), ...$sources]));
+        }
+        config(['sunrice-admin.security.csp.sources' => $csp]);
 
     }
 

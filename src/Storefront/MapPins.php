@@ -59,6 +59,28 @@ final class MapPins
         ], fn ($value) => $value !== null);
     }
 
+    /**
+     * What the admin panel's Content-Security-Policy must allow for the store-pin map (Settings → General): the tile
+     * server's images, or Google Maps' script, images and requests. Added to sunrice-admin.security.csp.sources.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function adminCspSources(): array
+    {
+        if (self::googleKey() !== null) {
+            return [
+                'script-src' => ['https://maps.googleapis.com'],
+                'img-src' => ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com'],
+                'connect-src' => ['https://*.googleapis.com', 'https://*.google.com'],
+                'style-src' => ['https://fonts.googleapis.com'],
+                'font-src' => ['https://fonts.gstatic.com'],
+            ];
+        }
+        $tiles = str_replace('{s}', '*', (string) config('commerce.maps.tiles'));
+
+        return preg_match('#^(https://[A-Za-z0-9*.-]+(?::\d+)?)/#', $tiles, $m) === 1 ? ['img-src' => [$m[1]]] : [];
+    }
+
     public static function googleKey(): ?string
     {
         $key = config('commerce.maps.google_key');

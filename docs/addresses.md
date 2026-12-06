@@ -71,7 +71,8 @@ confirmed by the customer"). `order.shipping_pin` (`url`, `source`) in the page'
 
 Settings → Store → General → store address (or the separate shipping origin) → **Map pin**: type
 "latitude, longitude" or **Pick on map** (the same map), saved as text (`general.address.coordinates`,
-`Support\Coordinates`). It is the shipping origin's point (`ShippingOrigins::store()`), Biteship's origin when
+`Support\Coordinates`). The admin panel's Content-Security-Policy is widened for that map only by what it needs
+(`MapPins::adminCspSources()`: the tile server's origin, or Google Maps' hosts). It is the shipping origin's point (`ShippingOrigins::store()`), Biteship's origin when
 `BITESHIP_ORIGIN_LATITUDE`/`LONGITUDE` aren't set, and where the shopper's map opens when nothing better is known.
 
 ## Maps provider
@@ -120,7 +121,8 @@ A pin says where someone lives, to the metre. Sunrice Commerce treats it as pers
 
 - `Support\MapPin`: `rules($prefix)`, `valid($lat, $lng, $country)`, `clean($address)`, `without($address)`,
   `has($address)`, `changedSubstantially($before, $after)`, `googleMapsUrl($lat, $lng)`, `format($degrees)`.
-- `Storefront\MapPins`: `enabled()`, `provider()`, `options()` (the picker's `data-map` JSON), `googleKey()`.
+- `Storefront\MapPins`: `enabled()`, `provider()`, `options()` (the picker's `data-map` JSON), `googleKey()`,
+  `adminCspSources()`.
 - `partials.address-pin` (`$prefix`, `$address`): the hidden `{prefix}[latitude]`, `[longitude]`, `[pin_source]`
   inputs and the pin row; hooks `data-commerce-pin`, `data-commerce-pin-field`, `-status`, `-open`, `-remove`,
   `-panel`, `-help`, `-map`, `-use`, `-cancel`. Classes `.commerce-pin*`, `.commerce-pin__marker`; tokens
