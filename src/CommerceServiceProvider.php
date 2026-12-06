@@ -143,6 +143,8 @@ class CommerceServiceProvider extends PackageServiceProvider
                 'google' => Regions\Geocoding\GoogleReverseGeocoder::class,
                 'locationiq' => Regions\Geocoding\LocationIqReverseGeocoder::class,
                 'pelias' => Regions\Geocoding\PeliasReverseGeocoder::class,
+                // Free last fallback (OpenStreetMap), only reached when no provider above is configured.
+                'nominatim' => Regions\Geocoding\NominatimReverseGeocoder::class,
             ];
             $driver = config('commerce.address_autofill.driver');
             $candidates = is_string($driver) && $driver !== '' ? array_intersect_key($drivers, [$driver => true]) : $drivers;

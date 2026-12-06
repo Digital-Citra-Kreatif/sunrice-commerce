@@ -14,6 +14,7 @@ return [
         'timeout' => 'Pencarian lokasi terlalu lama. Coba lagi atau isi alamat Anda.',
         'failed' => 'Pencarian alamat gagal. Coba lagi atau isi alamat Anda.',
         'preserved' => 'Perubahan Anda tetap tersimpan di formulir. Lanjutkan mengisi alamat atau coba lagi.',
+        'attribution_osm' => 'Data alamat © kontributor OpenStreetMap',
         'attribution_google' => 'Pencarian alamat oleh',
         'pinned' => 'Pin dipasang di lokasi Anda. Periksa kolom alamat.',
         'rough' => 'Lokasi Anda kurang akurat untuk pin. Pasang pin di peta.',

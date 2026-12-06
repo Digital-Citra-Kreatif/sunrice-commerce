@@ -1,0 +1,32 @@
+{
+  "place_id": 31642925,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 120331567,
+  "lat": "-6.8925552",
+  "lon": "107.6135454",
+  "category": "office",
+  "type": "yes",
+  "place_rank": 30,
+  "importance": 6.470511940180084e-05,
+  "addresstype": "office",
+  "name": "Innovation Factory",
+  "display_name": "Innovation Factory, Jalan Ir. H. Djuanda, Lebak Gede, Coblong, Kota Bandung, Jawa Barat, Indonesia",
+  "address": {
+    "office": "Innovation Factory",
+    "road": "Jalan Ir. H. Djuanda",
+    "suburb": "Lebak Gede",
+    "district": "Coblong",
+    "city": "Kota Bandung",
+    "state": "Jawa Barat",
+    "ISO3166-2-lvl4": "ID-JB",
+    "country": "Indonesia",
+    "country_code": "id"
+  },
+  "boundingbox": [
+    "-6.8926614",
+    "-6.8924490",
+    "107.6133643",
+    "107.6137264"
+  ]
+}

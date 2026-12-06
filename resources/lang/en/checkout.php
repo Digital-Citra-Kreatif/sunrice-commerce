@@ -14,6 +14,7 @@ return [
         'timeout' => 'Finding your location took too long. Try again or enter your address.',
         'failed' => 'The address lookup failed. Try again or enter your address.',
         'preserved' => 'Your edits were kept. Continue entering your address or try again.',
+        'attribution_osm' => 'Address data © OpenStreetMap contributors',
         'attribution_google' => 'Address lookup by',
         'pinned' => 'Pin set at your location. Check the address fields.',
         'rough' => 'Your location isn’t precise enough for a pin. Set it on the map.',

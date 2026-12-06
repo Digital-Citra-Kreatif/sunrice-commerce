@@ -13,7 +13,7 @@ use Throwable;
 
 /**
  * Where to open the map-pin picker: the typed address looked up (forward geocoding) with the provider that
- * "Use my location" uses (commerce.address_autofill: Google, LocationIQ or Pelias), else its city. Only the
+ * "Use my location" uses (commerce.address_autofill: Google, LocationIQ, Pelias or Nominatim), else its city. Only the
  * shopper's own address text is sent; answers are cached under a keyed hash and count against the same daily
  * cap. Without a provider there's no lookup: the map opens on the pin, else the store's pin.
  *
@@ -28,7 +28,7 @@ class AddressLocator
     public function provider(): ?string
     {
         $driver = config('commerce.address_autofill.driver');
-        foreach (['google', 'locationiq', 'pelias'] as $provider) {
+        foreach (['google', 'locationiq', 'pelias', 'nominatim'] as $provider) {
             if ((! is_string($driver) || $driver === '' || $driver === $provider) && $this->configured($provider)) {
                 return $provider;
             }
@@ -57,7 +57,7 @@ class AddressLocator
             if (is_array($cached)) {
                 $point = $cached;
             } else {
-                if (! $this->budget->attempt($provider, $provider === 'google' ? 10 : 2)) {
+                if (! $this->budget->attempt($provider, match ($provider) { 'google' => 10, 'nominatim' => 1, default => 2 })) {
                     return null;
                 }
                 try {
@@ -125,6 +125,22 @@ class AddressLocator
                 }
 
                 return $this->point($response->json('0.lat'), $response->json('0.lon'));
+            case 'nominatim':
+                $response = $http->withUserAgent(NominatimReverseGeocoder::userAgent())->get(
+                    (string) preg_replace('#/reverse$#', '/search', (string) NominatimReverseGeocoder::endpoint()), [
+                        'q' => $query, 'countrycodes' => $country, 'format' => 'jsonv2', 'limit' => 1, 'accept-language' => 'id',
+                        'email' => NominatimReverseGeocoder::contact(),
+                    ]);
+                if (in_array($response->status(), [403, 429], true)) {
+                    $this->budget->pause('nominatim');
+
+                    return null;
+                }
+                if (! $response->successful()) {
+                    return null;
+                }
+
+                return $this->point($response->json('0.lat'), $response->json('0.lon'));
             default:
                 $endpoint = (string) preg_replace('#/reverse$#', '/search', rtrim((string) config('commerce.address_autofill.pelias_url'), '/'));
                 $request = $http;
@@ -156,6 +172,7 @@ class AddressLocator
         return match ($provider) {
             'google' => is_string($k = config('commerce.address_autofill.google_key')) && preg_match('/^[A-Za-z0-9_-]{20,100}$/', $k) === 1,
             'locationiq' => is_string($k = config('commerce.address_autofill.locationiq_key')) && preg_match('/^[A-Za-z0-9._-]{8,128}$/', $k) === 1,
+            'nominatim' => NominatimReverseGeocoder::enabled() && NominatimReverseGeocoder::endpoint() !== null && NominatimReverseGeocoder::contact() !== null,
             default => is_string($u = config('commerce.address_autofill.pelias_url')) && str_starts_with($u, 'https://') && filter_var($u, FILTER_VALIDATE_URL) !== false,
         };
     }
