@@ -87,7 +87,7 @@ export function BundleTab({ value, update, path }: TabProps) {
                 </div>
                 {complete && bundle.pricing !== 'fixed' && (
                     <p className="cm:text-sm" data-bundle-result>
-                        {t('Shoppers pay')} <strong>{formatMoney(pays)}</strong>{sum - pays > 0 && <span className="cm:text-muted-foreground"> (they save {formatMoney(sum - pays)})</span>}.
+                        {t('Shoppers pay')} <strong>{formatMoney(pays)}</strong>{sum - pays > 0 && <span className="cm:text-muted-foreground"> {t('(they save :amount)', { amount: formatMoney(sum - pays) })}</span>}.
                     </p>
                 )}
             </Section>

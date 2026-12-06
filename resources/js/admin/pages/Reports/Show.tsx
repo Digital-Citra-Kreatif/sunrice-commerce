@@ -86,7 +86,7 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                             <Select value={period.preset ?? 'custom'} onValueChange={(value: string) => value !== 'custom' && router.get(adminUrl(`commerce/reports/${report.key}`), { period: value, compare: period.compare, ...(report.view ? { view: report.view } : {}) }, { preserveScroll: true })}>
                                 <SelectTrigger id="report-preset" className="cm:w-44"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    {Object.entries(period.presets).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
+                                    {Object.entries(period.presets).map(([key, label]) => <SelectItem key={key} value={key}>{t(label)}</SelectItem>)}
                                     <SelectItem value="custom">{t('Custom')}</SelectItem>
                                 </SelectContent>
                             </Select>

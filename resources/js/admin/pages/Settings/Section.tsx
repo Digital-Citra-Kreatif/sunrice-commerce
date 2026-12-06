@@ -14,7 +14,7 @@ export default function Section({ section, sections, form, parent }: { section: 
     const [saving, setSaving] = React.useState(false);
 
     return (
-        <SettingsLayout sections={sections} current={section.key} title={`${section.label} settings`} parent={parent}
+        <SettingsLayout sections={sections} current={section.key} title={t('Settings: :section', { section: section.label })} parent={parent}
             primary={Custom ? undefined : <ui.Button type="submit" form="commerce-settings-form" disabled={saving}>{t('Save')}</ui.Button>}>
             {/* A fresh form per section: values don't carry over between sections. */}
             {Custom ? <Custom key={section.key} section={section} form={form} />

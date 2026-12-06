@@ -1,4 +1,4 @@
-import { i as k, d as B, u as $, a as p, t as i, R as q, j as d, b as e, P as L, F as _, S as h, c as P, f as E } from "./main-BQM1NgpQ.js";
+import { i as k, d as B, u as $, a as p, t as i, R as q, j as d, b as e, P as L, F as _, S as h, c as P, f as E } from "./main-Cr_6RyVE.js";
 const N = (c) => E(c);
 function O({ customer: c, account: n, roleOptions: S, roleLabels: y, orders: x, can: r }) {
   const { Card: t, CardContent: s, CardHeader: o, CardTitle: g, Button: m, Input: b, Label: f, Textarea: D, Switch: w, Checkbox: z } = P, { Link: F, router: R } = k;
@@ -95,10 +95,7 @@ function O({ customer: c, account: n, roleOptions: S, roleLabels: y, orders: x, 
           /* @__PURE__ */ e(o, { children: /* @__PURE__ */ e(g, { children: i("Account") }) }),
           /* @__PURE__ */ d(s, { className: "cm:grid cm:gap-2 cm:text-sm", children: [
             /* @__PURE__ */ e("p", { children: n.email_verified ? i("Email verified") : i("Email not verified") }),
-            n.google && /* @__PURE__ */ d("p", { children: [
-              "Google: ",
-              n.google
-            ] }),
+            n.google && /* @__PURE__ */ e("p", { children: i("Google: :email", { email: n.google }) }),
             r.edit && /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => v("password-reset"), children: i("Send a password reset link") }),
             r.edit && !n.email_verified && /* @__PURE__ */ e(m, { variant: "outline", size: "sm", onClick: () => v("verify"), children: i("Mark email verified") })
           ] })

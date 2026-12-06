@@ -99,7 +99,7 @@ export default function CustomerShow({ customer, account, roleOptions, roleLabel
                             <CardHeader><CardTitle>{t('Account')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-2 cm:text-sm">
                                 <p>{account.email_verified ? t('Email verified') : t('Email not verified')}</p>
-                                {account.google && <p>Google: {account.google}</p>}
+                                {account.google && <p>{t('Google: :email', { email: account.google })}</p>}
                                 {can.edit && <Button variant="outline" size="sm" onClick={() => post('password-reset')}>{t('Send a password reset link')}</Button>}
                                 {can.edit && !account.email_verified && <Button variant="outline" size="sm" onClick={() => post('verify')}>{t('Mark email verified')}</Button>}
                             </CardContent>

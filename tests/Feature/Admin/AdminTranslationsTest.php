@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Sunrice\Admin\Actions\Preferences\SetPanelLanguage;
 use Sunrice\Admin\Support\PanelLocale;
 use Sunrice\Commerce\Admin\AdminWords;
+use Sunrice\Commerce\Analytics\Period;
 use Sunrice\Commerce\Analytics\Reports\Reports;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
@@ -94,6 +95,10 @@ function adminCodeWords(): array
                 }
             }
         }
+    }
+    // Labels kept in PHP lists and said with t(label) in the bundle.
+    foreach (Period::PRESETS as $label) {
+        $words[$label] ??= 'src/Analytics/Period.php';
     }
     $ts = ["/(?<![\\w.])t\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/", '/(?<![\\w.])t\\(\\s*"((?:[^"\\\\]|\\\\.)*)"/',
         "/(?<![\\w.])t\\(\\s*[^'();]*?\\?\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*:\\s*'((?:[^'\\\\]|\\\\.)*)'/"];

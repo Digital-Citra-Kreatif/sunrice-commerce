@@ -27,7 +27,7 @@ export default function GalleryField({ field, id, value, errors, onChange }: Fie
         return () => request.abort();
     }, [missing]);
 
-    const nameOf = (fileId: number) => files[fileId]?.title || files[fileId]?.filename || `Image #${fileId}`;
+    const nameOf = (fileId: number) => files[fileId]?.title || files[fileId]?.filename || t('Image #:id', { id: fileId });
 
     return (
         <div id={id} className="cm:grid cm:gap-3">
@@ -35,11 +35,11 @@ export default function GalleryField({ field, id, value, errors, onChange }: Fie
                 <SortableList items={ids} getId={String} getLabel={nameOf} onReorder={onChange} className="cm:grid cm:gap-2">
                     {(fileId: number, { handle }: { handle: Record<string, unknown> }) => (
                         <div className="cm:flex cm:min-w-0 cm:items-center cm:gap-3 cm:rounded-md cm:border cm:bg-card cm:p-2">
-                            <SortableHandle {...handle} label={`Move ${nameOf(fileId)}`} />
+                            <SortableHandle {...handle} label={t('Move :name', { name: nameOf(fileId) })} />
                             {files[fileId]?.thumbnail && <img src={files[fileId].thumbnail} alt="" className="cm:size-10 cm:rounded cm:object-cover" />}
                             <span className="cm:min-w-0 cm:flex-1 cm:truncate cm:text-sm">{nameOf(fileId)}</span>
                             {ids[0] === fileId && <span className="cm:text-xs cm:text-muted-foreground">{t('Cover')}</span>}
-                            <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${nameOf(fileId)}`}
+                            <Button type="button" variant="ghost" size="sm" aria-label={t('Remove :name', { name: nameOf(fileId) })}
                                 onClick={() => onChange(ids.filter((other) => other !== fileId))}>{t('Remove')}</Button>
                         </div>
                     )}

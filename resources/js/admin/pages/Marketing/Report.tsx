@@ -44,7 +44,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
                 title={campaign.name}
-                description={<>Subject: {campaign.subject}{campaign.trigger ? ` · ${campaign.trigger}` : ''}{campaign.started_at ? ` · started ${when(campaign.started_at)}` : ''}{campaign.finished_at ? `, finished ${when(campaign.finished_at)}` : ''}</>}
+                description={<>{t('Subject: :subject', { subject: campaign.subject })}{campaign.trigger ? ` · ${campaign.trigger}` : ''}{campaign.started_at ? ' · ' + t('started :date', { date: when(campaign.started_at) }) : ''}{campaign.finished_at ? ', ' + t('finished :date', { date: when(campaign.finished_at) }) : ''}</>}
                 actions={<>
                     <StatusBadge tone={tones[campaign.status] ?? 'neutral'}>{statusLabel(campaign.status)}</StatusBadge>
                     {campaign.status === 'sending' && (
@@ -75,8 +75,8 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 <KpiCard kpi={{ key: 'orders', label: t('Orders'), value: stats.converted.toLocaleString(), hint: stats.converted > 0 ? stats.revenue : t('After a click') }} />
             </div>
             <p className="cm:text-xs cm:text-muted-foreground">
-                Opens are counted when the email's images load, so they are approximate: some inboxes load images for everyone, others never. A click also counts as an open.
-                An order placed within a few days of clicking counts as the email's order.
+                {t("Opens are counted when the email's images load, so they are approximate: some inboxes load images for everyone, others never. A click also counts as an open.")}{' '}
+                {t("An order placed within a few days of clicking counts as the email's order.")}
                 {stats.skipped > 0 && ' ' + t(':count not sent: they unsubscribed, already ordered, or got enough marketing emails lately (hover a status for the reason).', { count: stats.skipped.toLocaleString() })}
             </p>
 

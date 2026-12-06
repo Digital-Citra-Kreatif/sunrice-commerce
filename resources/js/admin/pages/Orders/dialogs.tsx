@@ -30,7 +30,7 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
                     <fieldset className="cm:grid cm:gap-2"><legend className="cm:mb-1 cm:text-sm cm:font-medium">{t('In this parcel')}</legend>
                         {items.map((item, index) => (
                             <label key={item.id} className="cm:flex cm:items-center cm:justify-between cm:gap-3 cm:text-sm">
-                                <span>{item.name}{item.variant_title ? ` · ${item.variant_title}` : ''} <span className="cm:text-muted-foreground">({item.unfulfilled} left)</span></span>
+                                <span>{item.name}{item.variant_title ? ` · ${item.variant_title}` : ''} <span className="cm:text-muted-foreground">{t('(:count left)', { count: item.unfulfilled })}</span></span>
                                 <Input type="number" min={0} max={item.unfulfilled} className="cm:w-20" value={form.data.items[index].quantity}
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('items', form.data.items.map((row, i) => (i === index ? { ...row, quantity: Number(e.target.value) } : row)))} />
                             </label>

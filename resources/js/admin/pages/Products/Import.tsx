@@ -93,7 +93,7 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
                     </div>
                     <div className="cm:flex cm:gap-2">
                         <Button type="button" disabled={changing.length === 0} onClick={() => router.post(adminUrl('commerce/products/import/apply'), { token: props.token })}>
-                            Apply {changing.length} {changing.length === 1 ? 'change' : 'changes'}
+                            {changing.length === 1 ? t('Apply 1 change') : t('Apply :count changes', { count: changing.length })}
                         </Button>
                         <Button asChild variant="outline"><Link href={adminUrl('commerce/products')}>{t('Cancel')}</Link></Button>
                     </div>

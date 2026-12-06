@@ -58,7 +58,7 @@ export default function ChoicesField({ field, value, onChange, errors, id, descr
                             <span key={v} className="cm:inline-flex cm:items-center cm:gap-1 cm:rounded cm:bg-muted cm:py-0.5 cm:pr-1 cm:pl-2 cm:text-xs cm:font-medium">
                                 {labelOf(v)}
                                 {collides(v) && optionOf(v)?.hint && <span className="cm:font-normal cm:text-muted-foreground">{optionOf(v)?.hint}</span>}
-                                <button type="button" aria-label={`Remove ${labelOf(v)}`} className="cm:rounded cm:p-0.5 cm:hover:bg-background cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring"
+                                <button type="button" aria-label={t('Remove :name', { name: labelOf(v) })} className="cm:rounded cm:p-0.5 cm:hover:bg-background cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring"
                                     onClick={() => toggle(v)}>
                                     <XIcon className="cm:size-3" />
                                 </button>

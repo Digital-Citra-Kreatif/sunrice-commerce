@@ -61,7 +61,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     useBreadcrumbs([
         { label: t('Shop'), href: adminUrl('commerce') },
         { label: t('Marketing'), href: adminUrl('commerce/marketing') },
-        { label: automation ? t('Automations') : 'Campaigns', href: adminUrl(listPath) },
+        { label: automation ? t('Automations') : t('Campaigns'), href: adminUrl(listPath) },
         { label: campaign.id ? campaign.name : t('New') },
     ]);
 
