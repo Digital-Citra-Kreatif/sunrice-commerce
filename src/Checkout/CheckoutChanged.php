@@ -13,9 +13,14 @@ use RuntimeException;
  */
 class CheckoutChanged extends RuntimeException
 {
-    /** @param  array<int, string>  $changes */
-    public function __construct(public readonly array $changes)
+    /**
+     * @param  array<int, string>  $changes
+     * @param  string|null  $total  the new total, formatted (null: a price on request)
+     */
+    public function __construct(public readonly array $changes, public readonly ?string $total = null)
     {
-        parent::__construct(__('commerce::checkout.errors.changed'));
+        parent::__construct($total !== null
+            ? __('commerce::checkout.errors.changed_total', ['total' => $total])
+            : __('commerce::checkout.errors.changed'));
     }
 }

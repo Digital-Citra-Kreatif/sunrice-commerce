@@ -938,7 +938,7 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-checkout__voucher-codes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
 .commerce-checkout__update { justify-self: start; min-height: 44px; font-size: 13px; font-weight: 700; }
 .commerce-checkout__submit { margin-top: 8px; min-height: 48px; }
-.commerce-checkout__status { font-size: .875rem; margin: 0 0 8px; }
+.commerce-checkout__status { font-size: .875rem; margin: 4px 0 0; }
 .commerce-checkout__status:empty { margin: 0; }
 .commerce-checkout__submit[aria-disabled="true"] { opacity: .65; cursor: default; }
 .commerce-checkout__quote { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--commerce-line); display: grid; gap: 8px; font-size: .875rem; }

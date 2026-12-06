@@ -58,6 +58,7 @@ return [
     'refresh' => [
         'updating' => 'Memperbarui total pesanan…',
         'updated' => 'Total pesanan sudah diperbarui.',
+        'changed' => 'Total Anda sekarang :total. Periksa pesanan Anda, lalu buat pesanan.',
         'failed' => 'Total belum diperbarui. Pilih Perbarui total untuk melanjutkan.',
         'update' => 'Perbarui total',
         'submitting' => 'Memproses pesanan…',
@@ -123,6 +124,7 @@ return [
         'payment' => 'Pilih metode pembayaran.',
         'paused' => 'Kami sedang tidak menerima pesanan. Silakan coba lagi nanti.',
         'changed' => 'Pesanan Anda berubah. Silakan periksa lalu buat pesanan lagi.',
+        'changed_total' => 'Pesanan Anda berubah. Total barunya :total. Periksa lalu buat pesanan lagi.',
         'points' => 'Saldo poin Anda berubah. Silakan periksa total pesanan.',
         'flash_sale' => 'Kuota flash sale baru saja habis. Silakan periksa keranjang Anda.',
         'voucher' => 'Voucher :code tidak bisa dipakai lagi.',

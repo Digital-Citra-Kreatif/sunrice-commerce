@@ -132,7 +132,7 @@ class PlaceOrder
             $this->validator->validate($data, $state, $extra);
             if ($totalsHash !== null && ! hash_equals($state->hash(), $totalsHash)) {
                 $changes = array_values(array_unique(array_column(array_filter($state->notices, fn ($n) => $n['code'] !== 'voucher_conditional'), 'message')));
-                throw new CheckoutChanged($changes);
+                throw new CheckoutChanged($changes, $state->onRequest() ? null : app(MoneyFormatter::class)->format($state->totals['total']));
             }
 
             if ($this->validator->needsAddress($data, $state)) {
