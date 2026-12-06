@@ -62,6 +62,7 @@ return [
         'not_combinable' => "This code can't be combined with :code.",
         'conditional' => ':code depends on :conditions, checked at checkout.',
         'code_used' => 'This code has already been used.',
+        'bxgy_incomplete' => 'Buy :buy and add :get more of the eligible products to use this code.',
         'condition_destination' => 'the shipping address',
         'condition_payment_method' => 'the payment method',
         'condition_shipping_method' => 'the shipping method',

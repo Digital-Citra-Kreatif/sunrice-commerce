@@ -155,6 +155,10 @@ it('applies a code from a link, or keeps it until something is in the bag', func
     $response = $this->get('/cart?voucher=NOPE')->assertRedirect('/cart');
     $notice = json_decode(rawurldecode((string) collect($response->headers->getCookies())->last(fn ($c) => $c->getName() === VoucherLinks::COOKIE)?->getValue()), true);
     expect($notice)->toMatchArray(['error' => true])->and($notice['message'])->toContain('NOPE');
+    // Encoded once in the header, as commerce.js decodes it (a second encoding left the toast empty).
+    $header = (string) collect($response->headers->getCookies())->last(fn ($c) => $c->getName() === VoucherLinks::COOKIE);
+    expect($header)->toStartWith(VoucherLinks::COOKIE.'=%7B%22message%22')
+        ->and(json_decode(rawurldecode(explode(';', substr($header, strlen(VoucherLinks::COOKIE) + 1))[0]), true)['error'])->toBeTrue();
 
     config(['commerce.storefront.voucher_links' => false]);
     $this->get('/cart?voucher=FURNI10')->assertOk();

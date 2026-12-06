@@ -120,7 +120,8 @@ class VoucherLinks
     public static function notice(string $message, bool $error = false): Cookie
     {
         return Cookie::create(self::COOKIE, rawurlencode((string) json_encode(['message' => $message, 'error' => $error])),
-            time() + 120, '/', null, request()->isSecure(), false, false, Cookie::SAMESITE_LAX);
+            // Raw: the value is URL-encoded once here (commerce.js decodes it once); a non-raw cookie would encode it again.
+            time() + 120, '/', null, request()->isSecure(), false, true, Cookie::SAMESITE_LAX);
     }
 
     protected function exists(string $code): bool

@@ -59,6 +59,7 @@ return [
         'not_combinable' => 'Kode ini tidak bisa digabung dengan :code.',
         'conditional' => ':code bergantung pada :conditions, dicek saat checkout.',
         'code_used' => 'Kode ini sudah pernah dipakai.',
+        'bxgy_incomplete' => 'Beli :buy dan tambah :get lagi dari produk yang memenuhi syarat untuk memakai kode ini.',
         'condition_destination' => 'alamat pengiriman',
         'condition_payment_method' => 'metode pembayaran',
         'condition_shipping_method' => 'metode pengiriman',

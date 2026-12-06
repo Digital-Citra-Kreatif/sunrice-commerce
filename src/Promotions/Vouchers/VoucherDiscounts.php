@@ -25,6 +25,14 @@ class VoucherDiscounts
         if (! $result->ok()) {
             return $result;
         }
+        $allocations = $voucher->type === 'free_shipping' ? [] : $this->amounts->allocations($voucher, $state, $result->lines, $result->value);
+        // Buy X get Y that frees nothing yet (only a lamp in the bag, or one item short of a set) isn't
+        // applied: the shopper is told what the offer needs instead of seeing a code that takes off nothing.
+        if ($voucher->type === 'buy_x_get_y' && $allocations === []) {
+            $bxgy = (array) $voucher->bxgy + ['buy_qty' => 1, 'get_qty' => 1];
+
+            return new Eligibility('bxgy_incomplete', params: ['buy' => (int) $bxgy['buy_qty'], 'get' => (int) $bxgy['get_qty']]);
+        }
         $state->data['vouchers'][] = $voucher;
         if ($voucher->enteredCode() !== null) {
             $state->appliedCodes[] = $voucher->enteredCode();
@@ -40,7 +48,6 @@ class VoucherDiscounts
 
             return $result;
         }
-        $allocations = $this->amounts->allocations($voucher, $state, $result->lines, $result->value);
         if ($allocations !== []) {
             $state->addAdjustment(new Adjustment('voucher:'.$voucher->id, Adjustment::DISCOUNT, $voucher->name ?: (string) $voucher->enteredCode(), array_sum($allocations),
                 ['type' => 'voucher', 'id' => $voucher->id, 'code' => $voucher->enteredCode()], $allocations, ['automatic' => $voucher->automatic]));
