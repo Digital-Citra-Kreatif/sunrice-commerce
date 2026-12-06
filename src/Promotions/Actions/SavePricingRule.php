@@ -6,7 +6,7 @@ namespace Sunrice\Commerce\Promotions\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Catalog\CatalogVersion;
 use Sunrice\Commerce\Http\Controllers\Admin\TargetLabels;
@@ -30,7 +30,7 @@ class SavePricingRule
     /** @return array<int, array<string, mixed>> */
     public function fields(): array
     {
-        $roles = Role::query()->orderBy('name')->pluck('name')->map(fn ($r) => ['value' => $r, 'label' => $r])->all();
+        $roles = PickerOptions::roles();
 
         return [
             ['handle' => 'name', 'section' => 'Rule', 'width' => 50, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],

@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 use Sunrice\Account\Settings\AccountSettings;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Marketing\Models\Campaign;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -52,8 +52,7 @@ class Audience
             'account' => ['label' => 'Account', 'group' => 'Customer', 'input' => 'select', 'options' => [
                 ['value' => 'registered', 'label' => 'Registered'], ['value' => 'guest', 'label' => 'No account yet (staff made their order)'],
             ]],
-            'role' => ['label' => 'Has the role', 'group' => 'Customer', 'input' => 'select', 'options' => array_map(fn (string $r) => ['value' => $r, 'label' => $r],
-                Role::query()->whereIn('name', app(AccountSettings::class)->roles())->pluck('name')->all())],
+            'role' => ['label' => 'Has the role', 'group' => 'Customer', 'input' => 'select', 'options' => PickerOptions::roles(app(AccountSettings::class)->roles())],
             'language' => ['label' => 'Language', 'group' => 'Customer', 'input' => 'select', 'options' => array_map(fn (string $l) => ['value' => $l, 'label' => Locales::name($l)], Locales::all())],
             'email_contains' => ['label' => 'Email address contains', 'group' => 'Customer', 'input' => 'text'],
             'province' => ['label' => 'Province (address)', 'group' => 'Customer', 'input' => 'text'],

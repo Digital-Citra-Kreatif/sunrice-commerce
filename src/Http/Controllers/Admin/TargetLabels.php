@@ -29,7 +29,7 @@ final class TargetLabels
         $title = fn (?int $entryId) => (string) ($titles[$entryId] ?? '');
         $products = $products->mapWithKeys(fn (Product $p) => [$p->id => $title($p->entry_id)]);
         $variants = $variants
-            ->mapWithKeys(fn (Variant $v) => [$v->id => trim($title($v->product->entry_id).($v->title !== '' ? ' — '.$v->title : '').($v->sku ? " ({$v->sku})" : ''))]);
+            ->mapWithKeys(fn (Variant $v) => [$v->id => trim($title($v->product->entry_id).($v->title !== '' ? ' — '.$v->title : ''))]);
         $terms = Term::query()->with('translations')->whereIn('id', $ids('term'))->get()
             ->mapWithKeys(fn (Term $t) => [$t->id => (string) ($t->translations->firstWhere('locale', Locales::default())->title ?? $t->id)]);
 

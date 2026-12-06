@@ -48,8 +48,8 @@ class TargetsApiController extends Controller
                 ->orderBy('t.title')->orderBy('commerce_variants.position')->limit(15)
                 ->get(['commerce_variants.id', 'commerce_variants.sku', 'commerce_variants.title', 't.title as product'])
                 ->each(function ($v) use (&$results) {
-                    $label = trim($v->getAttribute('product').($v->title !== '' ? ' — '.$v->title : '').($v->sku ? " ({$v->sku})" : ''));
-                    $results[] = ['type' => 'variant', 'id' => $v->id, 'label' => $label, 'group' => 'Variants'];
+                    $label = trim($v->getAttribute('product').($v->title !== '' ? ' — '.$v->title : ''));
+                    $results[] = ['type' => 'variant', 'id' => $v->id, 'label' => $label, 'group' => 'Variants', 'sku' => (string) $v->sku];
                 });
         }
         if (in_array('term', $types, true)) {
@@ -63,6 +63,19 @@ class TargetsApiController extends Controller
                     });
             }
         }
+
+        // Names only; a variant's SKU shows as a muted hint when the search matched the SKU, or two variants read the same.
+        $labels = array_count_values(array_map(fn (array $r) => mb_strtolower($r['label']), $results));
+        $results = array_map(function (array $r) use ($labels, $q): array {
+            $sku = $r['sku'] ?? '';
+            unset($r['sku']);
+            $bySku = $q !== '' && $sku !== '' && mb_stripos($sku, $q) !== false && mb_stripos($r['label'], $q) === false;
+            if ($sku !== '' && ($bySku || $labels[mb_strtolower($r['label'])] > 1)) {
+                $r['hint'] = $sku;
+            }
+
+            return $r;
+        }, $results);
 
         return response()->json(['data' => $results]);
     }

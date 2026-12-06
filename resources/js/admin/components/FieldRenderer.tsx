@@ -168,7 +168,7 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label, s
                         {options.map((o) => (
                             <label key={o.value} className="cm:flex cm:items-center cm:gap-2 cm:text-sm">
                                 <Checkbox checked={chosen.includes(o.value)} onCheckedChange={(on: boolean) => toggle(o.value, on === true)} />
-                                {o.label}
+                                {o.label}{o.hint && <span className="cm:ml-1.5 cm:text-xs cm:text-muted-foreground">{o.hint}</span>}
                             </label>
                         ))}
                     </div>
@@ -181,7 +181,7 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label, s
                     <SelectTrigger id={id} className="cm:w-full" aria-invalid={invalid} aria-describedby={describedBy}><SelectValue placeholder="—" /></SelectTrigger>
                     <SelectContent>
                         {(!field.required || chosen === SELECT_NONE) && <SelectItem value={SELECT_NONE}>—</SelectItem>}
-                        {options.map((o) => <SelectItem key={o.value} value={toSelect(o.value)}>{o.label}</SelectItem>)}
+                        {options.map((o) => <SelectItem key={o.value} value={toSelect(o.value)}>{o.label}{o.hint && <span className="cm:ml-1.5 cm:text-xs cm:text-muted-foreground">{o.hint}</span>}</SelectItem>)}
                     </SelectContent>
                 </Select>
             );

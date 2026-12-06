@@ -1,5 +1,5 @@
-import { i as T, b as t, c as L, j as a, a as d, M as re, d as ae, u as ne, R as P, e as ce, P as le, S as y, F as S } from "./main-Bkr5k2IM.js";
-import { P as ie } from "./PaymentConfirmationDialog-BCTRJGFR.js";
+import { i as T, b as t, c as L, j as a, a as d, M as re, d as ae, u as ne, R as P, e as ce, P as le, S as y, F as S } from "./main-BVT1z1cK.js";
+import { P as ie } from "./PaymentConfirmationDialog-BSvar8WZ.js";
 function de({ order: o, couriers: r, onClose: N }) {
   const { Dialog: s, DialogContent: F, DialogFooter: p, DialogHeader: g, DialogTitle: f, Button: u, Input: l, Label: k } = L, b = o.items.filter((n) => n.unfulfilled > 0), c = T.useForm({
     courier: r[0]?.key ?? "",
@@ -176,7 +176,7 @@ function ue(o) {
           "Placed ",
           v(r.placed_at),
           " · ",
-          r.channel,
+          r.channel_label ?? r.channel,
           r.trashed ? " · in the trash" : ""
         ] }),
         back: { href: d("commerce/orders"), label: "Back to orders" },

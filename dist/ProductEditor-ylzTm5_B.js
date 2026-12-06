@@ -1,11 +1,11 @@
-import { b as e, p as Q, j as d, c as D, M as ae, R as N, H as V, I as X, l as G, a as E, g as R, t as re, J as W, L, S as se, n as oe, d as ce, i as de, e as me } from "./main-Bkr5k2IM.js";
+import { b as e, p as Q, j as d, c as D, M as ae, R as N, H as V, I as X, l as G, a as E, g as R, t as re, J as se, L as W, N as L, S as oe, n as ce, d as de, i as me, e as ue } from "./main-BVT1z1cK.js";
 function O() {
   return (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`).replace(/-/g, "").slice(0, 32);
 }
 function Y(t) {
   return Object.keys(t).sort().map((n) => `${n}=${t[n]}`).join("|");
 }
-function ue(t) {
+function he(t) {
   let n = [{}];
   for (const i of t) {
     if (i.values.length === 0) return [];
@@ -17,9 +17,9 @@ function ue(t) {
   }
   return t.length === 0 ? [] : n;
 }
-function he(t, n, i, r = 100) {
+function pe(t, n, i, r = 100) {
   const s = new Map(n.map((l) => [Y(l.options), l]));
-  return ue(t).slice(0, r).map((l) => {
+  return he(t).slice(0, r).map((l) => {
     const a = s.get(Y(l));
     return a ? { ...a, options: l } : { ...i, id: O(), sku: null, options: l, active: !0, price: i.price ?? 0 };
   });
@@ -100,9 +100,9 @@ function U({ id: t, label: n, checked: i, onChange: r, hint: s, disabled: l = !1
     ] })
   ] });
 }
-const pe = "cm:h-10 cm:w-full cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm";
+const ge = "cm:h-10 cm:w-full cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm";
 function I({ id: t, value: n, onChange: i, options: r }) {
-  return /* @__PURE__ */ e("select", { id: t, className: pe, value: n, onChange: (s) => i(s.target.value), children: r.map(([s, l]) => /* @__PURE__ */ e("option", { value: s, children: l }, s)) });
+  return /* @__PURE__ */ e("select", { id: t, className: ge, value: n, onChange: (s) => i(s.target.value), children: r.map(([s, l]) => /* @__PURE__ */ e("option", { value: s, children: l }, s)) });
 }
 function A({ title: t, description: n, children: i, actions: r }) {
   return /* @__PURE__ */ d("section", { className: "cm:grid cm:gap-4", children: [
@@ -116,7 +116,7 @@ function A({ title: t, description: n, children: i, actions: r }) {
     i
   ] });
 }
-function ge({ value: t, update: n, path: i }) {
+function fe({ value: t, update: n, path: i }) {
   const { Button: r, Input: s } = D, l = t.bundle ?? { pricing: "fixed", value: 0, items: [] }, [a, o] = N.useState({}), [h, y] = N.useState(""), [C, g] = N.useState([]), _ = l.items.map((c) => c.variant_id).filter((c) => !!c);
   N.useEffect(() => {
     const c = _.filter((p) => !(p in a));
@@ -207,10 +207,10 @@ function ge({ value: t, update: n, path: i }) {
     ] })
   ] });
 }
-function fe() {
+function be() {
   return decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? "");
 }
-function be({ value: t, update: n, path: i }) {
+function ve({ value: t, update: n, path: i }) {
   const { Button: r } = D, [s, l] = N.useState(!1), a = N.useRef(null), o = t.delivery ?? { modes: ["link", "account"], download_limit: null, expiry_days: null }, h = (g) => n({ delivery: { ...o, ...g } }), y = (g, _) => n({ downloads: t.downloads.map(($, u) => u === g ? { ...$, ..._ } : $) }), C = async (g) => {
     if (g?.length) {
       l(!0);
@@ -219,7 +219,7 @@ function be({ value: t, update: n, path: i }) {
         for (const $ of Array.from(g)) {
           const u = new FormData();
           u.append("file", $);
-          const v = await fetch(E("commerce/api/downloads"), { method: "POST", body: u, headers: { "X-XSRF-TOKEN": fe(), Accept: "application/json" }, credentials: "same-origin" }), S = await v.json();
+          const v = await fetch(E("commerce/api/downloads"), { method: "POST", body: u, headers: { "X-XSRF-TOKEN": be(), Accept: "application/json" }, credentials: "same-origin" }), S = await v.json();
           if (!v.ok) throw new Error(S.message ?? "Upload failed");
           _.push({ id: O(), type: "file", file_id: S.data.id, url: null, name: $.name.replace(/\.[^.]+$/, ""), file: S.data });
         }
@@ -294,7 +294,7 @@ const Z = [
   ["external", "Links to other shops"],
   ["none", "No button"]
 ];
-function ve({ value: t, update: n, updateVariant: i, config: r, purchaseDefault: s, entryId: l, path: a }) {
+function ye({ value: t, update: n, updateVariant: i, config: r, purchaseDefault: s, entryId: l, path: a }) {
   const { Button: o } = D, h = [["simple", "Simple product"]];
   (r.features.variants || t.type === "variable") && h.push(["variable", "Variable product (sizes, colors…)"]), (r.features.bundles || t.type === "bundle") && h.push(["bundle", "Bundle of other products"]);
   const y = t.variants[0], g = t.external_links.some((f) => f.url) ? s?.with_links : s?.without_links, _ = Z.find(([f]) => f === g?.type)?.[1], $ = g?.source_name ? `${g.source} settings (${g.source_name})` : `${g?.source ?? "store"} settings`, u = _ ? `Default · ${_}` : "Default · Inherit settings", v = t.purchase_mode === "default" ? _ ? `Inherited from ${$}.` : "Uses the closest saved setting in brand, category, or store." : "This product overrides the inherited setting.", S = t.purchase_mode === "external" || t.purchase_mode === "default" && s?.with_links.type === "external";
@@ -365,7 +365,7 @@ function ve({ value: t, update: n, updateVariant: i, config: r, purchaseDefault:
           id: `${a}-tax`,
           value: t.tax_class ?? "",
           onChange: (f) => n({ tax_class: f || null }),
-          options: [["", "Standard"], ...r.tax_classes.filter((f) => f !== "standard").map((f) => [f, f])]
+          options: [["", "Standard"], ...r.tax_classes.filter((f) => f !== "standard").map((f) => [f, se(f)])]
         }
       ) }),
       /* @__PURE__ */ e(U, { id: `${a}-featured`, label: "Featured", checked: t.featured, onChange: (f) => n({ featured: f }), hint: "Shown first when sorting by featured." })
@@ -380,7 +380,7 @@ function ne({ variantKey: t, tab: n, sku: i }) {
       s && /* @__PURE__ */ e(o, { type: "button", size: "sm", variant: "outline", onClick: () => a(!0), children: "Adjust stock" })
     ] }),
     l && s && /* @__PURE__ */ e(
-      ye,
+      ke,
       {
         id: r.id,
         stock: r.stock_quantity,
@@ -393,7 +393,7 @@ function ne({ variantKey: t, tab: n, sku: i }) {
     )
   ] });
 }
-function ye({ id: t, stock: n, sku: i, reasons: r, onClose: s, onAdjusted: l }) {
+function ke({ id: t, stock: n, sku: i, reasons: r, onClose: s, onAdjusted: l }) {
   const { Button: a, Dialog: o, DialogContent: h, DialogDescription: y, DialogFooter: C, DialogHeader: g, DialogTitle: _, Input: $ } = D, [u, v] = N.useState("add"), [S, f] = N.useState(""), [c, x] = N.useState(r[0]), [p, w] = N.useState(null), [m, k] = N.useState(""), [F, M] = N.useState(!1), q = N.useId();
   async function le(T) {
     if (T.preventDefault(), T.stopPropagation(), !(F || m || S === "")) {
@@ -471,7 +471,7 @@ function ye({ id: t, stock: n, sku: i, reasons: r, onClose: s, onAdjusted: l }) 
     ] })
   ] }) });
 }
-function ke(t) {
+function _e(t) {
   const { value: n, updateVariant: i, live: r, path: s } = t, l = n.variants[0];
   if (!l) return null;
   const a = r?.variants[l.id];
@@ -509,7 +509,7 @@ function ke(t) {
     ) })
   ] });
 }
-function _e({ value: t, update: n, path: i, config: r }) {
+function $e({ value: t, update: n, path: i, config: r }) {
   const { Button: s } = D, l = Object.fromEntries((r.attribute_taxonomies ?? []).flatMap((o) => o.terms.map((h) => [h.id, h.title]))), a = (o, h) => n({ tiers: t.tiers.map((y, C) => C === o ? { ...y, ...h } : y) });
   return /* @__PURE__ */ d(
     A,
@@ -555,7 +555,7 @@ function _e({ value: t, update: n, path: i, config: r }) {
     }
   );
 }
-function $e({ value: t, update: n, updateVariant: i, path: r }) {
+function xe({ value: t, update: n, updateVariant: i, path: r }) {
   const s = t.variants[0];
   if (!s) return null;
   const l = (a) => t.type === "variable" ? n({ variants: t.variants.map((o) => ({ ...o, ...a })) }) : i(0, a);
@@ -591,7 +591,7 @@ const J = {
   active: !0,
   downloads: []
 }, H = (t) => t.flatMap((n) => n.price === null ? [] : [n.price]);
-function xe({ option: t, onChange: n, onRemove: i, config: r, path: s }) {
+function we({ option: t, onChange: n, onRemove: i, config: r, path: s }) {
   const { Button: l, Input: a, Badge: o } = D, [h, y] = N.useState(""), C = () => {
     const u = h.split(",").map((v) => v.trim()).filter(Boolean).filter((v) => !t.values.some((S) => (S.label ?? "").toLowerCase() === v.toLowerCase()));
     u.length && n({ ...t, values: [...t.values, ...u.map((v) => ({ id: O(), label: v }))] }), y("");
@@ -622,7 +622,7 @@ function xe({ option: t, onChange: n, onRemove: i, config: r, path: s }) {
       /* @__PURE__ */ e(l, { type: "button", variant: "ghost", size: "sm", onClick: i, children: "Remove option" })
     ] }),
     t.taxonomy ? /* @__PURE__ */ e(
-      oe,
+      ce,
       {
         fields: [{ handle: "terms", type: "terms", label: "Values", config: {
           multiple: !0,
@@ -658,7 +658,7 @@ function xe({ option: t, onChange: n, onRemove: i, config: r, path: s }) {
     ] })
   ] });
 }
-function we({ variant: t, index: n, updateVariant: i, tab: r }) {
+function Ce({ variant: t, index: n, updateVariant: i, tab: r }) {
   const { MediaPickerInput: s } = D, l = `${r.path}-v${n}`, a = r.live?.variants[t.id];
   return /* @__PURE__ */ d("div", { className: "cm:grid cm:gap-4 cm:bg-muted/40 cm:p-4", children: [
     /* @__PURE__ */ d(P, { cols: 4, children: [
@@ -695,8 +695,8 @@ function we({ variant: t, index: n, updateVariant: i, tab: r }) {
     /* @__PURE__ */ e(b, { label: "Image", htmlFor: `${l}-image`, children: /* @__PURE__ */ e(s, { id: `${l}-image`, value: t.image, types: ["image"], onChange: (o) => i(n, { image: o }) }) })
   ] });
 }
-function Ce(t) {
-  const { value: n, update: i, updateVariant: r, config: s, entryId: l, live: a } = t, { Button: o, Table: h, TableBody: y, TableCell: C, TableHead: g, TableHeader: _, TableRow: $, Switch: u } = D, [v, S] = N.useState(null), f = Object.fromEntries(t.config.attribute_taxonomies.flatMap((p) => p.terms.map((w) => [w.id, w.title]))), c = n.variants[0] ?? { ...J, id: O() }, x = (p = n.options) => i({ options: p, variants: he(p, n.variants, { ...c, initial_stock: null, image: null }, s.max_variants) });
+function Ne(t) {
+  const { value: n, update: i, updateVariant: r, config: s, entryId: l, live: a } = t, { Button: o, Table: h, TableBody: y, TableCell: C, TableHead: g, TableHeader: _, TableRow: $, Switch: u } = D, [v, S] = N.useState(null), f = Object.fromEntries(t.config.attribute_taxonomies.flatMap((p) => p.terms.map((w) => [w.id, w.title]))), c = n.variants[0] ?? { ...J, id: O() }, x = (p = n.options) => i({ options: p, variants: pe(p, n.variants, { ...c, initial_stock: null, image: null }, s.max_variants) });
   return /* @__PURE__ */ d("div", { className: "cm:grid cm:gap-6", children: [
     /* @__PURE__ */ e(
       A,
@@ -705,7 +705,7 @@ function Ce(t) {
         description: `Up to ${s.max_options} options, such as size and color. Variants are made for every combination.`,
         actions: n.options.length < s.max_options && /* @__PURE__ */ e(o, { type: "button", variant: "outline", size: "sm", onClick: () => i({ options: [...n.options, { id: O(), name: "", taxonomy: null, values: [] }] }), children: "Add option" }),
         children: n.options.map((p, w) => /* @__PURE__ */ e(
-          xe,
+          we,
           {
             option: p,
             config: s,
@@ -742,11 +742,11 @@ function Ce(t) {
                   /* @__PURE__ */ e(C, { className: "cm:min-w-36", children: /* @__PURE__ */ e(te, { value: p.sku, entryId: l, onChange: (k) => r(w, { sku: k }) }) }),
                   /* @__PURE__ */ e(C, { className: "cm:min-w-32", children: /* @__PURE__ */ e(B, { value: p.price, placeholder: "On request", onChange: (k) => r(w, { price: k }) }) }),
                   /* @__PURE__ */ e(C, { className: "cm:min-w-32", children: /* @__PURE__ */ e(B, { value: p.compare_at_price, onChange: (k) => r(w, { compare_at_price: k }) }) }),
-                  s.features.inventory && /* @__PURE__ */ e(C, { className: "cm:whitespace-nowrap cm:text-sm", children: p.track_stock ? m?.stock_quantity ?? p.initial_stock ?? 0 : /* @__PURE__ */ e(se, { children: p.stock_status.replace("_", " ") }) }),
+                  s.features.inventory && /* @__PURE__ */ e(C, { className: "cm:whitespace-nowrap cm:text-sm", children: p.track_stock ? m?.stock_quantity ?? p.initial_stock ?? 0 : /* @__PURE__ */ e(oe, { children: p.stock_status.replace("_", " ") }) }),
                   /* @__PURE__ */ e(C, { children: /* @__PURE__ */ e(u, { checked: p.active, "aria-label": "Sell this variant", onCheckedChange: (k) => r(w, { active: k }) }) }),
                   /* @__PURE__ */ e(C, { children: /* @__PURE__ */ e(o, { type: "button", variant: "ghost", size: "sm", "aria-expanded": v === p.id, onClick: () => S(v === p.id ? null : p.id), children: v === p.id ? "Close" : "More" }) })
                 ] }),
-                v === p.id && /* @__PURE__ */ e($, { children: /* @__PURE__ */ e(C, { colSpan: 7, className: "cm:p-0", children: /* @__PURE__ */ e(we, { variant: p, index: w, updateVariant: r, tab: t }) }) })
+                v === p.id && /* @__PURE__ */ e($, { children: /* @__PURE__ */ e(C, { colSpan: 7, className: "cm:p-0", children: /* @__PURE__ */ e(Ce, { variant: p, index: w, updateVariant: r, tab: t }) }) })
               ] }, p.id);
             }) })
           ] }) }),
@@ -763,7 +763,7 @@ function Ce(t) {
     )
   ] });
 }
-function Ne(t) {
+function Se(t) {
   const n = t ?? {}, i = (n.variants?.length ? n.variants : [{ ...J, id: O() }]).map((r) => ({ ...J, ...r, id: r.id ?? O() }));
   return {
     type: n.type ?? "simple",
@@ -782,9 +782,9 @@ function Ne(t) {
     tiers: n.tiers ?? []
   };
 }
-function Fe({ field: t, value: n, onChange: i, errors: r, id: s = "data-product" }) {
-  ce();
-  const l = t.config ?? {}, a = Ne(n), { props: o } = de.usePage(), h = o.entry?.id ?? null, [y, C] = N.useState(), [g, _] = N.useState(null);
+function qe({ field: t, value: n, onChange: i, errors: r, id: s = "data-product" }) {
+  de();
+  const l = t.config ?? {}, a = Se(n), { props: o } = me.usePage(), h = o.entry?.id ?? null, [y, C] = N.useState(), [g, _] = N.useState(null);
   N.useEffect(() => {
     if (!h) return;
     const m = new AbortController();
@@ -796,9 +796,9 @@ function Fe({ field: t, value: n, onChange: i, errors: r, id: s = "data-product"
   const $ = (m) => {
     const k = { ...a, ...m };
     k.downloadable && (k.requires_shipping = !1), m.type && m.type !== "variable" && (k.options = [], k.variants = [{ ...k.variants[0], options: {} }]), m.type === "bundle" && !k.bundle && (k.bundle = { pricing: "fixed", value: 0, items: [] }), i(k);
-  }, u = (m, k) => $({ variants: a.variants.map((F, M) => M === m ? { ...F, ...k } : F) }), v = [{ key: "general", label: "General", render: (m) => /* @__PURE__ */ e(ve, { ...m }) }];
-  a.type === "variable" && v.push({ key: "variants", label: "Variants", render: (m) => /* @__PURE__ */ e(Ce, { ...m }) }), a.type === "bundle" && v.push({ key: "bundle", label: "Bundle", render: (m) => /* @__PURE__ */ e(ge, { ...m }) }), a.type !== "variable" && (l.features?.inventory ?? !0) && v.push({ key: "inventory", label: "Inventory", render: (m) => /* @__PURE__ */ e(ke, { ...m }) }), a.requires_shipping && v.push({ key: "shipping", label: "Shipping", render: (m) => /* @__PURE__ */ e($e, { ...m }) }), (l.features?.pricing_rules !== !1 || a.tiers.length > 0) && v.push({ key: "pricing", label: "Bulk pricing", render: (m) => /* @__PURE__ */ e(_e, { ...m }) }), a.downloadable && v.push({ key: "digital", label: "Digital", render: (m) => /* @__PURE__ */ e(be, { ...m }) });
-  for (const [m, k] of Object.entries(me.productTabs()))
+  }, u = (m, k) => $({ variants: a.variants.map((F, M) => M === m ? { ...F, ...k } : F) }), v = [{ key: "general", label: "General", render: (m) => /* @__PURE__ */ e(ye, { ...m }) }];
+  a.type === "variable" && v.push({ key: "variants", label: "Variants", render: (m) => /* @__PURE__ */ e(Ne, { ...m }) }), a.type === "bundle" && v.push({ key: "bundle", label: "Bundle", render: (m) => /* @__PURE__ */ e(fe, { ...m }) }), a.type !== "variable" && (l.features?.inventory ?? !0) && v.push({ key: "inventory", label: "Inventory", render: (m) => /* @__PURE__ */ e(_e, { ...m }) }), a.requires_shipping && v.push({ key: "shipping", label: "Shipping", render: (m) => /* @__PURE__ */ e(xe, { ...m }) }), (l.features?.pricing_rules !== !1 || a.tiers.length > 0) && v.push({ key: "pricing", label: "Bulk pricing", render: (m) => /* @__PURE__ */ e($e, { ...m }) }), a.downloadable && v.push({ key: "digital", label: "Digital", render: (m) => /* @__PURE__ */ e(ve, { ...m }) });
+  for (const [m, k] of Object.entries(ue.productTabs()))
     v.push({ key: `ext-${m}`, label: k.label ?? m, render: (F) => /* @__PURE__ */ e(k, { ...F }) });
   const [S, f] = N.useState("general"), c = v.find((m) => m.key === S) ?? v[0], x = r?.[""], p = (m, k, F) => {
     _((M) => {
@@ -831,5 +831,5 @@ function Fe({ field: t, value: n, onChange: i, errors: r, id: s = "data-product"
   ] });
 }
 export {
-  Fe as default
+  qe as default
 };

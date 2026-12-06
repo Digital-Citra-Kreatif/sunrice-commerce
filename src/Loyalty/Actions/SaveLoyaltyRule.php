@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Loyalty\Actions;
 
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Catalog\CatalogVersion;
 use Sunrice\Commerce\Http\Controllers\Admin\TargetLabels;
@@ -30,7 +30,7 @@ class SaveLoyaltyRule
     /** @return array<int, array<string, mixed>> */
     public function fields(): array
     {
-        $roles = Role::query()->orderBy('name')->pluck('name')->map(fn ($r) => ['value' => $r, 'label' => $r])->all();
+        $roles = PickerOptions::roles();
         $isRate = ['field' => 'type', 'operator' => 'equals', 'value' => 'rate'];
         $isMultiplier = ['field' => 'type', 'operator' => 'equals', 'value' => 'multiplier'];
 

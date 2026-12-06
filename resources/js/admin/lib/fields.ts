@@ -33,14 +33,26 @@ export function isShown(field: FieldDef, values: Record<string, unknown>): boole
     return 'rules' in condition && condition.match === 'any' ? met.includes(true) : !met.includes(false);
 }
 
-export type Option = { value: string; label: string };
+/** A choice: what is stored, the name staff read, and (only where two names collide, or for developer keys) a muted hint. */
+export type Option = { value: string; label: string; hint?: string };
 
-/** A select's options: strings, or {value, label}. */
+/** A select's options: strings, or {value, label, hint?}. */
 export function optionsOf(field: FieldDef): Option[] {
     const raw = field.config?.options;
     if (!Array.isArray(raw)) return [];
 
-    return raw.map((o) => (typeof o === 'object' && o !== null ? { value: String((o as Option).value), label: String((o as Option).label ?? (o as Option).value) } : { value: String(o), label: String(o) }));
+    return raw.map((o) => {
+        if (typeof o !== 'object' || o === null) return { value: String(o), label: String(o) };
+        const option = o as Option;
+        const hint = typeof option.hint === 'string' && option.hint !== '' ? option.hint : undefined;
+
+        return { value: String(option.value), label: String(option.label ?? option.value), ...(hint ? { hint } : {}) };
+    });
+}
+
+/** A stored key as words: "zero_rated" reads "Zero rated"; anything with capitals or spaces stays (as PickerOptions::words()). */
+export function words(key: string): string {
+    return /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(key) ? key.charAt(0).toUpperCase() + key.slice(1).replace(/[-_]/g, ' ') : key;
 }
 
 /** The errors under a path, by the rest of their path ('' for the path itself). */

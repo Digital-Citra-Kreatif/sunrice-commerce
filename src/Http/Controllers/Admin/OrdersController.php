@@ -16,6 +16,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Admin\Preferences\Preferences;
 use Sunrice\Commerce\Admin\PaymentConfirmationDetails;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -395,7 +396,7 @@ class OrdersController extends Controller
                 'status' => $order->status, 'status_label' => OrderStatus::label($order->status),
                 'payment_status' => $order->payment_status, 'payment_label' => OrderStatus::label($order->payment_status, 'payment'),
                 'fulfillment_status' => $order->fulfillment_status, 'fulfillment_label' => OrderStatus::label($order->fulfillment_status, 'fulfillment'),
-                'channel' => $order->channel, 'selling_mode' => $order->selling_mode, 'locale' => $order->locale,
+                'channel' => $order->channel, 'channel_label' => PickerOptions::channel($order->channel), 'selling_mode' => $order->selling_mode, 'locale' => $order->locale,
                 'placed_at' => $order->placed_at?->toIso8601String(), 'expires_at' => $order->expires_at?->toIso8601String(),
                 'paid_at' => $order->paid_at?->toIso8601String(), 'completed_at' => $order->completed_at?->toIso8601String(),
                 'cancelled_at' => $order->cancelled_at?->toIso8601String(), 'cancel_reason' => $order->cancel_reason,
@@ -442,7 +443,7 @@ class OrdersController extends Controller
                     'proof_url' => $c->proof_path !== null && $canVerify ? route('sunrice.admin.commerce.confirmations.proof', $c, false) : null,
                     'can_review' => $c->status === 'submitted' && $canVerify,
                     'review' => $c->status === 'submitted' && $canVerify ? PaymentConfirmationDetails::make($c, $order, $money) : null])->values()->all(),
-                'shipments' => $order->shipments->map(fn ($s) => ['id' => $s->id, 'courier' => $s->courier_name ?? $s->courier, 'service' => $s->service,
+                'shipments' => $order->shipments->map(fn ($s) => ['id' => $s->id, 'courier' => $s->courier_name ?? ($couriers->all()[$s->courier]['name'] ?? $s->courier), 'service' => $s->service,
                     'tracking_number' => $s->tracking_number, 'tracking_url' => $s->tracking_url, 'status' => $s->status,
                     'shipped_at' => $s->shipped_at?->toIso8601String(), 'delivered_at' => $s->delivered_at?->toIso8601String(),
                     'items' => collect((array) $s->items)->map(fn ($row) => ['name' => $order->items->firstWhere('id', $row['order_item_id'])?->title(), 'quantity' => $row['quantity']])->all()])->values()->all(),
@@ -841,7 +842,7 @@ class OrdersController extends Controller
             'payment_method' => $order->payment_method_title,
             'shipping_method' => $order->shipping_method['label'] ?? null,
             'city' => $order->shipping_address['city'] ?? null,
-            'channel' => $order->channel,
+            'channel' => PickerOptions::channel($order->channel),
             'email' => $order->email,
             'phone' => $order->phone,
         ];
@@ -858,7 +859,7 @@ class OrdersController extends Controller
             ['key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => $options(array_values(array_unique([...OrderStatus::ORDER_STATUSES, ...OrderStatus::QUOTE_STATUSES])))],
             ['key' => 'payment', 'label' => 'Payment', 'type' => 'select', 'options' => $options(OrderStatus::PAYMENT_STATUSES, 'payment')],
             ['key' => 'fulfillment', 'label' => 'Shipping', 'type' => 'select', 'options' => $options(OrderStatus::FULFILLMENT_STATUSES, 'fulfillment')],
-            ['key' => 'payment_method', 'label' => 'Payment method', 'type' => 'select', 'options' => $methods->map(fn ($title, $key) => ['value' => $key, 'label' => $title ?: $key])->values()->all()],
+            ['key' => 'payment_method', 'label' => 'Payment method', 'type' => 'select', 'options' => PickerOptions::paymentMethods($methods->all())],
             ['key' => 'shipping_method', 'label' => 'Shipping method', 'type' => 'select', 'options' => [
                 ['value' => 'flat', 'label' => 'Flat rate'], ['value' => 'weight', 'label' => 'By weight'], ['value' => 'free', 'label' => 'Free'], ['value' => 'pickup', 'label' => 'Pickup'],
             ]],
@@ -866,7 +867,7 @@ class OrdersController extends Controller
                 ['value' => 'today', 'label' => 'Today'], ['value' => '7d', 'label' => 'Last 7 days'], ['value' => '30d', 'label' => 'Last 30 days'],
                 ['value' => 'month', 'label' => 'This month'], ['value' => 'last_month', 'label' => 'Last month'],
             ]],
-            ['key' => 'channel', 'label' => 'Channel', 'type' => 'select', 'options' => array_map(fn ($c) => ['value' => $c, 'label' => ucfirst($c)], ['storefront', 'admin', 'whatsapp', 'mcp', 'api'])],
+            ['key' => 'channel', 'label' => 'Channel', 'type' => 'select', 'options' => PickerOptions::channels()],
             ['key' => 'trashed', 'label' => 'Trash', 'type' => 'select', 'options' => [['value' => 'only', 'label' => 'In the trash']]],
         ];
     }

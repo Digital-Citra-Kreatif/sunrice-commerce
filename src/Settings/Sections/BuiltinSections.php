@@ -6,11 +6,11 @@ namespace Sunrice\Commerce\Settings\Sections;
 
 use Closure;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Role;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Site\WhatsApp;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Catalog\ProductContentFields;
 use Sunrice\Commerce\Catalog\ProductDefaults;
@@ -130,7 +130,7 @@ final class BuiltinSections
     /** @return array<int, array<string, mixed>> */
     protected static function catalog(): array
     {
-        $roles = Role::query()->orderBy('name')->pluck('name')->map(fn (string $r) => ['value' => $r, 'label' => $r])->all();
+        $roles = PickerOptions::roles();
         $taxonomies = Taxonomy::query()->orderBy('title')->get()->map(fn (Taxonomy $t) => ['value' => $t->handle, 'label' => $t->title])->all();
         $choosePage = ['field' => 'continue_shopping_mode', 'operator' => 'equals', 'value' => 'page'];
         $target = fn (string $kind): array => ['match' => 'all', 'rules' => [

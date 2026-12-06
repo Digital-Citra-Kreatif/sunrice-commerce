@@ -82,6 +82,20 @@ lists them (`[{value, label}]` or strings), or `config.source` fills them when t
 typed unless `creatable` is `false`; `uppercase` stores them in capitals. A comma-separated string
 is read as its parts.
 
+Pickers show names, never stored codes. Sources name payment methods by the store's own titles
+("Cash on delivery"), shipping kinds by the store's methods of that kind ("Store pickup"; the kind,
+e.g. "Local pickup", as a muted hint), roles as people read them ("Shop manager" for
+`shop-manager`) and places without their codes. An option may carry a `hint` (`[{value, label,
+hint}]`), shown muted beside the name; `Admin\PickerOptions::distinct($options)` adds the value
+as the hint only where two labels read the same. Build your own options the same way:
+
+```php
+use Sunrice\Commerce\Admin\PickerOptions;
+
+['handle' => 'roles', 'type' => 'select', 'label' => 'Roles', 'config' => ['options' => PickerOptions::roles(), 'multiple' => true]],
+['handle' => 'methods', 'type' => 'commerce_choices', 'label' => 'Payment methods', 'config' => ['source' => 'payment_methods', 'creatable' => false]],
+```
+
 `commerce_datetime_range` stores `{start, end}` as ISO 8601 in the store's timezone (`app.timezone`).
 The admin input shows and takes the store's wall-clock time, whatever the device's zone, and says
 which zone it is ("Store time (Asia/Jakarta)"); a value sent without an offset is read in that zone,
