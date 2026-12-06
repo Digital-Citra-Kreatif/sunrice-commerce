@@ -72,7 +72,9 @@ it('serves documents to staff with permission and invoices to verified customers
     $this->post('/admin/commerce/orders/bulk', ['action' => 'packing_slips', 'ids' => [$this->order->id]])->assertRedirect();
 
     actAsOwnerOf($this->order);
-    $this->get("/order/{$this->order->order_key}/invoice")->assertNotFound(); // unpaid
+    $this->get("/order/{$this->order->order_key}/invoice")->assertOk(); // unpaid: offered by default (customer_invoice_before_payment)
+    app(StoreSettings::class)->saveSection('documents', ['customer_invoice_before_payment' => false]);
+    $this->get("/order/{$this->order->order_key}/invoice")->assertNotFound(); // unpaid, paid-only store
     $this->order->forceFill(['payment_status' => 'paid', 'status' => 'processing'])->save();
     $this->get("/order/{$this->order->order_key}/invoice")->assertOk()->assertHeader('Content-Type', 'application/pdf');
     app(StoreSettings::class)->saveSection('documents', ['customer_invoice_download' => false]);

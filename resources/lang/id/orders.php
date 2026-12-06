@@ -43,6 +43,17 @@ return [
         'partly_picked_up' => 'Sebagian sudah diambil',
         'picked_up' => 'Sudah diambil',
     ],
+    'cancellation' => [
+        'customer' => 'Dibatalkan oleh Anda pada :date.',
+        'store' => 'Dibatalkan oleh toko pada :date.',
+        'automatic' => 'Dibatalkan otomatis pada :date.',
+        'automatic_unpaid' => 'Dibatalkan otomatis pada :date: pembayaran tidak diterima tepat waktu.',
+        'customer_undated' => 'Dibatalkan oleh Anda.',
+        'store_undated' => 'Dibatalkan oleh toko.',
+        'automatic_undated' => 'Dibatalkan otomatis.',
+        'automatic_unpaid_undated' => 'Dibatalkan otomatis: pembayaran tidak diterima tepat waktu.',
+        'reason' => 'Alasan: :reason',
+    ],
     'transition' => [
         'not_allowed' => 'Pesanan tidak bisa berubah dari :from ke :to.',
         'hold_back' => 'Pesanan yang ditahan hanya bisa kembali ke :status.',

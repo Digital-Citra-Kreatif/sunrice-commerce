@@ -43,6 +43,17 @@ return [
         'partly_picked_up' => 'Partly picked up',
         'picked_up' => 'Picked up',
     ],
+    'cancellation' => [
+        'customer' => 'Cancelled by you on :date.',
+        'store' => 'Cancelled by the store on :date.',
+        'automatic' => 'Cancelled automatically on :date.',
+        'automatic_unpaid' => 'Cancelled automatically on :date: the payment wasn\'t received in time.',
+        'customer_undated' => 'Cancelled by you.',
+        'store_undated' => 'Cancelled by the store.',
+        'automatic_undated' => 'Cancelled automatically.',
+        'automatic_unpaid_undated' => 'Cancelled automatically: the payment wasn\'t received in time.',
+        'reason' => 'Reason: :reason',
+    ],
     'transition' => [
         'not_allowed' => 'An order can\'t go from :from to :to.',
         'hold_back' => 'An order on hold can only go back to :status.',

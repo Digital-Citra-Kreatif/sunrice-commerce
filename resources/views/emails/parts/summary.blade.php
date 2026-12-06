@@ -14,7 +14,7 @@
 | {{ __('commerce::checkout.manual_discount') }} | | -{{ $money->format($order->discount_total) }} |
 @endif
 @if ($order->shipping_method)
-| {{ __('commerce::documents.shipping') }} ({{ $order->shipping_method['label'] ?? '' }}) | | {{ $money->format($order->shipping_total) }} |
+| {{ __('commerce::documents.shipping') }} ({{ $order->shipping_method['label'] ?? '' }}) | | {{ (int) $order->shipping_total === 0 ? __('commerce::checkout.free') : $money->format($order->shipping_total) }} |
 @endif
 @foreach ($order->adjustments()->whereIn('kind', ['fee', 'unique_code'])->get() as $a)
 | {{ $a->label }} | | {{ $money->format($a->amount) }} |

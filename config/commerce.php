@@ -568,6 +568,7 @@ return [
             'invoice_number_reset' => 'monthly',
             'invoice_assigned_on' => 'placed',
             'customer_invoice_download' => true,
+            'customer_invoice_before_payment' => true,
             'footer' => null,
         ],
         'digital' => [

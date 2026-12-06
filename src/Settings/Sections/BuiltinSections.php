@@ -321,6 +321,8 @@ final class BuiltinSections
             ['handle' => 'invoice_number_reset', 'type' => 'select', 'label' => 'Restart the invoice counter', 'config' => ['options' => self::options(['never' => 'Never', 'yearly' => 'Every year', 'monthly' => 'Every month', 'daily' => 'Every day'])]],
             ['handle' => 'invoice_assigned_on', 'type' => 'select', 'label' => 'Give the invoice number', 'config' => ['options' => self::options(['placed' => 'When the order is placed', 'paid' => 'When it is paid'])]],
             ['handle' => 'customer_invoice_download', 'type' => 'toggle', 'label' => 'Customers can download invoices'],
+            ['handle' => 'customer_invoice_before_payment', 'type' => 'toggle', 'label' => 'Also before payment',
+                'instructions' => 'The invoice shows "Unpaid" and the bank accounts to transfer to. Off: only once paid.'],
             ['handle' => 'footer', 'type' => 'textarea', 'label' => 'Invoice footer', 'instructions' => 'Bank details, thank-you note…', 'config' => ['max' => 1000]],
         ];
     }

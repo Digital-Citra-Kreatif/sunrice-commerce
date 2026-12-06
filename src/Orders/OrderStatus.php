@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Orders;
 
+use Illuminate\Support\Carbon;
+
 /**
  * The three states of an order (status, payment, fulfilment) and the
  * quote statuses, with their labels (commerce::orders.status.*).
@@ -104,6 +106,53 @@ final class OrderStatus
      * says something the status doesn't (paid, deposit paid, refunded, failed). Unpaid and awaiting
      * confirmation are already in the status.
      */
+    /**
+     * Who cancelled the order, for shoppers: by = customer, store (staff or an AI tool on their behalf) or
+     * automatic (the system or a payment gateway, e.g. payment not received in time), at, and reason: the
+     * customer's own reason only (staff reasons can be internal). Null unless the order is cancelled.
+     *
+     * @return array{by: string, at: Carbon|null, reason: string|null, unpaid: bool}|null
+     */
+    public static function shopperCancellation(Models\Order $order): ?array
+    {
+        if ($order->status !== self::CANCELLED) {
+            return null;
+        }
+        $event = Models\OrderEvent::query()->where('order_id', $order->id)->where('type', 'status')
+            ->latest('id')->get()->first(fn (Models\OrderEvent $e): bool => (($e->data ?? [])['to'] ?? null) === self::CANCELLED);
+        $source = $event === null ? 'system' : (string) ($event->source ?? 'system');
+        $by = match ($source) {
+            'customer' => 'customer',
+            'admin', 'ai' => 'store',
+            default => 'automatic',
+        };
+        $reason = $by === 'customer' && $event !== null ? trim((string) (($event->data ?? [])['reason'] ?? '')) : '';
+        $defaults = [__('commerce::orders.timeline.customer_cancelled', [], 'en'), __('commerce::orders.timeline.customer_cancelled', [], 'id'), __('commerce::orders.timeline.customer_cancelled')];
+
+        return [
+            'by' => $by,
+            'at' => $event === null ? null : $event->created_at,
+            'reason' => $reason !== '' && ! in_array($reason, $defaults, true) ? $reason : null,
+            'unpaid' => in_array($order->payment_status, [self::UNPAID, self::AWAITING_CONFIRMATION, self::PAYMENT_FAILED], true),
+        ];
+    }
+
+    /** One line for shoppers: "Cancelled by you on 5 December 2026", or null. */
+    public static function shopperCancellationText(Models\Order $order): ?string
+    {
+        $c = self::shopperCancellation($order);
+        if ($c === null) {
+            return null;
+        }
+        $key = $c['by'] === 'automatic' && $c['unpaid'] ? 'automatic_unpaid' : $c['by'];
+        $text = (string) __("commerce::orders.cancellation.{$key}", ['date' => $c['at']?->translatedFormat('j F Y') ?? '']);
+        if ($c['at'] === null) {
+            $text = (string) __("commerce::orders.cancellation.{$key}_undated");
+        }
+
+        return $c['reason'] !== null ? $text.' '.__('commerce::orders.cancellation.reason', ['reason' => $c['reason']]) : $text;
+    }
+
     public static function shopperPayment(Models\Order $order): string
     {
         $method = trim((string) $order->payment_method_title);
