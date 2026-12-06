@@ -1,7 +1,7 @@
-import { i as z, d as J, u as Q, a as o, R as L, j as t, b as a, P as U, p as C, c as Y, f as Z, C as _, h as ee, E as ae, g as V } from "./main-BVT1z1cK.js";
+import { i as z, d as J, u as Q, a as o, R as L, j as t, b as a, P as U, p as C, c as Y, f as Z, C as _, h as ee, E as ae, g as V } from "./main-who-vo3-.js";
 const j = (r) => r.toLocaleString(void 0, { maximumFractionDigits: 0 });
-function l(r, d) {
-  return r == null || r === "" ? "—" : typeof r != "number" ? d === "date" && /^\d{4}-\d{2}-\d{2}$/.test(String(r)) ? (/* @__PURE__ */ new Date(`${r}T00:00:00`)).toLocaleDateString() : String(r) : d === "money" ? V(r) : d === "percent" ? `${r.toLocaleString(void 0, { maximumFractionDigits: 1 })}%` : j(r);
+function i(r, d) {
+  return r == null || r === "" ? "—" : typeof r != "number" ? d === "date" && /^\d{4}-\d{2}-\d{2}$/.test(String(r)) ? (/* @__PURE__ */ new Date(`${r}T00:00:00`)).toLocaleDateString(void 0, { day: "numeric", month: "short", year: "numeric" }) : String(r) : d === "money" ? V(r) : d === "percent" ? `${r.toLocaleString(void 0, { maximumFractionDigits: 1 })}%` : j(r);
 }
 const S = (r) => r === "money" || r === "count" || r === "percent";
 function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMayBeDelayed: H }) {
@@ -17,8 +17,8 @@ function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMay
     Select: u,
     SelectContent: g,
     SelectItem: n,
-    SelectTrigger: f,
-    SelectValue: y,
+    SelectTrigger: y,
+    SelectValue: f,
     Table: E,
     TableBody: A,
     TableCell: D,
@@ -52,7 +52,7 @@ function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMay
       /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(s, { htmlFor: "report-preset", children: "Period" }),
         /* @__PURE__ */ t(u, { value: m.preset ?? "custom", onValueChange: (e) => e !== "custom" && R.get(o(`commerce/reports/${r.key}`), { period: e, compare: m.compare }, { preserveScroll: !0 }), children: [
-          /* @__PURE__ */ a(f, { id: "report-preset", className: "cm:w-44", children: /* @__PURE__ */ a(y, {}) }),
+          /* @__PURE__ */ a(y, { id: "report-preset", className: "cm:w-44", children: /* @__PURE__ */ a(f, {}) }),
           /* @__PURE__ */ t(g, { children: [
             Object.entries(m.presets).map(([e, N]) => /* @__PURE__ */ a(n, { value: e, children: N }, e)),
             /* @__PURE__ */ a(n, { value: "custom", children: "Custom" })
@@ -75,7 +75,7 @@ function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMay
       /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(s, { htmlFor: "report-compare", children: "Compare with" }),
         /* @__PURE__ */ t(u, { value: m.compare, onValueChange: (e) => x({ compare: e }), children: [
-          /* @__PURE__ */ a(f, { id: "report-compare", className: "cm:w-44", children: /* @__PURE__ */ a(y, {}) }),
+          /* @__PURE__ */ a(y, { id: "report-compare", className: "cm:w-44", children: /* @__PURE__ */ a(f, {}) }),
           /* @__PURE__ */ t(g, { children: [
             /* @__PURE__ */ a(n, { value: "previous", children: "Previous period" }),
             /* @__PURE__ */ a(n, { value: "year", children: "Same period last year" }),
@@ -86,7 +86,7 @@ function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMay
       r.key === "sales" && /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(s, { htmlFor: "report-interval", children: "Group by" }),
         /* @__PURE__ */ t(u, { value: m.interval, onValueChange: (e) => x({ interval: e }), children: [
-          /* @__PURE__ */ a(f, { id: "report-interval", className: "cm:w-32", children: /* @__PURE__ */ a(y, {}) }),
+          /* @__PURE__ */ a(y, { id: "report-interval", className: "cm:w-32", children: /* @__PURE__ */ a(f, {}) }),
           /* @__PURE__ */ t(g, { children: [
             /* @__PURE__ */ a(n, { value: "day", children: "Day" }),
             /* @__PURE__ */ a(n, { value: "week", children: "Week" }),
@@ -95,14 +95,14 @@ function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMay
         ] })
       ] })
     ] }) }),
-    c.summary.length > 0 && /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5", children: c.summary.map((e) => /* @__PURE__ */ a(Z, { kpi: { key: e.key, label: e.label, value: l(e.value, e.kind), change: e.change } }, e.key)) }),
+    c.summary.length > 0 && /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5", children: c.summary.map((e) => /* @__PURE__ */ a(Z, { kpi: { key: e.key, label: e.label, value: i(e.value, e.kind), change: e.change } }, e.key)) }),
     c.chart && c.chart.data.length > 0 && /* @__PURE__ */ t(h, { children: [
       /* @__PURE__ */ t(K, { children: [
         /* @__PURE__ */ a(M, { children: r.label }),
         r.usesDates && /* @__PURE__ */ t(P, { children: [
-          l(m.from, "date"),
+          i(m.from, "date"),
           " – ",
-          l(m.to, "date")
+          i(m.to, "date")
         ] })
       ] }),
       /* @__PURE__ */ a(p, { children: /* @__PURE__ */ a(
@@ -115,15 +115,15 @@ function ce({ report: r, reports: d, period: m, result: c, exportUrl: w, dataMay
           series: c.chart.series,
           format: W,
           formatAxis: $ ? (e) => ee(e) : void 0,
-          formatX: c.chart.xKey === "date" ? (e) => l(e, "date") : void 0
+          formatX: c.chart.xKey === "date" ? (e) => i(e, "date") : void 0
         }
       ) })
     ] }),
     /* @__PURE__ */ a(h, { children: /* @__PURE__ */ a(p, { className: "cm:pt-6", children: c.rows.length === 0 ? /* @__PURE__ */ a(ae, { title: "Nothing to show", description: r.usesDates ? "There is no data for this period." : "Nothing needs attention." }) : /* @__PURE__ */ a("div", { className: "cm:overflow-x-auto", children: /* @__PURE__ */ t(E, { children: [
       /* @__PURE__ */ a(q, { children: /* @__PURE__ */ a(v, { children: c.columns.map((e) => /* @__PURE__ */ a(I, { className: S(e.kind) ? "cm:text-right" : void 0, children: e.label }, e.key)) }) }),
       /* @__PURE__ */ t(A, { children: [
-        c.rows.map((e, N) => /* @__PURE__ */ a(v, { children: c.columns.map((i, X) => /* @__PURE__ */ a(D, { className: C(S(i.kind) && "cm:text-right cm:tabular-nums"), children: X === 0 && e.href ? /* @__PURE__ */ a(F, { href: o(e.href), className: "cm:underline-offset-2 cm:hover:underline", children: l(e[i.key], i.kind) }) : l(e[i.key], i.kind) }, i.key)) }, N)),
-        c.totals && /* @__PURE__ */ a(v, { className: "cm:font-semibold", children: c.columns.map((e) => /* @__PURE__ */ a(D, { className: C(S(e.kind) && "cm:text-right cm:tabular-nums"), children: l(c.totals?.[e.key], e.kind) }, e.key)) })
+        c.rows.map((e, N) => /* @__PURE__ */ a(v, { children: c.columns.map((l, X) => /* @__PURE__ */ a(D, { className: C(S(l.kind) && "cm:text-right cm:tabular-nums"), children: X === 0 && e.href ? /* @__PURE__ */ a(F, { href: o(e.href), className: "cm:underline-offset-2 cm:hover:underline", children: i(e[l.key], l.kind) }) : i(e[l.key], l.kind) }, l.key)) }, N)),
+        c.totals && /* @__PURE__ */ a(v, { className: "cm:font-semibold", children: c.columns.map((e) => /* @__PURE__ */ a(D, { className: C(S(e.kind) && "cm:text-right cm:tabular-nums"), children: i(c.totals?.[e.key], e.kind) }, e.key)) })
       ] })
     ] }) }) }) })
   ] });

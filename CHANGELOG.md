@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.54 (2026-12-06)
+
+Update with `composer update sunrice/commerce`. No migration.
+
+### Fixed
+
+- The admin bundle (`dist/`) is rebuilt: 0.6.53 shipped its report date format ("7 Nov 2026"
+  instead of "11/7/2026") in the source only.
+
 ## 0.6.53 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, run `php artisan migrate`, then
