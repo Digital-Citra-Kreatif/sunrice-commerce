@@ -8,6 +8,7 @@ import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unk
 import TargetsField from '../../fields/TargetsField';
 import { formatDateTime, fromLocal } from '../../lib/dates';
 import { MissedNotice } from '../../components/MissedNotice';
+import { SmartTagsPanel, useFitsViewport, type SmartTagResult } from '../../components/SmartTagsPanel';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
 type QuietHours = { enabled: boolean; start: string; end: string; timezone: string };
@@ -49,6 +50,9 @@ interface Props {
 }
 
 type TextPart = 'subject' | 'preheader' | 'button_label' | 'button_url';
+
+/** The side column's gap to the top of the window while it sticks (below the panel's top bar). */
+const SIDE_TOP = 80;
 
 const statusTone: Record<string, string> = { active: 'ok', paused: 'warning', scheduled: 'info', draft: 'neutral', missed: 'warning' };
 
@@ -111,17 +115,22 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     });
     const setPart = (part: keyof Content[string], value: string) => setData('content', { ...data.content, [locale]: { ...data.content[locale], [part]: value } });
 
-    const insertSmartTag = (tag: string) => {
+    const insertSmartTag = (tag: string): Promise<SmartTagResult> => {
         const target = lastText.current;
         if (target && document.body.contains(target.el)) {
             const { text, cursor } = insertTag(target.el.value, tag, target.el.selectionStart, target.el.selectionEnd);
             setPart(target.part, text);
             requestAnimationFrame(() => { target.el.focus(); target.el.setSelectionRange(cursor, cursor); });
 
-            return;
+            return Promise.resolve('inserted');
         }
-        navigator.clipboard?.writeText(`{${tag}}`).then(() => toast.success(t('Copied :tag. Paste it into the text.', { tag: `{${tag}}` })), () => toast.error(t('Type :tag into the text.', { tag: `{${tag}}` })));
+        const failed = (): SmartTagResult => { toast.error(t('Type :tag into the text.', { tag: `{${tag}}` })); return 'failed'; };
+        if (!navigator.clipboard) return Promise.resolve(failed());
+
+        return navigator.clipboard.writeText(`{${tag}}`).then((): SmartTagResult => 'copied', failed);
     };
+    const side = React.useRef<HTMLDivElement>(null);
+    const sideSticks = useFitsViewport(side, SIDE_TOP);
 
     const save = () => {
         const options = { preserveScroll: true, onError: () => toast.error(t('Check the highlighted fields.')) };
@@ -419,26 +428,8 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     </Card>
                 </div>
 
-                <div className="cm:grid cm:content-start cm:gap-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('Smart tags')}</CardTitle>
-                            <CardDescription>{t('Replaced for each customer. Click one to put it in the subject, preview text or button you were editing (or to copy it for the text). Add a fallback after a bar: :example.', { example: '{first_name|there}' })}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="cm:grid cm:gap-1">
-                                {Object.entries(tags).map(([tag, description]) => (
-                                    <li key={tag}>
-                                        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insertSmartTag(tag)}
-                                            className="cm:flex cm:w-full cm:items-baseline cm:justify-between cm:gap-2 cm:rounded cm:px-2 cm:py-1 cm:text-left cm:hover:bg-muted">
-                                            <code className="cm:text-xs">{`{${tag}}`}</code>
-                                            <span className="cm:text-xs cm:text-muted-foreground">{t(description)}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                    </Card>
+                <div ref={side} data-editor-side className={`cm:grid cm:content-start cm:gap-6 cm:lg:self-start${sideSticks ? ' cm:lg:sticky' : ''}`} style={sideSticks ? { top: SIDE_TOP } : undefined}>
+                    <SmartTagsPanel tags={tags} onPick={insertSmartTag} />
 
                     <Card>
                         <CardHeader>

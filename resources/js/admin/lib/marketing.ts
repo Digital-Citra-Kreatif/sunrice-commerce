@@ -79,6 +79,25 @@ export function insertTag(text: string, tag: string, start: number | null, end: 
     return { text: next, cursor: from + token.length };
 }
 
+/** The smart tag panel's groups, in order. Tags not listed here land in "other" at the end. */
+export const TAG_GROUPS: Record<string, string[]> = {
+    customer: ['first_name', 'name', 'email', 'orders_count', 'total_spent', 'days_since_last_order'],
+    orders: ['last_order_number', 'last_order_date', 'order_number', 'review_items'],
+    cart: ['cart_items', 'cart_total', 'cart_url', 'wishlist_items', 'wishlist_url'],
+    store: ['store_name', 'store_url', 'account_url', 'unsubscribe_url'],
+    voucher: ['voucher_code'],
+};
+
+/** Smart tags (tag => description) sorted into TAG_GROUPS; empty groups are left out. */
+export function groupTags(tags: Record<string, string>): Array<[string, Array<[string, string]>]> {
+    const placed = new Set(Object.values(TAG_GROUPS).flat());
+    const groups: Array<[string, Array<[string, string]>]> = Object.entries(TAG_GROUPS)
+        .map(([group, keys]): [string, Array<[string, string]>] => [group, keys.filter((key) => key in tags).map((key) => [key, tags[key]])]);
+    groups.push(['other', Object.entries(tags).filter(([key]) => !placed.has(key))]);
+
+    return groups.filter(([, items]) => items.length > 0);
+}
+
 /** Smart tags in a text that aren't known (likely typos), without duplicates. */
 export function unknownTags(text: string, known: string[]): string[] {
     const found = new Set<string>();
