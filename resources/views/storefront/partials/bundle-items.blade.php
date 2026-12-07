@@ -3,6 +3,8 @@
     worth bought separately; a selectable component (a chair's finish) gets a choice that posts
     as bundle[position] with the add to cart. $product: ProductView; $bundleOffer:
     BundleOffers::for(); $choose: whether to show the choices (inside the add to cart form).
+    An option reads "Oatmeal Linen / 3-Seater (+Rp1.500.000)"; a sold-out one only "… (sold out)", without
+    the price it would add. The select takes its column's full width (see commerce.css).
     With choices, data-commerce-bundle holds every combination's price, saving and stock
     for commerce.js (the bundle-picker pattern); without the script the choices still post
     and the bag prices them.
@@ -36,7 +38,7 @@
                                     @foreach ($item['options'] as $option)
                                         <option value="{{ $option['id'] }}" @selected($option['id'] === $item['variant_id'])
                                             @if ($option['image']) data-image="{{ $option['image'] }}" @endif
-                                            @if ($option['unit_formatted']) data-unit="{{ $option['unit_formatted'] }}" @endif>{{ $option['available'] ? $option['title'] : __('commerce::storefront.bundle.sold_out_option', ['option' => $option['title']]) }}@if ($option['extra_formatted']) ({{ $option['extra_formatted'] }})@endif</option>
+                                            @if ($option['unit_formatted']) data-unit="{{ $option['unit_formatted'] }}" @endif>{{ $option['available'] ? $option['title'] : __('commerce::storefront.bundle.sold_out_option', ['option' => $option['title']]) }}@if ($option['available'] && $option['extra_formatted']) ({{ $option['extra_formatted'] }})@endif</option>
                                     @endforeach
                                 </select>
                             </label>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.84 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- **A set's finish choices are no longer cut mid-price.** The select under each piece on a set's page takes the piece's whole text column (`width: 100%; max-width: 100%; min-width: 0` on `.commerce-bundle-offer__choice select`, was capped at 320px), so "Oatmeal Linen / 3-Seater (+Rp1.500.000)" reads whole. A sold-out choice now reads "Smoked Teak / 240 cm (sold out)" without the price it would add (was "… (sold out) (+Rp3.300.000)"). Themes that cap the select's width should drop the cap.
+
 ## 0.6.83 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
