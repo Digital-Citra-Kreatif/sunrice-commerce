@@ -31,6 +31,16 @@ final class MapPins
     }
 
     /**
+     * Whether the inline map credits OpenStreetMap itself (Leaflet tiles whose attribution names it), so an address
+     * form that shows the map needn't repeat an OpenStreetMap credit for address data (partials.address-location).
+     */
+    public static function creditsOpenStreetMap(): bool
+    {
+        return self::enabled() && self::provider() === 'leaflet'
+            && str_contains(strip_tags((string) config('commerce.maps.attribution')), 'OpenStreetMap');
+    }
+
+    /**
      * The picker's settings, printed as data-map on the address form's pin block.
      *
      * @return array<string, mixed>

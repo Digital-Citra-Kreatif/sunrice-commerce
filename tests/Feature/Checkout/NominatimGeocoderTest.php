@@ -143,3 +143,45 @@ it('without any address lookup the button still sets the pin, and the lookup URL
     expect($page->getContent())->not->toMatch('/data-commerce-location data-url=/');
     $this->withCredentials()->postJson('http://localhost/en/checkout/location', [...DAGO, 'accuracy' => 15])->assertNotFound();
 });
+
+it('lays out Use my location: busy label in the button, an alert with Try again, and no second OpenStreetMap credit next to the map', function () {
+    useNominatim();
+    $html = $this->get('http://localhost/en/checkout')->assertOk()->getContent();
+    expect($html)
+        // Working: the button itself says so (no status line appears and moves the form).
+        ->toContain('<span data-commerce-location-label data-busy="Finding your location…">Use my location</span>')
+        // Errors: the text and a "Try again" button inside the status line.
+        ->toContain('<span class="commerce-location__text" data-commerce-location-text></span><button type="button" class="commerce-location__retry" data-commerce-location-retry hidden>Try again</button>')
+        // With the map, the way out is moving the pin.
+        ->toContain('data-timeout="Couldn’t find you quickly. Try again, or move the pin on the map."')
+        ->toContain('data-denied="Location is blocked for this site. Allow it in your browser’s site settings, or move the pin on the map."')
+        ->not->toContain('took too long')
+        // The map credits OpenStreetMap itself: the form's own line is marked so the script hides it next to it.
+        ->toMatch('/data-commerce-location-credit\s+data-map-credited/')
+        ->toContain('Address data © OpenStreetMap contributors');
+
+    // Indonesian.
+    expect($this->get('http://localhost/checkout')->assertOk()->getContent())
+        ->toContain('data-busy="Mencari lokasi Anda…"')->toContain('>Coba lagi</button>')
+        ->toContain('data-timeout="Lokasi Anda belum ditemukan. Coba lagi, atau geser pin di peta."');
+
+    // Tiles that don't credit OpenStreetMap: the address credit stays.
+    config(['commerce.maps.attribution' => '© Example Tiles']);
+    expect($this->get('http://localhost/en/checkout')->getContent())->toContain('data-commerce-location-credit')
+        ->not->toContain('data-map-credited');
+
+    // No map: messages point to the address fields, and the credit always shows.
+    config(['commerce.storefront.map_pins' => false, 'commerce.maps.attribution' => '&copy; OpenStreetMap contributors']);
+    expect($this->get('http://localhost/en/checkout')->getContent())
+        ->toContain('data-timeout="Couldn’t find you quickly. Try again, or type your address."')
+        ->toContain('data-commerce-location-credit')->not->toContain('data-map-credited');
+});
+
+it('keeps "Address and pin are correct" ticked when the form comes back with validation errors', function () {
+    $html = $this->withSession(['_old_input' => ['address' => ['pin_confirmed' => '1']]])
+        ->get('http://localhost/en/account/addresses')->assertOk()->getContent();
+    expect($html)->toMatch('/name="address\[pin_confirmed\]" value="1" disabled\s+checked/');
+    session()->forget('_old_input');
+    expect($this->get('http://localhost/en/account/addresses')->getContent())
+        ->toMatch('/name="address\[pin_confirmed\]" value="1" disabled\s+data-required/');
+});

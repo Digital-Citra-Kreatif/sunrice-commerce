@@ -4,7 +4,7 @@
     [longitude], [pin_source]) and an inline map preview (height reserved; hidden until commerce.js takes it over) where
     a tap or a drag moves the pin, a note, the "Move pin to this address?" offer and the pin-vs-address warning.
     $part 'confirm' goes above the form's buttons: "Address and pin are correct" ({$prefix}[pin_confirmed]), shown by
-    the script when a new or rewritten address carries a pin. Maps load only once the popup opens: commerce.js loads
+    the script when a new or rewritten address carries a pin; once shown it stays (moving the pin unticks it). Maps load only once the popup opens: commerce.js loads
     commerce-map.js on pages with this block, which loads Leaflet (or Google Maps) and the tiles; nothing about maps
     loads on product or listing pages. Without JavaScript the block keeps the pin as it was.
     $prefix: the inputs' name; $address: the current values.
@@ -13,7 +13,9 @@
     @php($pinPrefix = $prefix ?? 'address')
     @if (($part ?? 'map') === 'confirm')
         <label class="commerce-check commerce-pin__confirm" data-commerce-pin-confirm hidden>
+            {{-- Ticked again after a validation error (the script keeps it for the same pin and address). --}}
             <input type="checkbox" name="{{ $pinPrefix }}[pin_confirmed]" value="1" disabled
+                @checked(old(str_replace(['[', ']'], ['.', ''], $pinPrefix).'.pin_confirmed'))
                 data-required="{{ __('commerce::checkout.pin.confirm_required') }}"> {{ __('commerce::checkout.pin.confirm') }}
         </label>
     @else

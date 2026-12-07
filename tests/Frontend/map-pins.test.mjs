@@ -275,3 +275,130 @@ test('a pin thumbnail is 3×2 lazy tiles with the point in the middle, as on the
     assert.equal(appended.at(-1).textContent, '© OpenStreetMap contributors');
     assert.equal(CommerceMap.thumbnail(element, -6.9, 107.6, {}), false, 'no tiles, no picture');
 });
+
+// Henry: "the confirmation checkbox pin is gone after clicked". Editing a saved address without a pin, the pin
+// guessed from the address asks "Address and pin are correct"; ticking it saved the guess, after which nothing seemed
+// to need confirming, so the box hid itself, got disabled and its tick was never sent.
+function pinForm({ confirmed = false } = {}) {
+    const fake = fakeLeaflet();
+    const map = fake.L.map;
+    fake.L.map = (element, options) => Object.assign(map(element, options), { setView() {}, getCenter: () => ({ lat: 0, lng: 0 }), panTo() {}, getZoom: () => 17 });
+    fake.marker.remove = () => {};
+    const answers = {
+        '/rev': () => ({ status: 'review', fields: { country: 'ID', city_code: '32.01', district_code: '32.01.24' }, regions: { city: 'Kabupaten Bogor', district: 'Ciawi' } }),
+        '/loc': () => ({ status: 'address', latitude: -6.6977, longitude: 106.8603 }),
+    };
+    const fetch = (url, init) => Promise.resolve({ ok: true, json: () => Promise.resolve(answers[url](JSON.parse(init.body))) });
+    const CommerceMap = loadPinMap(fake.L, fetch);
+    const fields = { latitude: node(), longitude: node(), pin_source: node() };
+    const note = node({ dataset: { check: 'Check the pin is at your door.', tap: 'Tap the map.', loading: 'Loading…', moved: 'Pin moved.' } });
+    const parts = {
+        preview: node({ hidden: true, classList: { toggle: () => true, remove() {} } }), map: node({ dataset: {} }), expand: node({ dataset: { expand: 'Expand map' } }),
+        row: node({ hidden: true }), note, remove: node(), offer: node({ hidden: true }), move: node(),
+        warning: node({ hidden: true, dataset: { required: 'Fix the pin.' } }),
+        'warning-text': node({ dataset: { template: 'The pin is in :pin, but your address says :address.' } }), fix: node(), keep: node(),
+    };
+    const box = node({
+        dataset: { prefix: 'address' },
+        contains: (el) => Object.values(fields).includes(el) || Object.values(parts).includes(el),
+        querySelector: (selector) => parts[/data-commerce-pin-([\w-]+)\]$/.exec(selector)?.[1]] ?? fields[/pin-field="(\w+)"/.exec(selector)?.[1]] ?? null,
+    });
+    const confirmBox = node({ checked: confirmed, disabled: true, dataset: { required: 'Tick “Address and pin are correct”.' } });
+    const confirm = node({ hidden: true, contains: (el) => el === confirmBox, querySelector: () => confirmBox });
+    const text = {
+        country: node({ value: 'ID' }), province_code: node({ value: '32' }), state: node(), city: node(),
+        city_code: node({ value: '32.01', selectedOptions: [{ text: 'Kabupaten Bogor' }] }),
+        district_code: node({ value: '32.01.24', selectedOptions: [{ text: 'Ciawi' }] }),
+        line1: node({ value: 'Jl. Raya Puncak No. 10' }),
+    };
+    const scope = node({
+        querySelector: (selector) => selector === '[data-commerce-pin-confirm]' ? confirm : (text[/\[(\w+)\]"\]$/.exec(selector)?.[1]] ?? null),
+        querySelectorAll: () => [],
+    });
+    const dialog = node({ open: true });
+    const pin = CommerceMap.pin(scope, box, { csrf: () => 'token', dialog, reverse: '/rev',
+        config: { provider: 'leaflet', leaflet: { js: 'l.js', css: 'l.css' }, tiles: 'https://tile/{z}/{x}/{y}.png', locate: '/loc' } });
+    const tick = (checked) => { confirmBox.checked = checked; confirmBox.fire('change', confirmBox); };
+    const state = () => ({ shown: !confirm.hidden, checked: confirmBox.checked, enabled: !confirmBox.disabled });
+    return { pin, fake, fields, text, scope, tick, state, dialog };
+}
+
+test('regression: "Address and pin are correct" stays visible and ticked after ticking, and can be unticked', async () => {
+    const form = pinForm();
+    // Edit a saved address that has no pin: the map shows a pin guessed from the address.
+    form.pin.sync(false);
+    await flush(); await flush();
+    assert.equal(form.fields.latitude.value, '');
+    assert.deepEqual(form.state(), { shown: true, checked: false, enabled: true });
+    assert.equal(form.pin.problem(), '', 'a guessed pin is not saved unless confirmed, so saving is allowed');
+
+    form.tick(true);
+    assert.deepEqual([form.fields.latitude.value, form.fields.pin_source.value], ['-6.6977', 'geocoded'], 'confirming saves the guessed pin');
+    assert.deepEqual(form.state(), { shown: true, checked: true, enabled: true }, 'still there, still ticked, still sent');
+
+    form.tick(false);
+    assert.deepEqual(form.state(), { shown: true, checked: false, enabled: true }, 'can be unticked');
+    form.tick(true);
+    assert.deepEqual(form.state(), { shown: true, checked: true, enabled: true });
+});
+
+test('regression: moving the pin after confirming unticks the box but keeps it visible', async () => {
+    const form = pinForm();
+    form.pin.sync(false);
+    await flush(); await flush();
+    form.tick(true);
+    form.fake.click({ lat: -6.698, lng: 106.861 });
+    assert.equal(form.fields.pin_source.value, 'map');
+    assert.deepEqual(form.state(), { shown: true, checked: false, enabled: true });
+    assert.equal(form.pin.problem(), '', 'an existing address: the moved pin may be saved without the tick');
+    // Use my location moving it: the same.
+    form.tick(true);
+    form.pin.set(-6.6612, 106.8527, 'gps');
+    assert.deepEqual(form.state(), { shown: true, checked: false, enabled: true });
+});
+
+test('regression: the tick survives closing and reopening the popup, a failed save and a checkout refresh', async () => {
+    const form = pinForm();
+    form.pin.sync(true);   // a new address
+    form.pin.set(-6.6612, 106.8527, 'gps');
+    await flush(); await flush();
+    assert.deepEqual(form.state(), { shown: true, checked: false, enabled: true });
+    assert.equal(form.pin.problem(), 'Tick “Address and pin are correct”.');
+    form.tick(true);
+    assert.equal(form.pin.problem(), '');
+
+    // Cancel and open the same address again, or the save failed and the popup is filled again (sync).
+    form.dialog.fire('close', form.dialog);
+    form.pin.sync(true);
+    await flush(); await flush();
+    assert.deepEqual(form.state(), { shown: true, checked: true, enabled: true });
+    assert.equal(form.pin.problem(), '');
+
+    // A small correction of the street keeps it; rewriting the address asks again.
+    form.text.line1.value = 'Jl. Raya Puncak No. 10, Blok C';
+    form.scope.fire('input', form.text.line1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(form.state(), { shown: true, checked: true, enabled: true });
+    form.text.line1.value = 'Jl. Veteran 3';
+    form.scope.fire('input', form.text.line1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(form.state(), { shown: true, checked: false, enabled: true });
+
+    // Another address in the same popup: its own confirmation.
+    form.pin.set(-6.6612, 106.8527, 'gps');
+    form.tick(true);
+    form.text.line1.value = 'Jl. Sudirman 1';
+    form.pin.sync(true);
+    await flush(); await flush();
+    assert.equal(form.state().checked, false);
+});
+
+test('regression: ticked before a server validation error, ticked when the popup reopens with the errors', async () => {
+    const form = pinForm({ confirmed: true });
+    form.fields.latitude.value = '-6.6612';
+    form.fields.longitude.value = '106.8527';
+    form.fields.pin_source.value = 'gps';
+    form.pin.sync(true);
+    await flush(); await flush();
+    assert.deepEqual(form.state(), { shown: true, checked: true, enabled: true });
+});

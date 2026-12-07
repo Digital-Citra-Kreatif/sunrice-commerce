@@ -47,14 +47,30 @@ A pin is **never saved without the shopper's action** (Use my location, a tap/dr
 The pin is **visible**, so shopper, store and courier look at the same point. At the top of checkout's address popup
 and My Account's address popup:
 
-1. **Use my location**: a full-width soft button (44px, location icon) with one helper line ("Fills in your address
-   from where you are"; without an address lookup "Puts the map pin where you are"). While it works the icon turns
-   into a spinner; then one honest line under it:
+1. **Use my location**: a full-width soft button (44px, location icon) with one left-aligned helper line ("Fills in
+   your address from where you are"; without an address lookup "Puts the map pin where you are"). While it works the
+   button is disabled (`aria-busy`) and reads "Finding your location…" with a spinner in place of the icon — nothing
+   below it moves. Then one honest line under it:
    - the address was filled in: "Address filled in from your location — please check it." (or "Part of your
      address was filled in…" when only some fields could be matched);
    - only the pin could be set (no lookup configured, the lookup failed, timed out or found nothing): "Pin saved.
      Please type your address below." and the first empty address field gets the focus;
-   - denied / unavailable / not precise enough: says so (the address can still be typed).
+   - blocked / no position / too slow: a compact alert (warning icon, text, **Try again**) that says what to do —
+     "Location is blocked for this site. Allow it in your browser’s site settings, or move the pin on the map.",
+     "Your device couldn’t tell where you are…", "Couldn’t find you quickly. Try again, or move the pin on the map."
+     (without a map: "…or type your address."). It clears when the shopper types in the address or moves the pin.
+     When the Permissions API already says the site is blocked, the alert shows at once, without Try again, and
+     clears by itself once the shopper allows location again.
+   - **How the position is found** (0.6.88): first a quick fix (`enableHighAccuracy: false`, a fix up to 5 minutes
+     old accepted, 10 s) — Wi-Fi/cell positioning that phones answer within a second or two indoors. Only if that
+     fails, the precise (GPS) fix (`enableHighAccuracy: true`, 15 s). With the permission already granted both are
+     asked at once (first answer wins); otherwise one after the other, so the browser asks for permission once. A
+     quick fix that is too rough for a pin (> 100 m) still fills in the address; a precise fix that arrives later
+     sets the pin in the background, unless the shopper moved the pin first. Before, only GPS was asked with no cached
+     fix and an 8 s limit, which often ran out indoors ("Finding your location took too long"). The address lookup
+     itself has its own limits (server: 2 s connect / 4 s; browser: 6.5 s, then the pin is kept).
+   - The button is not shown at all where it can't work: a page that isn't secure (http), a browser without the
+     geolocation API, or a page whose `Permissions-Policy` blocks geolocation.
 2. **An inline map preview** (160px, full width, height reserved so nothing jumps), right under the button, always
    there once the popup is open. Its scripts (Leaflet or Google Maps, and the tiles) load when the popup opens —
    never on product or listing pages. It shows the pin; **a tap on the map or a drag of the pin moves it directly**
@@ -72,7 +88,11 @@ and My Account's address popup:
      and **The pin is right**. Saving is refused (in the popup) until one is chosen or either is fixed.
 4. **"Address and pin are correct"**: one checkbox above the popup's buttons, shown for a **new** address with a
    pin (and for a rewritten one); it must be ticked to save. Ticking it under a pin shown from the typed address
-   saves that pin.
+   saves that pin. Once shown it stays in the popup, ticked or not (it can be unticked); moving the pin unticks it,
+   rewriting the address unticks it, small corrections keep it. The tick is remembered for the same pin and address
+   when the popup is closed and opened again, after a failed save and after checkout recalculates, and comes back
+   ticked with validation errors (`old()` input). (Before 0.6.88 ticking it under a guessed pin on a saved address
+   hid the box again and its tick was not sent.)
 
 The checkout address card shows the pin as a small static map (lazy tiles) under the address; the shopper's order
 page (and My Account → Orders) shows the same picture with **Open in Google Maps**.
@@ -105,7 +125,9 @@ per second for the whole store** (a shared limiter in the cache store, across PH
 the same second waits ~0.6 s, then gives up and the shopper gets "Pin saved. Please type your address below."),
 each rounded position is answered from the cache for a day, the daily cap applies, a 403/429 pauses lookups for a
 minute, requests ask for street level (`zoom=18`) in Indonesian (`accept-language=id`). The credit "Address data ©
-OpenStreetMap contributors" shows under the button while this driver is used. **A busy store should use Google or
+OpenStreetMap contributors" shows under the button while this driver is used — except while the inline map
+(OpenStreetMap tiles, whose own credit names OpenStreetMap) is on screen: then the line is marked
+`data-map-credited` and hidden, so the credit isn't shown twice (it comes back if the map can't load). **A busy store should use Google or
 LocationIQ (keys), or run its own Nominatim** and set `COMMERCE_NOMINATIM_URL` to it.
 
 The answer is mapped into Commerce's own region data so the dropdowns are really selected: street + house number
@@ -190,7 +212,11 @@ A pin says where someone lives, to the metre. Sunrice Commerce treats it as pers
 - `partials.pin-thumbnail` (`$address`: an order's shipping snapshot): the static picture + Open in Google Maps.
 - `partials.address-location` (`$url`, `$pins`, `$prefix`): Use my location; `.commerce-location`,
   `.commerce-location__button` (tokens `--commerce-location-bg`, `-fg`, `-border`, `-radius`, `-bg-hover`), state in
-  `data-state` (working / done / pinned / error).
+  `data-state` (working / done / pinned / error) and the message key in `data-message`. Since 0.6.88 the button label
+  is `[data-commerce-location-label]` (`data-busy` = the working text) and the status line holds
+  `[data-commerce-location-text]` + a `[data-commerce-location-retry]` button (`.commerce-location__text`,
+  `.commerce-location__retry`); a theme copy of the partial without them keeps working (the line gets the text, no
+  Try again). Copy the new partial to get the alert. `--commerce-location-alert-icon` (a mask image) sets the icon.
 - `window.CommerceMap.create(element, options)` (commerce-map.js): `{ point(), moved(), place(), clear(), resize(),
   destroy() }`, for a theme's own picker; the admin's `commerce_map_point` field uses it too.
   `window.CommerceMap.pin(scope, box, options)` runs the inline map (`problem()` before saving: '' or a message);

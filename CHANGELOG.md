@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.88 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.address-location` keep working; copy the new one to get the alert with Try again.
+
+### Fixed
+
+- **"Use my location" no longer times out on phones indoors** ("Finding your location took too long"). It asked only for a GPS fix, with no recent fix allowed and an 8-second limit. It now asks for a quick fix first (Wi-Fi/cell, a fix up to 5 minutes old accepted, 10 s) and only falls back to GPS (15 s) if that fails; with the location permission already granted both are asked at once. A quick fix too rough for a pin (> 100 m) still fills in the address, and a GPS fix arriving afterwards sets the pin in the background, unless the shopper moved it first. The server's address lookup (Nominatim: ~0.25–1.3 s on staging, 4 s limit, cached per position) was not the cause.
+- **"Address and pin are correct" disappeared after ticking it** when the pin had been placed from the typed address of a saved address (the tick saved the pin, after which the box hid itself, was disabled and its tick was never sent). Once shown it now stays in the popup, ticked or not, and can be unticked; moving the pin unticks it (it stays visible); the tick is kept for the same pin and address when the popup is closed and reopened, after a failed save, after checkout recalculates, and after validation errors (`old()` input).
+
+### Changed
+
+- **Use my location: clearer states.** While it works the button reads "Finding your location…" with a spinner and is disabled (`aria-busy`) — no line appears under it, so nothing moves. Failures are a compact inline alert (warning icon, dark amber on light amber) with a specific message and a **Try again** button: blocked ("Location is blocked for this site. Allow it in your browser’s site settings, or move the pin on the map."), no position, and too slow ("Couldn’t find you quickly. Try again, or move the pin on the map."); without a map they point to typing the address. The alert clears when the shopper types or moves the pin; a site already blocked in the browser (Permissions API) is reported at once and clears itself once allowed. English and Indonesian.
+- **Tidier layout:** the helper line, messages and credit are left-aligned with tighter spacing; the "Address data © OpenStreetMap contributors" line is hidden while the inline map (which credits OpenStreetMap itself) is on screen, and shown when there is no map, the map can't load, or the tiles credit someone else (`MapPins::creditsOpenStreetMap()`, `data-map-credited`). New strings `checkout.location.retry`, `checkout.location.{denied,unavailable,timeout}_map`; the `denied`/`unavailable`/`timeout` texts changed.
 ## 0.6.87 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
