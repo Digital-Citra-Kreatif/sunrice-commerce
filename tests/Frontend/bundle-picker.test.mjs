@@ -66,7 +66,7 @@ function page({ disabled = '' } = {}) {
     const button = element({ disabled: false });
     const variant = element({ value: '99' });
     const root = element({
-        querySelector: (q) => ({ '[data-commerce-price] [data-commerce-amount]': amount, '[data-commerce-bundle-deal]': deal, 'button.commerce-add__button': button, '[data-commerce-variant]': variant })[q] ?? null,
+        querySelector: (q) => ({ '[data-commerce-price] [data-commerce-amount]': amount, '[data-commerce-bundle-deal]': deal, 'button.commerce-add__button:not(.commerce-bundle-sets__add)': button, '[data-commerce-variant]': variant })[q] ?? null,
     });
     offer.closest = ((own) => (q) => (q === '[data-commerce-product]' ? root : own(q)))(offer.closest);
     const events = [];

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.95 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Clear the full-page cache after deploying. Themes that styled `.commerce-bundle-sets__add` as a secondary button should drop those rules: it now takes the theme's Add to cart style.
+
+### Changed
+
+- **Add set to cart looks like Add to cart.** On a piece's page, each "Buy it as a set and save" row's button is now the page's own Add to cart button (`.commerce-add__button` instead of `commerce-button commerce-button--secondary`): same fill, text colour, radius, height, hover, focus and disabled look, and the same faded busy state while it adds (`aria-disabled`). It sits on its own line 16px under the finish line, full width of the row's text on phones and its own width (min 200px) from 600px. The block keeps 28px before whatever follows it. commerce.js's main-button lookups skip the set button, so a theme that puts the sets inside the product's buy block doesn't have it switched by the piece's variant.
+
 ## 0.6.94 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. A theme copy of `partials.product-table` should be re-copied (the price and the action moved inside `__body`).

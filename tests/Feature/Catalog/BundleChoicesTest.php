@@ -292,7 +292,9 @@ it('adds a set from a piece\'s page with the finish chosen there, for guests and
     // The chair page opened on Smoked Teak: the set follows it for the chairs and the table.
     $html = $this->get('/products/aruna-dining-chair?variant='.$this->chairS->id)->assertOk()->getContent();
     expect($html)->toContain('data-commerce-sets=')
-        ->toContain('aria-label="Tambahkan Surya Dining Set ke keranjang"')
+        // 0.6.95: the page's own Add to cart button class (same look and states as the main button).
+        ->toContain('<button class="commerce-add__button commerce-bundle-sets__add" aria-label="Tambahkan Surya Dining Set ke keranjang"')
+        ->not->toContain('commerce-button--secondary commerce-bundle-sets__add')
         ->toContain('>Tambah paket ke keranjang</button>')
         ->toContain('name="bundle[0]" value="'.$this->tableS->id.'"')
         ->toContain('name="bundle[1]" value="'.$this->chairS->id.'"')
@@ -348,7 +350,7 @@ it('falls back to an in-stock set and says so when the chosen finish is short', 
     $html = $this->get('/products/aruna-dining-chair?variant='.$this->chairS->id)->assertOk()->getContent();
     expect($html)->toContain('<span data-commerce-set-finish>Varian Natural Teak (Smoked Teak habis)</span>')
         ->toContain('name="bundle[1]" value="'.$this->chairN->id.'"')
-        ->not->toContain('<button type="submit" class="commerce-button commerce-button--secondary commerce-bundle-sets__add" aria-label="Tambahkan Surya Dining Set ke keranjang" disabled');
+        ->not->toContain('<button class="commerce-add__button commerce-bundle-sets__add" aria-label="Tambahkan Surya Dining Set ke keranjang" disabled');
 
     // Without a cart (a catalogue-only store) the row stays a plain link.
     config(['commerce.features.cart' => false]);

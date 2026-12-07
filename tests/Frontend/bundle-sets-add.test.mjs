@@ -178,3 +178,22 @@ test('a disabled set button posts nothing', async () => {
     await p.submit();
     assert.equal(p.posts.length, 0);
 });
+
+// 0.6.95: Add set to cart is the main Add to cart button (.commerce-add__button) — same fill, size, disabled and busy
+// look — on its own line 16px under the finish line, with room before whatever follows the block.
+test('Add set to cart shares the main button style and has room around it', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    const view = readFileSync(new URL('../../resources/views/storefront/product/bundles.blade.php', import.meta.url), 'utf8');
+    assert.match(view, /<button class="commerce-add__button commerce-bundle-sets__add"/);
+    assert.doesNotMatch(view, /commerce-button--secondary commerce-bundle-sets__add/);
+    assert.match(css, /\.commerce-buy-bar \.commerce-add__button, \.commerce-bundle-sets__buy > \.commerce-add__button \{ min-height: 46px; width: 100%;/);
+    assert.match(css, /\.commerce-bundle-sets__add\[aria-disabled="true"\] \{ opacity: \.4;/);
+    assert.match(css, /\.commerce-bundle-sets__buy \{ display: grid; gap: 16px;/);
+    assert.match(css, /\.commerce-bundle-sets \{ margin: 20px 0 28px; \}/);
+    assert.doesNotMatch(css, /\.commerce-bundle-sets__add \{/);
+    // The product scripts look up the main button by class; a theme that puts the sets inside the product root must
+    // not have its set button disabled/enabled by the piece's variant changes.
+    const lookups = theme.match(/root\.querySelector\('button\.commerce-add__button[^']*'\)/g);
+    assert.ok(lookups.length >= 3);
+    lookups.forEach((lookup) => assert.match(lookup, /:not\(\.commerce-bundle-sets__add\)/));
+});
