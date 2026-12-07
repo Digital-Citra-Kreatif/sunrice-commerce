@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.83 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
 

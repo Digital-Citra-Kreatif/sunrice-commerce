@@ -16,6 +16,7 @@ use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherRedemptions;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherUsage;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 
 /*
 | Listed codes applied for the shopper (AutoVouchers, Settings → Store → Checkout → "Apply the best
@@ -105,14 +106,13 @@ it('adds a free-shipping code beside the best discount code within the combining
     // An exclusive code stands alone, when it saves the most.
     app(StoreSettings::class)->saveSection('checkout', ['free_shipping_combines' => true]);
     // Pickup: shipping is free anyway, so the free-shipping code (saving nothing) isn't applied.
-    $flat = \Sunrice\Commerce\Shipping\Models\ShippingMethod::query()->where('type', 'flat')->firstOrFail();
+    $flat = ShippingMethod::query()->where('type', 'flat')->firstOrFail();
     $pickup = $flat->zone->methods()->create(['type' => 'pickup', 'title' => ['id' => 'Ambil di toko'], 'active' => true, 'position' => 5,
         'settings' => ['locations' => [['name' => 'Toko', 'address' => 'Jl. Dago 1']]]]);
     app()->forgetScopedInstances();
     $picked = $this->withCredentials()->postJson('/checkout/refresh', [...$input, 'shipping_rate' => "pickup:{$pickup->id}:loc0", '_form' => 'checkout'])->assertOk()
         ->assertJsonPath('selected_rate', "pickup:{$pickup->id}:loc0")->assertJsonPath('totals.discount.amount', 20000);
     expect(autoChips(HTMLDocument::createFromString((string) $picked->json('vouchers_html'), LIBXML_NOERROR)))->toBe(['HEMAT -Rp20.000 Diterapkan otomatis']);
-
 
     autoListed(['name' => 'Besar', 'code' => 'BESAR', 'value' => 35000, 'exclusive' => true]);
     [$view] = autoCart($cart);
