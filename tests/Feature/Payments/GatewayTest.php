@@ -213,6 +213,8 @@ it('saves image logos for a gateway and shows them on checkout and the pay page'
     $response = $this->withCredentials()->postJson('/checkout/refresh', $input)->assertOk();
     expect($response->json('payments_html'))->toContain(...$logos);
 
+    // placeWithGateway() starts from a guest cart of its own, which would join this one.
+    $cart->delete();
     $order = placeWithGateway($this->mug);
     $this->get($order->url().'/pay')->assertOk()->assertSeeInOrder($logos, false);
 });
