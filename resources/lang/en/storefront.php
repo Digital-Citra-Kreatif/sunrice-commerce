@@ -248,6 +248,7 @@ return [
         'remove_confirm' => 'Remove this item from your cart?',
         'remove_cancel' => 'Cancel',
         'unit_price' => 'Unit price',
+        'unit_each' => 'each',
         'line_total' => 'Line total',
         'quantity' => 'Quantity',
         'quantity_positive' => 'Enter at least one item. Use Remove to take it out of your cart.',

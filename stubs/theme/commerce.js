@@ -9,6 +9,13 @@
     // Styles that need the script (the filter drawer) key off html.js; layouts set it early in <head>.
     document.documentElement.classList.add('js');
 
+    // 0.6.80: how focus last moved, as html[data-commerce-input] (pointer | keyboard), so a clicked or tapped disclosure
+    // shows no focus ring in browsers that mark a clicked <summary> :focus-visible. Keyboard users keep the ring.
+    window.addEventListener?.('pointerdown', function () { document.documentElement.setAttribute('data-commerce-input', 'pointer'); }, true);
+    window.addEventListener?.('keydown', function (event) {
+        if (!event.metaKey && !event.ctrlKey && !event.altKey) document.documentElement.setAttribute('data-commerce-input', 'keyboard');
+    }, true);
+
     // Storefront UI patterns can be switched off: in config (commerce.storefront.*, listed on this
     // script tag's data-commerce-disable) or on part of a page (data-commerce-disable="buy-bar add-toast"
     // on <body> or any element around the pattern). A switched-off pattern does no work here.

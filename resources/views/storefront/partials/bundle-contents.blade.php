@@ -12,10 +12,14 @@
         </summary>
         <ul class="commerce-bundle-contents__items">
             @foreach ($components as $component)
+                {{-- 0.6.80: "1×" in its own narrow column; the name, then the finish, which moves under the name as a
+                     whole when the line is too narrow (its options "Oatmeal Linen / 2-Seater" each kept in one piece). --}}
                 <li>
-                    <span class="commerce-bundle-contents__qty">{{ $component['quantity'] }} ×</span>
-                    @if ($component['url'])<a href="{{ $component['url'] }}">{{ $component['title'] }}</a>@else<span>{{ $component['title'] }}</span>@endif
-                    @if ($component['variant_title'])<span class="commerce-bundle-contents__variant">{{ $component['variant_title'] }}</span>@endif
+                    <span class="commerce-bundle-contents__qty">{{ $component['quantity'] }}×</span>
+                    <span class="commerce-bundle-contents__piece">
+                        @if ($component['url'])<a class="commerce-bundle-contents__name" href="{{ $component['url'] }}">{{ $component['title'] }}</a>@else<span class="commerce-bundle-contents__name">{{ $component['title'] }}</span>@endif
+                        @if ($component['variant_title'])<span class="commerce-bundle-contents__variant">@foreach (explode(' / ', $component['variant_title']) as $option)@if (! $loop->first) / @endif<span>{{ $option }}</span>@endforeach</span>@endif
+                    </span>
                 </li>
             @endforeach
         </ul>

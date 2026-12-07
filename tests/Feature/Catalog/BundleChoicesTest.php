@@ -121,6 +121,24 @@ it('adds the chosen components to the bag, orders, takes and gives back their st
         ->and($this->tableN->fresh()->stock_quantity)->toBe(4);
 });
 
+it('lays a set out in the bag: the unit price each under its name, then the pieces one per row', function () {
+    $this->chairS->forceFill(['stock_quantity' => 20])->save();
+    $set = diningSet();
+    buyer();
+    app(AddToCart::class)->handle($set->variants->sole()->id, 2, ['bundle' => ['1' => (string) $this->chairS->id]]);
+
+    $html = $this->get(commerce_url('commerce.cart'))->assertOk()->getContent();
+    $line = substr($html, (int) strpos($html, 'data-commerce-cart-line='));
+    $line = substr($line, 0, (int) strpos($line, '</tr>'));
+    // The price comes before the folded contents, so opening them moves nothing above.
+    expect(strpos($line, 'commerce-cart__price'))->toBeLessThan(strpos($line, 'commerce-bundle-contents'))
+        ->and($line)->toContain('<span class="commerce-cart__each">each</span>')
+        // "6×" in its own column; the finish's options each in one piece.
+        ->and($line)->toContain('<span class="commerce-bundle-contents__qty">6×</span>')
+        ->and($line)->toMatch('~commerce-bundle-contents__name" href="[^"]+">Aruna Dining Chair</a>~')
+        ->and($line)->toContain('<span class="commerce-bundle-contents__variant"><span>Smoked Teak</span></span>');
+});
+
 it('keeps the chosen components when staff edit the order', function () {
     $set = diningSet();
     $variant = $set->variants->sole();
