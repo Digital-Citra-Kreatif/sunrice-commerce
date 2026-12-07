@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Sunrice\Commerce\Catalog\ProductRow;
 
 return [
 
@@ -112,6 +113,19 @@ return [
         // 'range' (Rp 10.000 – Rp 25.000), 'from' (From Rp 10.000), or null to follow
         // the store setting Catalog → Price of variable products (catalog.price_range).
         'card_price' => null,
+        // The listing's list view (?view=table) rows, Catalog\ProductRow (0.6.86, docs/listing-list-view.md):
+        // the short description's fields (first with text wins) and length, the specifications
+        // field and which of its rows show (one per group of label words, in order, at most
+        // max_specs), the labels that make a row the lead time, and the swatches shown before "+N".
+        'list_view' => [
+            'excerpt_fields' => ['excerpt', 'summary', 'short_description', 'description'],
+            'excerpt_length' => 160,
+            'specifications_field' => 'specifications',
+            'spec_labels' => ProductRow::SPEC_LABELS,
+            'max_specs' => 2,
+            'lead_time_labels' => ProductRow::LEAD_TIME_LABELS,
+            'max_swatches' => 5,
+        ],
         // Storefront UI patterns Commerce ships. Each can be switched off here (no markup, no
         // script work, no space kept for it), restyled, rearranged or replaced with your own:
         // see docs/theming.md#build-your-own. To turn one off on some pages only, add

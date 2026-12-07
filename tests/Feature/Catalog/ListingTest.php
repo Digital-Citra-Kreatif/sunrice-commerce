@@ -140,7 +140,7 @@ it('offers a table view that keeps the search and selected category when switchi
     $this->get('/products?category=kaos&view=table&q=Kaos')->assertOk()
         ->assertSee('class="commerce-product-table"', false)
         ->assertSee('name="view" value="table"', false)
-        ->assertSee('aria-label="Tabel"', false)
+        ->assertSee('aria-label="Daftar"', false)
         ->assertSee('Menampilkan 1–2 dari 2 produk')
         ->assertDontSee('class="commerce-price__tax"', false)
         ->assertSee('Kaos Biru')->assertDontSee('Tas Kanvas');
