@@ -11,6 +11,7 @@ Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets
 ### Fixed
 
 - **List view on desktop: a sale's old price no longer drops to a second line.** The price column is 280px (was 240px, which the action and heart needed), so "-24% Rp3.952.500 Rp5.250.000" fits on one line as on grid cards; it still wraps when it can't fit.
+
 ## 0.6.93 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.vouchers` keep working (`$how()` now returns `''`, the old copy button stays hidden); copy the new one for the Use button. Clear the full-page cache after deploying.
