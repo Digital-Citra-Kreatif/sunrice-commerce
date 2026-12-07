@@ -92,6 +92,32 @@ it('keeps a voucher\'s total limit', function () {
         ->and(DB::table('commerce_order_adjustments')->where('source_type', 'voucher')->distinct()->count('order_id'))->toBe(2);
 });
 
+it('keeps the limit of a listed code applied by itself, refusing the others with a clear message', function () {
+    // AutoVouchers: no cart holds the code; each checkout picks it, and the totals shoppers saw include it.
+    Voucher::query()->create(['name' => 'Two uses', 'code' => 'DUA', 'type' => 'fixed_cart', 'value' => 5000, 'usage_limit' => 2, 'show_on_storefront' => true]);
+    $this->mug->update(['stock_quantity' => 100]);
+    $carts = array_map(function (int $i) {
+        $cart = raceCart(raceAccount($i), $this->mug);
+        buyer("race{$i}@example.com");
+
+        return [...$cart, 'hash' => seenHash(Cart::query()->findOrFail($cart['cart']), $cart['input'])];
+    }, range(1, 8));
+
+    $results = $this->race(array_map(fn (array $cart) => ['placeCart', $cart], $carts));
+
+    $refused = collect($results)->reject(fn (array $r) => $r['ok']);
+    expect($this->unexpected($results, ['CheckoutRefused', 'CheckoutChanged']))->toBe([])
+        ->and(collect($results)->where('ok', true))->toHaveCount(2)
+        ->and(DB::table('commerce_voucher_redemptions')->whereNull('released_at')->count())->toBe(2)
+        ->and((int) DB::table('commerce_vouchers')->where('code', 'DUA')->value('times_used'))->toBe(2)
+        // Every order placed has the code (the totals seen); none went through at a total the shopper didn't see.
+        ->and(DB::table('commerce_order_adjustments')->where('source_type', 'voucher')->distinct()->count('order_id'))->toBe(2)
+        ->and(Order::query()->count())->toBe(2)
+        // Refused: the new total (the code was gone when they placed), or the code named (it ran out under them).
+        ->and($refused)->toHaveCount(6)
+        ->and($refused->where('error', 'CheckoutRefused')->reject(fn (array $r) => str_contains((string) ($r['message'] ?? ''), 'DUA'))->all())->toBe([]);
+});
+
 it('keeps per-customer and first-order voucher limits across one account\'s carts', function (array $voucher) {
     Voucher::query()->create(['name' => 'Once each', 'code' => 'SEKALI', 'type' => 'fixed_cart', 'value' => 5000, ...$voucher]);
     $this->mug->update(['stock_quantity' => 100]);
