@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.96 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate. Theme copies of `partials.vouchers` keep rendering; copy the new one for the short rows.
+
+### Changed
+
+- **Product page Store vouchers: short rows, no buttons.** Each voucher is now a compact row: what it gives ("10% off up to Rp1M", "Free shipping Min. Rp5M") and one short muted line with its key conditions and end date ("First order only · Max discount Rp1.000.000 · Once per customer", "Min. spend Rp5.000.000"), with a thin coloured left edge and tighter padding. The separate name, description, bulleted conditions, code box and button are gone: listed codes apply by themselves in the cart and at checkout, so shoppers don't need the code. New `StoreVoucher::summary()` and strings `storefront.vouchers.short.*`; `StoreVoucher::conditions()` stays.
+
+### Removed
+
+- **The 0.6.93 Use / Used button** on the product page's vouchers and everything behind it: the `use=1` mode of the cart's voucher route (`CartController::useVoucher()`), `Cart\Actions\UseVoucher`, the commerce.js handler (`data-commerce-voucher-use`), `Vouchers::used()` and the strings `storefront.vouchers.use`, `used`, `used_status`. Codes a shopper kept on a cart with it stay there and apply (or show why not) like any code they typed. The cart's own store vouchers list (with its Use buttons) is unchanged, as are the one-line voucher chips from 0.6.93.
+
 ## 0.6.95 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Clear the full-page cache after deploying. Themes that styled `.commerce-bundle-sets__add` as a secondary button should drop those rules: it now takes the theme's Add to cart style.

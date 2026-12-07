@@ -128,6 +128,55 @@ final class StoreVoucher
     }
 
     /**
+     * The product page's vouchers list (0.6.96): the key conditions and the end date as one short line
+     * ("First order only · Max discount Rp1.000.000"), or null when there are none.
+     */
+    public function summary(): ?string
+    {
+        $money = app(MoneyFormatter::class);
+        $key = 'commerce::storefront.vouchers.short.';
+        $parts = [];
+        foreach ($this->tiers as $tier) {
+            $parts[] = rtrim((string) __('commerce::storefront.vouchers.tier', ['amount' => $money->format($tier['min_subtotal']),
+                'discount' => $this->type === 'percent'
+                    ? __('commerce::storefront.vouchers.percent_off', ['percent' => rtrim(rtrim(number_format($tier['value'] / 100, 2, '.', ''), '0'), '.')])
+                    : __('commerce::storefront.vouchers.'.($this->type === 'fixed_item' ? 'item_off' : 'amount_off'), ['amount' => $money->format($tier['value'])])]), '.');
+        }
+        if ($this->tiers === [] && $this->minSubtotal !== null && $this->minSubtotal > 0) {
+            $parts[] = __($key.'min_spend', ['amount' => $money->format($this->minSubtotal)]);
+        }
+        if ($this->audience === 'first_order') {
+            $parts[] = __($key.'first_order');
+        }
+        if ($this->type === 'percent' && $this->maxDiscount !== null && $this->maxDiscount > 0) {
+            $parts[] = __($key.'max_discount', ['amount' => $money->format($this->maxDiscount)]);
+        }
+        if ($this->minQuantity !== null && $this->minQuantity > 1) {
+            $parts[] = __($key.'min_items', ['count' => $this->minQuantity]);
+        }
+        if (($this->targets['include'] ?? null) !== null || ($this->targets['buy'] ?? null) !== null) {
+            $parts[] = __($key.'selected_products');
+        }
+        if ($this->excludeSaleItems) {
+            $parts[] = __($key.'not_on_sale');
+        }
+        if ($this->excludeBulkPriced) {
+            $parts[] = __($key.'not_on_bulk');
+        }
+        if ($this->usageLimitPerCustomer !== null) {
+            $parts[] = trans_choice($key.'per_customer', $this->usageLimitPerCustomer, ['count' => $this->usageLimitPerCustomer]);
+        }
+        if ($this->checkoutConditions) {
+            $parts[] = __($key.'checkout_conditions');
+        }
+        if (($expiry = $this->expiry()) !== null) {
+            $parts[] = $expiry;
+        }
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
+
+    /**
      * The popup's conditions, one sentence each.
      *
      * @return array<int, string>

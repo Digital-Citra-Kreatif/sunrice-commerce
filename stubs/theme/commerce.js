@@ -2437,45 +2437,6 @@
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
     }
-    // Store vouchers' Use (partials.vouchers, 0.6.93): the code is sent to the cart in the background (use=1:
-    // applied now, or kept on the cart until the order qualifies, CartController::useVoucher) and the button
-    // becomes "Used", disabled; its status line says so to screen readers. A refusal shows under the code.
-    // A failed request (network, 419, 5xx) posts the form as before (back to this page with the answer).
-    document.addEventListener('submit', function (event) {
-        var form = event.target.closest?.('[data-commerce-voucher-use]');
-        if (!form || event.defaultPrevented || typeof fetch !== 'function') return;
-        event.preventDefault();
-        var button = form.querySelector('button[type=submit]');
-        var status = form.querySelector('[data-commerce-voucher-status]');
-        if (!button || button.disabled || form.hasAttribute('aria-busy')) return;
-        form.setAttribute('aria-busy', 'true');
-        fetch(form.getAttribute('action'), {
-            method: 'POST',
-            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-            body: new FormData(form),
-            credentials: 'same-origin',
-            signal: AbortSignal.timeout(12000),
-        })
-            .then(function (response) {
-                if (response.status >= 500 || response.status === 419) throw new Error('Voucher request failed');
-                return response.json();
-            })
-            .then(function (json) {
-                form.removeAttribute('aria-busy');
-                if (json.error) {
-                    if (status) { status.textContent = json.error; status.classList.remove('commerce-visually-hidden'); }
-                    return;
-                }
-                button.disabled = true;
-                button.textContent = button.dataset.used || button.textContent;
-                if (status) { status.classList.add('commerce-visually-hidden'); status.textContent = json.message || ''; }
-            })
-            .catch(function () {
-                form.removeAttribute('aria-busy');
-                form.submit();
-            });
-    });
-
     // Copy buttons next to amounts and account numbers.
     document.addEventListener('click', function (event) {
         var button = event.target.closest('[data-commerce-copy-button]');

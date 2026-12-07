@@ -234,38 +234,41 @@ it('renders badges and the details popup on the product page', function () {
         ->not->toContain('Hemat akhir tahun');
 
     $html = $this->get('/products/kursi?deferred=1')->assertOk()->getContent();
+    // 0.6.96: compact rows: the offer, then one short line (conditions, end date). No name, terms, code or button.
     expect($html)->toContain('<!--commerce:deferred:vouchers-commerce-vouchers-')
-        ->toContain('Hemat akhir tahun')
-        ->toContain('Berlaku untuk semua produk.')
-        ->toContain('Minimal belanja Rp100.000.')
-        ->toContain('Berlaku hingga 31 Des 2030, 23:59')
-        ->toContain('<input type="hidden" name="code" value="HEMAT10">')
+        ->toContain('<p class="commerce-voucher__offer" id="commerce-vouchers-')
+        ->toContain('<p class="commerce-voucher__summary">Min. belanja Rp100.000 · Berlaku hingga 31 Des 2030, 23:59 UTC</p>')
+        ->not->toContain('Hemat akhir tahun')
+        ->not->toContain('Berlaku untuk semua produk.')
+        ->not->toContain('HEMAT10')
+        ->not->toContain('<button type="submit"')
         ->not->toContain('Otomatis');
-    // The automatic discount has no code to use.
-    expect(substr_count($html, 'data-commerce-voucher-use'))->toBe(1);
 });
 
-it('gives each listed code a Use button, and no how-to lines (0.6.93)', function () {
+it('sums a voucher up in one short line, key conditions first (0.6.96)', function () {
     voucherProduct();
-    storeVoucher(['code' => 'HEMAT10', 'name' => 'Hemat']);
-    storeVoucher(['code' => 'PERTAMA', 'name' => 'Pertama', 'audience' => 'first_order']);
-    storeVoucher(['name' => 'Ongkir', 'code' => null, 'automatic' => true, 'type' => 'free_shipping', 'value' => 0]);
+    storeVoucher(['code' => 'WELCOME10', 'name' => 'Welcome', 'description' => 'Long terms.', 'type' => 'percent', 'value' => 1000,
+        'max_discount' => 1000000, 'audience' => 'first_order', 'usage_limit_per_customer' => 1]);
+    storeVoucher(['code' => 'ONGKIR', 'name' => 'Ongkir', 'type' => 'free_shipping', 'value' => 0, 'min_subtotal' => 5000000]);
+    storeVoucher(['code' => 'POLOS', 'name' => 'Polos', 'value' => 5000]);
 
     $doc = HTMLDocument::createFromString($this->get('/products/kursi?deferred=1')->assertOk()->getContent(), LIBXML_NOERROR);
-    $buttons = [];
-    foreach ($doc->querySelectorAll('form[data-commerce-voucher-use]') as $form) {
-        expect($form->getAttribute('method'))->toBe('POST')->and($form->getAttribute('action'))->toEndWith('/cart/vouchers')
-            ->and($form->querySelector('input[name=use]')->getAttribute('value'))->toBe('1')
-            ->and($form->querySelector('input[name=_token]'))->not->toBeNull()
-            ->and($form->querySelector('[role=status]'))->not->toBeNull();
-        $button = $form->querySelector('button[type=submit]');
-        $buttons[$form->querySelector('input[name=code]')->getAttribute('value')] = [trim($button->textContent), $button->hasAttribute('disabled'), $button->getAttribute('data-used')];
+    $rows = [];
+    foreach ($doc->querySelectorAll('.commerce-voucher') as $voucher) {
+        // Just the offer and the summary line.
+        expect($voucher->querySelectorAll('*')->length)->toBeLessThanOrEqual(2);
+        $rows[trim($voucher->querySelector('.commerce-voucher__offer')->textContent)] = trim((string) $voucher->querySelector('.commerce-voucher__summary')?->textContent);
     }
-    expect($buttons)->toBe(['HEMAT10' => ['Pakai', false, 'Dipakai'], 'PERTAMA' => ['Pakai', false, 'Dipakai']])
-        ->and($doc->querySelector('.commerce-voucher__how'))->toBeNull()
-        ->and($doc->querySelector('[data-commerce-voucher-copy]'))->toBeNull();
+    expect($rows)->toBe(['Diskon 10% s.d. Rp1JT' => 'Khusus pesanan pertama · Maks. diskon Rp1.000.000 · Sekali per pelanggan',
+        'Gratis Ongkir Min. Rp5JT' => 'Min. belanja Rp5.000.000', 'Diskon Rp5RB' => '']);
+
     app()->setLocale('en');
-    expect(__('commerce::storefront.vouchers.use'))->toBe('Use')->and(__('commerce::storefront.vouchers.used'))->toBe('Used');
+    $byOffer = collect(app(StoreVouchers::class)->listed())->mapWithKeys(fn (StoreVoucher $v) => [$v->code => $v->summary()])->all();
+    expect($byOffer)->toBe([
+        'WELCOME10' => 'First order only · Max discount Rp1.000.000 · Once per customer',
+        'ONGKIR' => 'Min. spend Rp5.000.000',
+        'POLOS' => null,
+    ])->and(count($rows))->toBe(3);
 });
 
 it('shows compact badges on product cards only when turned on', function () {
@@ -365,5 +368,5 @@ it('lists a "not at a bulk price" voucher on a product with bulk prices and says
     app()->setLocale('en');
 
     // The store speaks Indonesian: the product page's voucher details say it in Indonesian.
-    expect($this->get('/products/aruna?deferred=1')->assertOk()->getContent())->toContain('Tidak berlaku untuk produk dengan harga grosir.');
+    expect($this->get('/products/aruna?deferred=1')->assertOk()->getContent())->toContain('Tidak untuk harga grosir');
 });

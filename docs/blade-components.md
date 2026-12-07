@@ -340,37 +340,19 @@ gets `$sale` (`$sale->starts_at->isFuture()` for an announced one), `$products` 
 
 The store vouchers a shopper can use on a product ("Store vouchers" / "Voucher Toko"): a row of
 compact badges such as "Diskon Rp10RB" or "Gratis Ongkir Min. Rp100RB". A badge is a button that
-opens a dialog (the native `<x-commerce::dialog>`) with every listed voucher's name, terms,
-conditions, minimum spend, end date, and its code with a **Use** ("Pakai") button. No line says how
-a voucher is used (0.6.93: the "Applied automatically…" / "Enter the code…" lines and
-`Vouchers::how()` are gone; `how()` stays as a deprecated no-op returning `''` for theme copies of
-the 0.6.90 partial).
-
-**Use** is a form (`data-commerce-voucher-use`) posting the code with `use=1` to the cart's voucher
-route (`commerce.cart.voucher`, `CartController::useVoucher()`, `Cart\Actions\UseVoucher`). The
-code goes on the shopper's cart, created when there is none (as adding to it does): applied at once
-when the cart qualifies, otherwise kept on it and applied by itself once the order does (minimum
-spend reached, items added, signed in); meanwhile the cart shows it as a pending chip with the
-reason, like a code that stopped applying ([pricing.md](pricing.md#vouchers-applied-automatically)).
-Using a code the shopper removed earlier takes it off `vouchers_declined`. Only a refusal no cart
-change can fix (used up, once per customer, not for this account, expired: `VoucherLinks::FINAL`) is
-an error; only listed codes are accepted. commerce.js sends it in the background: the button
-becomes **Used** ("Dipakai"), disabled, and its `role=status` line says "Code X added to your
-cart." (`storefront.vouchers.used_status`) for screen readers; a refusal shows under the code.
-Without JavaScript (or when the request fails) the form posts and the shopper is sent back to the
-product page with the same words as the page's message.
-
-A code already on the cart (typed, kept by Use, or applied for the shopper) renders as **Used** from
-the start (`$used($code)` in the partial). That is read only where the details render (the deferred
-part, or in place), and the full-page cache never keeps or serves pages for visitors with a cart
-(`Storefront\PageCache::personal()`), so the answer is the visitor's own; without a cart nothing is
-used, the same for everyone. The form's CSRF token is swapped per visitor in kept pages
-(responsecache's `CsrfTokenReplacer`).
+opens a dialog (the native `<x-commerce::dialog>`) listing every voucher as a compact row
+(0.6.96): what it gives (`StoreVoucher::text()`, "10% off up to Rp1M", "Free shipping Min. Rp5M")
+and one short muted line with its key conditions and end date (`StoreVoucher::summary()`, e.g.
+"First order only · Max discount Rp1.000.000 · Once per customer", "Min. spend Rp5.000.000";
+strings `storefront.vouchers.short.*`), with a thin coloured left edge. No name, terms, code, copy
+or use button, nor a line on how it is used: listed codes apply by themselves in the cart and at
+checkout ([pricing.md](pricing.md#vouchers-applied-automatically)). `StoreVoucher::conditions()`
+(one sentence each) stays for themes. `Vouchers::how()` is deprecated and returns `''` (theme
+copies of the 0.6.90 partial still render).
 
 The details are a deferred part on product pages (0.6.89); without JavaScript nothing loads them, so
 commerce.css hides the empty "Voucher details" disclosure (`@media (scripting: none)`, 0.6.90) and
-the badges still show each offer. With the deferred-sections pattern off, or right after a form post,
-they render in place and the disclosure stays.
+the badges still show each offer. With the deferred-sections pattern off they render in place and the disclosure stays.
 
 | Attribute | Type | Default | |
 | --- | --- | --- | --- |
@@ -408,8 +390,8 @@ The partial gets `$vouchers` (`Promotions\Vouchers\StoreVoucher` objects with `l
 `$compact`, `$limit` and `$id`. Style it with `.commerce-vouchers`, `.commerce-voucher-badge`
 (modifier per type, such as `--free_shipping`; `__label`, `__min`), `.commerce-voucher` in the
 dialog and the `--commerce-voucher` and `--commerce-voucher-shipping` colours; keep
-`data-commerce-dialog-open`, `data-commerce-voucher-open` and the Use form's `data-commerce-voucher-use`
-(its `button[type=submit]` with `data-used`, and `[data-commerce-voucher-status]`).
+`data-commerce-dialog-open` and `data-commerce-voucher-open` (rows: `.commerce-voucher__offer`,
+`.commerce-voucher__summary`).
 
 ## commerce::cart
 
