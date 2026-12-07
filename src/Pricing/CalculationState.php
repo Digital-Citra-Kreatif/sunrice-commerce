@@ -30,7 +30,7 @@ final class CalculationState
     /** @var array{subtotal: int, discount: int, shipping: int, shipping_discount: int, fee: int, tax: int, points: int, total: int} total: what is left to pay (after loyalty points) */
     public array $totals = ['subtotal' => 0, 'discount' => 0, 'shipping' => 0, 'shipping_discount' => 0, 'fee' => 0, 'tax' => 0, 'points' => 0, 'total' => 0];
 
-    /** @var array<int, array{code: string, message: string, line?: string|null, voucher?: string|null}> */
+    /** @var array<int, array{code: string, message: string, line?: string|null, voucher?: string|null, params?: array<string, mixed>}> */
     public array $notices = [];
 
     /** @var array<string, mixed> stages and providers may share data here */
@@ -70,9 +70,10 @@ final class CalculationState
         return $line->quantity + ($rest !== null && $rest->splitOf === $line->key ? $rest->quantity : 0);
     }
 
-    public function notice(string $code, string $message, ?string $line = null, ?string $voucher = null): void
+    /** @param  array<string, mixed>  $params  the message's values (0.6.99: a voucher's \"missing\" spend), kept under `params` */
+    public function notice(string $code, string $message, ?string $line = null, ?string $voucher = null, array $params = []): void
     {
-        $this->notices[] = array_filter(['code' => $code, 'message' => $message, 'line' => $line, 'voucher' => $voucher], fn ($v) => $v !== null);
+        $this->notices[] = array_filter(['code' => $code, 'message' => $message, 'line' => $line, 'voucher' => $voucher, 'params' => $params ?: null], fn ($v) => $v !== null);
     }
 
     public function addAdjustment(Adjustment $adjustment): void

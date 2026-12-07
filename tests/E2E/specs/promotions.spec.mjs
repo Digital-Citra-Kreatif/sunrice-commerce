@@ -6,7 +6,7 @@ import {
 
 // Vouchers, points, bundles and flash sales: every discount must reach the order the shopper places.
 
-test('a store voucher taken with "Use" is in the order placed with the first tap', async ({ page }, testInfo) => {
+test('a removed store voucher typed back is in the order placed with the first tap', async ({ page }, testInfo) => {
     const email = shopper(testInfo, 'voucher-use');
     const [finish, sku] = isPhone(testInfo) ? ['Natural Teak', 'FS-STO01-NATE-160CM'] : ['Smoked Teak', 'FS-STO01-SMTE-160CM'];
     await signIn(page, email);
@@ -23,12 +23,14 @@ test('a store voucher taken with "Use" is in the order placed with the first tap
     await expect(offer.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000 - 920000);
 
-    // Removed, it stays out (the list offers it with a Use button); once Use's total shows, ONE tap on
-    // Place order places the order with it (the "needs two taps" bug, 0.6.59).
+    // Removed, it stays out (the list shows it as a row, no Use button since 0.6.99); typed back, once its
+    // total shows, ONE tap on Place order places the order with it (the "needs two taps" bug, 0.6.59).
     await tap(page, offer.getByRole('button', { name: 'Remove voucher WELCOME10' }));
     await expect(offer.locator('.commerce-voucher-chip')).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000);
-    await tap(page, offer.getByRole('button', { name: 'Use' }));
+    await expect(offer.getByRole('button', { name: 'Use' })).toHaveCount(0);
+    await offer.getByRole('textbox', { name: 'Voucher code' }).fill('WELCOME10');
+    await tap(page, offer.getByRole('button', { name: 'Apply' }));
     await expect(offer).toContainText('Code WELCOME10 applied.');
     await expect(offer.locator('.commerce-voucher-chip--auto')).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000 - 920000);
@@ -60,10 +62,10 @@ test('a typed voucher code is in the order placed with the first tap', async ({ 
     const before = await checkoutTotal(page);
     expect(before).toBe(10950000 - 547500);
 
-    // FURNI10: 10% up to Rp1.500.000 from Rp3.000.000, typed while store vouchers ("Use" buttons
-    // that share the field's name) are offered — that sent an empty code before 0.6.65. Applied,
-    // then one tap on Place order.
-    await expect(offer.getByRole('button', { name: 'Use' }).first()).toBeVisible();
+    // FURNI10 (private): 10% up to Rp1.500.000 from Rp3.000.000, typed while the store vouchers list is
+    // there (its rows have no buttons since 0.6.99; "Use" buttons sharing the field's name sent an empty
+    // code before 0.6.65). Applied, then one tap on Place order.
+    await expect(offer.locator('[data-commerce-voucher-offers] li.commerce-voucher').first()).toBeAttached();
     await offer.getByRole('textbox', { name: 'Voucher code' }).fill('FURNI10');
     await tap(page, offer.getByRole('button', { name: 'Apply' }));
     await expect(offer).toContainText('Code FURNI10 applied.');
@@ -183,4 +185,14 @@ test('product-page vouchers are short rows, and a listed code applies by itself 
     await expect(chips.first()).toContainText('ONGKIR');
     await expect(chips.first()).not.toContainText('Applied automatically');
     expect((await chips.first().boundingBox()).height).toBeLessThan(48);
+
+    // 0.6.99: the cart's "See store vouchers" list shows the same rows: ONGKIR marked Applied, no code, no button.
+    await tap(page, page.getByRole('button', { name: /See store vouchers/ }));
+    const sheet = page.locator('dialog[open]');
+    const applied = sheet.locator('.commerce-voucher--applied', { hasText: 'Free shipping' });
+    await expect(applied.locator('.commerce-voucher__state')).toHaveText('Applied');
+    await expect(applied.locator('.commerce-voucher__summary')).toHaveText('Min. spend Rp5.000.000');
+    await expect(sheet.locator('.commerce-voucher').first()).toBeVisible();
+    await expect(sheet.locator('.commerce-dialog__body')).not.toContainText('ONGKIR');
+    await expect(sheet.locator('.commerce-dialog__body button')).toHaveCount(0);
 });

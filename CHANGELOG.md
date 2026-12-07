@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.99 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate. A theme copy of `partials.voucher-offers` still works (its Use buttons post to the unchanged voucher routes) but loses its `.commerce-voucher-offer*` styles; copy the new one.
+
+### Changed
+
+- **Cart and checkout "See store vouchers": the product page's compact rows, no buttons.** The list now renders each voucher with the same partial as the product page's dialog (new `partials.voucher-row`, used by both): what it gives ("10% off up to Rp1M", "Free shipping Min. Rp5M") and one muted line of key conditions and end date, with a thin coloured left edge. No code, no Use button and no "Save Rp… with CODE · Use" suggestion: listed codes apply by themselves. A short muted state sits on the right of the headline: **Applied** ("Dipakai") or **Spend Rp450.000 more** ("Belanja Rp450.000 lagi") when only the minimum spend is missing; vouchers the cart can't use are greyed. While automatic vouchers are switched off the state shows the code ("Code WELCOME10") so it can still be typed. The typed-code field (private codes) and the × on applied chips are unchanged.
+- `VoucherOffer::$missing` (the spend still missing); pricing notices keep their message values under `params`. String `storefront.voucher_offers.spend_more`; `voucher_offers.applied` in Indonesian is now "Dipakai".
+
+### Removed
+
+- The list's Use buttons and best-voucher suggestion, their CSS (`.commerce-voucher-offer*`, `.commerce-voucher-suggestion*`) and the strings `storefront.voucher_offers.apply`, `best`, `save`, `free_shipping`, `unavailable`, `suggestion`, `suggestion_apply`. The voucher routes, the checkout's `data-commerce-voucher-submit` handling (Apply and the chips' ×) and `VoucherOffers::best()` stay.
+
 ## 0.6.98 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

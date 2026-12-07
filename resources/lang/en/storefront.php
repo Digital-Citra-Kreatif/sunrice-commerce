@@ -61,14 +61,8 @@ return [
     'voucher_offers' => [
         'open' => 'See store vouchers (:count)',
         'title' => 'Store vouchers',
-        'apply' => 'Use',
         'applied' => 'Applied',
-        'best' => 'Best saving',
-        'save' => 'Save :amount',
-        'free_shipping' => 'Free shipping',
-        'unavailable' => 'Not available for this cart',
-        'suggestion' => 'Save :amount with :code',
-        'suggestion_apply' => 'Use :code',
+        'spend_more' => 'Spend :amount more',
         'code' => 'Code :code',
     ],
     // ?voucher=CODE links (from emails, WhatsApp…): VoucherLinks.

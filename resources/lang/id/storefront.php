@@ -59,14 +59,8 @@ return [
     'voucher_offers' => [
         'open' => 'Lihat voucher toko (:count)',
         'title' => 'Voucher toko',
-        'apply' => 'Pakai',
-        'applied' => 'Terpakai',
-        'best' => 'Paling hemat',
-        'save' => 'Hemat :amount',
-        'free_shipping' => 'Gratis ongkir',
-        'unavailable' => 'Belum berlaku untuk keranjang ini',
-        'suggestion' => 'Hemat :amount dengan :code',
-        'suggestion_apply' => 'Pakai :code',
+        'applied' => 'Dipakai',
+        'spend_more' => 'Belanja :amount lagi',
         'code' => 'Kode :code',
     ],
     'voucher_link' => [

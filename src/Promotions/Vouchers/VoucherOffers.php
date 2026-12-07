@@ -61,7 +61,8 @@ class VoucherOffers
                 continue;
             }
             $notice = collect($trial->notices)->first(fn (array $n) => ($n['voucher'] ?? null) === $code);
-            $offers[] = new VoucherOffer($voucher, VoucherOffer::UNAVAILABLE, reason: $notice['message'] ?? null);
+            $missing = ($notice['code'] ?? null) === 'voucher_min_subtotal' ? ($notice['params']['missing'] ?? null) : null;
+            $offers[] = new VoucherOffer($voucher, VoucherOffer::UNAVAILABLE, reason: $notice['message'] ?? null, missing: is_string($missing) ? $missing : null);
         }
         $rank = fn (VoucherOffer $o) => [$o->applied() ? 0 : ($o->available() ? 1 : 2), -$o->saving];
         usort($offers, fn (VoucherOffer $a, VoucherOffer $b) => $rank($a) <=> $rank($b));

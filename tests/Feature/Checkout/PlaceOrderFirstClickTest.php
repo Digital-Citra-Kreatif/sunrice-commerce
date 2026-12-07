@@ -19,7 +19,7 @@ use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 beforeEach(function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
     config(['honeypot.enabled' => false]);
-    // "Use" on a listed code; listed codes applied by themselves: AutoVouchersTest.
+    // A listed code applied by the shopper; listed codes applied by themselves: AutoVouchersTest.
     config(['commerce.defaults.checkout.auto_vouchers' => false]);
     $this->mug = checkoutStore(['initial_stock' => 20]);
     Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 5000, 'show_on_storefront' => true]);
@@ -33,10 +33,11 @@ function placeWithHash(array $input, string $hash): TestResponse
     return test()->post('/checkout', [...$input, 'action' => 'place', 'totals_hash' => $hash]);
 }
 
-it('places the order on the first submit after a store voucher is used from the suggestion', function () {
-    // The suggestion's "Use" posts voucher_code=CODE to /checkout/voucher with the form's entries.
+it('places the order on the first submit after a listed code is applied with the field', function () {
+    // The field's Apply posts voucher_code=CODE to /checkout/voucher with the form's entries (the list's
+    // "Use" buttons, which did the same, are gone since 0.6.99).
     $page = $this->get('/checkout')->assertOk();
-    expect($page->getContent())->toContain('name="voucher_code" value="HEMAT"');
+    expect($page->getContent())->toContain('data-commerce-voucher-offer="HEMAT"')->not->toContain('name="voucher_code" value="HEMAT"');
 
     $used = $this->withCredentials()->postJson('/checkout/voucher', [...$this->input, 'voucher_code' => 'HEMAT'])
         ->assertOk()->assertJsonPath('totals.total.amount', 105000);
