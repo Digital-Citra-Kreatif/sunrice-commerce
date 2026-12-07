@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.89 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **A code applied automatically (0.6.83) reads on two short lines on phones**: the code and what it takes off, "Applied automatically" in small muted text under them, the × beside both. Before, the note sat on the same line and squeezed the code into two lines ("ONGKI / R") at 390px. The rule is specific enough to beat a theme's own `.commerce-voucher-chip` display. A voucher code never breaks mid-word in any chip (`white-space: nowrap`); the row wraps between chips.
+- **Product page: the store vouchers' details are a deferred part** (`<x-commerce::deferred>`), fetched with the page's other deferred parts or as soon as a badge is touched (commerce.js waits for them before pointing the dialog at the voucher). Senja Sofa's first HTML on Furnishop went from ~13.27 KB gzip (over the 13 KB budget) to ~12.8 KB. The badges stay in the first HTML.
+
 ## 0.6.88 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.address-location` keep working; copy the new one to get the alert with Try again.

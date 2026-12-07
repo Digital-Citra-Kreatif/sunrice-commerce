@@ -662,6 +662,10 @@ entered.
 Rp50RB"), free shipping (with the most it covers) and Buy X get Y, followed by the minimum spend
 ("Min. Rp100RB"). The texts are the translations `commerce::storefront.vouchers.*`.
 
+The details (terms, conditions, code and Copy code) are a [deferred part](performance.md#deferred-sections) of the
+product page (0.6.89): they arrive with the page's other deferred parts, or as soon as a badge is
+touched, so they don't weigh on the page's first HTML. Without JavaScript the disclosure stays empty.
+
 **Performance.** `Promotions\Vouchers\StoreVouchers` keeps the listed vouchers, with their targets
 and categories expanded, in one cache entry, read once per request. A listing page loads its
 products' categories and brands in one query (only when a listed voucher targets them), and the

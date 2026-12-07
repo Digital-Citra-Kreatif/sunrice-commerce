@@ -494,6 +494,9 @@
         open(trigger);
     });
 
+    // Loads the page's deferred parts now (set below when the page has any): a vouchers dialog opened before they came.
+    var loadDeferred = function () { return null; };
+
     // Deferred sections (deferred-sections, commerce.storefront.deferred_sections; <x-commerce::deferred>): parts
     // far below the fold (reviews, related products) arrive as empty [data-commerce-deferred="name"] placeholders.
     // When one comes within ~1000px of the screen, or the address's #hash names one, the page's own address with
@@ -523,6 +526,7 @@
             nodes.forEach(initDialogs);
             document.dispatchEvent(new CustomEvent('commerce:deferred', { detail: { name: holder.dataset.commerceDeferred, nodes: nodes } }));
         }
+        loadDeferred = function () { return holders.length ? load() : null; };
         function load() {
             if (loading) return loading;
             loading = fetch(holders[0].dataset.commerceDeferredUrl, { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
@@ -2417,12 +2421,28 @@
         var badge = event.target.closest?.('[data-commerce-voucher-open]');
         if (!badge) return;
         var target = document.getElementById(badge.dataset.commerceVoucherOpen);
-        if (!target) return;
+        if (!target) {
+            // The details are a deferred part (0.6.89) not here yet: fetch it, then go to this voucher.
+            loadDeferred()?.then(function () { if (document.getElementById(badge.dataset.commerceVoucherOpen)) markVoucher(document.getElementById(badge.dataset.commerceVoucherOpen)); });
+            return;
+        }
+        markVoucher(target);
+    });
+    // Fetch them as soon as a finger or pointer lands on a badge, so the dialog rarely opens before they're here.
+    document.addEventListener('pointerdown', function (event) {
+        if (event.target.closest?.('[data-commerce-voucher-open]')) loadDeferred();
+    });
+    function markVoucher(target) {
         target.closest('[data-commerce-dialog-content]')?.querySelectorAll('[data-current]').forEach(function (el) { el.removeAttribute('data-current'); });
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
-    });
+    }
     document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
+    document.addEventListener('commerce:deferred', function (event) {
+        (event.detail?.nodes || []).forEach(function (node) {
+            within(node, '[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
+        });
+    });
     document.addEventListener('click', function (event) {
         var button = event.target.closest?.('[data-commerce-voucher-copy]');
         if (!button) return;
