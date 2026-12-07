@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.79 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Cart drawer: remove is a trash icon**, the same as on the cart page (was an underlined "Remove" link). Its accessible name stays "Remove <item>".
+
 ## 0.6.78 (2026-12-06)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
