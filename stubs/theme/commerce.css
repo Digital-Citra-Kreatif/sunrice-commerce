@@ -608,10 +608,11 @@ dialog:where([class*="commerce-"]) { margin: auto; }
    height is padding pulled back by negative margins, so it takes one text line in the row. */
 .commerce-product-row__actions { display: flex; align-items: center; margin-top: 4px; }
 .commerce-product-row__actions .commerce-button { min-height: 44px; padding: 8px 18px; white-space: nowrap; }
-.commerce-product-row__action { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; margin: -12px -6px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--commerce-fg); font: inherit; font-size: 13px; font-weight: 500; line-height: 20px; text-decoration: none; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.commerce-product-row__action { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; margin: -12px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--commerce-fg); font: inherit; font-size: 13px; font-weight: 500; line-height: 20px; text-decoration: none; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .commerce-product-row__action .commerce-icon { width: 16px; height: 16px; stroke-width: 1.8; }
 .commerce-product-row__action:focus { outline: none; }
-.commerce-product-row__action:focus-visible { text-decoration-line: underline; outline: 2px solid var(--commerce-fg); outline-offset: 0; }
+/* The ring hugs the label (inset into the tap area), clear of the meta line above. */
+.commerce-product-row__action:focus-visible { text-decoration-line: underline; outline: 2px solid var(--commerce-fg); outline-offset: -8px; }
 @media (hover: hover) { .commerce-product-row__action:hover { text-decoration-line: underline; } }
 .commerce-product-row__action[aria-disabled="true"] { cursor: progress; }
 .commerce-product-row--sold-out .commerce-product-row__media img { opacity: .6; }
