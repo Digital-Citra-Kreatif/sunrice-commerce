@@ -128,7 +128,7 @@ final class StoreVoucher
     }
 
     /**
-     * The product page's vouchers list (0.6.94): the key conditions and the end date as one short line
+     * The product page's vouchers list (0.6.96): the key conditions and the end date as one short line
      * ("First order only · Max discount Rp1.000.000"), or null when there are none.
      */
     public function summary(): ?string

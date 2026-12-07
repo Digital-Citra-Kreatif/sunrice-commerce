@@ -234,7 +234,7 @@ it('renders badges and the details popup on the product page', function () {
         ->not->toContain('Hemat akhir tahun');
 
     $html = $this->get('/products/kursi?deferred=1')->assertOk()->getContent();
-    // 0.6.94: compact rows: the offer, then one short line (conditions, end date). No name, terms, code or button.
+    // 0.6.96: compact rows: the offer, then one short line (conditions, end date). No name, terms, code or button.
     expect($html)->toContain('<!--commerce:deferred:vouchers-commerce-vouchers-')
         ->toContain('<p class="commerce-voucher__offer" id="commerce-vouchers-')
         ->toContain('<p class="commerce-voucher__summary">Min. belanja Rp100.000 · Berlaku hingga 31 Des 2030, 23:59 UTC</p>')
@@ -245,7 +245,7 @@ it('renders badges and the details popup on the product page', function () {
         ->not->toContain('Otomatis');
 });
 
-it('sums a voucher up in one short line, key conditions first (0.6.94)', function () {
+it('sums a voucher up in one short line, key conditions first (0.6.96)', function () {
     voucherProduct();
     storeVoucher(['code' => 'WELCOME10', 'name' => 'Welcome', 'description' => 'Long terms.', 'type' => 'percent', 'value' => 1000,
         'max_discount' => 1000000, 'audience' => 'first_order', 'usage_limit_per_customer' => 1]);

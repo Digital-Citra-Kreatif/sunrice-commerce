@@ -2,7 +2,7 @@
     Store vouchers (<x-commerce::vouchers>). $vouchers: StoreVoucher[] the visitor
     can use on $product (ProductView), $compact, $limit, $id.
     Full: a labelled row of badge buttons that open one dialog listing every voucher as a
-    compact row (0.6.94): what it gives ($voucher->text(), "10% off up to Rp1M") and one
+    compact row (0.6.96): what it gives ($voucher->text(), "10% off up to Rp1M") and one
     short muted line with its key conditions and end date ($voucher->summary()). No code,
     name, terms or how-to: listed codes apply by themselves in the cart and at checkout.
     Without JavaScript the details are a <details> below the badges, hidden by

@@ -31,7 +31,7 @@ return [
         'checkout_conditions' => 'Payment, shipping or address conditions are checked at checkout.',
         'valid_until' => 'Valid until :date',
         'code' => 'Code',
-        // 0.6.94: the product page's one-line summary (StoreVoucher::summary()).
+        // 0.6.96: the product page's one-line summary (StoreVoucher::summary()).
         'short' => [
             'min_spend' => 'Min. spend :amount',
             'max_discount' => 'Max discount :amount',

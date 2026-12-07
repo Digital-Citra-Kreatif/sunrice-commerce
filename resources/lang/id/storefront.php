@@ -31,7 +31,7 @@ return [
         'checkout_conditions' => 'Syarat pembayaran, pengiriman atau alamat dicek saat checkout.',
         'valid_until' => 'Berlaku hingga :date',
         'code' => 'Kode',
-        // 0.6.94: ringkasan satu baris di halaman produk (StoreVoucher::summary()).
+        // 0.6.96: ringkasan satu baris di halaman produk (StoreVoucher::summary()).
         'short' => [
             'min_spend' => 'Min. belanja :amount',
             'max_discount' => 'Maks. diskon :amount',

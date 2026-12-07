@@ -318,7 +318,7 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 .commerce-voucher-badge--more { --voucher-color: var(--commerce-muted); }
 .commerce-vouchers__dialog { width: min(480px, calc(100% - 24px)); }
 .commerce-vouchers__details { display: grid; gap: 8px; }
-/* 0.6.94: each voucher is a compact row: what it gives, then one short muted line (conditions, end date). */
+/* 0.6.96: each voucher is a compact row: what it gives, then one short muted line (conditions, end date). */
 .commerce-voucher { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--commerce-line); border-left: 3px solid var(--commerce-voucher); border-radius: var(--commerce-radius); }
 .commerce-voucher--free_shipping { border-left-color: var(--commerce-voucher-shipping); }
 .commerce-voucher:focus { outline: none; }

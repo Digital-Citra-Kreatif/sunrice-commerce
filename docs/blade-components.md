@@ -341,7 +341,7 @@ gets `$sale` (`$sale->starts_at->isFuture()` for an announced one), `$products` 
 The store vouchers a shopper can use on a product ("Store vouchers" / "Voucher Toko"): a row of
 compact badges such as "Diskon Rp10RB" or "Gratis Ongkir Min. Rp100RB". A badge is a button that
 opens a dialog (the native `<x-commerce::dialog>`) listing every voucher as a compact row
-(0.6.94): what it gives (`StoreVoucher::text()`, "10% off up to Rp1M", "Free shipping Min. Rp5M")
+(0.6.96): what it gives (`StoreVoucher::text()`, "10% off up to Rp1M", "Free shipping Min. Rp5M")
 and one short muted line with its key conditions and end date (`StoreVoucher::summary()`, e.g.
 "First order only · Max discount Rp1.000.000 · Once per customer", "Min. spend Rp5.000.000";
 strings `storefront.vouchers.short.*`), with a thin coloured left edge. No name, terms, code, copy

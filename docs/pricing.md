@@ -658,7 +658,7 @@ depend on the cart); the details list them. Checkout still checks every conditio
 entered.
 
 The details list each voucher as a short row: what it gives, then one line with its key conditions
-and end date (0.6.94, [blade-components.md](blade-components.md#commercevouchers)). They show no code
+and end date (0.6.96, [blade-components.md](blade-components.md#commercevouchers)). They show no code
 and no how-to: listed codes apply by themselves ([below](#vouchers-applied-automatically)).
 
 **Labels** come from the type, with amounts in short form (`commerce_money_compact()`): amount off

@@ -106,7 +106,7 @@ test('without scripting the empty, deferred voucher details disclosure is hidden
 });
 
 
-test('product-page vouchers are compact rows without a code or button (0.6.94)', () => {
+test('product-page vouchers are compact rows without a code or button (0.6.96)', () => {
     assert.doesNotMatch(theme, /data-commerce-voucher-use/);
     assert.match(css, /\.commerce-voucher \{[^}]*padding: 10px 12px;[^}]*border-left: 3px solid/);
     assert.match(css, /\.commerce-voucher__summary \{[^}]*color: var\(--commerce-muted\)/);

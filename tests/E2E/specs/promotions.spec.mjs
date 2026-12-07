@@ -167,7 +167,7 @@ test('a flash sale shows its price and a countdown that follows the clock', asyn
     expect(sku).toMatch(/^FS-CHR01-/);
 });
 
-test('product-page vouchers are short rows, and a listed code applies by itself on a one-line chip (0.6.94)', async ({ page }) => {
+test('product-page vouchers are short rows, and a listed code applies by itself on a one-line chip (0.6.96)', async ({ page }) => {
     await page.goto('/products/senja-sofa');
     await tap(page, page.locator('[data-commerce-voucher-open]', { hasText: 'Free shipping' }).first());
     const ongkir = page.locator('dialog[open] .commerce-voucher', { hasText: 'Free shipping' });
