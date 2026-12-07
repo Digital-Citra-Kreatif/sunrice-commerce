@@ -295,4 +295,6 @@ test('0.6.85: the stepper draws one keyboard focus ring around itself, none on t
     assert.match(css, /\[data-commerce-input=pointer\] \.commerce-stepper:focus-within \{ outline: none; \}/);
     assert.match(css, /\.commerce-line-notice__message--done, \.commerce-line-notice--quiet \{ position: absolute !important;/);
     assert.match(css, /prefers-reduced-motion: reduce\) \{ \.commerce-value-changed \{ animation: none; \} \}/);
+    // 0.6.87: the wide-screen band outweighs `.commerce-cart__qty .commerce-line-notice { max-width: 220px }` later in the file.
+    assert.match(css, /> \.commerce-line-notice:not\(\.commerce-line-notice--quiet\):not\(\[hidden\]\) \{ grid-column: 1 \/ -1;[^}]*max-width: none;/);
 });

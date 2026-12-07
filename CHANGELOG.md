@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.87 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- Wider screens: 0.6.85's limit band under a cart line was held to 220px by the older quantity-column `max-width` rule; it spans the line again.
+
 ## 0.6.86 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
