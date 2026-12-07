@@ -12,8 +12,13 @@
     // 0.6.80: how focus last moved, as html[data-commerce-input] (pointer | keyboard), so a clicked or tapped disclosure
     // shows no focus ring in browsers that mark a clicked <summary> :focus-visible. Keyboard users keep the ring.
     window.addEventListener?.('pointerdown', function () { document.documentElement.setAttribute('data-commerce-input', 'pointer'); }, true);
+    // 0.6.85: typing in a field (digits, Enter in a quantity) isn't moving focus by keyboard: only Tab, or keys
+    // outside text fields, switch to keyboard, so a quantity clicked and typed into gets no ring after its update.
     window.addEventListener?.('keydown', function (event) {
-        if (!event.metaKey && !event.ctrlKey && !event.altKey) document.documentElement.setAttribute('data-commerce-input', 'keyboard');
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        var field = event.target?.matches?.('input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea, select');
+        if (field && event.key !== 'Tab') return;
+        document.documentElement.setAttribute('data-commerce-input', 'keyboard');
     }, true);
 
     // Storefront UI patterns can be switched off: in config (commerce.storefront.*, listed on this
@@ -2594,6 +2599,12 @@
         var summary = target.cart.querySelector('[data-commerce-summary]');
         // A code typed into the voucher field but not applied yet stays.
         var typedCode = summary?.querySelector('[data-commerce-cart-vouchers] input[name=code]')?.value;
+        // 0.6.85: the values this change alters fade in once (.commerce-value-changed): the line's total and
+        // the totals whose text changed. The "updated" message under the line is for screen readers only.
+        var before = cartValues(target.cart, target.id).map(function (node) { return node ? node.textContent.trim() : null; });
+        var beforeTotal = target.cart.querySelector('[data-commerce-summary] .commerce-totals__total dd')?.textContent.trim();
+        // − or + pressed (by keyboard): focus goes back to the same button of the new line, so it can be pressed again.
+        var pressedStep = active?.closest?.('[data-commerce-cart-line="' + target.id + '"]') ? active.getAttribute?.('data-commerce-step') : null;
         target.region.innerHTML = json.lines;
         target.region.removeAttribute('aria-busy');
         if (summary && typeof json.summary === 'string') {
@@ -2621,13 +2632,24 @@
         var message = line?.querySelector('[data-commerce-line-message]:not([hidden])');
         var input = line?.querySelector('input[name=quantity]');
         var focused = false;
+        var after = cartValues(target.cart, target.id);
+        var sameRows = after.length === before.length;
+        after.forEach(function (node, i) {
+            if (node && before[i] != null && (i === 0 || sameRows) && before[i] !== node.textContent.trim()) cartValueChanged(node);
+        });
+        var grand = target.cart.querySelector('[data-commerce-summary] .commerce-totals__total dd');
+        if (!sameRows && grand && beforeTotal != null && beforeTotal !== grand.textContent.trim()) cartValueChanged(grand);
+        var stepButton = pressedStep && line ? line.querySelector('[data-commerce-step="' + pressedStep + '"]:not(:disabled):not([hidden])') : null;
         if (typing) {
             // Typing a number in another line: focus stays there.
             target.region.querySelector('[data-commerce-cart-line="' + typing + '"] input[name=quantity]')?.focus({ preventScroll: true });
         } else if (focusWasHere && line && !target.remove) {
             // A touch screen: the message, not the number (no keyboard); otherwise the quantity, read with its message.
             var focusTarget = coarsePointer() ? message : input;
-            if (focusTarget) {
+            if (stepButton && !coarsePointer()) {
+                // Read out with the live region below (the button has no description of its own).
+                stepButton.focus({ preventScroll: true });
+            } else if (focusTarget) {
                 focusTarget.focus({ preventScroll: true });
                 focused = true;
             }
@@ -2646,6 +2668,19 @@
             setTimeout(function () { message.innerHTML = html; }, 50);
         }
         target.cart.dispatchEvent?.(new CustomEvent('commerce:cart-page', { bubbles: true, detail: json }));
+    }
+    // The values a line change can alter: the line's total, then the summary's amounts (row by row while the
+    // summary keeps its rows; otherwise only the grand total is compared).
+    function cartValues(cart, id) {
+        var rows = Array.from(cart.querySelectorAll('[data-commerce-summary] .commerce-totals dd'));
+        return [cart.querySelector('[data-commerce-cart-line="' + id + '"] .commerce-cart__total')].concat(rows);
+    }
+    function cartValueChanged(node) {
+        if (!node) return;
+        node.classList.remove('commerce-value-changed');
+        void node.offsetWidth;
+        node.classList.add('commerce-value-changed');
+        node.addEventListener('animationend', function () { node.classList.remove('commerce-value-changed'); }, { once: true });
     }
     function cartNext(region) {
         var first = cartQueue.entries().next();

@@ -494,6 +494,12 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-stepper__button { width: 42px; min-height: 42px; border: 0; background: var(--commerce-bg); color: inherit; font-size: 18px; cursor: pointer; }
 @media (hover: hover) { .commerce-stepper__button:hover { background: var(--commerce-surface); } }
 .commerce-stepper__button[hidden] { display: none; }
+/* 0.6.85: one focus ring around the whole stepper, for the keyboard only. A number input matches :focus-visible
+   whenever it has focus (also after a click, or when commerce.js puts focus back on it after a cart update), which
+   drew the ring tight around the number as a dark pill; the input and buttons draw none of their own. */
+.commerce-site .commerce-stepper :is(input, button):focus-visible { outline: none; }
+.commerce-stepper:focus-within { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
+.commerce-stepper:not(:has(:focus-visible)), [data-commerce-input=pointer] .commerce-stepper:focus-within { outline: none; }
 .commerce-steps { list-style: none; counter-reset: step; margin: 0 0 28px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .commerce-steps li { counter-increment: step; display: flex; align-items: center; gap: 8px; color: var(--commerce-muted); }
 .commerce-steps li[hidden] { display: none; }
@@ -821,6 +827,23 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-cross-sells { margin-top: 56px; }
 /* A message under the stepper gets a readable width instead of wrapping at the stepper's (the column is 1% wide). */
 @media (min-width: 641px) { .commerce-cart__qty > .commerce-line-notice { min-width: 12em; } }
+/* 0.6.85: on wider screens a line's message (a limit, a refusal) is a band on its own row under the line, as on
+   phones, instead of wrapping in the narrow quantity column: the rows are subgrids of one grid, so the columns
+   still line up from line to line. The line's rule moves from its cells to the row
+   (--commerce-cart-line-border; a theme without rules between lines sets it to none). */
+@media (min-width: 641px) {
+    @supports (grid-template-columns: subgrid) {
+        .commerce-cart__lines { display: block; }
+        .commerce-cart__lines tbody { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; }
+        .commerce-cart__lines tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; border-bottom: var(--commerce-cart-line-border, 1px solid var(--commerce-line)); }
+        .commerce-cart__lines tr > td { border-bottom: 0; }
+        .commerce-cart__lines :is(.commerce-cart__product, .commerce-cart__qty, .commerce-cart__total, .commerce-cart__remove) { width: auto; }
+        /* Placed with :where() (no weight), so a theme's own grid-template-areas for the line win. */
+        :where(.commerce-cart__lines .commerce-cart__qty:has(> .commerce-line-notice:not([hidden], .commerce-line-notice--quiet))) { display: contents; }
+        :where(.commerce-cart__lines .commerce-cart__qty:has(> .commerce-line-notice:not([hidden], .commerce-line-notice--quiet))) > form { grid-column: 2; grid-row: 1; align-self: start; padding: inherit; }
+        :where(.commerce-cart__lines .commerce-cart__qty) > .commerce-line-notice:not(.commerce-line-notice--quiet) { grid-column: 1 / -1; grid-row: 2; min-width: 0; max-width: none; margin: 0 0 12px; padding: 8px 12px; background: var(--commerce-line-notice-bg); border-radius: var(--commerce-radius); font-size: 13px; }
+    }
+}
 /* Stack each item in two compact rows on narrow screens. */
 @media (max-width: 640px) {
     .commerce-cart__lines, .commerce-cart__lines tbody { display: block; }
@@ -931,6 +954,9 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-line-notice__message .commerce-icon { display: inline-block; width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
 .commerce-line-notice__message--error { color: var(--commerce-line-notice-error); font-weight: 600; }
 .commerce-line-notice__message--done { color: var(--commerce-muted); }
+/* 0.6.85: "updated" is said to screen readers only (it is the polite live region's text); the line total and the
+   totals show the change with a short fade (.commerce-value-changed). A box that says nothing else (--quiet) takes no room. */
+.commerce-line-notice__message--done, .commerce-line-notice--quiet { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* "Updated" goes after a few seconds (the band with it when it says nothing else); limits and refusals stay. */
 .commerce-line-notice__message--done, .commerce-line-notice:has(.commerce-line-notice__message--done):not(:has(.commerce-line-notice__message:not(.commerce-line-notice__message--done))) {
     overflow: hidden; animation: var(--commerce-line-notice-done-fade) .6s ease var(--commerce-line-notice-done-delay) forwards; }
@@ -946,6 +972,13 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 }
 .commerce-line-notice--removed { margin: 0 0 12px; font-size: 13px; }
 .commerce-cart__qty .commerce-line-notice { max-width: 220px; }
+/* A limit or refusal: the icon sits on the first line, wrapped lines align with the text. */
+.commerce-line-notice__message:has(> .commerce-icon) { display: flex; gap: 6px; align-items: flex-start; }
+.commerce-line-notice__message > .commerce-icon { flex: none; margin: 0; vertical-align: 0; transform: translateY(calc((1.4em - 14px) / 2)); }
+/* 0.6.85: a value the last change altered (a cart line's total, the totals) fades in once; no movement. */
+@keyframes commerce-value-changed { from { opacity: .35; } to { opacity: 1; } }
+.commerce-value-changed { animation: commerce-value-changed var(--commerce-value-changed-duration, .5s) ease-out; }
+@media (prefers-reduced-motion: reduce) { .commerce-value-changed { animation: none; } }
 .commerce-stepper__button:disabled { color: var(--commerce-muted); cursor: default; opacity: .5; }
 .commerce-drawer__actions { display: grid; gap: 8px; }
 .commerce-drawer__actions > .commerce-button { width: 100%; }

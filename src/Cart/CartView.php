@@ -386,6 +386,12 @@ class CartView implements JsonSerializable
         $id = (int) $row['item']->id;
         $feedback ??= LineFeedback::fromSession();
         $messages = $feedback !== null && $feedback->item === $id ? [['code' => $feedback->code, 'message' => $feedback->message, 'error' => $feedback->error]] : [];
+        // 0.6.85: when the calculation lowered the line further (a set in the cart holds some of the same stock),
+        // its "Only N left" is the current answer; the change's own "Only M left" / "updated" would contradict it.
+        $reduced = array_filter($this->state->notices, fn (array $n) => ($n['line'] ?? null) === 'i'.$id && $n['code'] === 'quantity_reduced');
+        if ($reduced !== [] && $messages !== [] && ! $messages[0]['error']) {
+            $messages = [];
+        }
         foreach ($this->state->notices as $notice) {
             if (($notice['line'] ?? null) === 'i'.$id && ! in_array($notice['message'], array_column($messages, 'message'), true)) {
                 $messages[] = ['code' => $notice['code'], 'message' => $notice['message'], 'error' => false];

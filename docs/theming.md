@@ -213,8 +213,10 @@ comes back on phones after a tap. A frontend test fails on a bare `:hover`-only 
 | `--commerce-progress-height` | `3px` | The bar's thickness (its ends are rounded by half of it) | `4px` |
 | `--commerce-line-notice-color` | `#8a5a00` | A message under one cart line (fewer left, a limit, a new price) | `#7a4b00` |
 | `--commerce-line-notice-error` | `var(--commerce-accent)` | A refused change under its line | `#b00020` |
-| `--commerce-line-notice-bg` | `var(--commerce-surface)` | On phones (640px and under) the message is a small band on its own full-width row of the cart line; its background | `#fff4e0` |
-| `--commerce-line-notice-done-delay` | `4s` | How long the "updated" confirmation (`__message--done`) shows before it fades out (limits and refusals stay) | `6s` |
+| `--commerce-line-notice-bg` | `var(--commerce-surface)` | The message is a small band on its own full-width row of the cart line (phones; since 0.6.85 wider screens too, where browsers support `subgrid`); its background | `#fff4e0` |
+| `--commerce-cart-line-border` | `1px solid var(--commerce-line)` | 0.6.85, wider screens: the rule under each cart line (on the row, not its cells, so a line's message band sits above it) | `none` |
+| `--commerce-value-changed-duration` | `.5s` | 0.6.85: a cart line's total and the totals that a change altered fade in once (`.commerce-value-changed`; none with reduced motion) | `.4s` |
+| `--commerce-line-notice-done-delay` | `4s` | Since 0.6.85 the "updated" confirmation (`__message--done`, and a box that says only that: `.commerce-line-notice--quiet`) is visually hidden, for screen readers only; this delay only times when it leaves the accessibility tree | `6s` |
 | `--commerce-line-notice-done-fade` | `commerce-line-notice-out` | The fade's animation; `none` keeps the confirmation. With reduced motion it goes without fading | `none` |
 | `--commerce-drawer-thumb` | `72px` | The size of the square line photos in the mini-cart drawer | `64px` |
 | `--commerce-cart-busy-opacity` | `.6` (unset) | The cart page's line totals while a change is on its way (cart-in-place) | `.4` |
