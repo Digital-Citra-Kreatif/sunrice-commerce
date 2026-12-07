@@ -884,8 +884,10 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-drawer__qty { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
 .commerce-stepper--small input[type=number] { width: 40px; min-height: 32px; font-size: 13px; }
 .commerce-stepper--small .commerce-stepper__button { width: 32px; min-height: 32px; font-size: 16px; }
-.commerce-drawer__remove { min-height: 32px; padding: 0; border: 0; background: none; color: var(--commerce-muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
-@media (hover: hover) { .commerce-drawer__remove:hover { color: var(--commerce-fg); } }
+.commerce-drawer__remove { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--commerce-radius); background: none; color: var(--commerce-muted); cursor: pointer; } /* the trash icon, as on the cart page */
+.commerce-drawer__remove .commerce-icon { width: 20px; height: 20px; }
+.commerce-drawer__remove:focus-visible { outline: 2px solid var(--commerce-fg); outline-offset: -2px; }
+@media (hover: hover) { .commerce-drawer__remove:hover { color: var(--commerce-accent); } }
 .commerce-drawer__price { font-weight: 700; white-space: nowrap; text-align: right; }
 .commerce-drawer__price del { display: block; color: var(--commerce-muted); font-weight: 400; font-size: 13px; }
 .commerce-drawer[aria-busy="true"] .commerce-drawer__lines { opacity: .6; }

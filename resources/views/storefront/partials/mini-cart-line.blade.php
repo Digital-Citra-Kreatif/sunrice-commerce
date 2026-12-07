@@ -39,7 +39,7 @@
             </form>
             <form method="POST" action="{{ commerce_url('commerce.cart.remove', ['item' => $row['item']->id]) }}" data-commerce-drawer-remove>
                 @csrf @method('DELETE')
-                <button type="submit" class="commerce-drawer__remove" aria-label="{{ __('commerce::storefront.cart.remove_item', ['item' => $itemName]) }}">{{ __('commerce::storefront.cart.remove') }}</button>
+                <button type="submit" class="commerce-drawer__remove" aria-label="{{ __('commerce::storefront.cart.remove_item', ['item' => $itemName]) }}" title="{{ __('commerce::storefront.cart.remove') }}">@include($L::view('partials.icon'), ['name' => 'trash'])</button>
             </form>
         </div>
         @include($L::view('partials.cart-line-messages'), ['messages' => $lineMessages, 'id' => $messageId])
