@@ -108,6 +108,6 @@ test('the wishlist share dialog uses the same copy helper and shows the manual h
     assert.match(theme, /hint\.textContent = copied \? '' : manualCopyHint\(copy\.dataset\.copyManual\)/);
 });
 
-test('store vouchers have Use, not Copy code (0.6.93)', () => {
+test('store vouchers have no Copy code button (0.6.94)', () => {
     assert.doesNotMatch(theme, /commerceVoucherCopy/);
 });

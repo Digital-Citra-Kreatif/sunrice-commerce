@@ -317,24 +317,16 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 .commerce-vouchers--compact .commerce-voucher-badge { min-height: 0; padding: 2px 6px; font-size: 11px; cursor: inherit; }
 .commerce-voucher-badge--more { --voucher-color: var(--commerce-muted); }
 .commerce-vouchers__dialog { width: min(480px, calc(100% - 24px)); }
-.commerce-vouchers__details { display: grid; gap: 12px; }
-.commerce-voucher { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--commerce-line); border-left: 4px solid var(--commerce-voucher); border-radius: var(--commerce-radius); }
+.commerce-vouchers__details { display: grid; gap: 8px; }
+/* 0.6.94: each voucher is a compact row: what it gives, then one short muted line (conditions, end date). */
+.commerce-voucher { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--commerce-line); border-left: 3px solid var(--commerce-voucher); border-radius: var(--commerce-radius); }
 .commerce-voucher--free_shipping { border-left-color: var(--commerce-voucher-shipping); }
 .commerce-voucher:focus { outline: none; }
 .commerce-voucher[data-current] { background: var(--commerce-surface); }
 .commerce-voucher > * { margin: 0; }
-.commerce-voucher__offer { font-weight: 800; color: var(--commerce-voucher); }
+.commerce-voucher__offer { font-size: 15px; font-weight: 700; color: var(--commerce-voucher); }
 .commerce-voucher--free_shipping .commerce-voucher__offer { color: var(--commerce-voucher-shipping); }
-.commerce-voucher__name { font-size: 15px; }
-.commerce-voucher__terms, .commerce-voucher__expiry { font-size: 14px; color: var(--commerce-muted); }
-.commerce-voucher__conditions { padding-left: 18px; font-size: 14px; }
-.commerce-voucher__code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.commerce-voucher__code-label { font-size: 13px; color: var(--commerce-muted); }
-.commerce-voucher__code-value { padding: 4px 10px; border: 1px dashed var(--commerce-line); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; letter-spacing: .06em; }
-/* Use: puts the code on the cart (UseVoucher); "Used", disabled, once it is there. A refusal shows under it. */
-.commerce-voucher__use { min-height: 36px; padding: 6px 16px; }
-.commerce-voucher__use[disabled] { opacity: .55; }
-.commerce-voucher__status:not(.commerce-visually-hidden) { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--commerce-warn); }
+.commerce-voucher__summary { font-size: 13px; line-height: 1.4; color: var(--commerce-muted); }
 .commerce-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .commerce-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--commerce-fg); font-size: 13px; text-decoration: none; }
 @media (hover: hover) { .commerce-chip:hover { background: var(--commerce-surface); } }

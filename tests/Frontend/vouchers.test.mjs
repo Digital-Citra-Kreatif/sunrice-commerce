@@ -105,80 +105,10 @@ test('without scripting the empty, deferred voucher details disclosure is hidden
     assert.match(css, /@media \(scripting: none\) \{ \.commerce-vouchers__fallback:has\(\.commerce-deferred\) \{ display: none; \} \}/);
 });
 
-// 0.6.93: the product page's store vouchers have a Use button (a form posting the code with use=1).
-function useHarness(reply) {
-    const listeners = {};
-    const requests = [];
-    const document = {
-        cookie: '',
-        addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        createElement: () => toastElement(),
-        dispatchEvent: () => true,
-        body: { appendChild() {}, closest: () => null },
-        documentElement: { classList: { add() {} }, getAttribute: () => null },
-    };
-    runInNewContext(theme, {
-        document,
-        window: {},
-        fetch: async (url, init) => { requests.push({ url, init }); return reply; },
-        FormData: class { constructor(form) { this.form = form; } },
-        CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
-        AbortSignal,
-        setTimeout() {},
-        clearTimeout() {},
-    });
-    const statusClasses = new Set(['commerce-visually-hidden']);
-    const button = { disabled: false, textContent: 'Use', dataset: { used: 'Used' } };
-    const status = { textContent: '', classList: { add: (c) => statusClasses.add(c), remove: (c) => statusClasses.delete(c) } };
-    const attrs = new Map([['action', '/cart/vouchers']]);
-    const form = {
-        submitted: false,
-        closest: (selector) => (selector === '[data-commerce-voucher-use]' ? form : null),
-        querySelector: (selector) => (selector.startsWith('button') ? button : selector.includes('status') ? status : null),
-        getAttribute: (name) => attrs.get(name) ?? null,
-        setAttribute: (name, value) => attrs.set(name, value),
-        removeAttribute: (name) => attrs.delete(name),
-        hasAttribute: (name) => attrs.has(name),
-        submit() { this.submitted = true; },
-    };
-    const submit = async () => {
-        const event = { target: form, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
-        (listeners.submit || []).forEach((fn) => fn(event));
-        await new Promise((resolve) => setImmediate(resolve));
-        await new Promise((resolve) => setImmediate(resolve));
-        return event;
-    };
-    return { submit, requests, button, status, statusClasses, form };
-}
 
-test('Use sends the code in the background, then shows Used (disabled) and tells screen readers', async () => {
-    const h = useHarness({ status: 200, json: async () => ({ message: 'Code ONGKIR added to your cart.', error: null, applied: false }) });
-    const event = await h.submit();
-    assert.equal(event.defaultPrevented, true);
-    assert.equal(h.requests.length, 1);
-    assert.equal(h.requests[0].url, '/cart/vouchers');
-    assert.equal(h.requests[0].init.headers.Accept, 'application/json');
-    assert.equal(h.button.disabled, true);
-    assert.equal(h.button.textContent, 'Used');
-    assert.equal(h.status.textContent, 'Code ONGKIR added to your cart.');
-    assert.ok(h.statusClasses.has('commerce-visually-hidden'));
-    // Pressed again (now disabled): nothing is sent.
-    await h.submit();
-    assert.equal(h.requests.length, 1);
-});
-
-test('a refused Use shows the reason under the code and keeps the button', async () => {
-    const h = useHarness({ status: 422, json: async () => ({ message: null, error: 'You have already used this code.' }) });
-    await h.submit();
-    assert.equal(h.button.disabled, false);
-    assert.equal(h.status.textContent, 'You have already used this code.');
-    assert.ok(!h.statusClasses.has('commerce-visually-hidden'));
-});
-
-test('a failed Use request (expired page, server error) posts the form as before', async () => {
-    const h = useHarness({ status: 419, json: async () => ({}) });
-    await h.submit();
-    assert.equal(h.form.submitted, true);
+test('product-page vouchers are compact rows without a code or button (0.6.94)', () => {
+    assert.doesNotMatch(theme, /data-commerce-voucher-use/);
+    assert.match(css, /\.commerce-voucher \{[^}]*padding: 10px 12px;[^}]*border-left: 3px solid/);
+    assert.match(css, /\.commerce-voucher__summary \{[^}]*color: var\(--commerce-muted\)/);
+    assert.doesNotMatch(css, /commerce-voucher__(code|use|copy|how|conditions|terms)\b/);
 });

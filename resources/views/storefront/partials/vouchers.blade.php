@@ -1,12 +1,12 @@
 {{--
     Store vouchers (<x-commerce::vouchers>). $vouchers: StoreVoucher[] the visitor
     can use on $product (ProductView), $compact, $limit, $id.
-    Full: a labelled row of badge buttons that open one dialog with every voucher's
-    details (title, terms, conditions, expiry, and a code's Use button: a form posting
-    it to the cart with use=1, CartController / UseVoucher; "Used", disabled, once it is
-    on the visitor's cart: $used($code)); without JavaScript the details are a
-    <details> below the badges, hidden by commerce.css while they are a deferred part
-    nothing can load.
+    Full: a labelled row of badge buttons that open one dialog listing every voucher as a
+    compact row (0.6.94): what it gives ($voucher->text(), "10% off up to Rp1M") and one
+    short muted line with its key conditions and end date ($voucher->summary()). No code,
+    name, terms or how-to: listed codes apply by themselves in the cart and at checkout.
+    Without JavaScript the details are a <details> below the badges, hidden by
+    commerce.css while they are a deferred part nothing can load.
     Compact (product cards): up to $limit badges and "+N", linking to the product.
 --}}
 @if ($compact)
@@ -46,32 +46,9 @@
                 @foreach ($vouchers as $voucher)
                     <article class="commerce-voucher commerce-voucher--{{ $voucher->type }}" id="{{ $id }}-{{ $voucher->id }}" tabindex="-1"
                         aria-labelledby="{{ $id }}-{{ $voucher->id }}-name" data-commerce-voucher="{{ $voucher->id }}">
-                        <p class="commerce-voucher__offer">{{ $voucher->text() }}</p>
-                        <h3 class="commerce-voucher__name" id="{{ $id }}-{{ $voucher->id }}-name">{{ $voucher->name }}</h3>
-                        @if (filled($voucher->terms))
-                            <p class="commerce-voucher__terms">{!! nl2br(e($voucher->terms)) !!}</p>
-                        @endif
-                        @if (($conditions = $voucher->conditions()) !== [])
-                            <ul class="commerce-voucher__conditions">
-                                @foreach ($conditions as $condition)
-                                    <li>{{ $condition }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                        @if ($expiry = $voucher->expiry())
-                            <p class="commerce-voucher__expiry">{{ $expiry }}</p>
-                        @endif
-                        @if ($voucher->code !== null)
-                            @php($isUsed = $used($voucher->code))
-                            <form method="POST" action="{{ commerce_url('commerce.cart.voucher') }}" class="commerce-voucher__code" data-commerce-voucher-use>
-                                @csrf
-                                <input type="hidden" name="code" value="{{ $voucher->code }}">
-                                <input type="hidden" name="use" value="1">
-                                <span class="commerce-voucher__code-label">{{ __('commerce::storefront.vouchers.code') }}</span>
-                                <strong class="commerce-voucher__code-value">{{ $voucher->code }}</strong>
-                                <button type="submit" class="commerce-button commerce-button--primary commerce-voucher__use" data-used="{{ __('commerce::storefront.vouchers.used') }}" @disabled($isUsed)>{{ $isUsed ? __('commerce::storefront.vouchers.used') : __('commerce::storefront.vouchers.use') }}</button>
-                                <span class="commerce-voucher__status commerce-visually-hidden" role="status" data-commerce-voucher-status></span>
-                            </form>
+                        <p class="commerce-voucher__offer" id="{{ $id }}-{{ $voucher->id }}-name">{{ $voucher->text() }}</p>
+                        @if ($summary = $voucher->summary())
+                            <p class="commerce-voucher__summary">{{ $summary }}</p>
                         @endif
                     </article>
                 @endforeach
