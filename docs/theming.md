@@ -366,7 +366,7 @@ them on the same elements.
 | `commerce-search` | `__feedback`, `__result` | The shop search and its live count |
 | `commerce-term` | `__banner`, `__description`, `__children` | Category, brand and tag headers |
 | `commerce-brands`, `commerce-brand` | `__list`, `__name`, `__count`; `__logo` | The brands page |
-| `commerce-product-table` | — | The table view of a listing |
+| `commerce-product-table` | — | The list view of a listing (`<ul>`, 0.6.86); rows are `commerce-product-row` (`__media`, `__body`, `__aside`…, see listing-list-view.md); tokens `--commerce-row-image`, `--commerce-row-gap`, `--commerce-row-aside` |
 
 ### Product page
 

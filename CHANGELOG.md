@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.86 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **The listing's list view is informative** (`?view=table`, the list icon next to Sort by). Each row now shows a larger photo (180px, 112px on phones, `srcset`), the category above the name, the rating, a two-line description, key specifications (dimensions, material), colour swatches with option counts ("3 finishes · 2 sizes"), the stock line or a lead time named in the specifications, the card badges (sale −%, vouchers, flash-sale countdown, bulk hint), and on the right the price, Add to cart / Choose options / View and the wishlist heart. Phones: photo left, text right, a full-width action under them. All of it from data products already have (no new fields, no queries per row): `Catalog\ProductRow`, settings in `commerce.storefront.list_view`. The grid view is unchanged. See docs/listing-list-view.md.
+- The view's label is now "List" / "Daftar" (was "Table" / "Tabel"); the address keeps `?view=table`. The old two-column `<table>` markup and its `.commerce-product-table th/td` rules are gone: theme overrides of `partials.product-table` keep working; themes styling the old table cells should move to the `.commerce-product-row` classes.
+
 ## 0.6.85 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

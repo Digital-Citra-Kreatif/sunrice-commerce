@@ -204,7 +204,7 @@ A grid of product cards (`partials.product-card`: image, title, badges, price) w
 | `paginate` | bool | `true` | Read filters from the query string and show page links |
 | `filters` | bool | `false` | Show `<x-commerce::product-filter>` above the grid |
 | `query` | `?ProductQuery` | `null` | A query you built; the attributes above are added to it |
-| `table` | bool | `false` | The table view (`partials.product-table`), with numbered pages |
+| `table` | bool | `false` | The list view (`partials.product-table`, rich rows since 0.6.86), with numbered pages |
 | `pagination` | `?string` | `null` | How the grid goes past page 1: `infinite`, `load_more` or `pages`; `null`: the resolvers and `storefront.listing_pagination` decide ([listing-pagination.md](listing-pagination.md)) |
 | `listing` | `?string` | `null` | The kind of listing the pagination resolvers see (`shop`, `category`, `brand`, `tag`, `search`…); `null`: read from the page |
 

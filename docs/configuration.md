@@ -54,6 +54,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | `storefront.error_pages.categories` | `6` | How many of the menu's main categories the 404 page links; `0` for none. |
 | `storefront.skin` | `null` | Optional CSS file relative to `public/`. Loads after the base storefront stylesheet. |
 | `storefront.card_price` | `null` | How product cards show a product whose variants cost different amounts: `range`, `from` ("From Rp99.000") or `null` for the store setting `catalog.price_range`. |
+| `storefront.list_view` | see docs | The list view's rows (0.6.86): `excerpt_fields`, `excerpt_length` (160), `specifications_field`, `spec_labels`, `max_specs` (2), `lead_time_labels`, `max_swatches` (5). See [listing-list-view.md](listing-list-view.md). |
 | `storefront.bottom_nav.enabled` | `true` | Render `<x-commerce::bottom-nav>`: `false` renders nothing, in Commerce's minimal store layout and wherever a theme places it. |
 | `storefront.bottom_nav.items` | `home`, `shop`, `wishlist`, `cart`, `account` | The bottom navigation's items in order: built-in keys or `['label' => …, 'url' => …, 'icon' => …]`. |
 | `storefront.buy_bar` | `true` | The floating buy bar on product pages. |

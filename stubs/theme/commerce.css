@@ -564,16 +564,58 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-listing__views a[aria-current] { background: var(--commerce-surface); }
 @media (hover: hover) { .commerce-listing__views a:hover { background: var(--commerce-surface); } }
 .commerce-listing__views a[aria-current] { box-shadow: inset 0 -2px var(--commerce-fg); }
-.commerce-product-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.commerce-product-table th, .commerce-product-table td { padding: 10px clamp(4px, 1.5vw, 16px); border-bottom: 1px solid var(--commerce-line); text-align: start; }
-.commerce-product-table thead { background: var(--commerce-surface); }
-.commerce-product-table th:last-child, .commerce-product-table td:last-child { text-align: end; }
-.commerce-product-table th a { display: flex; align-items: center; gap: 10px; text-decoration: none; overflow-wrap: anywhere; }
-@media (hover: hover) { .commerce-product-table th a:hover { text-decoration: underline; } }
-.commerce-product-table img { flex: none; width: 44px; height: 55px; object-fit: cover; }
-.commerce-product-table .commerce-price { justify-content: end; }
-.commerce-product-table .commerce-price__compare { order: -1; }
-.commerce-product-table .commerce-price__tax { order: 1; flex-basis: 100%; text-align: end; }
+/* The list view (?view=table, 0.6.86): one row per product. Phones: photo left, text right, the price and
+   action under the text; from 48rem the price and action take a right column. Tokens:
+   --commerce-row-image (photo width), --commerce-row-gap, --commerce-row-aside (right column width). */
+.commerce-product-table { --commerce-row-image: 112px; --commerce-row-gap: 14px; --commerce-row-aside: 250px; list-style: none; margin: 0; padding: 0; display: grid; }
+.commerce-product-row { display: grid; grid-template-columns: var(--commerce-row-image) minmax(0, 1fr); column-gap: var(--commerce-row-gap); row-gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--commerce-line); align-items: start; }
+.commerce-product-row:first-child { padding-top: 0; }
+.commerce-product-row__media { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--commerce-radius); background: var(--commerce-surface); }
+.commerce-product-row__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.commerce-product-row__body { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--commerce-muted); }
+.commerce-product-row__body > * { margin: 0; }
+.commerce-product-row__category { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.commerce-product-row__title { font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--commerce-fg); overflow-wrap: anywhere; }
+.commerce-product-row__title a { color: inherit; text-decoration: none; }
+@media (hover: hover) { .commerce-product-row__title a:hover { text-decoration: underline; } }
+.commerce-product-row__rating { font-size: 12.5px; color: var(--commerce-fg); }
+.commerce-product-row__excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.45; }
+.commerce-product-row__specs { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 12.5px; line-height: 1.45; color: var(--commerce-fg); }
+.commerce-product-row__specs > span + span::before { content: " · "; color: var(--commerce-muted); }
+.commerce-product-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; }
+.commerce-product-row__swatches { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 4px; }
+.commerce-product-row__swatches li { width: 14px; height: 14px; border-radius: 50%; background: var(--swatch, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.commerce-product-row__swatches .commerce-product-row__more { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-size: 11.5px; }
+.commerce-product-row__stock { display: inline-flex; align-items: center; gap: 6px; }
+.commerce-product-row__stock::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.commerce-product-row__stock--in_stock { color: var(--commerce-ok); }
+.commerce-product-row__stock--low, .commerce-product-row__stock--backorder, .commerce-product-row__stock--lead { color: var(--commerce-warn); }
+.commerce-product-row__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.commerce-product-row__tags:not(:has(*)) { display: none; }
+.commerce-product-row__tags .commerce-badges { margin: 0; }
+.commerce-product-row__aside { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.commerce-product-row__aside .commerce-price { font-size: 15px; }
+.commerce-product-row__actions { display: flex; align-items: center; gap: 4px; }
+.commerce-product-row__actions .commerce-button { min-height: 40px; padding: 8px 16px; white-space: nowrap; }
+.commerce-product-row__actions .commerce-wishlist-button--compact button { background: none; }
+.commerce-product-row--sold-out .commerce-product-row__media img { opacity: .6; }
+@media (max-width: 47.99rem) {
+    /* Phones: the action fills the row under the text (a real button, ~44px); the heart stays beside it. */
+    .commerce-product-row__aside { grid-column: 1 / -1; }
+    .commerce-product-row__actions { flex: 1 1 100%; }
+    .commerce-product-row__actions > :first-child { flex: 1; }
+    .commerce-product-row__actions .commerce-button { width: 100%; min-height: 44px; justify-content: center; }
+    .commerce-product-row__specs { -webkit-line-clamp: 1; line-clamp: 1; }
+}
+@media (min-width: 48rem) {
+    .commerce-product-table { --commerce-row-image: 180px; --commerce-row-gap: 24px; }
+    .commerce-product-row { grid-template-columns: var(--commerce-row-image) minmax(0, 1fr) var(--commerce-row-aside); padding: 20px 0; }
+    .commerce-product-row__body { gap: 6px; font-size: 14px; }
+    .commerce-product-row__title { font-size: 18px; }
+    .commerce-product-row__aside { grid-column: 3; flex-direction: column; align-items: flex-end; justify-content: flex-start; text-align: end; }
+    .commerce-product-row__aside .commerce-price { justify-content: flex-end; font-size: 16px; }
+    .commerce-product-row__aside .commerce-price__amount { white-space: nowrap; }
+}
 .commerce-listing__filter-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; }
 .commerce-listing__filter-button[hidden] { display: none; }
 .commerce-listing__filter-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--commerce-fg); color: var(--commerce-bg); font-size: 11px; font-weight: 700; }
