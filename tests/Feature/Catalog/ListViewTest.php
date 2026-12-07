@@ -15,11 +15,13 @@ use Sunrice\Commerce\Catalog\ProductQuery;
 use Sunrice\Commerce\Catalog\ProductRow;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Storefront\Layout;
+use Sunrice\Commerce\Support\MoneyFormatter;
 
 // 0.6.86: the listing's list view (?view=table) shows shopping information on each row, from data
 // the product already has. 0.6.92 made the row calmer: name with the rating beside it, one line of
 // description, swatches + stock (or lead time), price with the sale badge, action and heart; no
-// category, key specifications, option counts, vouchers or bulk hint.
+// category, key specifications, option counts, vouchers or bulk hint. 0.6.93: the action moved under
+// the text, the heart left the row, and a price range reads "From …" as on product cards.
 
 /** @param array<string, mixed> $data extra entry fields (excerpt, specifications…) */
 function listViewProduct(string $title, array $product, array $data = [], array $terms = []): Entry
@@ -102,8 +104,10 @@ it('renders a calm row in the list view and keeps the grid unchanged', function 
         ->and($row->querySelector('.commerce-product-row__excerpt')->textContent)->toContain('curved back rail')
         ->and($row->querySelectorAll('.commerce-product-row__swatches li')->length)->toBe(2)
         ->and($row->querySelector('.commerce-product-row__stock--lead')->textContent)->toBe('Lead time: 2–3 weeks')
-        ->and($row->querySelector('.commerce-product-row__actions a.commerce-button')->getAttribute('href'))->toEndWith('/products/aruna-chair')
-        ->and($row->querySelector('[data-commerce-wishlist]'))->not->toBeNull();
+        ->and($row->querySelector('.commerce-product-row__body > .commerce-product-row__actions a.commerce-button')->getAttribute('href'))->toEndWith('/products/aruna-chair')
+        // No heart on rows since 0.6.93 (grid cards keep theirs).
+        ->and($row->querySelector('[data-commerce-wishlist]'))->toBeNull()
+        ->and($row->querySelector('.commerce-wishlist-button'))->toBeNull();
     // Gone since 0.6.92: the category above the name, the specs line, the option counts and the badge line.
     foreach (['__category', '__specs', '__options', '__tags'] as $part) {
         expect($row->querySelector(".commerce-product-row{$part}"))->toBeNull();
@@ -112,13 +116,34 @@ it('renders a calm row in the list view and keeps the grid unchanged', function 
 
     $lamp = listViewRow('Senja Lamp');
     expect($lamp->querySelector('.commerce-product-row__stock--low')->textContent)->toBe(__('commerce::storefront.stock.low', ['count' => 2]))
-        // The sale badge sits beside the price, in the right column.
+        // The sale badge sits beside the price (the right column from 48rem), never on its own line.
         ->and($lamp->querySelector('.commerce-product-row__aside .commerce-product-row__price .commerce-badge--sale')->textContent)->toBe('-25%')
         ->and($lamp->querySelector('.commerce-product-row__price .commerce-price__compare'))->not->toBeNull()
-        ->and($lamp->querySelector('.commerce-product-row__body .commerce-badge'))->toBeNull()
+        ->and($lamp->querySelectorAll('.commerce-product-row .commerce-badge')->length)->toBe(1)
         ->and($lamp->querySelector('form[data-commerce-add] button')->textContent)->toContain(__('commerce::storefront.cta.cart'));
 
     $this->get('/products')->assertOk()->assertDontSee('commerce-product-row', false)->assertSee('class="commerce-grid"', false);
+});
+
+it('shows a price range as "From", like product cards, whatever the store setting', function () {
+    $sofa = listViewProduct('Senja Sofa', ['type' => 'variable',
+        'options' => [['id' => 'size', 'name' => 'Size', 'values' => [['id' => 's', 'label' => '2-seat'], ['id' => 'l', 'label' => '3-seat']]]],
+        'variants' => [
+            ['id' => 'sofa-s', 'options' => ['size' => 's'], 'sku' => 'SOFA-S', 'price' => 10950000],
+            ['id' => 'sofa-l', 'options' => ['size' => 'l'], 'sku' => 'SOFA-L', 'price' => 12450000],
+        ],
+    ]);
+    $row = listViewRow('Senja Sofa');
+    // The same label as product cards: ProductView::priceLabel('from'), lang key storefront.price.from.
+    $view = commerce_product($sofa);
+    $from = $view->priceLabel('from');
+    expect($from)->toBe(__('commerce::storefront.price.from', ['price' => app(MoneyFormatter::class)->format(10950000)]));
+    expect(trim($row->querySelector('.commerce-product-row__price .commerce-price__amount')->textContent))->toBe($from)
+        ->and($row->textContent)->not->toContain('–');
+
+    // 'range' (or null to follow card_price) brings the range back.
+    config(['commerce.storefront.list_view.price' => 'range']);
+    expect(trim(listViewRow('Senja Sofa')->querySelector('.commerce-price__amount')->textContent))->toBe($view->priceLabel('range'));
 });
 
 it('adds no queries per row', function () {

@@ -2,16 +2,18 @@
     The listing's list view (?view=table), one calm row per product (0.6.86, simpler since 0.6.92).
     $products: the current page of product entries. Each row: the photo; the name with the rating
     beside it, one line of description, one meta line (colour swatches + the stock line, or the lead
-    time the specifications name); then the price with the sale badge beside it, a running flash
-    sale's countdown under it (as on grid cards), the main action and the wishlist heart. The row's
-    data is Catalog\ProductRow, built from what the listing already loaded (no queries per row).
-    Phones: photo left, name/meta/price right, the action under them; no description.
+    time the specifications name), then the main action, left under them (0.6.93); the price
+    ("From …" for a range, as grid cards) with the sale badge beside it and a running flash sale's
+    countdown under it, top right beside the name. No wishlist heart (grid cards keep theirs). The
+    row's data is Catalog\ProductRow, built from what the listing already loaded (no queries per row).
+    Phones: photo left; name, meta, price and the action beside it; no description.
 --}}
 @php
     $L = \Sunrice\Commerce\Storefront\Layout::class;
-    $wishlist = commerce_feature('wishlist') && \Illuminate\Support\Facades\Route::has('commerce.wishlist.add');
     $cartAdd = commerce_feature('cart') && \Illuminate\Support\Facades\Route::has('commerce.cart.add');
     $maxSwatches = (int) config('commerce.storefront.list_view.max_swatches', 5);
+    // A product whose variants cost different amounts: "From Rp…" by default, like product cards (0.6.93).
+    $priceDisplay = config('commerce.storefront.list_view.price', 'from') ?? config('commerce.storefront.card_price');
 @endphp
 <ul class="commerce-product-table" aria-label="{{ __('commerce::storefront.listing.table') }}">
     @foreach ($products as $entry)
@@ -54,18 +56,18 @@
                         @endif
                     </div>
                 @endif
-            </div>
-            <div class="commerce-product-row__aside">
                 @if ($product)
-                    <div class="commerce-product-row__price">
-                        @if ($setSavings !== null)
-                            <span class="commerce-badge commerce-badge--bundle">{{ $setSavings['percent'] > 0 ? __('commerce::storefront.bundle.badge', ['percent' => $setSavings['percent']]) : __('commerce::storefront.bundle.badge_plain') }}</span>
-                        @elseif ($percentOff !== null)
-                            <span class="commerce-badge commerce-badge--sale">{{ __('commerce::storefront.price.percent_off', ['percent' => $percentOff]) }}</span>
-                        @endif
-                        @include($L::view('partials.price'), ['product' => $product, 'priceDisplay' => config('commerce.storefront.card_price'), 'hideIncludedTax' => true])
+                    <div class="commerce-product-row__aside">
+                        <div class="commerce-product-row__price">
+                            @if ($setSavings !== null)
+                                <span class="commerce-badge commerce-badge--bundle">{{ $setSavings['percent'] > 0 ? __('commerce::storefront.bundle.badge', ['percent' => $setSavings['percent']]) : __('commerce::storefront.bundle.badge_plain') }}</span>
+                            @elseif ($percentOff !== null)
+                                <span class="commerce-badge commerce-badge--sale">{{ __('commerce::storefront.price.percent_off', ['percent' => $percentOff]) }}</span>
+                            @endif
+                            @include($L::view('partials.price'), ['product' => $product, 'priceDisplay' => $priceDisplay, 'hideIncludedTax' => true])
+                        </div>
+                        @include($L::view('partials.flash-card'), ['product' => $product])
                     </div>
-                    @include($L::view('partials.flash-card'), ['product' => $product])
                 @endif
                 <div class="commerce-product-row__actions">
                     @if ($product?->canAddToCart() && ! $product->isVariable() && $cartAdd)
@@ -80,9 +82,6 @@
                         <a class="commerce-button commerce-button--primary" href="{{ $url }}">{{ __('commerce::storefront.theme.choose_options') }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span></a>
                     @else
                         <a class="commerce-button commerce-button--secondary" href="{{ $url }}">{{ __('commerce::storefront.listing.row.view') }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span></a>
-                    @endif
-                    @if ($product && $wishlist)
-                        @include($L::view('partials.wishlist-button'), ['productId' => $product->id(), 'saved' => app(\Sunrice\Commerce\Wishlist\WishlistManager::class)->has($product->id()), 'compact' => true])
                     @endif
                 </div>
             </div>

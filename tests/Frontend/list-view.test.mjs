@@ -6,19 +6,27 @@ import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
 const view = readFileSync(new URL('../../resources/views/storefront/partials/product-table.blade.php', import.meta.url), 'utf8');
 
-test('the row is a centred grid: photo + text on phones, a right column for price and action from 48rem', () => {
+test('the row is a centred grid: photo + text; from 48rem the price takes a right column inside the text', () => {
     assert.match(css, /\.commerce-product-row \{ display: grid; grid-template-columns: var\(--commerce-row-image\) minmax\(0, 1fr\);[^}]*align-items: center;/);
     assert.match(css, /@media \(min-width: 48rem\) \{[^}]*--commerce-row-image: 140px;/);
-    assert.match(css, /grid-template-columns: var\(--commerce-row-image\) minmax\(0, 1fr\) var\(--commerce-row-aside\)/);
+    assert.match(css, /\.commerce-product-row__body \{ display: grid; grid-template-columns: minmax\(0, 1fr\) var\(--commerce-row-aside\);[^}]*row-gap: 0;/);
+    // The price sits level with the name (top of the text), not centred against the action.
+    assert.match(css, /\.commerce-product-row__aside \{ grid-column: 2; grid-row: 1 \/ span 4; align-self: start;/);
 });
 
-test('phone rules come after the base rules they override', () => {
-    const base = css.indexOf('.commerce-product-row__aside { grid-column: 2;');
-    const phone = css.indexOf('.commerce-product-row__aside { display: contents; }');
-    assert.ok(base > -1 && phone > base, 'phone aside rule after the base rule');
-    const excerpt = css.indexOf('.commerce-product-row__excerpt { overflow: hidden;');
-    const hidden = css.indexOf('.commerce-product-row__excerpt { display: none; }');
-    assert.ok(excerpt > -1 && hidden > excerpt, 'phones hide the description after the base rule');
+test('0.6.93: the action is left under the text, its own width, 44px; no heart on rows', () => {
+    assert.match(css, /\.commerce-product-row__actions \.commerce-button \{ min-height: 44px;/);
+    assert.ok(!/\.commerce-product-row__actions[^{]*\{[^}]*width: 100%/.test(css), 'the action is not full width');
+    assert.ok(!view.includes('partials.wishlist-button') && !view.includes('WishlistManager'), 'no wishlist heart in the row');
+    // Text, then price, then action, all inside the body (phones read them in this order).
+    assert.match(view, /commerce-product-row__body">[\s\S]*commerce-product-row__meta[\s\S]*commerce-product-row__aside[\s\S]*commerce-product-row__actions[\s\S]*<\/div>\s*<\/li>/);
+});
+
+test('0.6.93: badge, price and struck price stay on one line when they fit', () => {
+    assert.match(css, /\.commerce-product-table \{[^}]*--commerce-row-aside: 280px;/);
+    assert.match(css, /\.commerce-product-row__price :is\(\.commerce-price__amount, \.commerce-price__compare\) \{ white-space: nowrap; \}/);
+    // A range reads "From …" as on product cards (ProductView::priceLabel('from'), the same lang key).
+    assert.match(view, /config\('commerce\.storefront\.list_view\.price', 'from'\)/);
 });
 
 test('the description is one line and hover underlines only on hover devices', () => {
@@ -39,5 +47,5 @@ test('the photo reserves its box and is lazy after the first rows', () => {
     assert.match(view, /width="300" height="300"/);
     assert.match(view, /@if \(\$loop->index > 2\) loading="lazy" @endif/);
     assert.match(view, /srcset="\{\{ \$srcset \}\}" sizes="\(min-width: 48rem\) 140px, 112px"/);
-    assert.match(css, /\.commerce-product-row__media \{ display: block; aspect-ratio: 1;/);
+    assert.match(css, /\.commerce-product-row__media \{ display: block;[^}]*aspect-ratio: 1;/);
 });

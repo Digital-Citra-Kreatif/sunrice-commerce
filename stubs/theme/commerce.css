@@ -578,14 +578,15 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-listing__views a[aria-current] { background: var(--commerce-surface); }
 @media (hover: hover) { .commerce-listing__views a:hover { background: var(--commerce-surface); } }
 .commerce-listing__views a[aria-current] { box-shadow: inset 0 -2px var(--commerce-fg); }
-/* The list view (?view=table, 0.6.86; calmer in 0.6.92): one row per product. Phones: photo left; name, meta
-   and price right; the action under them. From 48rem the price and action take a right column. Tokens:
-   --commerce-row-image (photo width), --commerce-row-gap, --commerce-row-aside (right column width). */
-.commerce-product-table { --commerce-row-image: 112px; --commerce-row-gap: 14px; --commerce-row-aside: 240px; list-style: none; margin: 0; padding: 0; display: grid; }
-/* A calm row (0.6.92): photo, name + rating, one line of description, swatches + stock; price, action, heart. */
-.commerce-product-row { display: grid; grid-template-columns: var(--commerce-row-image) minmax(0, 1fr); column-gap: var(--commerce-row-gap); row-gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--commerce-line); align-items: center; }
+/* The list view (?view=table, 0.6.86; calmer in 0.6.92; action left, no heart since 0.6.93): one row per product.
+   Phones: photo left; name, meta, price and the action beside it. From 48rem the text and action keep the middle
+   and the price takes a right column, top-aligned with the name. Tokens: --commerce-row-image (photo width),
+   --commerce-row-gap, --commerce-row-aside (price column width). */
+.commerce-product-table { --commerce-row-image: 112px; --commerce-row-gap: 14px; --commerce-row-aside: 280px; list-style: none; margin: 0; padding: 0; display: grid; }
+/* A calm row: photo, name + rating, one line of description, swatches + stock, the action; the price on the right. */
+.commerce-product-row { display: grid; grid-template-columns: var(--commerce-row-image) minmax(0, 1fr); column-gap: var(--commerce-row-gap); padding: 14px 0; border-bottom: 1px solid var(--commerce-line); align-items: center; }
 .commerce-product-row:first-child { padding-top: 0; }
-.commerce-product-row__media { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--commerce-radius); background: var(--commerce-surface); }
+.commerce-product-row__media { display: block; align-self: start; aspect-ratio: 1; overflow: hidden; border-radius: var(--commerce-radius); background: var(--commerce-surface); }
 .commerce-product-row__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .commerce-product-row__body { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--commerce-muted); }
 .commerce-product-row__body > * { margin: 0; }
@@ -602,37 +603,37 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-product-row__stock::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .commerce-product-row__stock--in_stock { color: var(--commerce-ok); }
 .commerce-product-row__stock--low, .commerce-product-row__stock--backorder, .commerce-product-row__stock--lead { color: var(--commerce-warn); }
-.commerce-product-row__aside { grid-column: 2; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.commerce-product-row__aside { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; color: var(--commerce-fg); }
 .commerce-product-row__price { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 15px; }
 .commerce-product-row__price .commerce-badge { margin: 0; }
-/* Badge, price and the struck price flow as one wrapping line: "-24% Rp3.952.500 Rp5.250.000". */
+/* Badge, price and the struck price flow as one line, as on grid cards: "-24% Rp3.952.500 Rp5.250.000". */
 .commerce-product-row__price .commerce-price { display: contents; }
 .commerce-product-row__price .commerce-price__compare { order: 1; font-size: .85em; font-weight: 400; color: var(--commerce-muted); }
+.commerce-product-row__price :is(.commerce-price__amount, .commerce-price__compare) { white-space: nowrap; }
 .commerce-product-row__aside .commerce-card__flash { margin: 0; font-size: 12px; }
-.commerce-product-row__actions { display: flex; align-items: center; gap: 4px; }
-.commerce-product-row__actions .commerce-button { min-height: 40px; padding: 8px 16px; white-space: nowrap; }
-.commerce-product-row__actions .commerce-wishlist-button--compact button { background: none; }
+/* The action sits left under the text, its own width (Add to cart / Choose options / View), 44px tall. */
+.commerce-product-row__actions { display: flex; align-items: center; margin-top: 6px; }
+.commerce-product-row__actions .commerce-button { min-height: 44px; padding: 8px 18px; white-space: nowrap; }
 .commerce-product-row--sold-out .commerce-product-row__media img { opacity: .6; }
 @media (max-width: 47.99rem) {
-    /* Phones: name, meta and price beside the photo (no description); the action fills the row under them (~44px). */
-    .commerce-product-row__media { grid-row: 1 / 3; align-self: start; }
+    /* Phones: no description; name, meta, price and the action beside the photo. */
     .commerce-product-row__excerpt { display: none; }
-    .commerce-product-row__body { align-self: end; }
-    .commerce-product-row__aside { display: contents; }
-    .commerce-product-row__price, .commerce-product-row__aside .commerce-card__flash { grid-column: 2; align-self: start; }
-    .commerce-product-row__aside .commerce-card__flash { margin-top: -8px; }
-    .commerce-product-row__actions { grid-column: 1 / -1; }
-    .commerce-product-row__actions > :first-child { flex: 1; }
-    .commerce-product-row__actions .commerce-button { width: 100%; min-height: 44px; justify-content: center; }
+    .commerce-product-row__aside { margin-top: 2px; }
+    .commerce-product-row__price { column-gap: 6px; }
 }
 @media (min-width: 48rem) {
     .commerce-product-table { --commerce-row-image: 140px; --commerce-row-gap: 24px; }
-    .commerce-product-row { grid-template-columns: var(--commerce-row-image) minmax(0, 1fr) var(--commerce-row-aside); padding: 16px 0; }
-    .commerce-product-row__body { gap: 6px; font-size: 14px; }
+    .commerce-product-row { padding: 16px 0; }
+    .commerce-product-row__media { align-self: center; }
+    /* Text and action in the middle; the price column on the right, level with the name. Spacing is margins
+       (no row gap), so a row without a description gets no empty track. */
+    .commerce-product-row__body { display: grid; grid-template-columns: minmax(0, 1fr) var(--commerce-row-aside); column-gap: var(--commerce-row-gap); row-gap: 0; font-size: 14px; }
+    .commerce-product-row__body > :not(.commerce-product-row__aside) { grid-column: 1; }
+    .commerce-product-row__body > :not(:first-child, .commerce-product-row__aside) { margin-top: 6px; }
+    .commerce-product-row__body > .commerce-product-row__actions { margin-top: 12px; }
     .commerce-product-row__title { font-size: 17px; }
-    .commerce-product-row__aside { grid-column: 3; flex-direction: column; align-items: flex-end; justify-content: center; gap: 8px; text-align: end; }
+    .commerce-product-row__aside { grid-column: 2; grid-row: 1 / span 4; align-self: start; align-items: flex-end; text-align: end; gap: 4px; }
     .commerce-product-row__price { justify-content: flex-end; font-size: 16px; }
-    .commerce-product-row__price :is(.commerce-price__amount, .commerce-price__compare) { white-space: nowrap; }
 }
 .commerce-listing__filter-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; }
 .commerce-listing__filter-button[hidden] { display: none; }
