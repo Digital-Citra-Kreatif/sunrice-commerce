@@ -154,7 +154,13 @@ At every sign-in on the site (`Customers\Listeners\MergeOnSignIn`, on the accoun
 - quantities are capped at the variant's maximum and at what is in stock;
 - voucher codes from both carts are kept;
 - the visitor's cart is marked `merged` and `Cart\Events\CartMerged` is dispatched;
-- a customer without a cart simply takes over the visitor's cart.
+- a customer without a cart simply takes over the visitor's cart;
+- once only: the visitor's cart is claimed before its lines move, so two requests merging it at once
+  don't add its quantities twice.
+
+A guest cart the sign-in didn't merge (the sign-in request failed after signing in, or a sign-in
+without the `SignedIn` event) is merged on the next page the customer opens: `CartManager` sees the
+cart cookie naming a guest cart with lines, merges it, and points the cookie at the customer's cart.
 
 **Wishlists.** The visitor's wishlist merges the same way, without duplicates and up to the
 wishlist limit (200 items).

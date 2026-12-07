@@ -17,6 +17,11 @@ use Sunrice\Commerce\Customers\Models\Customer;
  * cart, the guest cart becomes theirs.
  * New lines stop at commerce.cart.max_lines (quantities still add up);
  * $left counts the guest lines that didn't fit, for the sign-in to say so.
+ *
+ * Once only: the guest cart is claimed (active → merged) by a conditional
+ * update first, so two requests merging the same guest cart at once (the
+ * sign-in and a page right after it, a double tap) don't both add its
+ * quantities; the second finds it merged and leaves the customer's cart.
  */
 class MergeCarts
 {
@@ -34,7 +39,10 @@ class MergeCarts
             return $guest;
         }
 
-        DB::transaction(function () use ($guest, $target): void {
+        $merged = DB::transaction(function () use ($guest, $target): bool {
+            if (Cart::query()->whereKey($guest->id)->where('status', 'active')->update(['status' => 'merged', 'updated_at' => now()]) === 0) {
+                return false;
+            }
             $max = (int) config('commerce.cart.max_lines', 500);
             $lines = $target->items()->count();
             foreach ($guest->items()->with('variant.product')->get() as $item) {
@@ -70,9 +78,13 @@ class MergeCarts
             $target->checkout = array_replace((array) $guest->checkout, (array) $target->checkout);
             $target->last_activity_at = now();
             $target->save();
-            $guest->forceFill(['status' => 'merged'])->save();
+            $guest->forceFill(['status' => 'merged'])->syncOriginalAttribute('status');
+
+            return true;
         });
-        CartMerged::dispatch($guest, $target);
+        if ($merged) {
+            CartMerged::dispatch($guest, $target);
+        }
 
         return $target;
     }

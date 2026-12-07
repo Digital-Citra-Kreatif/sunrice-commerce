@@ -73,11 +73,12 @@ it('runs a loyalty extension: spend, release, earn and reverse points', function
     DB::table('loyalty_ledger')->insert(['customer_id' => $customer->id, 'points' => 300, 'reason' => 'earn', 'created_at' => now(), 'updated_at' => now()]);
 
     // The checkout slot offers the points; using them is the customer's choice.
-    cartWith([[$this->mug, 2]]);
+    $preview = cartWith([[$this->mug, 2]]);
     $this->get('/checkout')->assertOk()->assertSee('You have 300 points.')->assertSee('Use my points');
     $this->post('/loyalty/use', ['use' => 1])->assertRedirect();
 
-    // 300 points = Rp30.000 off, reserved when the order is placed.
+    // 300 points = Rp30.000 off, reserved when the order is placed (placeOrder() brings a guest cart of its own, which would join this one).
+    $preview->delete();
     $first = placeOrder();
     expect($first->discount_total)->toBe(30000)->and($first->total)->toBe(100000 - 30000 + 10000)
         ->and(FakeLoyalty::balance($customer->id))->toBe(0);
