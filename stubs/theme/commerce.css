@@ -880,10 +880,11 @@ dialog:where([class*="commerce-"]) { margin: auto; }
         .commerce-cart__lines tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; border-bottom: var(--commerce-cart-line-border, 1px solid var(--commerce-line)); }
         .commerce-cart__lines tr > td { border-bottom: 0; }
         .commerce-cart__lines :is(.commerce-cart__product, .commerce-cart__qty, .commerce-cart__total, .commerce-cart__remove) { width: auto; }
-        /* Placed with :where() (no weight), so a theme's own grid-template-areas for the line win. */
+        /* Placed with :where() (little weight), so a theme's own grid-template-areas for the line win; the band still
+           outweighs the narrow-column max-width further down (0.6.87). */
         :where(.commerce-cart__lines .commerce-cart__qty:has(> .commerce-line-notice:not([hidden], .commerce-line-notice--quiet))) { display: contents; }
         :where(.commerce-cart__lines .commerce-cart__qty:has(> .commerce-line-notice:not([hidden], .commerce-line-notice--quiet))) > form { grid-column: 2; grid-row: 1; align-self: start; padding: inherit; }
-        :where(.commerce-cart__lines .commerce-cart__qty) > .commerce-line-notice:not(.commerce-line-notice--quiet) { grid-column: 1 / -1; grid-row: 2; min-width: 0; max-width: none; margin: 0 0 12px; padding: 8px 12px; background: var(--commerce-line-notice-bg); border-radius: var(--commerce-radius); font-size: 13px; }
+        :where(.commerce-cart__lines .commerce-cart__qty) > .commerce-line-notice:not(.commerce-line-notice--quiet):not([hidden]) { grid-column: 1 / -1; grid-row: 2; min-width: 0; max-width: none; margin: 0 0 12px; padding: 8px 12px; background: var(--commerce-line-notice-bg); border-radius: var(--commerce-radius); font-size: 13px; }
     }
 }
 /* Stack each item in two compact rows on narrow screens. */
