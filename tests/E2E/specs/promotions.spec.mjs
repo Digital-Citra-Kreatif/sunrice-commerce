@@ -166,3 +166,40 @@ test('a flash sale shows its price and a countdown that follows the clock', asyn
     await expect(page.locator('[data-commerce-cart-lines] tr', { hasText: 'Kala Lounge Chair' }).first().locator('.commerce-cart__total')).toContainText(rupiah(4650000));
     expect(sku).toMatch(/^FS-CHR01-/);
 });
+
+test('Use on the product page puts a store voucher on the bag, even before it qualifies (0.6.92)', async ({ page }) => {
+    // A guest with an empty bag: ONGKIR (free shipping from Rp5.000.000) is kept on a new cart.
+    const openVouchers = async () => {
+        await page.goto('/products/senja-sofa');
+        await tap(page, page.locator('[data-commerce-voucher-open]', { hasText: 'Free shipping' }).first());
+        const dialog = page.locator('dialog[open]');
+        await expect(dialog.locator('article', { hasText: 'ONGKIR' })).toBeVisible();
+        return dialog.locator('article', { hasText: 'ONGKIR' });
+    };
+    let ongkir = await openVouchers();
+    await expect(ongkir).not.toContainText('Applied automatically');
+    await tap(page, ongkir.getByRole('button', { name: 'Use' }));
+    await expect(ongkir.locator('button[type=submit]')).toHaveText('Used');
+    await expect(ongkir.locator('button[type=submit]')).toBeDisabled();
+    await expect(ongkir.locator('[role=status]')).toHaveText('Code ONGKIR added to your cart.');
+
+    // The sofa takes the bag past Rp5.000.000: ONGKIR applies, once, on a one-line chip.
+    await addToBag(page, '/products/senja-sofa');
+    await page.goto('/cart');
+    const chips = page.locator('.commerce-voucher-chip');
+    await expect(chips).toHaveCount(1);
+    await expect(chips.first()).toContainText('ONGKIR');
+    await expect(chips.first()).not.toContainText('Applied automatically');
+    const box = await chips.first().boundingBox();
+    expect(box.height).toBeLessThan(48);
+
+    // Removed, it stays out; Use on the product page brings it back.
+    await tap(page, page.getByRole('button', { name: 'Remove voucher ONGKIR' }));
+    await expect(page.locator('.commerce-voucher-chip')).toHaveCount(0);
+    ongkir = await openVouchers();
+    await expect(ongkir.locator('button[type=submit]')).toHaveText('Use');
+    await tap(page, ongkir.getByRole('button', { name: 'Use' }));
+    await expect(ongkir.locator('button[type=submit]')).toHaveText('Used');
+    await page.goto('/cart');
+    await expect(page.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(1);
+});
