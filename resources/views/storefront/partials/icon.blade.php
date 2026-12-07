@@ -2,7 +2,7 @@
     A 24 px line icon (inline SVG, decorative: give its link or button a
     text label). $name: search, user, heart, bag, menu, close, filter,
     chevron, arrow, compare, check, truck, store, trash, home, grid,
-    share, link, alert, tag. Its line style (no fill, a 1.6 stroke in the
+    share, link, alert, tag, plus. Its line style (no fill, a 1.6 stroke in the
     text colour, square ends) is in commerce.css (:where(.commerce-icon)),
     so the page carries it once.
 --}}
@@ -20,6 +20,7 @@
         @case('arrow')<path d="M4 12h15M14 6l6 6-6 6"/>@break
         @case('compare')<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" stroke-linecap="round" stroke-linejoin="round"/>@break
         @case('alert')<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16v.5" stroke-linecap="round"/>@break
+        @case('plus')<path d="M12 5v14M5 12h14"/>@break
         @case('check')<path d="m5 12 5 5 9-10"/>@break
         @case('truck')<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>@break
         @case('home')<path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/>@break

@@ -14,8 +14,7 @@ test('the row is a centred grid: photo + text; from 48rem the price takes a righ
     assert.match(css, /\.commerce-product-row__aside \{ grid-column: 2; grid-row: 1 \/ span 4; align-self: start;/);
 });
 
-test('0.6.94: the action is left under the text, its own width, 44px; no heart on rows', () => {
-    assert.match(css, /\.commerce-product-row__actions \.commerce-button \{ min-height: 44px;/);
+test('0.6.94: the action is left under the text, its own width; no heart on rows', () => {
     assert.ok(!/\.commerce-product-row__actions[^{]*\{[^}]*width: 100%/.test(css), 'the action is not full width');
     assert.ok(!view.includes('partials.wishlist-button') && !view.includes('WishlistManager'), 'no wishlist heart in the row');
     // Text, then price, then action, all inside the body (phones read them in this order).
@@ -48,4 +47,19 @@ test('the photo reserves its box and is lazy after the first rows', () => {
     assert.match(view, /@if \(\$loop->index > 2\) loading="lazy" @endif/);
     assert.match(view, /srcset="\{\{ \$srcset \}\}" sizes="\(min-width: 48rem\) 140px, 112px"/);
     assert.match(css, /\.commerce-product-row__media \{ display: block;[^}]*aspect-ratio: 1;/);
+});
+
+test('0.6.97: the action is a quiet text link with an icon, not a button, with a 44px tap height that takes no room', () => {
+    const rule = css.match(/\.commerce-product-row__action \{([^}]*)\}/)[1];
+    for (const part of ['min-block-size: 44px', 'margin: -12px -6px', 'border: 0', 'background: none', 'color: var(--commerce-fg)', 'font-size: 13px', 'font-weight: 500', 'text-decoration: none', 'text-underline-offset: 4px']) {
+        assert.ok(rule.includes(part), `the text action has ${part}`);
+    }
+    assert.match(css, /\.commerce-product-row__action:focus-visible \{ text-decoration-line: underline; outline: 2px solid/);
+    assert.match(css, /@media \(hover: hover\) \{ \.commerce-product-row__action:hover \{ text-decoration-line: underline; \} \}/);
+    // No button classes on the row's actions; icons are decorative (partials.icon is aria-hidden).
+    const actions = view.slice(view.indexOf('commerce-product-row__actions'));
+    assert.ok(!actions.slice(0, actions.indexOf('</li>')).includes('commerce-button'), 'no commerce-button in the row action');
+    assert.equal((actions.match(/class="commerce-product-row__action"/g) || []).length, 3);
+    assert.match(actions, /<button type="submit" class="commerce-product-row__action">[\s\S]*'name' => 'plus'/);
+    assert.equal((actions.match(/'name' => 'arrow'/g) || []).length, 2);
 });
