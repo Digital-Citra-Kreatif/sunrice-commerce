@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.82 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Cart totals: guests see the same points line as signed-in shoppers** ("You’ll earn 500.000 points with this order." / "Anda akan mendapat … poin dari pesanan ini."), without the "Sign in to earn … points" prompt and its Sign in link: checkout always asks for sign-in, so the prompt only added noise. The `storefront.points.order_guest` and `storefront.points.sign_in` strings and the `.commerce-totals__points-earn a` rule are gone; theme overrides of those strings can be deleted.
+
 ## 0.6.81 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.

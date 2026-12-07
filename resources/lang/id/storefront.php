@@ -544,7 +544,5 @@ return [
         'earn' => 'Dapat :points poin',
         'earn_note' => 'Poin loyalitas untuk member: 1 poin bernilai 1 rupiah di pesanan berikutnya.',
         'order' => 'Anda akan mendapat :points poin dari pesanan ini.',
-        'order_guest' => 'Masuk untuk mendapat :points poin dari pesanan ini.',
-        'sign_in' => 'Masuk',
     ],
 ];

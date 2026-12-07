@@ -380,11 +380,14 @@ it('shows "Earn N points" on the product page for the visitor, unless switched o
     $this->get('/cart')->assertDontSee('data-commerce-points-earn-order', false);
 });
 
-it('asks guests to sign in to earn the points of their cart', function () {
+it('shows guests the same points line as signed-in shoppers, without a sign-in prompt', function () {
     auth('account')->forgetUser();
     $this->app['auth']->guard('account')->forgetUser();
     cartWith([[$this->mug, 1]]);
-    $this->get('/cart')->assertOk()->assertSee(idText('commerce::storefront.points.order_guest', ['points' => '1.000']));
+    $html = $this->get('/cart')->assertOk()->assertSee(idText('commerce::storefront.points.order', ['points' => '1.000']))->getContent();
+    preg_match('~<p class="commerce-totals__points-earn"[^>]*>(.*?)</p>~s', (string) $html, $line);
+    expect($line[1] ?? null)->not->toBeNull()->not->toContain('<a ');
+    expect(trans()->has('commerce::storefront.points.order_guest'))->toBeFalse();
 });
 
 it('shows how points are earned and spent, what expires soon and each movement on the points page', function () {

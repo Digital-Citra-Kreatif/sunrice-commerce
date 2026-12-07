@@ -548,7 +548,5 @@ return [
         'earn' => 'Earn :points points',
         'earn_note' => 'Loyalty points for members: 1 point is worth 1 of our currency on a next order.',
         'order' => 'You’ll earn :points points with this order.',
-        'order_guest' => 'Sign in to earn :points points with this order.',
-        'sign_in' => 'Sign in',
     ],
 ];
