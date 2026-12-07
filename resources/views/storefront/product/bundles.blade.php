@@ -3,6 +3,8 @@
     each published, available bundle's photo, price and saving, best saving first (up to 3).
     $product: ProductView (nothing for a bundle itself). Turned off with commerce.catalog.bundle_cross_links.
 
+    0.6.95: Add set to cart wears the page's Add to cart class (.commerce-add__button) so it looks and behaves like it.
+
     0.6.75: each set can go straight into the bag ("Add set to cart", BundleOffers::forPiece()), with the
     option chosen here for the matching pieces and the set's default for the rest, said in the row ("In
     Smoked Teak · change finishes": a GET of the set's page with those choices). The row is rendered for the
@@ -41,7 +43,7 @@
 <form class="commerce-bundle-sets__buy" action="{{ $set->url() }}" data-commerce-set="{{ $set->id() }}" data-variant="{{ $buy['variant'] }}">
 @foreach (array_combine($buy['positions'], $now[0]) as $position => $id)<input type="hidden" name="bundle[{{ $position }}]" value="{{ $id }}">@endforeach
 <p class="commerce-bundle-sets__finish"><span data-commerce-set-finish>{{ $now[3] }}</span> · <button class="commerce-bundle-sets__change" data-commerce-set-change>{{ __('commerce::storefront.bundle.cross_change') }}</button></p>
-<button class="commerce-button commerce-button--secondary commerce-bundle-sets__add" aria-label="{{ __('commerce::storefront.bundle.cross_add_label', ['name' => $set->title()]) }}" @disabled(! $now[4])>{{ __('commerce::storefront.bundle.cross_add') }}</button>
+<button class="commerce-add__button commerce-bundle-sets__add" aria-label="{{ __('commerce::storefront.bundle.cross_add_label', ['name' => $set->title()]) }}" @disabled(! $now[4])>{{ __('commerce::storefront.bundle.cross_add') }}</button>
 </form>
 @endif
 </li>

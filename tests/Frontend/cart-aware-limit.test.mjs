@@ -46,7 +46,7 @@ function page({ inCart = {}, variants = null, value = '1', maxOrder = 6 } = {}) 
     const picker = variants ? { dataset: { commercePicker: JSON.stringify({ options: [], variants }) } } : null;
     const root = element({
         querySelector: (selector) => ({
-            '[data-commerce-quantity-limit]': limit, 'input[name=quantity]': input, 'button.commerce-add__button': button,
+            '[data-commerce-quantity-limit]': limit, 'input[name=quantity]': input, 'button.commerce-add__button:not(.commerce-bundle-sets__add)': button,
             '[data-commerce-variant]': variantInput, '[data-commerce-picker]': picker,
         })[selector] ?? null,
     });

@@ -293,7 +293,7 @@
                 if (max != null && Number(quantity.value) > max) quantity.value = Math.max(max, match.min_qty);
                 if (!quantity.value || !quantity.validity.valid) quantity.value = match.min_qty;
             }
-            var button = root.querySelector('button.commerce-add__button');
+            var button = root.querySelector('button.commerce-add__button:not(.commerce-bundle-sets__add)');
             if (button) button.disabled = !match || status === 'out_of_stock';
             root.dispatchEvent(new CustomEvent('commerce:variant', { detail: match ? { ...match, initial: Boolean(initial) } : null, bubbles: true }));
         }
@@ -4285,7 +4285,7 @@
         }
         function apply() {
             var variant = current();
-            var button = root.querySelector('button.commerce-add__button');
+            var button = root.querySelector('button.commerce-add__button:not(.commerce-bundle-sets__add)');
             if (!variant) {
                 limit.removeAttribute('data-in-cart-count');
                 limit.removeAttribute('data-remaining');
@@ -4656,7 +4656,7 @@
             var out = combo.available === 0;
             var note = offer.querySelector('[data-commerce-bundle-unavailable]');
             if (note && note.hidden !== !out) note.hidden = !out;
-            var button = root.querySelector('button.commerce-add__button');
+            var button = root.querySelector('button.commerce-add__button:not(.commerce-bundle-sets__add)');
             if (button && !button.hasAttribute('data-commerce-cart-full')) button.disabled = out;
             var quantity = root.querySelector('input[name=quantity]');
             var limit = root.querySelector('[data-commerce-quantity-limit]');

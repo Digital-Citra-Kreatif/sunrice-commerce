@@ -519,7 +519,9 @@ prices; a `fixed` one doesn't (keep choosable variants of a fixed set at one pri
     which keeps the product page's first HTML inside its budget.
   - Rows show no button when the store has no cart, the set's prices are hidden or it can't be added
     (`ProductView::canAddToCart()`). Theme hooks: `.commerce-bundle-sets__contents`, `__buy`, `__finish`,
-    `__add` (a `commerce-button--secondary`, 44px).
+    `__add` (since 0.6.95 the page's Add to cart button, `.commerce-add__button`, so a theme's main button style and
+    its hover, focus, disabled and busy states apply; full width of the row's text on phones, its own width
+    from 600px).
 - **Search and listings** show bundles like any product; their structured data is a Product with the
   set's price and availability.
 
