@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.94 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. A theme copy of `partials.product-table` should be re-copied (the price and the action moved inside `__body`).
+
+### Changed
+
+- **List view rows (`?view=table`): the action moves left, the heart goes, ranges read "From".** Add to cart / Choose options / View now sits left-aligned under the swatches + stock line (its own width, 44px), on phones too (under the price beside the photo, no longer full width). The wishlist heart is no longer on rows (grid cards and the product page keep theirs). The price stays in the right column, now level with the name. A product whose variants cost different amounts shows "From Rp10.950.000" ("Mulai dari …") like product cards — the same `ProductView::priceLabel('from')` / `storefront.price.from` label — instead of "Rp10.950.000 – Rp12.450.000"; new config `storefront.list_view.price` (`from` default, `range`, or null to follow `card_price`). Grid view unchanged.
+
+### Fixed
+
+- **List view on desktop: a sale's old price no longer drops to a second line.** The price column is 280px (was 240px, which the action and heart needed), so "-24% Rp3.952.500 Rp5.250.000" fits on one line as on grid cards; it still wraps when it can't fit.
+
 ## 0.6.93 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.vouchers` keep working (`$how()` now returns `''`, the old copy button stays hidden); copy the new one for the Use button. Clear the full-page cache after deploying.
