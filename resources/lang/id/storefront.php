@@ -244,6 +244,7 @@ return [
         'remove_confirm' => 'Hapus produk dari keranjang?',
         'remove_cancel' => 'Batal',
         'unit_price' => 'Harga satuan',
+        'unit_each' => '/ item',
         'line_total' => 'Total produk',
         'quantity' => 'Jumlah',
         'quantity_positive' => 'Masukkan jumlah minimal satu. Gunakan ikon hapus untuk mengeluarkan produk dari keranjang.',

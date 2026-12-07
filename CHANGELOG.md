@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.80 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Cart: a set (bundle) line reads like any other line.** The unit price sits under the name ("Rp14.715.000 each" once there are several), then the "2 pieces in this set" toggle; each piece is one row ("1×" in a narrow column, the name, the finish in muted text, moving under the name as a whole when it doesn't fit). The stepper, line total and bin line up with the name at the top of every line and no longer move when a set opens; the product column takes the free width. In the drawer a set's pieces also use the space under the price; at checkout a set's photo and price stay at the top.
+- **The set toggle is a quiet text toggle**: no focus box after a click or tap (commerce.js marks `html[data-commerce-input=pointer|keyboard]`; some browsers flag a clicked `<summary>` `:focus-visible`), a ring for keyboard users only.
+- Themes: `--commerce-cart-control-height` (44px) sets the line total's line height so the amount sits on the stepper's middle; new `storefront.cart.unit_each` string; `partials.bundle-contents` wraps the name and finish in `.commerce-bundle-contents__piece` (`__name`, `__variant` with one span per option).
+
 ## 0.6.79 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

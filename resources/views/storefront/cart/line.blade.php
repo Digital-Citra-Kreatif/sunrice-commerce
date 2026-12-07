@@ -19,7 +19,6 @@
                 <a href="{{ isset($cart) ? $cart->lineUrl($row) : $row['entry']?->url() }}">{{ $productName }}</a>
                 @if ($line->variant->title !== '')<span class="commerce-cart__variant">{{ $line->variant->title }}</span>@endif
                 @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($line->meta) as $detail)<span class="commerce-cart__detail">{{ $detail }}</span>@endforeach
-                @if (isset($cart))@include($L::view('partials.bundle-contents'), ['components' => $cart->components($row), 'modifier' => 'cart'])@endif
                 {{-- 0.6.43: the sale's name and its countdown (the cart reloads at zero, with the regular price and a notice). --}}
                 @if ($line->priceSource['type'] === 'flash_sale')<span class="commerce-cart__flash"><span class="commerce-badge commerce-badge--sale">{{ $line->priceSource['label'] ?? '' }}</span>@if (is_string($line->priceMeta['ends_at'] ?? null)) @include($L::view('partials.countdown'), ['until' => $line->priceMeta['ends_at'], 'date' => true])@endif</span>@endif
                 <span class="commerce-cart__price">
@@ -29,10 +28,14 @@
                     @else
                         @if ($line->regularUnitPrice > $line->unitPrice)<del>{{ $money->format($taxDisplay->line($line, $line->regularUnitPrice)) }}</del>@endif
                         {{ $money->format($taxDisplay->line($line, $line->unitPrice)) }}
+                        {{-- 0.6.80: "each" beside the unit price once there are several, so it doesn't read as the line's total. --}}
+                        @if ($line->quantity > 1)<span class="commerce-cart__each">{{ __('commerce::storefront.cart.unit_each') }}</span>@endif
                     @endif
                 </span>
                 @include($L::view('partials.line-split'), ['line' => $line, 'modifier' => 'cart'])
                 @if (isset($cart))@include($L::view('partials.cart-line-tier'), ['tier' => $cart->lineTier($row)])@endif
+                {{-- 0.6.80: a set's contents come last, under its price, so opening them moves nothing above. --}}
+                @if (isset($cart))@include($L::view('partials.bundle-contents'), ['components' => $cart->components($row), 'modifier' => 'cart'])@endif
             </span>
         </div>
     </td>
