@@ -7,7 +7,6 @@ namespace Sunrice\Commerce\Customers\Listeners;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Sunrice\Account\Auth\Verification;
 use Sunrice\Account\Events\SignedIn;
-use Sunrice\Commerce\Cart\Actions\MergeCarts;
 use Sunrice\Commerce\Cart\CartManager;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -34,12 +33,8 @@ class MergeOnSignIn
         if (is_string($token) && strlen($token) === 64) {
             $guest = Cart::query()->where('token', $token)->where('status', 'active')->where(fn ($q) => $q->whereNull('customer_id')->orWhere('customer_id', $customer->id))->first();
             if ($guest !== null) {
-                $merge = app(MergeCarts::class);
-                $cart = $merge->handle($guest, $customer);
-                app(CartManager::class)->remember($cart);
-                if ($merge->left > 0) {
-                    session()->flash('commerce.error', __('commerce::storefront.cart.merge_full', ['count' => config('commerce.cart.max_lines'), 'left' => $merge->left]));
-                }
+                $carts = app(CartManager::class);
+                $carts->remember($carts->merge($guest, $customer));
             }
         }
         app(CartManager::class)->refresh();

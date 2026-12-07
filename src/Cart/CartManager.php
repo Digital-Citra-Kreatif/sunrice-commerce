@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Cart;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
+use Sunrice\Commerce\Cart\Actions\MergeCarts;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Contracts\Tracking;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -32,6 +33,9 @@ class CartManager
 
     protected bool $resolved = false;
 
+    /** Set while a guest cart is being merged in find(), so nothing in the merge resolves the cart again. */
+    private bool $merging = false;
+
     public function current(bool $create = false): ?Cart
     {
         if (! $this->resolved || ($create && $this->cart === null)) {
@@ -56,14 +60,18 @@ class CartManager
     protected function find(): ?Cart
     {
         $customer = commerce_customer() !== null ? $this->customer() : null;
+        $token = request()->cookie($this->cookieName());
+        $token = is_string($token) && strlen($token) === 64 ? $token : null;
         if ($customer !== null) {
             $cart = Cart::query()->where('customer_id', $customer->id)->where('status', 'active')->latest('id')->first();
             if ($cart !== null) {
-                return $cart;
+                // A guest cart still in this browser joins the customer's: the sign-in merges it (MergeOnSignIn),
+                // but one that didn't (a sign-in request that failed after signing in, or any sign-in without
+                // the event) would otherwise hide the guest's lines behind the account's older cart for good.
+                return $token !== null && $token !== $cart->token && ! $this->merging ? $this->adoptGuest($token, $customer, $cart) : $cart;
             }
         }
-        $token = request()->cookie($this->cookieName());
-        if (! is_string($token) || strlen($token) !== 64) {
+        if ($token === null) {
             return null;
         }
         $cart = Cart::query()->where('token', $token)->where('status', 'active')->first();
@@ -75,6 +83,39 @@ class CartManager
         // A guest cart found after signing in becomes the customer's.
         if ($cart !== null && $customer !== null && $cart->customer_id === null) {
             $cart->forceFill(['customer_id' => $customer->id])->save();
+        }
+
+        return $cart;
+    }
+
+    /**
+     * The browser's guest cart (by its cookie) merged into the customer's;
+     * the cookie then names the customer's cart, so later pages don't look
+     * again. Their cart unchanged when the cookie names no guest cart with lines.
+     */
+    private function adoptGuest(string $token, Customer $customer, Cart $cart): Cart
+    {
+        $guest = Cart::query()->where('token', $token)->where('status', 'active')->whereNull('customer_id')->first();
+        if ($guest !== null && $guest->items()->exists()) {
+            $this->merging = true;
+            try {
+                $cart = $this->merge($guest, $customer);
+            } finally {
+                $this->merging = false;
+            }
+        }
+        $this->remember($cart);
+
+        return $cart;
+    }
+
+    /** Merges a guest cart into the customer's (MergeCarts) and says when lines didn't fit. */
+    public function merge(Cart $guest, Customer $customer): Cart
+    {
+        $merge = app(MergeCarts::class);
+        $cart = $merge->handle($guest, $customer);
+        if ($merge->left > 0) {
+            session()->flash('commerce.error', __('commerce::storefront.cart.merge_full', ['count' => config('commerce.cart.max_lines'), 'left' => $merge->left]));
         }
 
         return $cart;

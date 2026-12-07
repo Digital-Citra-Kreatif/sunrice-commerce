@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.91 (2026-12-07)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Fixed
+
+- **A guest's cart always joins the account's cart after signing in**, not only when the sign-in itself merged it. The merge ran once, inside the sign-in request (`MergeOnSignIn` on Account's `SignedIn`); when that didn't happen (the sign-in request failed after signing in, e.g. during a deploy, or a sign-in path without the event) and the account already had a cart, the guest's lines stayed in an orphaned guest cart and the shopper saw only the account's older cart. `CartManager` now merges the browser's guest cart (by its cookie) into a signed-in customer's cart on the next request, then points the cookie at the customer's cart so later pages don't look again (no extra query once merged).
+- **A guest cart is merged once only.** `MergeCarts` claims the guest cart (`active` → `merged`) with a conditional update before adding its lines, so two requests merging the same cart at once (the sign-in and the page right after it, a double tap) no longer add its quantities twice.
+- New `tests/Feature/Cart/GuestCartSignInTest.php` walks the real pages with a cookie jar: guest adds → checkout → sign-in page → emailed code → back on checkout, for a new account (registration by code), an account with an old cart (quantities summed and clamped to stock, typed voucher kept, guest cart marked merged), sign-in from the cart page (`?return=/cart`), the session id changing at sign-in while the cart cookie (SameSite=Lax, Secure over https, HttpOnly) stays the same through the redirects, and a signed-out customer's cart never shown to the next guest.
 ## 0.6.90 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.vouchers` keep working; copy the new one (`$how($voucher)`) for the new line.

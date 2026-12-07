@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Honeypot\ProtectAgainstSpam;
+use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Notifications\StoreEmail;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -80,7 +81,8 @@ it('lets customers who can\'t see prices request a quote, without showing them p
 
     $this->get('/products/mug')->assertOk()->assertDontSee('Rp50.000')->assertSee('name="variant"', false);
     $this->post('/cart/items', ['variant' => $mug->id])->assertSessionMissing('commerce.error');
-    $cart = cartWith([[$mug, 1]]);
+    // Rina's cart (a second, guest cart in the cookie would join it).
+    $cart = Cart::query()->sole();
     $this->get('/cart')->assertOk()->assertDontSee('Rp50.000')->assertDontSee('Rp60.000');
     $this->withCredentials()->getJson('/commerce/api/cart')->assertJsonPath('cart.lines.0.unit_price.amount', 0)->assertJsonPath('cart.totals.subtotal.amount', 0);
     $this->get('/checkout')->assertOk()->assertDontSee('Rp50.000');
