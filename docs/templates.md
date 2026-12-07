@@ -488,7 +488,7 @@ layout directly.
 | `partials.buy` | `$product` (ProductView). The body of `<x-commerce::product>`. |
 | `partials.bulk-pricing` | `$tiers`: resolved rows with `min_qty`, the formatted unit `price` and a discount `label`. Override `resources/views/commerce/partials/bulk-pricing.blade.php` to change the display. The buying block includes it when there are tiers to show. |
 | `partials.price` | `$product`, optional `$priceDisplay` (`range` or `from`). The body of `<x-commerce::price>`; product cards pass `commerce.storefront.card_price`. |
-| `partials.product-table` | `$products`: the current page of product entries. The list view (`?view=table`): one rich row per product, data from `Catalog\ProductRow` (0.6.86, see [listing-list-view.md](listing-list-view.md)). Override `resources/views/commerce/partials/product-table.blade.php` to change the rows. Filters, sorting and pagination are handled by the listing. |
+| `partials.product-table` | `$products`: the current page of product entries. The list view (`?view=table`): one calm row per product, data from `Catalog\ProductRow` (0.6.86, simpler since 0.6.92, see [listing-list-view.md](listing-list-view.md)). Override `resources/views/commerce/partials/product-table.blade.php` to change the rows. Filters, sorting and pagination are handled by the listing. |
 | `partials.badges` | `$product`: sale, new, stock and featured badges. |
 | `partials.vouchers` | `$vouchers`, `$product`, `$compact`, `$limit`, `$id`. The body of `<x-commerce::vouchers>`: store voucher badges and their details dialog. |
 | `partials.product-vouchers` | `$product` or `$entry`. Renders `<x-commerce::vouchers>` in the product page's voucher slot while Settings → Catalog shows store vouchers. |

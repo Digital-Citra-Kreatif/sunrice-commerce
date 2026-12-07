@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.92 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. A theme copy of `partials.product-table` keeps working only if it doesn't call the removed `ProductRow` parts (see below).
+
+### Changed
+
+- **The listing's list view (`?view=table`) is calmer.** Each row now shows the photo (140px on desktop, 112px on phones), the name with the rating beside it in small muted text, one line of description (hidden on phones), and one line with the colour swatches and the stock line (or lead time); on the right the sale badge beside the price with the old price struck through, a running flash sale's countdown in small text under it (as on grid cards), then Add to cart / Choose options / View and the heart. Rows are vertically centred with tighter padding: about five rows fit a 1440×900 screen (was about three). Gone from rows (grid cards keep what they had): the category above the name, the key specifications line, the option counts ("3 finishes · 2 sizes"), store voucher chips and the "Buy more, save" hint. Furnishop's list page HTML is smaller. The grid view is unchanged.
+- `Catalog\ProductRow` no longer has `category`, `specs`, `options` or `optionSummary()`; `SPEC_LABELS` is gone. Config `storefront.list_view.spec_labels` / `max_specs` are no longer read and `excerpt_length` defaults to 120. Lang keys `storefront.listing.row.option_names` / `option_other` are removed. See docs/listing-list-view.md.
+
 ## 0.6.91 (2026-12-07)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.
