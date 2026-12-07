@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.97 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. A theme copy of `partials.product-table` keeps its button actions; re-copy it for the text link.
+
+### Changed
+
+- **List view rows (`?view=table`): the action is a quiet text link, not a button.** "Choose options →", "View →" and "Add to cart +" are ink text in medium weight at the meta line's size with a small icon (`partials.icon` `arrow`, new `plus`; decorative), no border or background, underlined on hover (hover devices only) and on keyboard focus, with a focus ring. The tap target stays 44px tall through padding pulled back by negative margins, so the action takes one text line and rows get shorter (about 20px on desktop, 24px on phones). Add to cart keeps its form, cart API, faded busy state and toast. New class `.commerce-product-row__action`; the old `.commerce-product-row__actions .commerce-button` rule stays for theme copies. Grid view unchanged.
+
 ## 0.6.96 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate. Theme copies of `partials.vouchers` keep rendering; copy the new one for the short rows.

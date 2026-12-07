@@ -603,9 +603,17 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-product-row__price .commerce-price__compare { order: 1; font-size: .85em; font-weight: 400; color: var(--commerce-muted); }
 .commerce-product-row__price :is(.commerce-price__amount, .commerce-price__compare) { white-space: nowrap; }
 .commerce-product-row__aside .commerce-card__flash { margin: 0; font-size: 12px; }
-/* The action sits left under the text, its own width (Add to cart / Choose options / View), 44px tall. */
-.commerce-product-row__actions { display: flex; align-items: center; margin-top: 6px; }
+/* The action sits left under the text (Add to cart / Choose options / View). 0.6.97: a quiet text link with a small
+   icon, not a button: ink, medium weight, the meta line's size, underlined on hover and keyboard focus. Its 44px tap
+   height is padding pulled back by negative margins, so it takes one text line in the row. */
+.commerce-product-row__actions { display: flex; align-items: center; margin-top: 4px; }
 .commerce-product-row__actions .commerce-button { min-height: 44px; padding: 8px 18px; white-space: nowrap; }
+.commerce-product-row__action { display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; margin: -12px -6px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--commerce-fg); font: inherit; font-size: 13px; font-weight: 500; line-height: 20px; text-decoration: none; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.commerce-product-row__action .commerce-icon { width: 16px; height: 16px; stroke-width: 1.8; }
+.commerce-product-row__action:focus { outline: none; }
+.commerce-product-row__action:focus-visible { text-decoration-line: underline; outline: 2px solid var(--commerce-fg); outline-offset: 0; }
+@media (hover: hover) { .commerce-product-row__action:hover { text-decoration-line: underline; } }
+.commerce-product-row__action[aria-disabled="true"] { cursor: progress; }
 .commerce-product-row--sold-out .commerce-product-row__media img { opacity: .6; }
 @media (max-width: 47.99rem) {
     /* Phones: no description; name, meta, price and the action beside the photo. */
@@ -622,7 +630,7 @@ dialog:where([class*="commerce-"]) { margin: auto; }
     .commerce-product-row__body { display: grid; grid-template-columns: minmax(0, 1fr) var(--commerce-row-aside); column-gap: var(--commerce-row-gap); row-gap: 0; font-size: 14px; }
     .commerce-product-row__body > :not(.commerce-product-row__aside) { grid-column: 1; }
     .commerce-product-row__body > :not(:first-child, .commerce-product-row__aside) { margin-top: 6px; }
-    .commerce-product-row__body > .commerce-product-row__actions { margin-top: 12px; }
+    .commerce-product-row__body > .commerce-product-row__actions { margin-top: 10px; }
     .commerce-product-row__title { font-size: 17px; }
     .commerce-product-row__aside { grid-column: 2; grid-row: 1 / span 4; align-self: start; align-items: flex-end; text-align: end; gap: 4px; }
     .commerce-product-row__price { justify-content: flex-end; font-size: 16px; }
@@ -1763,7 +1771,7 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 /* 0.6.75: a set's own Add set to cart under its row (product.bundles): the finish line beside the button, wrapping under it when narrow. */
 .commerce-bundle-sets__list > li + li { padding-top: 8px; border-top: 1px solid var(--commerce-border); }
 .commerce-bundle-sets__contents { color: var(--commerce-muted); font-size: 13px; line-height: 1.35; }
-/* 0.6.95: Add set to cart is the page's Add to cart button (.commerce-add__button: same fill, size and states), on its own
+/* 0.6.96: Add set to cart is the page's Add to cart button (.commerce-add__button: same fill, size and states), on its own
    line 16px under the finish line; full width of the row's text on phones, its own width from 600px. */
 .commerce-bundle-sets__buy { display: grid; gap: 16px; margin: 8px 0 0 calc(var(--commerce-bundle-thumb, 56px) + 12px); }
 .commerce-bundle-sets__finish { margin: 0; color: var(--commerce-muted); font-size: 13px; line-height: 1.35; }

@@ -104,7 +104,10 @@ it('renders a calm row in the list view and keeps the grid unchanged', function 
         ->and($row->querySelector('.commerce-product-row__excerpt')->textContent)->toContain('curved back rail')
         ->and($row->querySelectorAll('.commerce-product-row__swatches li')->length)->toBe(2)
         ->and($row->querySelector('.commerce-product-row__stock--lead')->textContent)->toBe('Lead time: 2–3 weeks')
-        ->and($row->querySelector('.commerce-product-row__body > .commerce-product-row__actions a.commerce-button')->getAttribute('href'))->toEndWith('/products/aruna-chair')
+        ->and($row->querySelector('.commerce-product-row__body > .commerce-product-row__actions a.commerce-product-row__action')->getAttribute('href'))->toEndWith('/products/aruna-chair')
+        // 0.6.97: a quiet text link with an arrow (decorative), no button classes.
+        ->and($row->querySelector('.commerce-product-row__action .commerce-icon--arrow')->getAttribute('aria-hidden'))->toBe('true')
+        ->and($row->querySelector('.commerce-product-row__actions .commerce-button'))->toBeNull()
         // No heart on rows since 0.6.94 (grid cards keep theirs).
         ->and($row->querySelector('[data-commerce-wishlist]'))->toBeNull()
         ->and($row->querySelector('.commerce-wishlist-button'))->toBeNull();
@@ -120,7 +123,8 @@ it('renders a calm row in the list view and keeps the grid unchanged', function 
         ->and($lamp->querySelector('.commerce-product-row__aside .commerce-product-row__price .commerce-badge--sale')->textContent)->toBe('-25%')
         ->and($lamp->querySelector('.commerce-product-row__price .commerce-price__compare'))->not->toBeNull()
         ->and($lamp->querySelectorAll('.commerce-product-row .commerce-badge')->length)->toBe(1)
-        ->and($lamp->querySelector('form[data-commerce-add] button')->textContent)->toContain(__('commerce::storefront.cta.cart'));
+        ->and($lamp->querySelector('form[data-commerce-add] button.commerce-product-row__action')->textContent)->toContain(__('commerce::storefront.cta.cart'))
+        ->and($lamp->querySelector('form[data-commerce-add] button .commerce-icon--plus'))->not->toBeNull();
 
     $this->get('/products')->assertOk()->assertDontSee('commerce-product-row', false)->assertSee('class="commerce-grid"', false);
 });

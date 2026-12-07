@@ -2,7 +2,8 @@
     The listing's list view (?view=table), one calm row per product (0.6.86, simpler since 0.6.92).
     $products: the current page of product entries. Each row: the photo; the name with the rating
     beside it, one line of description, one meta line (colour swatches + the stock line, or the lead
-    time the specifications name), then the main action, left under them (0.6.94); the price
+    time the specifications name), then the main action, left under them (0.6.94) as a quiet text link with
+    a small icon, not a button ("Choose options →", "Add to cart +", "View →"; 0.6.97); the price
     ("From …" for a range, as grid cards) with the sale badge beside it and a running flash sale's
     countdown under it, top right beside the name. No wishlist heart (grid cards keep theirs). The
     row's data is Catalog\ProductRow, built from what the listing already loaded (no queries per row).
@@ -75,13 +76,13 @@
                             @csrf <x-honeypot />
                             <input type="hidden" name="variant" value="{{ $product->defaultVariant()?->id }}">
                             <input type="hidden" name="quantity" value="{{ $product->defaultVariant()?->minOrderQuantity() ?? 1 }}">
-                            <button type="submit" class="commerce-button commerce-button--primary">{{ $product->cta['label'] }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span></button>
+                            <button type="submit" class="commerce-product-row__action">{{ $product->cta['label'] }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span>@include($L::view('partials.icon'), ['name' => 'plus'])</button>
                             @include($L::view('partials.add-recovery'))
                         </form>
                     @elseif ($product?->purchasable && $product->isVariable())
-                        <a class="commerce-button commerce-button--primary" href="{{ $url }}">{{ __('commerce::storefront.theme.choose_options') }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span></a>
+                        <a class="commerce-product-row__action" href="{{ $url }}">{{ __('commerce::storefront.theme.choose_options') }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span>@include($L::view('partials.icon'), ['name' => 'arrow'])</a>
                     @else
-                        <a class="commerce-button commerce-button--secondary" href="{{ $url }}">{{ __('commerce::storefront.listing.row.view') }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span></a>
+                        <a class="commerce-product-row__action" href="{{ $url }}">{{ __('commerce::storefront.listing.row.view') }}<span class="commerce-visually-hidden">: {{ $entry->title }}</span>@include($L::view('partials.icon'), ['name' => 'arrow'])</a>
                     @endif
                 </div>
             </div>
