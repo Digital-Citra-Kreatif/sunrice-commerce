@@ -249,6 +249,18 @@ it('shows the deal, the contents and the choices on the set\'s page, and the set
         ->toContain('Hemat Rp2.472.000');
 });
 
+it('names each choice with the price it adds, and a sold-out one without it', function () {
+    diningSet();
+    $html = $this->get('/products/surya-dining-set')->assertOk()->getContent();
+    expect($html)->toMatch('/<option value="'.$this->tableS->id.'"[^>]*>\\s*Smoked Teak \\(\\+Rp1\\.500\\.000\\)<\\/option>/');
+
+    $this->tableS->forceFill(['stock_quantity' => 0])->save();
+    app()->forgetScopedInstances();
+    $html = $this->get('/products/surya-dining-set')->assertOk()->getContent();
+    expect($html)->toMatch('/<option value="'.$this->tableS->id.'"[^>]*>\\s*Smoked Teak \\(habis\\)<\\/option>/')
+        ->not->toContain('(habis) (+Rp');
+});
+
 it('turns the live picker off with the bundle-picker switch, keeping the choices', function () {
     config(['commerce.storefront.bundle_picker' => false]);
     diningSet();
