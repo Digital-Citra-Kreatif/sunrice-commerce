@@ -4657,7 +4657,7 @@
                 player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
                 player.setAttribute('allowfullscreen', '');
                 player.referrerPolicy = 'strict-origin-when-cross-origin';
-                player.title = video.getAttribute('aria-label') || '';
+                player.title = video.dataset.commerceVideoTitle || video.getAttribute('aria-label') || '';
             } else {
                 player = document.createElement('video');
                 player.src = video.getAttribute('href');
@@ -4666,7 +4666,7 @@
                 player.preload = 'none';
                 var poster = slide.querySelector('img');
                 if (poster) player.poster = poster.currentSrc || poster.src;
-                player.setAttribute('aria-label', video.getAttribute('aria-label') || '');
+                player.setAttribute('aria-label', video.dataset.commerceVideoTitle || video.getAttribute('aria-label') || '');
             }
             player.className = 'commerce-gallery__player';
             player.setAttribute('data-commerce-video-player', '');

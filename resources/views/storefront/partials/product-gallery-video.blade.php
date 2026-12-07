@@ -6,7 +6,7 @@
     local or external — an external link just opens). Nothing loads from YouTube before that tap.
 --}}
 @php($poster = $video['poster'] ?? $fallback?->url())
-<a href="{{ $video['link'] }}" @class(['commerce-gallery__slide', 'commerce-gallery__video', 'commerce-gallery__video--wide' => $video['type'] === 'youtube' && ! $video['cover']]) id="commerce-image-{{ $index }}" data-commerce-gallery-image data-commerce-video="{{ $video['type'] }}" @if ($video['type'] === 'youtube') data-src="{{ $video['url'] }}" @endif @if ($video['type'] === 'external') rel="external noopener" target="_blank" @endif aria-label="{{ __('commerce::storefront.product.play_video') }}">
+<a href="{{ $video['link'] }}" @class(['commerce-gallery__slide', 'commerce-gallery__video', 'commerce-gallery__video--wide' => $video['type'] === 'youtube' && ! $video['cover']]) id="commerce-image-{{ $index }}" data-commerce-gallery-image data-commerce-video="{{ $video['type'] }}" @if ($video['type'] === 'youtube') data-src="{{ $video['url'] }}" @endif @if ($video['type'] === 'external') rel="external noopener" target="_blank" @endif aria-label="{{ __('commerce::storefront.product.play_video') }}" data-commerce-video-title="{{ __('commerce::storefront.product.video') }}">
     @if ($poster)<img src="{{ $poster }}" alt="" loading="{{ $eager ? 'eager' : 'lazy' }}" width="600" height="750">@endif
     <span class="commerce-gallery__play" aria-hidden="true"></span>
 </a>

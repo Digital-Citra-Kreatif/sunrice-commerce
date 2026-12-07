@@ -86,6 +86,7 @@ function gallery({ type = 'youtube', at = 1 } = {}) {
     video.setAttribute('data-commerce-gallery-image', '');
     video.setAttribute('data-commerce-video', type);
     video.setAttribute('aria-label', 'Play product video');
+    video.setAttribute('data-commerce-video-title', 'Product video');
     if (type === 'youtube') video.setAttribute('data-src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
     const poster = element('img', { src: type === 'youtube' ? 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg' : '/p0.jpg' });
     poster.setAttribute('src', poster.src);
@@ -183,7 +184,7 @@ test('a tap swaps the YouTube poster for the nocookie player, autoplaying; nothi
     assert.equal(iframe.src, 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0&enablejsapi=1');
     assert.match(iframe.allow, /autoplay/);
     assert.match(iframe.allow, /fullscreen/);
-    assert.equal(iframe.title, 'Play product video');
+    assert.equal(iframe.title, 'Product video'); // names the player, not the action
     assert.equal(g.video.hasAttribute('href'), false, 'the slide stops being a link so the player gets the taps');
     assert.equal(g.video.classes.has('is-playing'), true);
 
@@ -203,6 +204,7 @@ test('the store\'s own video plays in place with controls, inline, its poster an
     assert.equal(video.playsInline, true);
     assert.equal(video.preload, 'none');
     assert.equal(video.poster, '/p0.jpg');
+    assert.equal(video.getAttribute('aria-label'), 'Product video');
     assert.equal(video.paused, false, 'it starts on the tap');
     assert.equal(video.focused, true, 'keyboard users land on its controls');
 });

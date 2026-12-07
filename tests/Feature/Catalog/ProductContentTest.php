@@ -217,6 +217,7 @@ it('puts the product video in the gallery after the cover photo, as a poster tha
         ->and($g['video']->getAttribute('data-commerce-video'))->toBe($type)
         ->and($g['video']->getAttribute('id'))->toBe('commerce-image-1')
         ->and($g['video']->getAttribute('aria-label'))->toBe(__('commerce::storefront.product.play_video'))
+        ->and($g['video']->getAttribute('data-commerce-video-title'))->toBe(__('commerce::storefront.product.video'))
         ->and($g['video']->getAttribute('href'))->toBe(str_replace('{file}', $file->url(), $href))
         ->and($g['video']->querySelector('img')?->getAttribute('src'))->toBe(str_replace('{first}', $first->url(), (string) $poster))
         ->and($g['video']->querySelector('img')?->getAttribute('loading'))->toBe('lazy')
