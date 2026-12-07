@@ -66,4 +66,36 @@ final class ProductGallery
 
         return $id === null ? 0 : max(0, (int) ($variantImages[$id] ?? 0));
     }
+
+    /**
+     * Where the product video sits among the photos (0.6.81): `commerce.storefront.gallery_video_position`,
+     * 1 (after the cover photo) by default; 0 first; a number past the photos, or a negative one, last.
+     */
+    public static function videoPosition(int $photos): int
+    {
+        $position = config('commerce.storefront.gallery_video_position', 1);
+        $position = is_numeric($position) ? (int) $position : 1;
+
+        return $position < 0 ? $photos : min($position, $photos);
+    }
+
+    /**
+     * The gallery's items in order: each photo, and null where the video goes (no null without one),
+     * and $variantImages moved past the video (variant id => item index).
+     *
+     * @param  Collection<int, Media>  $gallery
+     * @param  array<int|string, int>  $variantImages
+     * @return array{items: list<Media|null>, variantImages: array<int|string, int>, video: int|null}
+     */
+    public static function items(Collection $gallery, array $variantImages, bool $video): array
+    {
+        $items = $gallery->values()->all();
+        if (! $video) {
+            return ['items' => $items, 'variantImages' => $variantImages, 'video' => null];
+        }
+        $at = self::videoPosition(count($items));
+        array_splice($items, $at, 0, [null]);
+
+        return ['items' => $items, 'variantImages' => array_map(fn (int $index): int => $index >= $at ? $index + 1 : $index, $variantImages), 'video' => $at];
+    }
 }

@@ -44,8 +44,11 @@ final class ProductContentFields
                     'condition' => ['field' => 'video_source', 'operator' => 'equals', 'value' => 'local']],
                 ['handle' => 'video_url', 'type' => 'text', 'label' => 'Video URL',
                     'validation' => ['url:https'],
-                    'instructions' => 'YouTube videos play on the product page. Other HTTPS links open the external video.',
+                    'instructions' => 'YouTube videos play in the product gallery. Other HTTPS links open the external video.',
                     'condition' => ['field' => 'video_source', 'operator' => 'equals', 'value' => 'external']],
+                ['handle' => 'video_cover', 'type' => 'media', 'label' => 'Video cover image', 'config' => ['types' => ['image']],
+                    'instructions' => 'Optional. Shown before the video plays. Without one: the YouTube thumbnail, or the first product photo.',
+                    'condition' => ['field' => 'video_source', 'operator' => 'not_equals', 'value' => 'none']],
             ],
         ];
     }

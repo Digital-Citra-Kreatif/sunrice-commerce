@@ -181,6 +181,8 @@ return [
         ],
         // The "2 / 5" photo counter on the product gallery.
         'gallery_counter' => true,
+        // Where a product's video sits in its gallery: 1 after the cover photo, 0 first, -1 last.
+        'gallery_video_position' => (int) env('COMMERCE_GALLERY_VIDEO_POSITION', 1),
         // The toast after Add to cart, wishlist and compare; false: screen readers still hear it.
         'add_toast' => true,
         // Where the add-to-cart and wishlist toasts show: 'top' (under the header) or 'bottom' (just

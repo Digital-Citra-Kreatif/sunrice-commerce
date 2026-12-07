@@ -23,7 +23,7 @@ final class ProductContent
      *     size_guide: string|null,
      *     size_guide_presentation: 'accordion'|'popup',
      *     information: list<array{title: string, content: string, presentation: 'accordion'|'popup'}>,
-     *     video: array{type: string, url: string}|null
+     *     video: array{type: 'youtube'|'local'|'external', url: string, link: string, poster: string|null, thumb: string|null, cover: bool}|null
      * }
      */
     public function forEntry(EntryTranslation $entry): array
@@ -119,21 +119,46 @@ final class ProductContent
     }
 
     /**
+     * The product video, shown as an item of the gallery (0.6.81). `url` is what plays (the
+     * youtube-nocookie embed, the media file or the external link), `link` what a visitor without
+     * JavaScript opens (the YouTube watch page, the file or the link), `poster`/`thumb` the
+     * "Video cover image" when one is chosen, else YouTube's own thumbnails (hqdefault, mqdefault)
+     * or null (the gallery then uses the first product photo). `cover`: a chosen image.
+     *
      * @param  array<mixed>  $presentation
-     * @return array{type: string, url: string}|null
+     * @return array{type: 'youtube'|'local'|'external', url: string, link: string, poster: string|null, thumb: string|null, cover: bool}|null
      */
     private function video(array $presentation): ?array
     {
-        if (($presentation['video_source'] ?? null) === 'local') {
+        $source = $presentation['video_source'] ?? null;
+        $cover = $presentation['video_cover'] ?? null;
+        $cover = $cover instanceof Media && str_starts_with((string) $cover->mime_type, 'image/') ? $cover : null;
+        $video = fn (string $type, string $url, string $link, ?string $poster = null, ?string $thumb = null): array => [
+            'type' => $type, 'url' => $url, 'link' => $link,
+            'poster' => $cover?->url() ?? $poster, 'thumb' => $cover?->url('thumb') ?? $thumb, 'cover' => $cover !== null,
+        ];
+        if ($source === 'local') {
             $media = $presentation['video_file'] ?? null;
 
-            return $media instanceof Media && str_starts_with($media->mime_type, 'video/') ? ['type' => 'local', 'url' => $media->url()] : null;
+            return $media instanceof Media && str_starts_with((string) $media->mime_type, 'video/') ? $video('local', $media->url(), $media->url()) : null;
         }
         $url = $presentation['video_url'] ?? null;
-        if (($presentation['video_source'] ?? null) !== 'external' || ! is_string($url) || ! Str::isUrl($url, ['https'])) {
+        if ($source !== 'external' || ! is_string($url) || ! Str::isUrl($url, ['https'])) {
             return null;
         }
 
+        $id = self::youtubeId($url);
+        if ($id !== null) {
+            return $video('youtube', 'https://www.youtube-nocookie.com/embed/'.$id, 'https://www.youtube.com/watch?v='.$id,
+                'https://i.ytimg.com/vi/'.$id.'/hqdefault.jpg', 'https://i.ytimg.com/vi/'.$id.'/mqdefault.jpg');
+        }
+
+        return $video('external', $url, $url);
+    }
+
+    /** The 11-character id of a YouTube watch, youtu.be, embed, shorts or live link; null for anything else. */
+    public static function youtubeId(string $url): ?string
+    {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
         $id = null;
@@ -147,10 +172,7 @@ final class ProductContent
                 $id = $parts[1];
             }
         }
-        if (is_string($id) && preg_match('/^[A-Za-z0-9_-]{11}$/D', $id)) {
-            return ['type' => 'youtube', 'url' => 'https://www.youtube-nocookie.com/embed/'.$id];
-        }
 
-        return ['type' => 'external', 'url' => $url];
+        return is_string($id) && preg_match('/^[A-Za-z0-9_-]{11}$/D', $id) ? $id : null;
     }
 }

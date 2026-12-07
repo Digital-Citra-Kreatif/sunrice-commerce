@@ -118,6 +118,7 @@ return [
         'size_guide' => 'Size guide',
         'video' => 'Product video',
         'watch_video' => 'Watch product video',
+        'play_video' => 'Play product video',
         'related' => 'You may also like',
         'inquiry' => 'Ask about this product',
         'send_inquiry' => 'Send',

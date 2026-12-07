@@ -1392,6 +1392,33 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-gallery__close { inset-block-start: 12px; inset-inline-end: 12px; }
 .commerce-gallery__lightbox { position: fixed; inset: 0; padding: 0; margin: auto; border: 0; width: min(100% - 24px, 1100px); height: min(100dvh - 24px, 900px); background: transparent; }
 .commerce-gallery__lightbox[open] { display: grid; place-items: center; }
+/* 0.6.81: the product video as a gallery slide (partials.product-gallery-video): its poster in the photo's box with a
+   round play button; the player takes the same box when it plays, so nothing moves. YouTube's own thumbnail sits on
+   a dark ground (--commerce-gallery-video-bg); a chosen cover image looks like the photos. */
+.commerce-gallery__video { position: relative; cursor: pointer; }
+.commerce-gallery__main > .commerce-gallery__video { cursor: pointer; }
+.commerce-gallery__video:not(:has(img)) { aspect-ratio: 4 / 5; background: var(--commerce-gallery-video-bg, #111); }
+.commerce-gallery__main .commerce-gallery__video--wide img, .commerce-gallery__video--wide img { background: var(--commerce-gallery-video-bg, #111); }
+.commerce-gallery__play { position: absolute; inset: 0; margin: auto; width: var(--commerce-gallery-play-size, 64px); height: var(--commerce-gallery-play-size, 64px); border-radius: 50%;
+    background: var(--commerce-gallery-play-bg, rgb(0 0 0 / .6)); box-shadow: 0 2px 12px rgb(0 0 0 / .25); pointer-events: none; transition: transform .15s ease-out; }
+.commerce-gallery__play::before { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; transform: translateX(10%);
+    border-style: solid; border-width: calc(var(--commerce-gallery-play-size, 64px) * .19) 0 calc(var(--commerce-gallery-play-size, 64px) * .19) calc(var(--commerce-gallery-play-size, 64px) * .32);
+    border-color: transparent transparent transparent var(--commerce-gallery-play-fg, #fff); }
+@media (hover: hover) { .commerce-gallery__video:hover .commerce-gallery__play { transform: scale(1.06); } }
+.commerce-gallery__video:focus-visible .commerce-gallery__play { outline: 3px solid var(--commerce-gallery-play-fg, #fff); outline-offset: 3px; }
+.commerce-gallery__video.is-playing { cursor: auto; }
+.commerce-gallery__video.is-playing .commerce-gallery__play { display: none; }
+/* --commerce-gallery-player-bottom: room for a theme panel that overlaps the bottom of the stage, so the player's
+   controls stay tappable. The stage counter steps aside while the video plays on its slide. */
+.commerce-gallery--video .commerce-gallery__stage:has(.commerce-gallery__video.is-playing) .commerce-gallery__counter { visibility: hidden; }
+.commerce-gallery__player { position: absolute; inset: 0 0 var(--commerce-gallery-player-bottom, 0); width: 100%; height: calc(100% - var(--commerce-gallery-player-bottom, 0px)); border: 0; background: var(--commerce-gallery-video-bg, #000); object-fit: contain; }
+.commerce-gallery__lightbox-video .commerce-gallery__video { display: block; width: min(100%, calc((100dvh - 24px) * 16 / 9)); aspect-ratio: 16 / 9; max-height: 100%; background: var(--commerce-gallery-video-bg, #000); }
+.commerce-gallery__lightbox-video .commerce-gallery__video img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
+/* The video's thumbnail: a small play badge in the corner. */
+.commerce-gallery__thumb-video { position: relative; }
+.commerce-gallery__thumb-video:not(:has(img)) { aspect-ratio: 4 / 5; background: var(--commerce-gallery-video-bg, #111); }
+.commerce-gallery__thumb-video::after { content: ""; position: absolute; inset: 0; margin: auto; width: 24px; height: 24px; border-radius: 50%; background: rgb(0 0 0 / .6)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9.5 7.5v9l7-4.5z'/%3E%3C/svg%3E") center / 100% no-repeat; pointer-events: none; }
 .commerce-gallery__lightbox::backdrop { background: var(--commerce-lightbox-backdrop, rgb(0 0 0 / .92)); }
 .commerce-gallery__lightbox img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 /* Swipe between photos (0.6.3): a native scroll-snap track, one slide per photo, the full width of the dialog. The
@@ -1653,9 +1680,6 @@ section.commerce-flash-sale { padding: 24px 0 0; border-top: 4px solid var(--com
 .commerce-bundle-sets__change { display: inline; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .commerce-bundle-sets__add { flex: none; min-height: 44px; padding: 0 16px; font-size: 14px; }
 .commerce-bundle-sets__add:disabled { opacity: .55; cursor: not-allowed; }
-.commerce-product-video { margin-top: 24px; }
-.commerce-product-video h2 { margin: 0 0 12px; font-size: 1rem; }
-.commerce-product-video :is(iframe, video) { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--commerce-surface); }
 .commerce-product__details { margin-top: 16px; min-width: 0; }
 .commerce-product__details > .commerce-accordion { border-block: 0; }
 .commerce-product__details > .commerce-accordion > summary { min-height: 44px; padding: 10px 0; }
