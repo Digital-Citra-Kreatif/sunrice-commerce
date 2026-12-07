@@ -37,6 +37,9 @@
         <details class="commerce-accordion commerce-vouchers__fallback" data-commerce-dialog-fallback="{{ $id }}-dialog">
             <summary>{{ __('commerce::storefront.vouchers.details') }}</summary>
             <div class="commerce-vouchers__details" data-commerce-dialog-content>
+                {{-- 0.6.89: the details arrive with the page's deferred parts (or when a badge opens them), keeping
+                     the product page's first HTML within its budget. --}}
+                <x-commerce::deferred :name="'vouchers-'.$id">
                 @foreach ($vouchers as $voucher)
                     <article class="commerce-voucher commerce-voucher--{{ $voucher->type }}" id="{{ $id }}-{{ $voucher->id }}" tabindex="-1"
                         aria-labelledby="{{ $id }}-{{ $voucher->id }}-name" data-commerce-voucher="{{ $voucher->id }}">
@@ -69,6 +72,7 @@
                         @endif
                     </article>
                 @endforeach
+                </x-commerce::deferred>
             </div>
         </details>
         <x-commerce::dialog :id="$id.'-dialog'" :title="__('commerce::storefront.vouchers.title')" class="commerce-dialog--sheet commerce-vouchers__dialog" />

@@ -93,3 +93,10 @@ test('checkout refreshes swap the voucher block (codes applied automatically) un
     assert.match(block, /!\(voucherInput && voucherInput\.value\.trim\(\)\)/);
     assert.match(css, /\.commerce-voucher-chip__auto \{[^}]*color: var\(--commerce-muted\)/);
 });
+
+test('product-page voucher details are a deferred part, fetched when a badge is touched or opened', () => {
+    assert.match(theme, /pointerdown[\s\S]{0,120}data-commerce-voucher-open[\s\S]{0,40}loadDeferred\(\)/);
+    assert.match(theme, /loadDeferred\(\)\?\.then\(/);
+    assert.match(theme, /commerce:deferred[\s\S]{0,200}data-commerce-voucher-copy/);
+    assert.match(css, /\.commerce-voucher-chip__code \{[^}]*white-space: nowrap/);
+});

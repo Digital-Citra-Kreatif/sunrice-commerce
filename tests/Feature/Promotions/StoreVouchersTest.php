@@ -221,14 +221,19 @@ it('renders badges and the details popup on the product page', function () {
         'min_subtotal' => 100000, 'ends_at' => now()->setDate(2030, 12, 31)->setTime(23, 59)]);
     storeVoucher(['name' => 'Ongkir', 'code' => null, 'automatic' => true, 'type' => 'free_shipping', 'value' => 0, 'min_subtotal' => 100000]);
 
-    $html = $this->get('/products/kursi')->assertOk()->getContent();
-
-    expect($html)->toContain('class="commerce-voucher-badge commerce-voucher-badge--fixed_cart"')
+    $page = $this->get('/products/kursi')->assertOk()->getContent();
+    expect($page)->toContain('class="commerce-voucher-badge commerce-voucher-badge--fixed_cart"')
         ->toContain('<span class="commerce-voucher-badge__label">Diskon Rp10RB</span>')
         ->toContain('<span class="commerce-voucher-badge__min">Min. Rp100RB</span>')
         ->toContain('commerce-voucher-badge--free_shipping')
         ->toContain('Gratis Ongkir')
         ->toContain('<dialog id="commerce-vouchers-')
+        // 0.6.89: the details are a deferred part (the page's first HTML stays within budget).
+        ->toMatch('/data-commerce-deferred="vouchers-commerce-vouchers-[^"]+"/')
+        ->not->toContain('Hemat akhir tahun');
+
+    $html = $this->get('/products/kursi?deferred=1')->assertOk()->getContent();
+    expect($html)->toContain('<!--commerce:deferred:vouchers-commerce-vouchers-')
         ->toContain('Hemat akhir tahun')
         ->toContain('Berlaku untuk semua produk.')
         ->toContain('Minimal belanja Rp100.000.')
@@ -336,5 +341,5 @@ it('lists a "not at a bulk price" voucher on a product with bulk prices and says
     app()->setLocale('en');
 
     // The store speaks Indonesian: the product page's voucher details say it in Indonesian.
-    expect($this->get('/products/aruna')->assertOk()->getContent())->toContain('Tidak berlaku untuk produk dengan harga grosir.');
+    expect($this->get('/products/aruna?deferred=1')->assertOk()->getContent())->toContain('Tidak berlaku untuk produk dengan harga grosir.');
 });
