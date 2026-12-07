@@ -145,28 +145,38 @@
 .commerce-skip:focus { top: 8px; }
 .commerce-muted { color: var(--commerce-muted); }
 /* "Use my location" (partials.address-location): a full-width soft button (44px) with a location icon at the top of
-   the address form, one helper line, and a status line saying what happened (data-state: working / done / pinned /
-   error). Themes: --commerce-location-bg / -fg / -radius. */
-.commerce-location { margin: 0 0 14px; }
+   the address form, one left-aligned helper line, and a status line saying what happened (data-state: working / done /
+   pinned / error). Working shows in the button (spinner + "Finding your location…", same size: nothing moves); an
+   error is a compact inline alert (icon, text, "Try again"). Themes: --commerce-location-bg / -fg / -radius. */
+.commerce-location { margin: 0 0 12px; }
 .commerce-location__button { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0; padding: 10px 16px; border: 1px solid var(--commerce-location-border, transparent); border-radius: var(--commerce-location-radius, 12px); background: var(--commerce-location-bg, var(--commerce-surface)); color: var(--commerce-location-fg, var(--commerce-fg)); font: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) { .commerce-location__button:hover:not(:disabled) { background: var(--commerce-location-bg-hover, color-mix(in srgb, var(--commerce-fg) 8%, var(--commerce-location-bg, var(--commerce-surface)))); } }
 .commerce-location__button:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-location__button:disabled { cursor: progress; opacity: 1; }
 .commerce-location__icon { flex: none; }
 /* Working: the icon gives way to a small spinner in the same spot (the button keeps its size). */
-.commerce-location__spinner { display: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: commerce-location-spin .8s linear infinite; }
+.commerce-location__spinner { display: none; flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: commerce-location-spin .8s linear infinite; }
 .commerce-location[data-state="working"] .commerce-location__icon { display: none; }
-.commerce-location[data-state="working"] .commerce-location__spinner { display: inline-block; order: -1; }
+.commerce-location[data-state="working"] .commerce-location__spinner { display: inline-block; }
 @keyframes commerce-location-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .commerce-location__spinner { animation-duration: 2.4s; } }
-.commerce-location__help { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--commerce-muted); text-align: center; }
-.commerce-location__status { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--commerce-muted); }
-.commerce-location__status:empty { display: none; }
+.commerce-location__help { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--commerce-muted); text-align: left; }
+.commerce-location__status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--commerce-muted); text-align: left; }
+.commerce-location__status:empty, .commerce-location__status:has(> .commerce-location__text:empty) { display: none; }
+.commerce-location__text { flex: 1 1 12rem; }
 .commerce-location[data-state="done"] .commerce-location__status { color: var(--commerce-success, #1f7a4d); font-weight: 500; }
 .commerce-location[data-state="pinned"] .commerce-location__status { color: var(--commerce-fg); font-weight: 500; }
-.commerce-location[data-state="error"] .commerce-location__status { color: var(--commerce-warning, #8a4b00); }
-/* Provider credit (Google Maps text attribution: 12px+, weight 400, #5E5E5E, one line, untranslated). */
-.commerce-location__credit { margin: .25rem 0 0; font-size: max(12px, .75rem); line-height: 1.4; color: var(--commerce-location-credit, #5e5e5e); text-align: center; }
+/* Error: a small alert box with a warning icon before the text (dark amber on light amber, 7:1). */
+.commerce-location[data-state="error"] .commerce-location__status { position: relative; padding: 8px 12px 8px 38px; border-radius: 10px; background: var(--commerce-warning-bg, #fff6e5); color: var(--commerce-warning, #8a4b00); }
+.commerce-location[data-state="error"] .commerce-location__status::before { content: ""; position: absolute; left: 12px; top: calc(8px + (1lh - 18px) / 2); width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--commerce-location-alert-icon) center / contain no-repeat; mask: var(--commerce-location-alert-icon) center / contain no-repeat; }
+.commerce-location { --commerce-location-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z'/%3E%3C/svg%3E"); }
+.commerce-location__retry { flex: none; min-height: 32px; margin: -6px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.commerce-location__retry[hidden] { display: none; }
+.commerce-location__retry:focus-visible { outline: var(--commerce-focus-ring); outline-offset: 2px; }
+/* Provider credit (Google Maps text attribution: 12px+, weight 400, #5E5E5E, one line, untranslated). Hidden
+   (data-map-credited) while the inline OpenStreetMap map shows the same credit. */
+.commerce-location__credit { margin: 4px 0 0; font-size: max(12px, .75rem); line-height: 1.4; color: var(--commerce-location-credit, #5e5e5e); text-align: left; }
+.commerce-location__credit[hidden] { display: none; }
 .commerce-location__credit a { color: inherit; }
 .commerce-location__brand { font-family: Roboto, var(--commerce-font, sans-serif), sans-serif; font-weight: 400; font-style: normal; letter-spacing: normal; white-space: nowrap; color: #5e5e5e; }
 /* Map pin of a delivery address (partials.address-pin): an inline map preview under "Use my location"; a tap or a

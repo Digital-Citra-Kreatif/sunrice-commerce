@@ -12,7 +12,7 @@
     // 0.6.80: how focus last moved, as html[data-commerce-input] (pointer | keyboard), so a clicked or tapped disclosure
     // shows no focus ring in browsers that mark a clicked <summary> :focus-visible. Keyboard users keep the ring.
     window.addEventListener?.('pointerdown', function () { document.documentElement.setAttribute('data-commerce-input', 'pointer'); }, true);
-    // 0.6.85: typing in a field (digits, Enter in a quantity) isn't moving focus by keyboard: only Tab, or keys
+    // 0.6.88: typing in a field (digits, Enter in a quantity) isn't moving focus by keyboard: only Tab, or keys
     // outside text fields, switch to keyboard, so a quantity clicked and typed into gets no ring after its update.
     window.addEventListener?.('keydown', function (event) {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -1190,6 +1190,9 @@
         if (!config.script) return null;
         // The inline map's box (height reserved in CSS) shows at once, so nothing moves when the map arrives.
         box.querySelectorAll('[data-commerce-pin-preview], [data-commerce-pin-row]').forEach(function (el) { el.hidden = false; });
+        // The map credits OpenStreetMap itself: the address form's own OpenStreetMap line would say it twice.
+        var credits = Array.from(scope.querySelectorAll('[data-commerce-location-credit][data-map-credited]'));
+        credits.forEach(function (el) { el.hidden = true; });
         var pin = null;
         var waiting = [];
         function later(name) {
@@ -1201,10 +1204,15 @@
         loadMapScript(config.script).then(function (api) {
             pin = api.pin(scope, box, { dialog: options?.dialog || null, csrf: csrf, config: config,
                 reverse: scope.querySelector('[data-commerce-location]')?.dataset.url || null });
-            if (!pin) return;
+            if (!pin) {
+                credits.forEach(function (el) { el.hidden = false; });
+                return;
+            }
             waiting.forEach(function (call) { pin[call[0]].apply(null, call[1]); });
             waiting = [];
-        }).catch(function () {});
+        }).catch(function () {
+            credits.forEach(function (el) { el.hidden = false; });
+        });
         return {
             sync: later('sync'), set: later('set'), thumbnail: later('thumbnail'),
             // Before saving: '' or the message to show (the pin disagrees with the address, or isn't confirmed).
@@ -1224,6 +1232,11 @@
 
         var button = box.querySelector('[data-commerce-use-location]');
         var feedback = box.querySelector('[data-commerce-location-status]');
+        // 0.6.88 markup: the message in its own span next to a "Try again" button (older theme copies: the line itself).
+        var feedbackText = feedback.querySelector('[data-commerce-location-text]') || feedback;
+        var retry = feedback.querySelector('[data-commerce-location-retry]');
+        var label = button.querySelector('[data-commerce-location-label]');
+        var idleLabel = label?.textContent || '';
         var saved = options.saved || null;
         var prefix = options.prefix + '[';
         var keys = ['country', 'province_code', 'city_code', 'district_code', 'village_code', 'city', 'state', 'line1', 'line2', 'postal_code'];
@@ -1232,19 +1245,44 @@
         }).filter(Boolean);
         var edited = new Set();
         var active;
+        var refining = null;     // a precise fix still on its way after a rough one (it only moves the pin)
+        var pinning = false;     // this script is setting the pin (not the shopper)
         var editable = !dialog;
+        // The site's location permission, where the browser tells it (Permissions API): 'granted' | 'denied' | 'prompt'.
+        var permission = '';
+        try {
+            navigator.permissions?.query({ name: 'geolocation' }).then(function (status) {
+                permission = status.state;
+                status.onchange = function () {
+                    permission = status.state;
+                    // Allowed again in the browser's settings: the "blocked" message no longer applies.
+                    if (permission !== 'denied' && box.dataset.state === 'error' && box.dataset.message === 'denied') show('');
+                };
+            }).catch(function () {});
+        } catch (_) { /* no Permissions API */ }
 
         function eligible() {
             return !options.blocked?.() && editable && (dialog ? dialog.open : !saved?.value);
         }
 
         // data-state on the box styles the button and the line under it: working / done / pinned / error.
+        // Working shows in the button (spinner + "Finding your location…"), not as a line that pushes the form down.
         var STATES = { working: 'working', review: 'done', partial: 'done', pinned: 'pinned', preserved: '', '': '' };
+        var RETRY = ['denied', 'unavailable', 'timeout', 'failed', 'ambiguous'];
         function show(message) {
-            feedback.textContent = feedback.dataset[message] || '';
-            box.dataset.state = message in STATES ? STATES[message] : 'error';
+            var state = message in STATES ? STATES[message] : 'error';
+            feedbackText.textContent = message === 'working' ? '' : (feedback.dataset[message] || '');
+            box.dataset.state = state;
+            box.dataset.message = message;
+            if (retry) retry.hidden = !RETRY.includes(message) || message === 'denied' && permission === 'denied';
+            if (label) label.textContent = active ? (label.dataset.busy || idleLabel) : idleLabel;
             button.disabled = !!active;
             button.setAttribute('aria-busy', active ? 'true' : 'false');
+        }
+
+        // The shopper took over (typed, moved the pin): an error about locating them no longer applies.
+        function dismiss() {
+            if (!active && box.dataset.state === 'error') show('');
         }
 
         // Only the pin could be set: say so, and send the shopper to the first address field still empty.
@@ -1261,16 +1299,26 @@
         function stop(message) {
             active?.controller.abort();
             active = null;
+            // The shopper's own address was kept: a late precise fix mustn't move their pin either.
+            if (message === 'preserved') refining = null;
             show(message);
+        }
+
+        function cancelRefine() {
+            refining = null;
         }
 
         function sync() {
             box.hidden = !eligible();
-            if (box.hidden) stop('');
+            if (box.hidden) {
+                stop('');
+                cancelRefine();
+            }
         }
 
         function reset(canEdit) {
             stop('');
+            cancelRefine();
             edited.clear();
             editable = canEdit;
             sync();
@@ -1283,9 +1331,16 @@
         }
 
         function edit(event) {
+            // The shopper moved the pin themselves (tap/drag on the map): keep it, forget a late precise fix.
+            if (event.target?.dataset?.commercePinField === 'latitude' && event.type === 'change' && !pinning) {
+                cancelRefine();
+                dismiss();
+                return;
+            }
             if (!fields.includes(event.target)) return;
             edited.add(event.target.name.slice(prefix.length, -1));
             if (active) stop('preserved');
+            else dismiss();
         }
 
         editor.addEventListener('input', edit);
@@ -1329,8 +1384,82 @@
             return 'filled';
         }
 
-        button.addEventListener('click', function () {
+        // Where the shopper is: a quick fix first (Wi-Fi/cell, or one the device took in the last 5 minutes), which is
+        // what most phones answer within a second or two, and only if that fails the precise (GPS) fix. Asking for
+        // GPS alone with a short timeout (0.6.82: 8 s, no cached fixes) timed out on many phones indoors. A quick fix
+        // that is too rough for a pin is refined by a precise one in the background; it moves the pin when it arrives,
+        // unless the shopper moved it first. With the permission already granted both are asked at once; otherwise
+        // one after the other, so the browser asks for permission only once.
+        var QUICK = { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 };
+        var PRECISE = { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 };
+        var PIN_ACCURACY = 100;
+
+        function locate(found, failed) {
+            var done = false;
+            var errors = [];
+            var waiting = 0;
+            var late = null;
+            function ask(settings) {
+                waiting++;
+                try {
+                    geolocation.getCurrentPosition(function (position) {
+                        waiting--;
+                        if (done) {
+                            late?.(position);
+                            return;
+                        }
+                        done = true;
+                        found(position, follow);
+                    }, function (error) {
+                        waiting--;
+                        errors.push(error?.code);
+                        if (done) return;
+                        // Blocked: the other request can't do better.
+                        if (error?.code === 1) {
+                            done = true;
+                            failed(1);
+                            return;
+                        }
+                        if (settings === QUICK && !parallel) {
+                            ask(PRECISE);
+                            return;
+                        }
+                        if (waiting === 0) {
+                            done = true;
+                            failed(errors.includes(3) ? 3 : 2);
+                        }
+                    }, settings);
+                } catch (_) {
+                    waiting--;
+                    errors.push(2);
+                    if (!done && waiting === 0) {
+                        done = true;
+                        failed(2);
+                    }
+                }
+            }
+            // Rough first answer: let a precise one follow (the parallel request, or a new one).
+            function follow(callback) {
+                late = callback;
+                if (!parallel) ask(PRECISE);
+            }
+            var parallel = permission === 'granted';
+            ask(QUICK);
+            if (parallel) ask(PRECISE);
+        }
+
+        function setPin(coords) {
+            pinning = true;
+            try {
+                options.pin.set(coords.latitude, coords.longitude, 'gps');
+            } finally {
+                pinning = false;
+            }
+        }
+
+        function start() {
             if (!eligible() || active) return;
+            cancelRefine();
 
             var before = values();
             var attempt = { controller: new AbortController(), saved: saved?.value };
@@ -1346,70 +1475,91 @@
                 return true;
             }
 
-            function failed(message) {
-                if (current()) stop(message);
+            function failed(code) {
+                if (!current()) return;
+                stop(code === 1 ? 'denied' : (code === 3 ? 'timeout' : 'unavailable'));
             }
 
-            try {
-                geolocation.getCurrentPosition(function (position) {
-                    if (!current()) return;
-                    var coords = position.coords;
-                    // The position also becomes the address's map pin (with pins on), if it is precise enough.
-                    var pin = options.pin && coords.accuracy <= 100 ? function () { options.pin.set(coords.latitude, coords.longitude, 'gps'); } : null;
-                    if (!box.dataset.url) {
-                        // No address lookup in this store: the button only sets the pin.
-                        pin?.();
-                        if (pin) pinnedOnly();
-                        else stop(options.pin ? 'rough' : 'unavailable');
-                        return;
-                    }
-                    var timeout = setTimeout(function () {
-                        if (!current()) return;
-                        // The lookup is slow: keep the position as the pin and let the shopper type.
-                        if (pin) {
-                            pin();
-                            pinnedOnly();
-                        } else {
-                            stop('timeout');
-                        }
-                    }, 6500);
-                    fetch(box.dataset.url, {
-                        method: 'POST',
-                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-                        body: JSON.stringify({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
-                        credentials: 'same-origin',
-                        mode: 'same-origin',
-                        redirect: 'error',
-                        cache: 'no-store',
-                        signal: attempt.controller.signal,
-                    }).then(function (response) {
-                        if (response.status === 404) return { status: 'unavailable' };
-                        if (!response.ok) throw new Error('Address lookup failed');
-                        return response.json();
-                    }).then(function (result) {
-                        if (!current()) return;
-                        var applied = apply(result, before);
-                        if (!applied) return;
-                        pin?.();
-                        // Nothing filled in (no match, lookup unavailable): the pin is still saved.
-                        if (pin && applied !== 'filled') pinnedOnly();
-                    }).catch(function () {
-                        if (!current()) return;
-                        if (pin) {
-                            pin();
-                            pinnedOnly();
-                        } else {
-                            stop('failed');
-                        }
-                    }).finally(function () {
-                        clearTimeout(timeout);
-                    });
-                }, function (error) {
-                    failed(error.code === 1 ? 'denied' : (error.code === 3 ? 'timeout' : 'unavailable'));
-                }, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
-            } catch (_) {
-                failed('unavailable');
+            // A precise fix arriving after a rough one: it only moves the pin (the address is already filled in).
+            var refine = { attempt: attempt };
+            function refined(position) {
+                if (refining !== refine || !options.pin || position.coords.accuracy > PIN_ACCURACY) return;
+                refining = null;
+                if (!eligible()) return;
+                setPin(position.coords);
+                if (box.dataset.state === 'error' || box.dataset.message === 'rough') show('pinned');
             }
+
+            // Blocked earlier in this browser: say so at once instead of asking again.
+            if (permission === 'denied') {
+                stop('denied');
+                return;
+            }
+
+            locate(function (position, follow) {
+                if (!current()) return;
+                var coords = position.coords;
+                // The position also becomes the address's map pin (with pins on), if it is precise enough.
+                var pin = options.pin && coords.accuracy <= PIN_ACCURACY ? function () { setPin(coords); } : null;
+                if (!pin && options.pin) {
+                    refining = refine;
+                    follow(refined);
+                }
+                if (!box.dataset.url) {
+                    // No address lookup in this store: the button only sets the pin.
+                    pin?.();
+                    if (pin) pinnedOnly();
+                    else stop(options.pin ? 'rough' : 'unavailable');
+                    return;
+                }
+                var timeout = setTimeout(function () {
+                    if (!current()) return;
+                    // The lookup is slow: keep the position as the pin and let the shopper type.
+                    if (pin) {
+                        pin();
+                        pinnedOnly();
+                    } else {
+                        stop('failed');
+                    }
+                }, 6500);
+                fetch(box.dataset.url, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+                    credentials: 'same-origin',
+                    mode: 'same-origin',
+                    redirect: 'error',
+                    cache: 'no-store',
+                    signal: attempt.controller.signal,
+                }).then(function (response) {
+                    if (response.status === 404) return { status: 'unavailable' };
+                    if (!response.ok) throw new Error('Address lookup failed');
+                    return response.json();
+                }).then(function (result) {
+                    if (!current()) return;
+                    var applied = apply(result, before);
+                    if (!applied) return;
+                    pin?.();
+                    // Nothing filled in (no match, lookup unavailable): the pin is still saved.
+                    if (pin && applied !== 'filled') pinnedOnly();
+                }).catch(function () {
+                    if (!current()) return;
+                    if (pin) {
+                        pin();
+                        pinnedOnly();
+                    } else {
+                        stop('failed');
+                    }
+                }).finally(function () {
+                    clearTimeout(timeout);
+                });
+            }, failed);
+        }
+
+        button.addEventListener('click', start);
+        retry?.addEventListener('click', function () {
+            start();
+            button.focus({ preventScroll: true });
         });
 
         return { sync: sync, reset: reset };
@@ -2599,7 +2749,7 @@
         var summary = target.cart.querySelector('[data-commerce-summary]');
         // A code typed into the voucher field but not applied yet stays.
         var typedCode = summary?.querySelector('[data-commerce-cart-vouchers] input[name=code]')?.value;
-        // 0.6.85: the values this change alters fade in once (.commerce-value-changed): the line's total and
+        // 0.6.88: the values this change alters fade in once (.commerce-value-changed): the line's total and
         // the totals whose text changed. The "updated" message under the line is for screen readers only.
         var before = cartValues(target.cart, target.id).map(function (node) { return node ? node.textContent.trim() : null; });
         var beforeTotal = target.cart.querySelector('[data-commerce-summary] .commerce-totals__total dd')?.textContent.trim();

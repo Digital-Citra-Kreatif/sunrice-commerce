@@ -302,6 +302,11 @@
         var isNew = false;
         var mismatch = null;     // 'open' (must be answered before saving) | 'kept'
         var checked = {};        // reverse lookups per pin position
+        // "Address and pin are correct": once shown in a popup it stays (ticked or not) until the popup is filled for
+        // another address; moving the pin unticks it. confirmedFor remembers what was confirmed (pin + address), so
+        // closing and reopening the popup, a failed save or a checkout refresh keep the tick for the same pin.
+        var asked = false;
+        var confirmedFor = confirmBox?.checked ? '' : null;   // '' : ticked by the server (old input), not keyed yet
         var timer = 0;
         var sequence = 0;        // address lookups (guess, offer)
         var checking = 0;        // reverse lookups (warning)
@@ -321,12 +326,17 @@
         function point() { return [parseFloat(lat.value), parseFloat(lng.value)]; }
         function rewritten() { return !!baseline && pinMoved(baseline, snapshot()); }
         function needsConfirm() { return (has() && (isNew || rewritten())) || (!!guess && !has()); }
+        function confirmKey() { return has() ? lat.value + ',' + lng.value + '|' + JSON.stringify(snapshot()) : null; }
+        function remember() { confirmedFor = confirmBox?.checked ? confirmKey() : null; }
 
         function render(message) {
             note.textContent = note.dataset[message || (has() || guess ? 'check' : 'tap')] || '';
             removeButton.hidden = !has();
             if (confirmLabel) {
-                var show = needsConfirm();
+                // Before 0.6.88 the box hid itself again once a guessed pin was confirmed (the pin was then
+                // "saved" and nothing seemed to need confirming any more), and the tick was lost with it.
+                var show = needsConfirm() || (asked && (has() || !!guess));
+                if (show) asked = true;
                 confirmLabel.hidden = !show;
                 confirmBox.disabled = !show;
                 if (!show) confirmBox.checked = false;
@@ -341,7 +351,12 @@
                 cache: 'no-store',
             }).then(function (response) { return response.ok ? response.json() : null; }).catch(function () { return null; });
         }
-        function commit(latitude, longitude, from, message) {
+        // keep: the tick stays (confirming a guessed pin saves it where it is shown); any other move unticks it.
+        function commit(latitude, longitude, from, message, keep) {
+            if (confirmBox && !keep) {
+                confirmBox.checked = false;
+                confirmedFor = null;
+            }
             lat.value = (Math.round(latitude * 1e7) / 1e7).toString();
             lng.value = (Math.round(longitude * 1e7) / 1e7).toString();
             source.value = from;
@@ -356,6 +371,7 @@
             check();
         }
         function clear() {
+            confirmedFor = null;
             lat.value = lng.value = source.value = '';
             baseline = null;
             guess = null;
@@ -432,6 +448,15 @@
         }
 
         function addressChanged() {
+            // The address was rewritten after it was confirmed: confirm again (the box stays visible).
+            if (confirmBox?.checked && confirmedFor !== null) {
+                if (rewritten()) {
+                    confirmBox.checked = false;
+                    confirmedFor = null;
+                } else {
+                    confirmedFor = confirmKey();
+                }
+            }
             if (!map) return;
             if (!has()) {
                 sequence++;
@@ -490,7 +515,10 @@
                 if (has()) check();
                 else guessFromAddress();
             }).catch(function () {
-                if (attempt === opening) note.textContent = note.dataset.failed || '';
+                if (attempt !== opening) return;
+                note.textContent = note.dataset.failed || '';
+                // No map, so no OpenStreetMap credit on it: show the address form's own credit again.
+                scope.querySelectorAll('[data-commerce-location-credit][data-map-credited]').forEach(function (el) { el.hidden = false; });
             });
         }
         function close() {
@@ -514,7 +542,12 @@
             offer.hidden = true;
             showWarning(null);
             baseline = has() ? snapshot() : null;
-            if (confirmBox) confirmBox.checked = false;
+            if (confirmBox) {
+                // Ticked by the server (validation errors): it belongs to the pin and address the page came back with.
+                if (confirmedFor === '') confirmedFor = confirmKey();
+                confirmBox.checked = !!confirmedFor && confirmedFor === confirmKey();
+                asked = confirmBox.checked;
+            }
             render();
             if (!options.dialog || options.dialog.open) open();
         }
@@ -546,16 +579,20 @@
         part('keep').addEventListener('click', function () {
             mismatch = 'kept';
             showWarning(null);
-            if (confirmBox && needsConfirm()) confirmBox.checked = true;
+            if (confirmBox && needsConfirm()) {
+                confirmBox.checked = true;
+                remember();
+                render();
+            }
             canvas.focus?.({ preventScroll: true });
         });
         confirmBox?.addEventListener('change', function () {
             // Confirming a guessed pin saves it where it is shown.
             if (confirmBox.checked && guess && !has()) {
                 var at = map?.point() || guess;
-                commit(at[0], at[1], 'geocoded');
-                confirmBox.checked = true;
+                commit(at[0], at[1], 'geocoded', undefined, true);
             }
+            remember();
         });
 
         // Before saving: '' when the pin may be saved, else the message to show (and the control is focused).
