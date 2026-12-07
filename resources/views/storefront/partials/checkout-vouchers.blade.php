@@ -32,9 +32,6 @@
                     @elseif ($amount !== null && in_array($code, $freeShippingCodes, true))
                         <span class="commerce-voucher-chip__amount">{{ __('commerce::storefront.cart.voucher_free_shipping') }}</span>
                     @endif
-                    @if (in_array($code, $cart->autoCodes, true))
-                        <span class="commerce-voucher-chip__auto">{{ __('commerce::storefront.cart.voucher_auto') }}</span>
-                    @endif
                     <button type="submit" formaction="{{ commerce_url('commerce.checkout.voucher') }}" name="remove_voucher" value="{{ $code }}" class="commerce-voucher-chip__remove"
                         data-commerce-voucher-submit aria-label="{{ __('commerce::checkout.voucher.remove', ['code' => $code]) }}">@include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'close'])</button>
                 </li>

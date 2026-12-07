@@ -108,8 +108,6 @@ test('the wishlist share dialog uses the same copy helper and shows the manual h
     assert.match(theme, /hint\.textContent = copied \? '' : manualCopyHint\(copy\.dataset\.copyManual\)/);
 });
 
-test('voucher copy buttons use the same helper and show the Ctrl+C hint when copying fails', () => {
-    assert.match(theme, /copyText\(button\.dataset\.commerceVoucherCopy, code\)\.then\(function \(copied\)/);
-    assert.match(theme, /status\.textContent = copied \? button\.dataset\.copied : manualCopyHint\(button\.dataset\.copyManual\)/);
-    assert.match(theme, /status\?\.classList\.toggle\('commerce-visually-hidden', copied\)/);
+test('store vouchers have Use, not Copy code (0.6.92)', () => {
+    assert.doesNotMatch(theme, /commerceVoucherCopy/);
 });

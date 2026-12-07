@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.93 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.vouchers` keep working (`$how()` now returns `''`, the old copy button stays hidden); copy the new one for the Use button. Clear the full-page cache after deploying.
+
+### Changed
+
+- **Store vouchers on the product page: Use instead of Copy code.** Each code in the Store vouchers dialog has a **Use** ("Pakai") button that puts it on the shopper's cart, creating the cart when there is none. It applies at once when the cart qualifies; otherwise it waits on the cart (a pending chip with the reason) and applies by itself once the order qualifies (e.g. ONGKIR once the bag passes Rp5.000.000), with no error. The button then reads **Used** ("Dipakai"), disabled, with a short status for screen readers; a code already on the cart (typed, used, or applied for the shopper) shows Used from the start. Using a code the shopper removed earlier brings it back. Only refusals no cart change can fix (used up, once per customer, not for this account) are shown, under the code. Without JavaScript Use is a form post back to the product page. It posts to the cart's voucher route with `use=1` (`CartController::useVoucher()`, new `Cart\Actions\UseVoucher`). The details stay a deferred part: the product page's first HTML doesn't grow, and the Used state is read only for the deferred part, which the full-page cache never keeps for visitors with a cart.
+- **No "how it's used" lines in the voucher details** ("Applied automatically in your cart…", "…at checkout…", "Enter the code…", and the automatic discounts' line). Removed strings: `storefront.vouchers.copy`, `copied`, `use_code`, `auto_code`, `auto_code_checkout`, `automatic`; new: `use`, `used`, `used_status`. `View\Components\Vouchers::how()` is deprecated (returns `''`).
+- **Voucher chips in the cart and checkout are one line again** (code, amount, ×): no "Applied automatically" note under codes applied for the shopper. They are still applied automatically and a removed one stays removed. Removed string `storefront.cart.voucher_auto` and the chip's two-line layout (`.commerce-voucher-chip__auto`); codes still never break mid-word.
+
 ## 0.6.92 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. A theme copy of `partials.product-table` keeps working only if it doesn't call the removed `ProductRow` parts (see below).

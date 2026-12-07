@@ -2416,7 +2416,7 @@
         return (message || 'Press :keys to copy.').replace(':keys', keys);
     }
 
-    // Store vouchers: a badge opens the vouchers dialog (above) at its voucher; copy buttons say so in place (a toast would sit under the dialog).
+    // Store vouchers: a badge opens the vouchers dialog (above) at its voucher.
     document.addEventListener('click', function (event) {
         var badge = event.target.closest?.('[data-commerce-voucher-open]');
         if (!badge) return;
@@ -2437,26 +2437,43 @@
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
     }
-    document.querySelectorAll('[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
-    document.addEventListener('commerce:deferred', function (event) {
-        (event.detail?.nodes || []).forEach(function (node) {
-            within(node, '[data-commerce-voucher-copy]').forEach(function (button) { button.hidden = false; });
-        });
-    });
-    document.addEventListener('click', function (event) {
-        var button = event.target.closest?.('[data-commerce-voucher-copy]');
-        if (!button) return;
-        var label = button.dataset.label || button.textContent;
-        button.dataset.label = label;
-        var status = button.parentElement.querySelector('[data-commerce-voucher-status]');
-        var code = button.parentElement.querySelector('[data-commerce-voucher-code]');
-        copyText(button.dataset.commerceVoucherCopy, code).then(function (copied) {
-            if (copied) button.textContent = button.dataset.copied;
-            if (status) status.textContent = copied ? button.dataset.copied : manualCopyHint(button.dataset.copyManual);
-            // The Ctrl+C hint has to be seen, not only heard.
-            status?.classList.toggle('commerce-visually-hidden', copied);
-            setTimeout(function () { button.textContent = label; if (status && copied) status.textContent = ''; }, 2000);
-        });
+    // Store vouchers' Use (partials.vouchers, 0.6.92): the code is sent to the cart in the background (use=1:
+    // applied now, or kept on the cart until the order qualifies, CartController::useVoucher) and the button
+    // becomes "Used", disabled; its status line says so to screen readers. A refusal shows under the code.
+    // A failed request (network, 419, 5xx) posts the form as before (back to this page with the answer).
+    document.addEventListener('submit', function (event) {
+        var form = event.target.closest?.('[data-commerce-voucher-use]');
+        if (!form || event.defaultPrevented || typeof fetch !== 'function') return;
+        event.preventDefault();
+        var button = form.querySelector('button[type=submit]');
+        var status = form.querySelector('[data-commerce-voucher-status]');
+        if (!button || button.disabled || form.hasAttribute('aria-busy')) return;
+        form.setAttribute('aria-busy', 'true');
+        fetch(form.getAttribute('action'), {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(12000),
+        })
+            .then(function (response) {
+                if (response.status >= 500 || response.status === 419) throw new Error('Voucher request failed');
+                return response.json();
+            })
+            .then(function (json) {
+                form.removeAttribute('aria-busy');
+                if (json.error) {
+                    if (status) { status.textContent = json.error; status.classList.remove('commerce-visually-hidden'); }
+                    return;
+                }
+                button.disabled = true;
+                button.textContent = button.dataset.used || button.textContent;
+                if (status) { status.classList.add('commerce-visually-hidden'); status.textContent = json.message || ''; }
+            })
+            .catch(function () {
+                form.removeAttribute('aria-busy');
+                form.submit();
+            });
     });
 
     // Copy buttons next to amounts and account numbers.

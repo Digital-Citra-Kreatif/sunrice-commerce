@@ -11,12 +11,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Sunrice\Commerce\Cart\Actions\AddToCart;
 use Sunrice\Commerce\Cart\Actions\ApplyVoucher;
 use Sunrice\Commerce\Cart\Actions\RemoveCartItem;
 use Sunrice\Commerce\Cart\Actions\RemoveVoucher;
 use Sunrice\Commerce\Cart\Actions\SetCartItemQuantity;
+use Sunrice\Commerce\Cart\Actions\UseVoucher;
 use Sunrice\Commerce\Cart\AddedMessage;
 use Sunrice\Commerce\Cart\CartException;
 use Sunrice\Commerce\Cart\CartManager;
@@ -180,6 +182,9 @@ class CartController
     {
         $validator = Validator::make($request->only('code'), ['code' => ['required', 'string', 'max:64']], [], ['code' => __('commerce::checkout.voucher.code')]);
         $code = is_string($request->input('code')) ? $request->input('code') : '';
+        if ($request->boolean('use')) {
+            return $this->useVoucher($request, $validator->fails() ? '' : $code);
+        }
         if ($validator->fails()) {
             return $this->voucherResponse($request, ['voucherError' => $validator->errors()->first('code'), 'voucherCode' => $code], 422);
         }
@@ -190,6 +195,27 @@ class CartController
         }
 
         return $this->voucherResponse($request, ['voucherMessage' => __('commerce::storefront.cart.voucher_applied', ['code' => $applied])]);
+    }
+
+    /**
+     * Use on a store voucher (the product page's Store vouchers, `use=1`): the code goes on the cart,
+     * applied now or kept until the order qualifies (UseVoucher). Without JavaScript: back to the page
+     * with the answer as its message. Asked for JSON (commerce.js): `message` or `error`, and `applied`.
+     */
+    protected function useVoucher(Request $request, string $code): JsonResponse|RedirectResponse
+    {
+        try {
+            $applied = app(UseVoucher::class)->handle($code);
+            $message = __('commerce::storefront.vouchers.used_status', ['code' => Str::upper(trim($code))]);
+        } catch (CartException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => null, 'error' => $e->getMessage(), 'applied' => false], 422)->header('Cache-Control', 'no-store')
+                : redirect()->back(302, [], StorefrontRoutes::url('commerce.cart'))->with('commerce.error', $e->getMessage());
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'error' => null, 'applied' => $applied], 200)->header('Cache-Control', 'no-store')
+            : redirect()->back(302, [], StorefrontRoutes::url('commerce.cart'))->with('commerce.success', $message);
     }
 
     public function removeVoucher(Request $request, string $code, RemoveVoucher $remove): JsonResponse|RedirectResponse

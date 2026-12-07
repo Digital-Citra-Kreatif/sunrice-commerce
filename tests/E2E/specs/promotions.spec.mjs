@@ -17,7 +17,8 @@ test('a store voucher taken with "Use" is in the order placed with the first tap
     // WELCOME10 (first order, 10% up to Rp1.000.000) is listed: it applies by itself (0.6.83).
     const offer = page.getByRole('region', { name: 'Apply a voucher' });
     const welcome = offer.locator('.commerce-voucher-chip--auto', { hasText: 'WELCOME10' });
-    await expect(welcome).toContainText('Applied automatically');
+    await expect(welcome).toBeVisible();
+    await expect(welcome).not.toContainText('Applied automatically');
     // ONGKIR (applied in the bag, from Rp5.000.000) goes: pickup is free anyway.
     await expect(offer.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000 - 920000);

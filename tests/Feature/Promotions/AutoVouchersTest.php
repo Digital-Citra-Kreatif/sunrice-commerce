@@ -68,9 +68,10 @@ it('applies the listed code that saves the most, never a private code or a batch
     expect($view->autoCodes)->toBe(['SEPULUH'])
         ->and($view->state->totals['discount'])->toBe(15000)
         ->and((array) $cart->fresh()->vouchers)->toBe([])
-        ->and(autoChips($page))->toBe(['SEPULUH -Rp15.000 Diterapkan otomatis'])
-        ->and($page->querySelector('.commerce-voucher-chip--auto form')?->getAttribute('action'))->toEndWith('/cart/vouchers/SEPULUH')
-        ->and(__('commerce::storefront.cart.voucher_auto', [], 'en'))->toBe('Applied automatically');
+        // 0.6.92: one line, no "Applied automatically" note.
+        ->and(autoChips($page))->toBe(['SEPULUH -Rp15.000'])
+        ->and($page->querySelector('.commerce-voucher-chip__auto'))->toBeNull()
+        ->and($page->querySelector('.commerce-voucher-chip--auto form')?->getAttribute('action'))->toEndWith('/cart/vouchers/SEPULUH');
 
     // Equal savings: the listed order (priority, then the oldest).
     Voucher::query()->where('code', 'SEPULUH')->update(['type' => 'fixed_cart', 'value' => 5000]);
@@ -87,7 +88,7 @@ it('adds a free-shipping code beside the best discount code within the combining
     // The cart: shipping isn't chosen yet, so free shipping counts without an amount.
     [$view, $page] = autoCart($cart);
     expect($view->autoCodes)->toBe(['HEMAT', 'ONGKIR'])
-        ->and(autoChips($page))->toBe(['HEMAT -Rp20.000 Diterapkan otomatis', 'ONGKIR Gratis ongkir Diterapkan otomatis']);
+        ->and(autoChips($page))->toBe(['HEMAT -Rp20.000', 'ONGKIR Gratis ongkir']);
 
     // Checkout: shipping known (Rp10.000), both apply.
     $input = checkoutInput();
@@ -95,7 +96,7 @@ it('adds a free-shipping code beside the best discount code within the combining
     $refreshed = $this->withCredentials()->postJson('/checkout/refresh', [...$input, '_form' => 'checkout'])->assertOk()
         ->assertJsonPath('totals.discount.amount', 20000)->assertJsonPath('totals.shipping_discount.amount', 10000)
         ->assertJsonPath('totals.total.amount', 80000);
-    expect($refreshed->json('vouchers_html'))->toContain('Diterapkan otomatis')->toContain('ONGKIR');
+    expect($refreshed->json('vouchers_html'))->toContain('commerce-voucher-chip--auto')->toContain('ONGKIR');
 
     // Without "A free-shipping code can be used with one other code", the bigger saving alone.
     app(StoreSettings::class)->saveSection('checkout', ['free_shipping_combines' => false]);
@@ -112,7 +113,7 @@ it('adds a free-shipping code beside the best discount code within the combining
     app()->forgetScopedInstances();
     $picked = $this->withCredentials()->postJson('/checkout/refresh', [...$input, 'shipping_rate' => "pickup:{$pickup->id}:loc0", '_form' => 'checkout'])->assertOk()
         ->assertJsonPath('selected_rate', "pickup:{$pickup->id}:loc0")->assertJsonPath('totals.discount.amount', 20000);
-    expect(autoChips(HTMLDocument::createFromString((string) $picked->json('vouchers_html'), LIBXML_NOERROR)))->toBe(['HEMAT -Rp20.000 Diterapkan otomatis']);
+    expect(autoChips(HTMLDocument::createFromString((string) $picked->json('vouchers_html'), LIBXML_NOERROR)))->toBe(['HEMAT -Rp20.000']);
 
     autoListed(['name' => 'Besar', 'code' => 'BESAR', 'value' => 35000, 'exclusive' => true]);
     [$view] = autoCart($cart);
@@ -132,7 +133,7 @@ it('picks again as the cart changes: a better code replaces one, a code that sto
     $this->withCredentials()->patchJson("/cart/items/{$item->id}", ['quantity' => 6])->assertOk();
     [$view, $page] = autoCart($cart);
     expect($view->autoCodes)->toBe(['BESAR'])->and($view->state->totals['discount'])->toBe(50000)
-        ->and(autoChips($page))->toBe(['BESAR -Rp50.000 Diterapkan otomatis']);
+        ->and(autoChips($page))->toBe(['BESAR -Rp50.000']);
 
     // Back under it: Kecil again, and no "Spend at least" message for a code the shopper never entered.
     $this->withCredentials()->patchJson("/cart/items/{$item->id}", ['quantity' => 2])->assertOk();
