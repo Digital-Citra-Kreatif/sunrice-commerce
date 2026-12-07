@@ -113,16 +113,14 @@ return [
         // 'range' (Rp 10.000 – Rp 25.000), 'from' (From Rp 10.000), or null to follow
         // the store setting Catalog → Price of variable products (catalog.price_range).
         'card_price' => null,
-        // The listing's list view (?view=table) rows, Catalog\ProductRow (0.6.86, docs/listing-list-view.md):
-        // the short description's fields (first with text wins) and length, the specifications
-        // field and which of its rows show (one per group of label words, in order, at most
-        // max_specs), the labels that make a row the lead time, and the swatches shown before "+N".
+        // The listing's list view (?view=table) rows, Catalog\ProductRow (0.6.86, calmer since 0.6.92,
+        // docs/listing-list-view.md): the one-line description's fields (first with text wins) and
+        // length, the specifications field and the labels that make one of its rows the lead time
+        // (shown instead of the stock line), and the swatches shown before "+N".
         'list_view' => [
             'excerpt_fields' => ['excerpt', 'summary', 'short_description', 'description'],
-            'excerpt_length' => 160,
+            'excerpt_length' => 120,
             'specifications_field' => 'specifications',
-            'spec_labels' => ProductRow::SPEC_LABELS,
-            'max_specs' => 2,
             'lead_time_labels' => ProductRow::LEAD_TIME_LABELS,
             'max_swatches' => 5,
         ],

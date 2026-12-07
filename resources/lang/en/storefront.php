@@ -132,19 +132,6 @@ return [
         'product_column' => 'Product',
         // 0.6.86: the list view's rows (partials.product-table, Catalog\ProductRow).
         'row' => [
-            'option_names' => [
-                'finish' => '{1} :count finish|[2,*] :count finishes',
-                'color' => '{1} :count colour|[2,*] :count colours',
-                'colour' => '{1} :count colour|[2,*] :count colours',
-                'warna' => '{1} :count colour|[2,*] :count colours',
-                'size' => '{1} :count size|[2,*] :count sizes',
-                'ukuran' => '{1} :count size|[2,*] :count sizes',
-                'material' => '{1} :count material|[2,*] :count materials',
-                'bahan' => '{1} :count material|[2,*] :count materials',
-                'fabric' => '{1} :count fabric|[2,*] :count fabrics',
-                'style' => '{1} :count style|[2,*] :count styles',
-            ],
-            'option_other' => ':name: :count',
             'more_swatches' => '+:count',
             'view' => 'View',
         ],

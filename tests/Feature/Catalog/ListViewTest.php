@@ -14,10 +14,12 @@ use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\ProductQuery;
 use Sunrice\Commerce\Catalog\ProductRow;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
+use Sunrice\Commerce\Storefront\Layout;
 
-// 0.6.86: the listing's list view (?view=table) shows real shopping information on each row,
-// from data the product already has: category, rating, short description, key specifications,
-// swatches with option counts, stock or lead time, badges, price, action and wishlist heart.
+// 0.6.86: the listing's list view (?view=table) shows shopping information on each row, from data
+// the product already has. 0.6.92 made the row calmer: name with the rating beside it, one line of
+// description, swatches + stock (or lead time), price with the sale badge, action and heart; no
+// category, key specifications, option counts, vouchers or bulk hint.
 
 /** @param array<string, mixed> $data extra entry fields (excerpt, specifications…) */
 function listViewProduct(string $title, array $product, array $data = [], array $terms = []): Entry
@@ -37,7 +39,7 @@ function listViewRow(string $title): HTMLDocument|Element
 {
     $doc = HTMLDocument::createFromString(test()->get('/products?view=table')->assertOk()->getContent(), LIBXML_NOERROR);
     foreach ($doc->querySelectorAll('.commerce-product-row') as $row) {
-        if (trim((string) $row->querySelector('.commerce-product-row__title')?->textContent) === $title) {
+        if (trim((string) $row->querySelector('.commerce-product-row__title a')?->textContent) === $title) {
             return $row;
         }
     }
@@ -80,56 +82,40 @@ beforeEach(function () {
 it('builds a row from what the product already has', function () {
     $row = ProductRow::for(commerce_product($this->chair));
 
-    expect($row->category)->toBe(['label' => 'Kursi Makan', 'url' => $this->chairs->url()])
-        ->and($row->excerpt)->toBe('A light teak dining chair with a curved back rail.')
-        // Dimensions first, then what it is made of; weight is not a key spec.
-        ->and(array_column($row->specs, 'value'))->toBe(['50 × 52 × 78 cm', 'Solid teak, hardwax oil'])
+    expect($row->excerpt)->toBe('A light teak dining chair with a curved back rail.')
         ->and($row->leadTime)->toBe('Lead time: 2–3 weeks')
         ->and(array_column($row->swatches, 'hex'))->toBe(['#c8a27a', '#5a4632'])
-        ->and($row->optionSummary())->toBe('2 finishes · 3 sizes')
         ->and($row->rating)->toBe(['average' => 4.8, 'count' => 4])
         ->and($row->stock['status'])->toBe('in_stock');
 
-    app()->setLocale('id');
-    expect($row->optionSummary())->toBe('2 finishing · 3 ukuran');
-
     $lamp = ProductRow::for(commerce_product($this->lamp));
     expect($lamp->excerpt)->toBe('A rattan table lamp with a warm glow.')
-        ->and($lamp->specs)->toBe([])->and($lamp->swatches)->toBe([])->and($lamp->options)->toBe([])
-        ->and($lamp->leadTime)->toBeNull()->and($lamp->rating)->toBeNull()->and($lamp->category)->toBeNull()
+        ->and($lamp->swatches)->toBe([])
+        ->and($lamp->leadTime)->toBeNull()->and($lamp->rating)->toBeNull()
         ->and($lamp->stock)->toMatchArray(['status' => 'in_stock', 'low' => true]);
 });
 
-it('names an option it has no word for by its own name', function () {
-    $entry = listViewProduct('Rak Buku', [
-        'type' => 'variable',
-        'options' => [['id' => 'shelves', 'name' => 'Shelves', 'values' => [['id' => 'three', 'label' => '3'], ['id' => 'five', 'label' => '5']]]],
-        'variants' => [
-            ['id' => 'rak-3', 'options' => ['shelves' => 'three'], 'sku' => 'RAK-3', 'price' => 100000],
-            ['id' => 'rak-5', 'options' => ['shelves' => 'five'], 'sku' => 'RAK-5', 'price' => 120000],
-        ],
-    ]);
-
-    expect(ProductRow::for(commerce_product($entry))->optionSummary())->toBe('Shelves: 2');
-});
-
-it('renders the rich row in the list view and keeps the grid unchanged', function () {
+it('renders a calm row in the list view and keeps the grid unchanged', function () {
     $row = listViewRow('Aruna Chair');
 
-    expect($row->querySelector('.commerce-product-row__category')->textContent)->toBe('Kursi Makan')
+    expect($row->querySelector('.commerce-product-row__title .commerce-product-row__rating')->textContent)->toBe('★ 4.8 (4)')
         ->and($row->querySelector('.commerce-product-row__excerpt')->textContent)->toContain('curved back rail')
-        ->and($row->querySelector('.commerce-product-row__specs')->textContent)->toContain('50 × 52 × 78 cm')
         ->and($row->querySelectorAll('.commerce-product-row__swatches li')->length)->toBe(2)
-        ->and($row->querySelector('.commerce-product-row__options')->textContent)->toBe('2 finishing · 3 ukuran')
         ->and($row->querySelector('.commerce-product-row__stock--lead')->textContent)->toBe('Lead time: 2–3 weeks')
-        ->and($row->querySelector('.commerce-product-row__rating')->textContent)->toContain('★ 4.8 (4)')
         ->and($row->querySelector('.commerce-product-row__actions a.commerce-button')->getAttribute('href'))->toEndWith('/products/aruna-chair')
         ->and($row->querySelector('[data-commerce-wishlist]'))->not->toBeNull();
+    // Gone since 0.6.92: the category above the name, the specs line, the option counts and the badge line.
+    foreach (['__category', '__specs', '__options', '__tags'] as $part) {
+        expect($row->querySelector(".commerce-product-row{$part}"))->toBeNull();
+    }
+    expect($row->textContent)->not->toContain('Kursi Makan')->not->toContain('50 × 52 × 78 cm')->not->toContain('finishing');
 
     $lamp = listViewRow('Senja Lamp');
     expect($lamp->querySelector('.commerce-product-row__stock--low')->textContent)->toBe(__('commerce::storefront.stock.low', ['count' => 2]))
-        ->and($lamp->querySelector('.commerce-badge--sale'))->not->toBeNull()
-        ->and($lamp->querySelector('.commerce-price__compare'))->not->toBeNull()
+        // The sale badge sits beside the price, in the right column.
+        ->and($lamp->querySelector('.commerce-product-row__aside .commerce-product-row__price .commerce-badge--sale')->textContent)->toBe('-25%')
+        ->and($lamp->querySelector('.commerce-product-row__price .commerce-price__compare'))->not->toBeNull()
+        ->and($lamp->querySelector('.commerce-product-row__body .commerce-badge'))->toBeNull()
         ->and($lamp->querySelector('form[data-commerce-add] button')->textContent)->toContain(__('commerce::storefront.cta.cart'));
 
     $this->get('/products')->assertOk()->assertDontSee('commerce-product-row', false)->assertSee('class="commerce-grid"', false);
@@ -145,7 +131,8 @@ it('adds no queries per row', function () {
         $page = ProductQuery::make()->paginate($perPage);
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $page->getCollection()->each(fn (EntryTranslation $e) => ProductRow::for(commerce_product($e))->optionSummary());
+        // The whole row partial (price, badges, flash line, wishlist heart), not only the row data.
+        view(Layout::view('partials.product-table'), ['products' => $page->getCollection()])->render();
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
         app(ProductViewFactory::class)->flush();
@@ -155,6 +142,5 @@ it('adds no queries per row', function () {
 
     $count(3); // routes, taxonomies and blueprints are read once per request
 
-    // Categories come with the page's terms in one query (plus one per distinct category), never per row.
     expect($count(10))->toBe($count(3));
 });
