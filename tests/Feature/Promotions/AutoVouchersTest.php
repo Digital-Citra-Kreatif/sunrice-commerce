@@ -68,7 +68,7 @@ it('applies the listed code that saves the most, never a private code or a batch
     expect($view->autoCodes)->toBe(['SEPULUH'])
         ->and($view->state->totals['discount'])->toBe(15000)
         ->and((array) $cart->fresh()->vouchers)->toBe([])
-        // 0.6.92: one line, no "Applied automatically" note.
+        // 0.6.93: one line, no "Applied automatically" note.
         ->and(autoChips($page))->toBe(['SEPULUH -Rp15.000'])
         ->and($page->querySelector('.commerce-voucher-chip__auto'))->toBeNull()
         ->and($page->querySelector('.commerce-voucher-chip--auto form')?->getAttribute('action'))->toEndWith('/cart/vouchers/SEPULUH');

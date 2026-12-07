@@ -245,7 +245,7 @@ it('renders badges and the details popup on the product page', function () {
     expect(substr_count($html, 'data-commerce-voucher-use'))->toBe(1);
 });
 
-it('gives each listed code a Use button, and no how-to lines (0.6.92)', function () {
+it('gives each listed code a Use button, and no how-to lines (0.6.93)', function () {
     voucherProduct();
     storeVoucher(['code' => 'HEMAT10', 'name' => 'Hemat']);
     storeVoucher(['code' => 'PERTAMA', 'name' => 'Pertama', 'audience' => 'first_order']);

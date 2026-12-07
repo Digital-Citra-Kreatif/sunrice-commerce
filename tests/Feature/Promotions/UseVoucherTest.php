@@ -12,7 +12,7 @@ use Sunrice\Commerce\Promotions\Vouchers\StoreVouchers;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 
 /*
-| 0.6.92: Use on the product page's store vouchers (UseVoucher, CartController::useVoucher, POST
+| 0.6.93: Use on the product page's store vouchers (UseVoucher, CartController::useVoucher, POST
 | /cart/vouchers with use=1). The code goes on the cart (created when there is none), applies now or
 | is kept until the order qualifies, and the button shows "Used" once it is there.
 | Mug: Rp50.000.

@@ -76,7 +76,7 @@ class Vouchers extends Component
     }
 
     /**
-     * @deprecated 0.6.92: the details no longer say how a voucher is used (Use puts it on the cart). Kept
+     * @deprecated 0.6.93: the details no longer say how a voucher is used (Use puts it on the cart). Kept
      * empty so theme copies of the 0.6.90 partial (`$how($voucher)`) still render.
      */
     public function how(StoreVoucher $voucher): string

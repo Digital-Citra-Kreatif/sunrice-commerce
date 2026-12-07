@@ -728,7 +728,7 @@ attributes:
   `data-commerce-update` form button if refreshing fails.
 - **Store vouchers** (`[data-commerce-voucher-open]`): a badge opens the vouchers dialog
   (`data-commerce-dialog-open`) and marks its voucher with `data-current`. Use forms
-  (`[data-commerce-voucher-use]`, 0.6.92) post the code to the cart in the background; the button
+  (`[data-commerce-voucher-use]`, 0.6.93) post the code to the cart in the background; the button
   becomes its `data-used` text ("Used"), disabled, and `[data-commerce-voucher-status]` announces
   it; a refusal shows there. A failed request posts the form.
 - **Copy buttons** (`[data-commerce-copy-button]`): copy the `data-commerce-copy` value next to them

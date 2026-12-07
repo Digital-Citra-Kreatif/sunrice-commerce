@@ -658,7 +658,7 @@ depend on the cart); the details list them. Checkout still checks every conditio
 entered.
 
 Each code in the details has a **Use** button that puts it on the shopper's cart, applied now or as
-soon as the order qualifies (0.6.92, [Use on the product page](#vouchers-applied-automatically);
+soon as the order qualifies (0.6.93, [Use on the product page](#vouchers-applied-automatically);
 [blade-components.md](blade-components.md#commercevouchers)). The details no longer say how a voucher
 is used (the 0.6.90 "Applied automatically…" / "Enter the code…" lines are gone).
 
@@ -754,11 +754,11 @@ off; the store vouchers list and its **Use** buttons stay either way.
   apply first and are kept as they are; automatic picks only fill around them within the
   combining rules.
 - **Removing one.** An applied code shows like a typed one: a one-line chip with the code, what it
-  takes off and × (`.commerce-voucher-chip--auto`; no "Applied automatically" note since 0.6.92).
+  takes off and × (`.commerce-voucher-chip--auto`; no "Applied automatically" note since 0.6.93).
   Its × removes it and the cart remembers that (`commerce_carts.vouchers_declined`): it isn't
   applied by itself again until the cart is emptied, and typing it (or **Use** on the product
   page) applies it again.
-- **Use on the product page** (0.6.92, `Cart\Actions\UseVoucher`). The store vouchers' **Use**
+- **Use on the product page** (0.6.93, `Cart\Actions\UseVoucher`). The store vouchers' **Use**
   puts a listed code on the cart (made when there is none). It applies at once when the cart
   qualifies; otherwise it is kept in `commerce_carts.vouchers` like a code that stopped applying
   (a pending chip with the reason in the cart) and applies by itself once the order qualifies.

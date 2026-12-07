@@ -91,7 +91,7 @@ test('checkout refreshes swap the voucher block (codes applied automatically) un
     assert.match(block, /!voucher && typeof json\.vouchers_html === 'string'/);
     assert.match(block, /!voucherBlock\.contains\(document\.activeElement\)/);
     assert.match(block, /!\(voucherInput && voucherInput\.value\.trim\(\)\)/);
-    // 0.6.92: the chip is one line again, without an "Applied automatically" note.
+    // 0.6.93: the chip is one line again, without an "Applied automatically" note.
     assert.doesNotMatch(css, /commerce-voucher-chip__auto/);
 });
 
@@ -105,7 +105,7 @@ test('without scripting the empty, deferred voucher details disclosure is hidden
     assert.match(css, /@media \(scripting: none\) \{ \.commerce-vouchers__fallback:has\(\.commerce-deferred\) \{ display: none; \} \}/);
 });
 
-// 0.6.92: the product page's store vouchers have a Use button (a form posting the code with use=1).
+// 0.6.93: the product page's store vouchers have a Use button (a form posting the code with use=1).
 function useHarness(reply) {
     const listeners = {};
     const requests = [];

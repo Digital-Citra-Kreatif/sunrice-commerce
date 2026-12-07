@@ -2437,7 +2437,7 @@
         target.setAttribute('data-current', '');
         requestAnimationFrame(function () { target.scrollIntoView({ block: 'nearest' }); });
     }
-    // Store vouchers' Use (partials.vouchers, 0.6.92): the code is sent to the cart in the background (use=1:
+    // Store vouchers' Use (partials.vouchers, 0.6.93): the code is sent to the cart in the background (use=1:
     // applied now, or kept on the cart until the order qualifies, CartController::useVoucher) and the button
     // becomes "Used", disabled; its status line says so to screen readers. A refusal shows under the code.
     // A failed request (network, 419, 5xx) posts the form as before (back to this page with the answer).

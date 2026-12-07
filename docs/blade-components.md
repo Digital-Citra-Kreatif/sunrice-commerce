@@ -342,7 +342,7 @@ The store vouchers a shopper can use on a product ("Store vouchers" / "Voucher T
 compact badges such as "Diskon Rp10RB" or "Gratis Ongkir Min. Rp100RB". A badge is a button that
 opens a dialog (the native `<x-commerce::dialog>`) with every listed voucher's name, terms,
 conditions, minimum spend, end date, and its code with a **Use** ("Pakai") button. No line says how
-a voucher is used (0.6.92: the "Applied automatically…" / "Enter the code…" lines and
+a voucher is used (0.6.93: the "Applied automatically…" / "Enter the code…" lines and
 `Vouchers::how()` are gone; `how()` stays as a deprecated no-op returning `''` for theme copies of
 the 0.6.90 partial).
 

@@ -167,7 +167,7 @@ test('a flash sale shows its price and a countdown that follows the clock', asyn
     expect(sku).toMatch(/^FS-CHR01-/);
 });
 
-test('Use on the product page puts a store voucher on the bag, even before it qualifies (0.6.92)', async ({ page }) => {
+test('Use on the product page puts a store voucher on the bag, even before it qualifies (0.6.93)', async ({ page }) => {
     // A guest with an empty bag: ONGKIR (free shipping from Rp5.000.000) is kept on a new cart.
     const openVouchers = async () => {
         await page.goto('/products/senja-sofa');
