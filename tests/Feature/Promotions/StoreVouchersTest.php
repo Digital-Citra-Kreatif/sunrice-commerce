@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -242,6 +243,45 @@ it('renders badges and the details popup on the product page', function () {
         ->toContain('Otomatis terpasang di keranjang');
     // The automatic discount has no code to copy.
     expect(substr_count($html, 'data-commerce-voucher-copy='))->toBe(1);
+});
+
+it('says listed codes apply automatically while the store applies them, and keeps the copy button', function () {
+    voucherProduct();
+    storeVoucher(['code' => 'HEMAT10', 'name' => 'Hemat']);
+    storeVoucher(['code' => 'PERTAMA', 'name' => 'Pertama', 'audience' => 'first_order']);
+    storeVoucher(['name' => 'Ongkir', 'code' => null, 'automatic' => true, 'type' => 'free_shipping', 'value' => 0]);
+    $how = function (string $html): array {
+        $doc = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $lines = [];
+        foreach ($doc->querySelectorAll('.commerce-voucher') as $voucher) {
+            $lines[trim($voucher->querySelector('.commerce-voucher__name')->textContent)] = trim($voucher->querySelector('.commerce-voucher__how')->textContent);
+        }
+
+        return $lines;
+    };
+
+    // On (the default): a guest's code for everyone in the cart, a first-order code once signed in at checkout.
+    $html = $this->get('/products/kursi?deferred=1')->assertOk()->getContent();
+    expect($how($html))->toBe([
+        'Ongkir' => 'Otomatis terpasang di keranjang jika syarat terpenuhi.',
+        'Hemat' => 'Otomatis dipakai di keranjang saat pesanan memenuhi syarat.',
+        'Pertama' => 'Otomatis dipakai saat checkout jika pesanan memenuhi syarat.',
+    ])->and($html)->toContain('data-commerce-voucher-copy="HEMAT10"')->toContain('data-commerce-voucher-copy="PERTAMA"');
+
+    $this->actingAs(buyer(), CurrentCustomer::guard());
+    app()->forgetScopedInstances();
+    expect($how($this->get('/products/kursi?deferred=1')->getContent())['Pertama'])->toBe('Otomatis dipakai di keranjang saat pesanan memenuhi syarat.');
+
+    // Off: codes are typed.
+    app(StoreSettings::class)->saveSection('checkout', ['auto_vouchers' => false]);
+    app()->forgetScopedInstances();
+    expect($how($this->get('/products/kursi?deferred=1')->getContent()))->toBe([
+        'Ongkir' => 'Otomatis terpasang di keranjang jika syarat terpenuhi.',
+        'Hemat' => 'Masukkan kode di keranjang atau saat checkout.',
+        'Pertama' => 'Masukkan kode di keranjang atau saat checkout.',
+    ]);
+    app()->setLocale('en');
+    expect(__('commerce::storefront.vouchers.auto_code'))->toBe('Applied automatically in your cart when your order qualifies.');
 });
 
 it('shows compact badges on product cards only when turned on', function () {

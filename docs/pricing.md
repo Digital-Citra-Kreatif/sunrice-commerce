@@ -657,6 +657,12 @@ Minimum spend and items, payment, shipping and destination conditions don't hide
 depend on the cart); the details list them. Checkout still checks every condition when the code is
 entered.
 
+The details end with how the voucher is used: an automatic discount "applies in your cart when the
+conditions are met"; a code says "Applied automatically in your cart when your order qualifies."
+while [Apply the best listed voucher automatically](#vouchers-applied-automatically) is on ("… at
+checkout …" for a guest looking at a first-order or members' code), and "Enter the code in your cart
+or at checkout." when it is off (0.6.90; [blade-components.md](blade-components.md#commercevouchers)).
+
 **Labels** come from the type, with amounts in short form (`commerce_money_compact()`): amount off
 ("Diskon Rp10RB", "Rp10K off"), amount off each item, percent off with its maximum ("Diskon 10% s.d.
 Rp50RB"), free shipping (with the most it covers) and Buy X get Y, followed by the minimum spend

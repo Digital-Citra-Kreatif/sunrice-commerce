@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.90 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. Theme copies of `partials.vouchers` keep working; copy the new one (`$how($voucher)`) for the new line.
+
+### Fixed
+
+- **A cart line's quantity limit now counts stock held by sets in the same cart.** With the Senja Living Set ×2 (each with a Lembah Coffee Table) and a loose Lembah line, the loose line's stepper allowed 6 of the 6 tables, so + past 4 showed "Only 4 left". The line's `max` (cart page and drawer, `CartView::lineMax()`), the server's clamp (`UpdateCartItem`) and its "Only N left" now subtract what every other line takes of the same variant — loose lines with other details, and set/bundle components as chosen — the way checkout reserves stock (`Cart\LineStock`). A set line likewise stops at what loose lines leave of its components. No extra queries per line.
+- **Product page without JavaScript: no empty "Voucher details" disclosure.** Since 0.6.89 its contents are a deferred part that only JavaScript loads; commerce.css now hides it when scripting is off (`@media (scripting: none)`), the badges still show the offers. No change to the page's HTML size.
+
+### Changed
+
+- **Voucher details say listed codes apply automatically.** With Settings → Store → Checkout → **Apply the best listed voucher automatically** on (0.6.83, the default), a listed code's details read "Applied automatically in your cart when your order qualifies." ("Otomatis dipakai di keranjang saat pesanan memenuhi syarat."); a guest looking at a first-order or members' code reads "… at checkout …" (guests' carts get only codes for everyone). With the setting off they keep "Enter the code in your cart or at checkout."; automatic discounts keep their line. The Copy code button stays. New strings `storefront.vouchers.auto_code`, `auto_code_checkout`; `View\Components\Vouchers::how()`.
+
 ## 0.6.89 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

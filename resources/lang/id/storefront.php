@@ -34,6 +34,8 @@ return [
         'copy' => 'Salin kode',
         'copied' => 'Kode disalin',
         'use_code' => 'Masukkan kode di keranjang atau saat checkout.',
+        'auto_code' => 'Otomatis dipakai di keranjang saat pesanan memenuhi syarat.',
+        'auto_code_checkout' => 'Otomatis dipakai saat checkout jika pesanan memenuhi syarat.',
         'automatic' => 'Otomatis terpasang di keranjang jika syarat terpenuhi.',
         'percent_off_tiered' => 'Diskon s.d. :percent%',
         'amount_off_tiered' => 'Diskon s.d. :amount',

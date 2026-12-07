@@ -34,6 +34,8 @@ return [
         'copy' => 'Copy code',
         'copied' => 'Code copied',
         'use_code' => 'Enter the code in your cart or at checkout.',
+        'auto_code' => 'Applied automatically in your cart when your order qualifies.',
+        'auto_code_checkout' => 'Applied automatically at checkout when your order qualifies.',
         'automatic' => 'Applied automatically in your cart when the conditions are met.',
         'percent_off_tiered' => 'Up to :percent% off',
         'amount_off_tiered' => 'Up to :amount off',
