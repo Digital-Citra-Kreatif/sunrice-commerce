@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.98 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- **List view rows: the keyboard focus ring of the row's text action hugs its label** (inset into the 44px tap area) instead of drawing a 44px box that touched the swatches + stock line above. The tap area is unchanged (44px tall, now 12px either side of the label).
+
 ## 0.6.97 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate. A theme copy of `partials.product-table` keeps its button actions; re-copy it for the text link.

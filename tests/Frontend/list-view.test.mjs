@@ -51,10 +51,10 @@ test('the photo reserves its box and is lazy after the first rows', () => {
 
 test('0.6.97: the action is a quiet text link with an icon, not a button, with a 44px tap height that takes no room', () => {
     const rule = css.match(/\.commerce-product-row__action \{([^}]*)\}/)[1];
-    for (const part of ['min-block-size: 44px', 'margin: -12px -6px', 'border: 0', 'background: none', 'color: var(--commerce-fg)', 'font-size: 13px', 'font-weight: 500', 'text-decoration: none', 'text-underline-offset: 4px']) {
+    for (const part of ['min-block-size: 44px', 'margin: -12px', 'padding: 0 12px', 'border: 0', 'background: none', 'color: var(--commerce-fg)', 'font-size: 13px', 'font-weight: 500', 'text-decoration: none', 'text-underline-offset: 4px']) {
         assert.ok(rule.includes(part), `the text action has ${part}`);
     }
-    assert.match(css, /\.commerce-product-row__action:focus-visible \{ text-decoration-line: underline; outline: 2px solid/);
+    assert.match(css, /\.commerce-product-row__action:focus-visible \{ text-decoration-line: underline; outline: 2px solid var\(--commerce-fg\); outline-offset: -8px; \}/);
     assert.match(css, /@media \(hover: hover\) \{ \.commerce-product-row__action:hover \{ text-decoration-line: underline; \} \}/);
     // No button classes on the row's actions; icons are decorative (partials.icon is aria-hidden).
     const actions = view.slice(view.indexOf('commerce-product-row__actions'));
