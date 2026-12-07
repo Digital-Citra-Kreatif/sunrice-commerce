@@ -14,7 +14,7 @@ test('the row is a centred grid: photo + text; from 48rem the price takes a righ
     assert.match(css, /\.commerce-product-row__aside \{ grid-column: 2; grid-row: 1 \/ span 4; align-self: start;/);
 });
 
-test('0.6.93: the action is left under the text, its own width, 44px; no heart on rows', () => {
+test('0.6.94: the action is left under the text, its own width, 44px; no heart on rows', () => {
     assert.match(css, /\.commerce-product-row__actions \.commerce-button \{ min-height: 44px;/);
     assert.ok(!/\.commerce-product-row__actions[^{]*\{[^}]*width: 100%/.test(css), 'the action is not full width');
     assert.ok(!view.includes('partials.wishlist-button') && !view.includes('WishlistManager'), 'no wishlist heart in the row');
@@ -22,7 +22,7 @@ test('0.6.93: the action is left under the text, its own width, 44px; no heart o
     assert.match(view, /commerce-product-row__body">[\s\S]*commerce-product-row__meta[\s\S]*commerce-product-row__aside[\s\S]*commerce-product-row__actions[\s\S]*<\/div>\s*<\/li>/);
 });
 
-test('0.6.93: badge, price and struck price stay on one line when they fit', () => {
+test('0.6.94: badge, price and struck price stay on one line when they fit', () => {
     assert.match(css, /\.commerce-product-table \{[^}]*--commerce-row-aside: 280px;/);
     assert.match(css, /\.commerce-product-row__price :is\(\.commerce-price__amount, \.commerce-price__compare\) \{ white-space: nowrap; \}/);
     // A range reads "From …" as on product cards (ProductView::priceLabel('from'), the same lang key).

@@ -17,7 +17,7 @@ screen — and everything comes from data the product already has (no new admin 
 | Right column, level with the name | the sale badge (`-24%`, or the set's saving), the price and the old price struck through on one line when they fit; a running flash sale's countdown in small text under it (as on grid cards). Variants with different prices read **"From Rp10.950.000"** ("Mulai dari …" in Indonesian) — the same label as product cards (`ProductView::priceLabel('from')`, lang key `storefront.price.from`) — whatever the store's *Price of variable products* setting; `list_view.price` changes it |
 
 Rows are vertically centred against the photo. Not on rows (grid cards keep them): the wishlist
-heart (since 0.6.93), the category, key specifications, option counts ("3 finishes · 2 sizes"),
+heart (since 0.6.94), the category, key specifications, option counts ("3 finishes · 2 sizes"),
 store voucher chips and the "Buy more, save" bulk hint.
 
 On phones (under 48rem) the photo sits left; beside it the name, swatches + stock, the price and
@@ -38,7 +38,7 @@ gets the defaults below; add the block to change them):
     'specifications_field' => 'specifications',
     'lead_time_labels' => ['lead time', 'ships in', 'dispatch', 'made to order', 'production', 'waktu produksi', 'estimasi', 'pre-order', 'preorder', 'pre order'],
     'max_swatches' => 5,
-    'price' => 'from', // 0.6.93: 'from', 'range', or null to follow storefront.card_price
+    'price' => 'from', // 0.6.94: 'from', 'range', or null to follow storefront.card_price
 ],
 ```
 
@@ -66,7 +66,7 @@ terms with the page to avoid a query per row). Or restyle the BEM classes:
 `.commerce-product-table` (the `<ul>`), `.commerce-product-row` (`--sold-out`), `__media`,
 `__body`, `__title`, `__rating` (inside the title), `__excerpt`, `__meta`, `__swatches`, `__more`,
 `__stock` (`--in_stock`, `--low`, `--backorder`, `--out_of_stock`, `--lead`), `__aside` (price +
-flash countdown; inside `__body` since 0.6.93, placed in the right column from 48rem), `__price`
+flash countdown; inside `__body` since 0.6.94, placed in the right column from 48rem), `__price`
 (badge + price; `.commerce-price` inside is `display: contents`), `__actions` (last in `__body`).
 Tokens on `.commerce-product-table`: `--commerce-row-image` (photo width), `--commerce-row-gap`,
 `--commerce-row-aside` (price column width, 280px).

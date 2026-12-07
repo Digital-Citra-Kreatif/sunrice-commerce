@@ -578,7 +578,7 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-listing__views a[aria-current] { background: var(--commerce-surface); }
 @media (hover: hover) { .commerce-listing__views a:hover { background: var(--commerce-surface); } }
 .commerce-listing__views a[aria-current] { box-shadow: inset 0 -2px var(--commerce-fg); }
-/* The list view (?view=table, 0.6.86; calmer in 0.6.92; action left, no heart since 0.6.93): one row per product.
+/* The list view (?view=table, 0.6.86; calmer in 0.6.92; action left, no heart since 0.6.94): one row per product.
    Phones: photo left; name, meta, price and the action beside it. From 48rem the text and action keep the middle
    and the price takes a right column, top-aligned with the name. Tokens: --commerce-row-image (photo width),
    --commerce-row-gap, --commerce-row-aside (price column width). */

@@ -123,7 +123,7 @@ return [
             'specifications_field' => 'specifications',
             'lead_time_labels' => ProductRow::LEAD_TIME_LABELS,
             'max_swatches' => 5,
-            // A product whose variants cost different amounts (0.6.93): 'from' (From Rp 10.000, like
+            // A product whose variants cost different amounts (0.6.94): 'from' (From Rp 10.000, like
             // product cards), 'range', or null to follow card_price above.
             'price' => 'from',
         ],

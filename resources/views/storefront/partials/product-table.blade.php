@@ -2,7 +2,7 @@
     The listing's list view (?view=table), one calm row per product (0.6.86, simpler since 0.6.92).
     $products: the current page of product entries. Each row: the photo; the name with the rating
     beside it, one line of description, one meta line (colour swatches + the stock line, or the lead
-    time the specifications name), then the main action, left under them (0.6.93); the price
+    time the specifications name), then the main action, left under them (0.6.94); the price
     ("From …" for a range, as grid cards) with the sale badge beside it and a running flash sale's
     countdown under it, top right beside the name. No wishlist heart (grid cards keep theirs). The
     row's data is Catalog\ProductRow, built from what the listing already loaded (no queries per row).
@@ -12,7 +12,7 @@
     $L = \Sunrice\Commerce\Storefront\Layout::class;
     $cartAdd = commerce_feature('cart') && \Illuminate\Support\Facades\Route::has('commerce.cart.add');
     $maxSwatches = (int) config('commerce.storefront.list_view.max_swatches', 5);
-    // A product whose variants cost different amounts: "From Rp…" by default, like product cards (0.6.93).
+    // A product whose variants cost different amounts: "From Rp…" by default, like product cards (0.6.94).
     $priceDisplay = config('commerce.storefront.list_view.price', 'from') ?? config('commerce.storefront.card_price');
 @endphp
 <ul class="commerce-product-table" aria-label="{{ __('commerce::storefront.listing.table') }}">

@@ -20,7 +20,7 @@ use Sunrice\Commerce\Support\MoneyFormatter;
 // 0.6.86: the listing's list view (?view=table) shows shopping information on each row, from data
 // the product already has. 0.6.92 made the row calmer: name with the rating beside it, one line of
 // description, swatches + stock (or lead time), price with the sale badge, action and heart; no
-// category, key specifications, option counts, vouchers or bulk hint. 0.6.93: the action moved under
+// category, key specifications, option counts, vouchers or bulk hint. 0.6.94: the action moved under
 // the text, the heart left the row, and a price range reads "From …" as on product cards.
 
 /** @param array<string, mixed> $data extra entry fields (excerpt, specifications…) */
@@ -105,7 +105,7 @@ it('renders a calm row in the list view and keeps the grid unchanged', function 
         ->and($row->querySelectorAll('.commerce-product-row__swatches li')->length)->toBe(2)
         ->and($row->querySelector('.commerce-product-row__stock--lead')->textContent)->toBe('Lead time: 2–3 weeks')
         ->and($row->querySelector('.commerce-product-row__body > .commerce-product-row__actions a.commerce-button')->getAttribute('href'))->toEndWith('/products/aruna-chair')
-        // No heart on rows since 0.6.93 (grid cards keep theirs).
+        // No heart on rows since 0.6.94 (grid cards keep theirs).
         ->and($row->querySelector('[data-commerce-wishlist]'))->toBeNull()
         ->and($row->querySelector('.commerce-wishlist-button'))->toBeNull();
     // Gone since 0.6.92: the category above the name, the specs line, the option counts and the badge line.
