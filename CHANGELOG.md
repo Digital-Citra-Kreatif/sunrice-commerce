@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.85 (2026-12-07)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Cart quantity stepper: no dark ring around the number after a click or tap.** A number input matches `:focus-visible` whenever it has focus — also after − / + (commerce.js puts focus back on the line after an in-place update) — so the store's focus ring was drawn tight around the number as a pill. Now the input and buttons draw no ring of their own; keyboard users get one ring around the whole stepper (`.commerce-stepper:focus-within`, only while something in it is `:focus-visible` and `html[data-commerce-input]` isn't `pointer`). Typing digits or Enter in a field no longer counts as keyboard navigation (only Tab and keys outside fields do). Applies to every stepper (cart, drawer, product page, buy bar).
+- **"Your cart was updated." is for screen readers only** (still the line's polite live region, once per change). The changed line total and the totals that changed fade in once instead (`.commerce-value-changed`, ~0.5 s, none with reduced motion, no layout shift). A message box that says only "updated" gets `.commerce-line-notice--quiet` and takes no room.
+- **Limits and refusals on wider screens are a band on their own row under the line** ("Only 4 of … left."), like on phones, instead of wrapping in the narrow quantity column; the icon sits on the first line. The rows are CSS subgrids of one grid (columns still line up; browsers without `subgrid` keep the old layout). The line's rule moved from the cells to the row: `--commerce-cart-line-border` (`none` for themes without rules). Placement uses `:where()`, so a theme's own `grid-template-areas` win.
+- − or + pressed with the keyboard keeps focus on that button after the update, so it can be pressed again.
+
+### Fixed
+
+- A loose item whose stock a set in the cart shares said two different counts ("Only 6 of … left." and "Only 4 of … left."): when the calculation lowers the line further, its notice replaces the change's own message.
 ## 0.6.84 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

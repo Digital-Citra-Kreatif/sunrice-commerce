@@ -34,7 +34,7 @@ function element(props = {}) {
  * A cart page with one line (#7) and its quantity form; after the swap the region and summary
  * answer with the new elements. `respond` returns the fetch response (or throws).
  */
-function cartPage({ coarse = false, disabled = '', disableAround = false, respond, active = 'input', empty = false } = {}) {
+function cartPage({ coarse = false, disabled = '', disableAround = false, respond, active = 'input', empty = false, values = null } = {}) {
     const calls = { scroll: 0, submitted: 0, fetches: [], events: [] };
     const cart = element({ outerHTML: '<div data-commerce-cart>old</div>' });
     const region = element({ innerHTML: '<table>old</table>' });
@@ -50,6 +50,16 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
     // After the swap: a new line with its own input, steppers and (visible) message.
     const newInput = element({ name: 'quantity' });
     const newMessage = element();
+    const newPlus = element();
+    const plus = element({ closest: (selector) => (selector === '[data-commerce-cart-line="7"]' ? line : null) });
+    plus.setAttribute('data-commerce-step', '1');
+    // values: { before: [lineTotal, ...summary amounts], after: [...] } as texts; the nodes get a classList.
+    const valueNodes = (texts) => (texts ?? []).map((text) => {
+        const classes = new Set();
+        return element({ textContent: text, offsetWidth: 0, classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } });
+    });
+    const oldValues = valueNodes(values?.before);
+    const newValues = valueNodes(values?.after);
     const stepperParts = { 'input[type=number]': element({ value: '3', min: '1', max: '', step: '1' }), '[data-commerce-step="-1"]': element(), '[data-commerce-step="1"]': element() };
     const newStepper = element({ querySelector: (selector) => stepperParts[selector] ?? null, querySelectorAll: () => [] });
     const newLine = element({
@@ -58,6 +68,7 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
             '[data-commerce-line-message]:not([hidden])': newMessage,
             'input[name=quantity]': newInput,
             'form[data-commerce-cart-quantity]': newForm,
+            '[data-commerce-step="1"]:not(:disabled):not([hidden])': newPlus,
         })[selector] ?? null,
     });
     const newForm = element({
@@ -86,12 +97,14 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
         return [];
     };
     region.querySelector = (selector) => (swapped && selector === '[data-commerce-cart-line="7"]' ? newLine : null);
-    region.contains = (node) => node === input;
+    region.contains = (node) => node === input || node === plus;
     line.querySelector = (selector) => (selector === 'input[name=quantity]' ? input : null);
     cart.querySelector = (selector) => {
         if (selector === '[data-commerce-summary]') return summary.gone ? freshSummary : summary;
+        if (selector === '[data-commerce-cart-line="7"] .commerce-cart__total') return (swapped ? newValues : oldValues)[0] ?? null;
         return null;
     };
+    cart.querySelectorAll = (selector) => (selector === '[data-commerce-summary] .commerce-totals dd' ? (swapped ? newValues : oldValues).slice(1) : []);
     cart.closest = (selector) => (selector === '.commerce-cart-page' ? page : null);
     cart.dispatchEvent = (event) => { calls.events.push(event); return true; };
 
@@ -116,7 +129,7 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
         currentScript: { getAttribute: (name) => (name === 'data-commerce-disable' && disabled ? disabled : null) },
         documentElement: element({ classList: { add() {} } }),
         body,
-        activeElement: active === 'input' ? input : active === 'body' ? body : element({ name: 'code' }),
+        activeElement: active === 'input' ? input : active === 'body' ? body : active === 'plus' ? plus : element({ name: 'code' }),
         addEventListener: (name, handler) => { (handlers[name] ||= []).push(handler); },
         dispatchEvent: (event) => { calls.events.push(event); return true; },
         querySelector: (selector) => (empty && selector === '[data-commerce-cart]' ? element() : null),
@@ -148,7 +161,7 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
         (handlers.submit || []).forEach((handler) => handler(event));
         return event;
     };
-    return { calls, cart, region, summary, freshSummary, form, input, newInput, newMessage, newStepper, counter, items, location, submit };
+    return { calls, cart, region, summary, freshSummary, form, input, newInput, newMessage, newStepper, newPlus, newValues, counter, items, location, submit };
 }
 
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve)); };
@@ -257,4 +270,29 @@ test('switched off (config or around the cart), the forms post as normal', async
 
 test('Remove in the confirm dialog goes through the submit event, so it is removed in place too', () => {
     assert.match(theme, /remove\?\.requestSubmit \? remove\.requestSubmit\(\) : remove\?\.submit\(\)/);
+});
+
+test('0.6.85: the line total and the totals that changed fade in once; unchanged ones stay still', async () => {
+    const page = cartPage({ values: { before: ['Rp100', 'Rp100', 'Free', 'Rp100'], after: ['Rp200', 'Rp200', 'Free', 'Rp200'] }, respond: () => answer(updated) });
+    page.submit();
+    await settle();
+    const changed = page.newValues.map((node) => node.classList.contains('commerce-value-changed'));
+    assert.deepEqual(changed, [true, true, false, true]);
+});
+
+test('0.6.85: − or + pressed with the keyboard keeps focus on that button of the new line (pressed again at once)', async () => {
+    const page = cartPage({ active: 'plus', respond: () => answer(updated) });
+    page.submit();
+    await settle();
+    assert.equal(page.newPlus.focused?.preventScroll, true);
+    assert.equal(page.newInput.focused, null);
+});
+
+test('0.6.85: the stepper draws one keyboard focus ring around itself, none on the number after a click', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-stepper :is\(input, button\):focus-visible \{ outline: none; \}/);
+    assert.match(css, /\.commerce-stepper:focus-within \{ outline: var\(--commerce-focus-ring\)/);
+    assert.match(css, /\[data-commerce-input=pointer\] \.commerce-stepper:focus-within \{ outline: none; \}/);
+    assert.match(css, /\.commerce-line-notice__message--done, \.commerce-line-notice--quiet \{ position: absolute !important;/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.commerce-value-changed \{ animation: none; \} \}/);
 });
