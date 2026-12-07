@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -250,7 +251,7 @@ it('says listed codes apply automatically while the store applies them, and keep
     storeVoucher(['code' => 'PERTAMA', 'name' => 'Pertama', 'audience' => 'first_order']);
     storeVoucher(['name' => 'Ongkir', 'code' => null, 'automatic' => true, 'type' => 'free_shipping', 'value' => 0]);
     $how = function (string $html): array {
-        $doc = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $doc = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $lines = [];
         foreach ($doc->querySelectorAll('.commerce-voucher') as $voucher) {
             $lines[trim($voucher->querySelector('.commerce-voucher__name')->textContent)] = trim($voucher->querySelector('.commerce-voucher__how')->textContent);
