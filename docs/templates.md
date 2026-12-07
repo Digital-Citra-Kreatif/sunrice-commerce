@@ -491,6 +491,8 @@ layout directly.
 | `partials.product-table` | `$products`: the current page of product entries. The list view (`?view=table`): one calm row per product, data from `Catalog\ProductRow` (0.6.86, simpler since 0.6.92, see [listing-list-view.md](listing-list-view.md)). Override `resources/views/commerce/partials/product-table.blade.php` to change the rows. Filters, sorting and pagination are handled by the listing. |
 | `partials.badges` | `$product`: sale, new, stock and featured badges. |
 | `partials.vouchers` | `$vouchers`, `$product`, `$compact`, `$limit`, `$id`. The body of `<x-commerce::vouchers>`: store voucher badges and their details dialog. |
+| `partials.voucher-row` | `$voucher` (`StoreVoucher`), optional `$id`, `$tag` (`article` / `li`), `$state`, `$status`. One store voucher as a compact row (0.6.99): `text()`, an optional muted state on the right, and `summary()`. Shared by the product page's vouchers dialog and the cart/checkout list. |
+| `partials.voucher-offers` | `$cart`, `$context` (`cart` / `checkout`), `$id`. "See store vouchers (N)" under the voucher field and its bottom sheet of `partials.voucher-row` rows (Applied / Spend … more), no buttons (0.6.99). |
 | `partials.product-vouchers` | `$product` or `$entry`. Renders `<x-commerce::vouchers>` in the product page's voucher slot while Settings → Catalog shows store vouchers. |
 | `partials.stock` | `$product`: "In stock", "Only 3 left"… |
 | `partials.variant-picker` | `$product`: one radio group per option. |

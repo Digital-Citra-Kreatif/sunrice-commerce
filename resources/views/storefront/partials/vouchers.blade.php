@@ -2,8 +2,9 @@
     Store vouchers (<x-commerce::vouchers>). $vouchers: StoreVoucher[] the visitor
     can use on $product (ProductView), $compact, $limit, $id.
     Full: a labelled row of badge buttons that open one dialog listing every voucher as a
-    compact row (0.6.96): what it gives ($voucher->text(), "10% off up to Rp1M") and one
-    short muted line with its key conditions and end date ($voucher->summary()). No code,
+    compact row (0.6.96, partials.voucher-row since 0.6.99, shared with the cart's list): what it
+    gives ($voucher->text(), "10% off up to Rp1M") and one short muted line with its key
+    conditions and end date ($voucher->summary()). No code,
     name, terms or how-to: listed codes apply by themselves in the cart and at checkout.
     Without JavaScript the details are a <details> below the badges, hidden by
     commerce.css while they are a deferred part nothing can load.
@@ -44,13 +45,7 @@
                      the product page's first HTML within its budget. --}}
                 <x-commerce::deferred :name="'vouchers-'.$id">
                 @foreach ($vouchers as $voucher)
-                    <article class="commerce-voucher commerce-voucher--{{ $voucher->type }}" id="{{ $id }}-{{ $voucher->id }}" tabindex="-1"
-                        aria-labelledby="{{ $id }}-{{ $voucher->id }}-name" data-commerce-voucher="{{ $voucher->id }}">
-                        <p class="commerce-voucher__offer" id="{{ $id }}-{{ $voucher->id }}-name">{{ $voucher->text() }}</p>
-                        @if ($summary = $voucher->summary())
-                            <p class="commerce-voucher__summary">{{ $summary }}</p>
-                        @endif
-                    </article>
+                    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.voucher-row'), ['voucher' => $voucher, 'id' => $id.'-'.$voucher->id, 'tag' => 'article', 'state' => null, 'status' => null])
                 @endforeach
                 </x-commerce::deferred>
             </div>

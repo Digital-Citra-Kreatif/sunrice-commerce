@@ -51,7 +51,7 @@ class VoucherDiscountProvider implements DiscountProvider
             }
             $result = $this->discounts->apply($voucher, $state);
             if (! $result->ok()) {
-                $state->notice('voucher_'.$result->reason, $result->message(), voucher: $code);
+                $state->notice('voucher_'.$result->reason, $result->message(), voucher: $code, params: $result->params);
             }
         }
     }

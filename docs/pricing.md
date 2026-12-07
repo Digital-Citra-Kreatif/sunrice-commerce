@@ -688,16 +688,19 @@ app(\Sunrice\Commerce\Promotions\Vouchers\StoreVouchers::class)->forProduct(comm
 Under the voucher field of the cart's order summary and of checkout:
 
 - **See store vouchers (3)** opens a bottom sheet (`voucher-offers`, `commerce.storefront.voucher_offers`)
-  with the codes listed to shoppers ("Show on product pages") that this visitor can use. Each is tried
-  on the cart as it is, with the calculator that prices the order (`Promotions\Vouchers\VoucherOffers`):
-  **Applied**; **Use** with what it would save on top of what applies now ("Save Rp150.000", or "Free
-  shipping"); or the exact reason it doesn't apply yet ("Spend at least Rp3.000.000 to use this code
-  (Rp450.000 more)."). The one saving the most is marked **Best saving**, and each shows when it ends
-  ("Ends in 2 days" within a week, otherwise "Valid until …"). Use posts the code like the field: in
-  the cart the summary is swapped in place, at checkout the form's entries are kept. Without
-  JavaScript the list is a disclosure below the field. Each voucher tried is a whole calculation, so
-  at most `commerce.storefront.voucher_offers_max` (8) are tried.
-- **The best voucher.** While no code is applied, "Save Rp150.000 with WELCOME10 · Use" shows above it.
+  with the codes listed to shoppers ("Show on product pages") that this visitor can use, as the same
+  compact rows as the product page's dialog (0.6.99, `partials.voucher-row`): what each gives ("10% off
+  up to Rp1M", "Free shipping Min. Rp5M") and one muted line of key conditions and end date
+  (`StoreVoucher::summary()`), with a thin coloured left edge. Each is tried on the cart as it is, with
+  the calculator that prices the order (`Promotions\Vouchers\VoucherOffers`), and a short muted state
+  sits on the right of the headline: **Applied** ("Dipakai"), or **Spend Rp450.000 more** ("Belanja …
+  lagi") when only the minimum spend is missing; otherwise nothing, and a voucher the cart can't use is
+  greyed. No code, Use, Copy or "best voucher" suggestion: listed codes apply by themselves
+  ([below](#vouchers-applied-automatically)); a private code (FURNI10) is typed in the field, and an
+  applied chip's × removes it. With automatic vouchers switched off the state shows the code ("Code
+  WELCOME10") so the shopper can type it. Applied first, then the rest by what they'd save. Without
+  JavaScript the list is a disclosure below the field. Each voucher tried is a whole calculation, so at
+  most `commerce.storefront.voucher_offers_max` (8) are tried.
 - **Discount progress** (`discount-progress`, `commerce.storefront.discount_progress.cart` /
   `.checkout`; `<x-commerce::discount-progress :cart="$cart" />`): an automatic discount the shopper
   can get but whose minimum spend the cart hasn't reached, or the next spend tier of an automatic
@@ -717,9 +720,9 @@ read by `commerce.js`, so pages from the full-page cache show it too. Codes that
 minute per IP address.
 
 ```php
-// The offers for a cart, best first
+// The offers for a cart, applied first
 foreach (CartView::for($cart)->voucherOffers() as $offer) {
-    $offer->voucher->code; $offer->status; $offer->saving; $offer->reason; $offer->best;
+    $offer->voucher->text(); $offer->status; $offer->saving; $offer->reason; $offer->missing; $offer->best;
 }
 CartView::for($cart)->discountProgress()?->message(); // "Spend Rp2.500.000 more to get 10% off (now 5% off)."
 ```
@@ -729,7 +732,7 @@ CartView::for($cart)->discountProgress()?->message(); // "Spend Rp2.500.000 more
 Like marketplace apps, the cart and checkout apply the store's listed codes that save the shopper
 the most, without typing (`Promotions\Vouchers\AutoVouchers`). Settings → Store → Checkout →
 **Apply the best listed voucher automatically** (`checkout.auto_vouchers`, on by default) turns it
-off; the store vouchers list and its **Use** buttons stay either way.
+off; the store vouchers list stays either way (with the code on each row while it is off, 0.6.99).
 
 - **Which codes.** Only codes listed to shoppers (**Show on product pages**) that this shopper can
   use now: started and not ended, uses left in total and for them, their audience (**First order

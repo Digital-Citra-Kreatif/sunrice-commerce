@@ -20,11 +20,12 @@ use Sunrice\Commerce\Promotions\Vouchers\StoreVouchers;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherCode;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherLinks;
+use Sunrice\Commerce\Storefront\Layout;
 
 /*
 | The voucher test matrix at the HTTP level: codes in the cart (case, rate limit, messages), uses given
 | back on cancellation but not on refund, first-order codes, single-use code batches, ?voucher= links,
-| the store vouchers list and best-voucher suggestion, and the spend-tier progress. The calculation
+| the store vouchers list, and the spend-tier progress. The calculation
 | matrix itself is tests/Fixtures/pricing/voucher_matrix.php.
 */
 
@@ -166,49 +167,67 @@ it('applies a code from a link, or keeps it until something is in the bag', func
     $this->get('/cart?voucher=FURNI10')->assertOk();
 });
 
-it('lists the store vouchers in the cart with what each saves, the best first, and why the others do not apply', function () {
+it('lists the store vouchers in the cart as the product page compact rows, with no code or Use button (0.6.99)', function () {
     $voucher = fn (array $attributes) => Voucher::query()->create([...['type' => 'percent', 'value' => 1000, 'show_on_storefront' => true], ...$attributes]);
     $voucher(['name' => 'Welcome', 'code' => 'WELCOME10', 'value' => 1000, 'ends_at' => now()->addDays(2)]);
     $voucher(['name' => 'Big', 'code' => 'BIG50', 'type' => 'fixed_cart', 'value' => 50000, 'min_subtotal' => 1000000]);
     $voucher(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 20000]);
     $voucher(['name' => 'Private', 'code' => 'PRIVATE', 'show_on_storefront' => false]);
+    config(['commerce.defaults.checkout.auto_vouchers' => true]);
     cartWith([[$this->mug, 3]]);
 
     $page = cartPage();
-    $offers = $page->querySelectorAll('[data-commerce-voucher-offer]');
-    expect(array_map(fn ($o) => $o->getAttribute('data-commerce-voucher-offer'), iterator_to_array($offers)))->toBe(['HEMAT', 'WELCOME10', 'BIG50'])
-        ->and($offers[0]->querySelector('.commerce-voucher-offer__best'))->not->toBeNull()
-        ->and($offers[0]->querySelector('.commerce-voucher-offer__saving')->textContent)->toBe('Hemat Rp20.000')
-        ->and($offers[1]->querySelector('.commerce-voucher-offer__saving')->textContent)->toBe('Hemat Rp15.000')
-        ->and($offers[1]->querySelector('.commerce-voucher-offer__expiry--soon')->textContent)->toContain('Berakhir')
-        ->and($offers[2]->querySelector('.commerce-voucher-offer__reason')->textContent)->toContain('kurang Rp850.000')
-        ->and($offers[2]->querySelector('form'))->toBeNull()
-        ->and($page->querySelector('[data-commerce-voucher-suggestion]')->textContent)->toContain('HEMAT')
-        ->and($page->querySelector('[data-commerce-dialog-open="cart-voucher-offers-dialog"]'))->not->toBeNull();
+    $list = $page->querySelector('[data-commerce-voucher-offers]');
+    $rows = $list->querySelectorAll('li.commerce-voucher');
+    $text = fn ($el) => trim(preg_replace('/\s+/', ' ', $el?->textContent ?? ''));
+    // WELCOME10 and HEMAT apply by themselves (they combine) and come first; BIG50's minimum isn't reached.
+    expect(array_map(fn ($row) => $row->getAttribute('data-commerce-voucher-offer'), iterator_to_array($rows)))->toBe(['WELCOME10', 'HEMAT', 'BIG50'])
+        ->and($rows[0]->classList->contains('commerce-voucher--applied'))->toBeTrue()
+        ->and($text($rows[0]->querySelector('.commerce-voucher__state')))->toBe('Dipakai')
+        ->and($text($rows[0]->querySelector('.commerce-voucher__offer')))->toBe('Diskon 10%')
+        ->and($text($rows[0]->querySelector('.commerce-voucher__summary')))->toStartWith('Berlaku hingga')
+        ->and($text($rows[1]->querySelector('.commerce-voucher__state')))->toBe('Dipakai')
+        ->and($rows[2]->classList->contains('commerce-voucher--unavailable'))->toBeTrue()
+        ->and($text($rows[2]->querySelector('.commerce-voucher__state')))->toBe('Belanja Rp850.000 lagi')
+        ->and($text($rows[2]->querySelector('.commerce-voucher__offer')))->toBe('Diskon Rp50RB Min. Rp1JT')
+        // No code, Use, Copy or suggestion: listed codes apply by themselves.
+        ->and($list->querySelectorAll('form, button[type=submit], [data-commerce-voucher-copy], [data-commerce-voucher-suggestion]')->length)->toBe(0)
+        ->and($text($list->querySelector('[data-commerce-dialog-content]')))->not->toContain('WELCOME10')
+        ->and($text($list->querySelector('[data-commerce-dialog-content]')))->not->toContain('HEMAT')
+        ->and($page->querySelector('[data-commerce-dialog-open="cart-voucher-offers-dialog"]'))->not->toBeNull()
+        // The typed-code field stays, for private codes.
+        ->and($page->querySelector('#cart-voucher-code'))->not->toBeNull();
 
-    // Use posts the code like the field.
-    $form = $offers[0]->querySelector('form');
-    $this->post($form->getAttribute('action'), ['code' => $form->querySelector('[name=code]')->getAttribute('value')])->assertSessionHas('voucherMessage');
-    $page = cartPage();
-    expect($page->querySelector('[data-commerce-voucher-offer="HEMAT"] .commerce-voucher-offer__applied'))->not->toBeNull()
-        ->and($page->querySelector('[data-commerce-voucher-suggestion]'))->toBeNull();
+    // The same row markup as the product page's dialog (partials.voucher-row).
+    $product = HTMLDocument::createFromString(view(Layout::view('partials.voucher-row'), ['voucher' => app(StoreVouchers::class)->listed()[0]])->render(), LIBXML_NOERROR);
+    expect($product->querySelector('article.commerce-voucher .commerce-voucher__offer'))->not->toBeNull();
 
     config(['commerce.storefront.voucher_offers' => false]);
     expect(cartPage()->querySelector('[data-commerce-voucher-offers]'))->toBeNull();
 });
 
-it('lists them at checkout as buttons that keep what the shopper typed', function () {
+it('shows the code on the list rows only while automatic vouchers are off', function () {
+    Voucher::query()->create(['name' => 'Big', 'code' => 'BIG50', 'type' => 'fixed_cart', 'value' => 50000, 'show_on_storefront' => true, 'min_subtotal' => 1000000]);
+    Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 20000, 'show_on_storefront' => true]);
+    cartWith([[$this->mug, 3]]);
+
+    $rows = cartPage()->querySelectorAll('[data-commerce-voucher-offers] li.commerce-voucher');
+    expect(trim($rows[0]->querySelector('.commerce-voucher__state')->textContent))->toBe('Kode HEMAT')
+        // The missing spend says more than the code.
+        ->and(trim($rows[1]->querySelector('.commerce-voucher__state')->textContent))->toBe('Belanja Rp850.000 lagi');
+});
+
+it('lists them at checkout as rows without buttons, next to the typed-code field', function () {
     Voucher::query()->create(['name' => 'Welcome', 'code' => 'WELCOME10', 'type' => 'percent', 'value' => 1000, 'show_on_storefront' => true]);
     cartWith([[$this->mug, 2]]);
     buyer();
     app()->forgetScopedInstances();
     $page = HTMLDocument::createFromString($this->get('/checkout')->assertOk()->getContent(), LIBXML_NOERROR);
-    $button = $page->querySelector('[data-commerce-voucher-offer="WELCOME10"] button[name=voucher_code]');
 
-    expect($button->getAttribute('value'))->toBe('WELCOME10')
-        ->and($button->getAttribute('formaction'))->toEndWith('/checkout/voucher')
-        ->and($button->hasAttribute('data-commerce-voucher-submit'))->toBeTrue()
-        ->and($button->closest('form')?->getAttribute('data-refresh'))->not->toBeNull();
+    expect($page->querySelector('[data-commerce-voucher-offer="WELCOME10"]'))->not->toBeNull()
+        ->and($page->querySelectorAll('[data-commerce-voucher-offers] button[type=submit]')->length)->toBe(0)
+        ->and($page->querySelector('input[name=voucher_code]:not([type=submit])'))->not->toBeNull()
+        ->and($page->querySelector('button[name=apply_voucher]'))->not->toBeNull();
 });
 
 it('nudges towards the next spend tier of an automatic discount', function () {
@@ -263,8 +282,7 @@ it('says a code does not apply to items at a bulk price, in the field and the st
 
     cartWith([[$variant, 6]]);
     $this->post('/cart/vouchers', ['code' => 'nobulk'])->assertSessionHas('voucherError', 'Kode ini tidak berlaku untuk produk dengan harga grosir.');
-    expect(cartPage()->querySelector('[data-commerce-voucher-offer="NOBULK"] .commerce-voucher-offer__reason')->textContent)
-        ->toBe('Kode ini tidak berlaku untuk produk dengan harga grosir.')
+    expect(cartPage()->querySelector('[data-commerce-voucher-offer="NOBULK"]')->classList->contains('commerce-voucher--unavailable'))->toBeTrue()
         ->and(__('commerce::validation.voucher.bulk_priced', [], 'en'))->toBe("This code doesn't apply to items at a bulk price.");
 
     // With an item at its regular price in the bag the code applies (to that item only).

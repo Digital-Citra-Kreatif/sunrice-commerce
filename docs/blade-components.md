@@ -391,7 +391,9 @@ The partial gets `$vouchers` (`Promotions\Vouchers\StoreVoucher` objects with `l
 (modifier per type, such as `--free_shipping`; `__label`, `__min`), `.commerce-voucher` in the
 dialog and the `--commerce-voucher` and `--commerce-voucher-shipping` colours; keep
 `data-commerce-dialog-open` and `data-commerce-voucher-open` (rows: `.commerce-voucher__offer`,
-`.commerce-voucher__summary`).
+`.commerce-voucher__summary`). Each row is `partials.voucher-row` (0.6.99), the same partial the cart's
+and checkout's "See store vouchers" list uses (there with a muted `.commerce-voucher__state` on the
+right: "Applied", "Spend Rp450.000 more"), so overriding it restyles both.
 
 ## commerce::cart
 

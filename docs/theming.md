@@ -784,7 +784,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Stock line and back-in-stock form | `inventory`, `stock_alerts` features; `catalog.show_stock` | `.commerce-stock*` (`--low`), `--commerce-stock-low`, `.commerce-stock-alert*` | `partials.stock`, `partials.stock-alert` | `commerce:variant` (`stock`, `stock_message`, `low_stock`, `max`), `data-commerce-stock-alert*` | — | OK |
 | Cart page lines in place (0.6.2) | `cart_in_place`; `data-commerce-disable="cart-in-place"` | `[data-commerce-cart-lines][aria-busy]`, `--commerce-cart-busy-opacity` | `cart.lines`, `cart.line`, `cart.summary` | `PATCH`/`DELETE` `cart/items/{id}` with `Accept: application/json`, `commerce:cart-page`, `commerce:cart-updated`, `data-commerce-cart-lines` | — | Done: [Cart page lines](#cart-page-lines-in-place) |
 | Cart line message | Core | `.commerce-line-notice*`, `--commerce-line-notice-*` | `partials.cart-line-messages`; on phones its own full-width row under the line (`grid-column: 1 / -1`), or a theme's `notice` area | `data-commerce-line-message`, `aria-describedby` | — | OK |
-| Store vouchers list and best voucher (0.6.39) | `voucher_offers`; `data-commerce-disable="voucher-offers"` | `.commerce-voucher-offers*`, `.commerce-voucher-offer*` (`--best`, `--applied`, `--available`, `--unavailable`), `.commerce-voucher-suggestion*`, `--commerce-voucher*` | `partials.voucher-offers` (in `cart.vouchers` and `partials.checkout-vouchers`) | `CartView::voucherOffers()`, the voucher routes, `data-commerce-voucher-offers`, `data-commerce-voucher-offer`, `data-commerce-voucher-suggestion` | — | Done: [Store vouchers list](#store-vouchers-list) |
+| Store vouchers list (0.6.39; compact rows, no buttons 0.6.99) | `voucher_offers`; `data-commerce-disable="voucher-offers"` | `.commerce-voucher-offers*`, the product page's `.commerce-voucher` rows (`--applied`, `--available`, `--unavailable`, `__offer`, `__summary`, `__state`), `--commerce-voucher*` | `partials.voucher-offers` (in `cart.vouchers` and `partials.checkout-vouchers`), rows `partials.voucher-row` | `CartView::voucherOffers()`, `data-commerce-voucher-offers`, `data-commerce-voucher-offer` | — | Done: [Store vouchers list](#store-vouchers-list) |
 | Discount progress (0.6.39) | `discount_progress.cart`, `.checkout`; `data-commerce-disable="discount-progress"` | `.commerce-discount-progress*` (`--qualified`), `--commerce-progress-*` | `<x-commerce::discount-progress>`, `partials.discount-progress`, `partials.cart-discount-progress` in the `cart.summary_before_totals` slot | `CartView::discountProgress()` (`DiscountGoal::toArray()`), `data-commerce-discount-progress` | Not live in the mini cart | Done |
 | Voucher link notice (0.6.39) | `voucher_links`; `data-commerce-disable="voucher-links"` | `.commerce-toast*` | — | The `commerce_notice` cookie (JSON `message`, `error`), `commerce:toast` | — | Done: [Voucher links](#voucher-links) |
 | Loyalty points earned (0.6.42) | `points_earn`, `loyalty.show_on_product`; `data-commerce-disable="points-earn"` | `.commerce-points-earn*`, `.commerce-totals__points-earn`, `--commerce-points-*` | `partials.points-earn`, `partials.totals` | `data-commerce-points-earn` (`data-points`: points per unit by variant id, `data-max`), `data-commerce-points-earn-amount`, `commerce:variant`; `$state->data['loyalty']` (`earn`, `rates`, `max`, `used`, `blocked`, `limits`, `rules`) | — | Done: [Loyalty points](#loyalty-points) |
@@ -1150,11 +1150,16 @@ document.addEventListener('commerce:toast', (event) => {
 - **Off:** `'voucher_offers' => false`, or `data-commerce-disable="voucher-offers"` around the voucher
   field (hidden by `commerce.css`).
 - **Data:** `CartView::voucherOffers()`: `VoucherOffer` (`voucher` a `StoreVoucher`, `status` applied /
-  available / unavailable, `saving`, `reason`, `best`), tried with the cart's codes and checkout choices.
-- **Keep:** the Use controls post `code` to `commerce.cart.voucher` inside `[data-commerce-voucher-form]`
-  (cart; the summary is swapped), or are `name="voucher_code"` buttons with `formaction` and
-  `data-commerce-voucher-submit` (checkout). `commerce.js` sets up the popup again after each swap.
-- **Your own:** render `$cart->voucherOffers()` in your template and post the code the same way.
+  available / unavailable, `saving`, `reason`, `missing` (the spend still missing, 0.6.99), `best`), tried
+  with the cart's codes and checkout choices.
+- **Rows (0.6.99):** `partials.voucher-row`, shared with the product page's dialog: `$voucher`, `$tag`
+  (`li` here), `$state` (the muted word on the right) and `$status` (modifier class). No code, Use or
+  Copy button and no "best voucher" suggestion: listed codes apply by themselves. A theme copy of the
+  old `partials.voucher-offers` keeps its Use buttons working (the voucher routes are unchanged), but
+  its `.commerce-voucher-offer*` / `.commerce-voucher-suggestion*` styles are gone from `commerce.css`.
+- **Keep:** `data-commerce-voucher-offers` and `data-commerce-dialog-content` on the list. `commerce.js`
+  sets up the popup again after each summary swap.
+- **Your own:** render `$cart->voucherOffers()` in your template, each with `partials.voucher-row`.
 
 ### Voucher links
 

@@ -79,6 +79,13 @@ test('css: the store vouchers list and the discount progress hide where data-com
     assert.match(css, /\[data-commerce-disable~="discount-progress"\] \[data-commerce-discount-progress\][^{]*\{ display: none/);
 });
 
+test('css: the cart list uses the product page voucher rows, its state on the right of the headline, no button styles (0.6.99)', () => {
+    assert.match(css, /\.commerce-voucher:has\(> \.commerce-voucher__state\) \{ grid-template-columns: minmax\(0, 1fr\) auto;/);
+    assert.match(css, /\.commerce-voucher__state \{ grid-column: 2; grid-row: 1;/);
+    assert.match(css, /\.commerce-voucher:has\(> \.commerce-voucher__state\) > \.commerce-voucher__summary \{ grid-column: 1 \/ -1; \}/);
+    assert.doesNotMatch(css, /\.commerce-voucher-offer__apply|\.commerce-voucher-suggestion/);
+});
+
 test('swapped summaries set up their popups again (the store vouchers list)', () => {
     assert.match(theme, /var fresh = document\.querySelector\('\[data-commerce-summary\]'\);\n\s+if \(fresh\) initDialogs\(fresh\);/);
     assert.match(theme, /if \(freshSummary\) initDialogs\(freshSummary\);/);
