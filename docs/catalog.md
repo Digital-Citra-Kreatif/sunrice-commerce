@@ -458,7 +458,10 @@ prices; a `fixed` one doesn't (keep choosable variants of a fixed set at one pri
   gone, inactive or unpublished stops it. Its stock is the smallest `component stock ÷ quantity` among
   tracked components without backorders. Bag lines share stock: a set and the same chairs on their own
   line (or in another set) draw on one count, in line order, and a line that would take more is lowered
-  with a notice before checkout, not refused at it.
+  with a notice before checkout, not refused at it. A bag line's quantity stepper stops at what is left
+  once the other lines have theirs (0.6.90, `Cart\LineStock`): with a set holding 2 of 6 coffee tables a
+  loose coffee-table line goes up to 4, and asking the server for more sets 4 with "Only 4 of … left";
+  likewise a set line stops at what loose lines and other sets leave of its components.
 - **Weight**: the bundle's own weight, or else the chosen components' weights times their
   quantities; shipping rates, the order's weight and the product feed use it (before 0.6.46 shipping
   read the bundle's own weight only, so a set without one shipped at 0 g).

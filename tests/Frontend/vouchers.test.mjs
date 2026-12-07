@@ -100,3 +100,7 @@ test('product-page voucher details are a deferred part, fetched when a badge is 
     assert.match(theme, /commerce:deferred[\s\S]{0,200}data-commerce-voucher-copy/);
     assert.match(css, /\.commerce-voucher-chip__code \{[^}]*white-space: nowrap/);
 });
+
+test('without scripting the empty, deferred voucher details disclosure is hidden (0.6.90)', () => {
+    assert.match(css, /@media \(scripting: none\) \{ \.commerce-vouchers__fallback:has\(\.commerce-deferred\) \{ display: none; \} \}/);
+});

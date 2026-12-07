@@ -299,6 +299,8 @@
 .commerce-vouchers__title { color: var(--commerce-muted); font-size: 14px; }
 .commerce-vouchers__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .commerce-vouchers__fallback { flex-basis: 100%; }
+/* Without scripting the details are a deferred part nothing will load (0.6.89): no empty "Voucher details" disclosure; the badges still say the offer. */
+@media (scripting: none) { .commerce-vouchers__fallback:has(.commerce-deferred) { display: none; } }
 .commerce-voucher-badge {
     --voucher-color: var(--commerce-voucher);
     display: inline-flex; align-items: baseline; gap: 4px; min-height: 28px; padding: 4px 8px; box-sizing: border-box;

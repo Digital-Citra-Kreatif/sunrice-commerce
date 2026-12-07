@@ -231,8 +231,9 @@ class CartView implements JsonSerializable
     }
 
     /**
-     * The most a line can hold (stock or the per-order maximum, less the variant's other lines), for the
-     * stepper's `max` and its disabled +; null when nothing limits it.
+     * The most a line can hold (the per-order maximum, or the stock left once the other lines, sets'
+     * components included, have theirs: LineStock), for the stepper's `max` and its disabled +; null when
+     * nothing limits it.
      *
      * @param  array{item: CartItem, line: CalcLine}  $row
      */
@@ -240,11 +241,14 @@ class CartView implements JsonSerializable
     {
         $variant = $row['line']->variant;
         $limits = array_filter([$variant->maxOrderQuantity()], fn (?int $max) => $max !== null);
-        $product = $variant->product;
-        $available = $product->isBundle() ? app(Bundles::class)->available($product, Bundles::fromMeta($row['line']->meta)) : app(Inventory::class)->available($variant);
-        if ($available !== PHP_INT_MAX) {
-            $others = array_sum(array_map(fn (array $other) => $other['item']->id !== $row['item']->id && $other['line']->variant->id === $variant->id ? $other['line']->quantity : 0, $this->lines));
-            $limits[] = max(0, $available - $others);
+        // 0.6.90: less what every other line takes of the same stock, sets' components included (LineStock).
+        $lines = [];
+        foreach ($this->lines as $other) {
+            $lines[(int) $other['item']->id] = [$other['line']->variant, $other['line']->quantity, $other['line']->meta];
+        }
+        $room = app(LineStock::class)->room($lines, (int) $row['item']->id);
+        if ($room !== null) {
+            $limits[] = $room;
         }
         if ($limits === []) {
             return null;

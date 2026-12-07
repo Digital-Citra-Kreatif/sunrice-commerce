@@ -341,8 +341,20 @@ gets `$sale` (`$sale->starts_at->isFuture()` for an announced one), `$products` 
 The store vouchers a shopper can use on a product ("Store vouchers" / "Voucher Toko"): a row of
 compact badges such as "Diskon Rp10RB" or "Gratis Ongkir Min. Rp100RB". A badge is a button that
 opens a dialog (the native `<x-commerce::dialog>`) with every listed voucher's name, terms,
-conditions, minimum spend, end date, and its code with a **Copy code** button (automatic discounts
-say they apply by themselves). Without JavaScript the details are a disclosure below the badges.
+conditions, minimum spend, end date, and its code with a **Copy code** button. The last line says
+how it is used (`View\Components\Vouchers::how()`, `$how($voucher)` in the partial):
+
+| Voucher | Line (`commerce::storefront.vouchers.*`) |
+| --- | --- |
+| Automatic discount (no code) | "Applied automatically in your cart when the conditions are met." (`automatic`) |
+| Listed code, **Apply the best listed voucher automatically** on (default) | "Applied automatically in your cart when your order qualifies." (`auto_code`); for a guest and a code not for **Everyone** (first order, members), "Applied automatically at checkout when your order qualifies." (`auto_code_checkout`), as guests' carts only get codes for everyone ([pricing.md](pricing.md#vouchers-applied-automatically)) |
+| Listed code, that setting off | "Enter the code in your cart or at checkout." (`use_code`) |
+
+The **Copy code** button stays in every case (shoppers may still type a code). The details are a
+deferred part on product pages (0.6.89); without JavaScript nothing loads them, so commerce.css hides
+the empty "Voucher details" disclosure (`@media (scripting: none)`, 0.6.90) and the badges still
+show each offer. With the deferred-sections pattern off they render in place and the disclosure
+stays.
 
 | Attribute | Type | Default | |
 | --- | --- | --- | --- |

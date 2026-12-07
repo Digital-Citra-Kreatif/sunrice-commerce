@@ -2,8 +2,9 @@
     Store vouchers (<x-commerce::vouchers>). $vouchers: StoreVoucher[] the visitor
     can use on $product (ProductView), $compact, $limit, $id.
     Full: a labelled row of badge buttons that open one dialog with every voucher's
-    details (title, terms, conditions, expiry, code with a copy button); without
-    JavaScript the details are a <details> below the badges.
+    details (title, terms, conditions, expiry, code with a copy button, how it is
+    used: $how); without JavaScript the details are a <details> below the badges,
+    hidden by commerce.css while they are a deferred part nothing can load.
     Compact (product cards): up to $limit badges and "+N", linking to the product.
 --}}
 @if ($compact)
@@ -66,10 +67,8 @@
                                     data-copied="{{ __('commerce::storefront.vouchers.copied') }}" data-copy-manual="{{ __('commerce::payments.copy_manual') }}" hidden>{{ __('commerce::storefront.vouchers.copy') }}</button>
                                 <span class="commerce-visually-hidden" role="status" data-commerce-voucher-status></span>
                             </div>
-                            <p class="commerce-voucher__how">{{ __('commerce::storefront.vouchers.use_code') }}</p>
-                        @else
-                            <p class="commerce-voucher__how">{{ __('commerce::storefront.vouchers.automatic') }}</p>
                         @endif
+                        <p class="commerce-voucher__how">{{ $how($voucher) }}</p>
                     </article>
                 @endforeach
                 </x-commerce::deferred>
