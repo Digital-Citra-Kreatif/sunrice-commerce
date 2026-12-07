@@ -115,6 +115,7 @@ return [
         'size_guide' => 'Panduan ukuran',
         'video' => 'Video produk',
         'watch_video' => 'Tonton video produk',
+        'play_video' => 'Putar video produk',
         'related' => 'Produk terkait',
         'inquiry' => 'Tanya produk ini',
         'send_inquiry' => 'Kirim',

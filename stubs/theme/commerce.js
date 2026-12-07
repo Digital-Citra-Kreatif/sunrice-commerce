@@ -4575,6 +4575,9 @@
         var thumbs = Array.from(gallery.querySelectorAll('[data-commerce-thumb]'));
         var photoMap = JSON.parse(gallery.dataset.commerceGallery || '{}');
         gallery.style.setProperty('--commerce-gallery-count', String(slides.length));
+        // 0.6.81: the product video is one of the slides (data-commerce-video, partials.product-gallery-video).
+        var video = slides.find(function (slide) { return slide.hasAttribute('data-commerce-video'); }) || null;
+        var videoAt = video ? slides.indexOf(video) : -1;
         // The lightbox (gallery-lightbox) is optional: without it a photo links to its full size.
         var lightbox = patternOff('gallery-lightbox', gallery) ? null : gallery.querySelector('[data-commerce-gallery-lightbox]');
         // Since 0.6.3 the lightbox is a native scroll-snap track with one slide per photo, so a swipe is the
@@ -4582,6 +4585,25 @@
         // [data-commerce-gallery-zoom] image instead: its src is swapped by the arrows and keys (no swipe).
         var track = lightbox?.querySelector('[data-commerce-gallery-track]') || null;
         var views = track ? Array.from(track.querySelectorAll('[data-commerce-gallery-lightbox-slide]')) : [];
+        // The server renders the photos' lightbox slides only; the video's (a copy of its poster) is added here.
+        var players = [];
+        var videoCopy = null;
+        if (video && track && views.length === slides.length - 1) {
+            var videoView = document.createElement('div');
+            videoView.className = 'commerce-gallery__lightbox-slide commerce-gallery__lightbox-video';
+            videoView.setAttribute('data-commerce-gallery-lightbox-slide', '');
+            var copy = videoCopy = video.cloneNode(true);
+            copy.removeAttribute('id');
+            copy.removeAttribute('data-commerce-gallery-image');
+            copy.addEventListener('click', function (event) {
+                if (copy.dataset.commerceVideo === 'external') return; // opens the link
+                event.preventDefault();
+                play(copy);
+            });
+            videoView.appendChild(copy);
+            track.insertBefore(videoView, views[videoAt] || null);
+            views.splice(videoAt, 0, videoView);
+        }
         if (views.length !== slides.length) { track = null; views = []; }
         var zoom = track ? null : lightbox?.querySelector('[data-commerce-gallery-zoom]');
         var product = gallery.closest('.commerce-product');
@@ -4596,12 +4618,16 @@
         // in the next frame, and only when the gallery starts past the first photo), so the script doesn't
         // force a style and layout pass of the whole page before its first paint.
         function mark(index, initial) {
+            if (index !== videoAt && players.length) pause();
+            // On the video's slide the gallery carries commerce-gallery--video (the counter steps aside while it plays).
+            if (videoAt !== -1) gallery.classList.toggle('commerce-gallery--video', index === videoAt);
             active = index;
             counters.forEach(function (current) { if (current.textContent !== String(index + 1)) current.textContent = String(index + 1); });
             if (gallery.style.getPropertyValue('--commerce-gallery-index') !== String(index)) gallery.style.setProperty('--commerce-gallery-index', String(index));
             if (index !== announced) {
                 announced = index;
-                gallery.dispatchEvent(new CustomEvent('commerce:gallery', { bubbles: true, detail: { index: index, count: slides.length } }));
+                gallery.dispatchEvent(new CustomEvent('commerce:gallery', { bubbles: true, detail: { index: index, count: slides.length, video: index === videoAt } }));
+                if (index === videoAt) sharpen();
             }
             thumbs.forEach(function (thumb, i) {
                 if (i === index) thumb.setAttribute('aria-current', 'true');
@@ -4615,6 +4641,87 @@
                 return;
             }
             followRail(index);
+        }
+
+        // The video plays where its poster is (on the stage, or in the lightbox's copy), only after a tap:
+        // YouTube's player (youtube-nocookie.com) loads then, starting at once; a store's own file streams
+        // from the first frame (preload none until then). Its slide stops being a link, so the player's own
+        // controls (sound, full screen) work.
+        function play(slide) {
+            if (slide.querySelector('[data-commerce-video-player]')) return;
+            var type = video.dataset.commerceVideo;
+            var player;
+            if (type === 'youtube') {
+                player = document.createElement('iframe');
+                player.src = video.dataset.src + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
+                player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+                player.setAttribute('allowfullscreen', '');
+                player.referrerPolicy = 'strict-origin-when-cross-origin';
+                player.title = video.dataset.commerceVideoTitle || video.getAttribute('aria-label') || '';
+            } else {
+                player = document.createElement('video');
+                player.src = video.getAttribute('href');
+                player.controls = true;
+                player.playsInline = true;
+                player.preload = 'none';
+                var poster = slide.querySelector('img');
+                if (poster) player.poster = poster.currentSrc || poster.src;
+                player.setAttribute('aria-label', video.dataset.commerceVideoTitle || video.getAttribute('aria-label') || '');
+            }
+            player.className = 'commerce-gallery__player';
+            player.setAttribute('data-commerce-video-player', '');
+            slide.removeAttribute('href');
+            slide.removeAttribute('aria-label');
+            slide.classList.add('is-playing');
+            slide.appendChild(player);
+            players.push(player);
+            if (player.play) player.play()?.catch?.(function () {});
+            player.focus?.({ preventScroll: true });
+        }
+
+        // Every playing copy of the video stops when the shopper moves to another photo, opens or closes the lightbox.
+        function pause() {
+            players.forEach(function (player) {
+                if (typeof player.pause === 'function') player.pause();
+                else player.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+            });
+        }
+
+        // YouTube's default poster is its always-there 480px thumbnail; on the way to the video the 1280px one
+        // replaces it when the video has one (YouTube answers a missing one with a 120px placeholder).
+        var sharpened = false;
+        function sharpen() {
+            if (sharpened || !video) return;
+            sharpened = true;
+            var poster = video.querySelector('img');
+            var hq = /^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)hqdefault\.jpg$/.exec(poster?.getAttribute('src') || '');
+            if (!hq || typeof Image !== 'function') return;
+            var hd = new Image();
+            hd.onload = function () {
+                if (hd.naturalWidth <= 120) return;
+                [video, videoCopy].forEach(function (slide) {
+                    var image = slide?.querySelector('img');
+                    if (image && image.getAttribute('src') === hq[0]) image.src = hd.src;
+                });
+            };
+            hd.src = hq[1] + 'maxresdefault.jpg';
+        }
+
+        if (video) {
+            video.addEventListener('click', function (event) {
+                if (video.dataset.commerceVideo === 'external' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                play(video);
+            });
+            // A hint to connect to YouTube while the finger is still down (no request is made before it).
+            video.addEventListener('pointerdown', function () {
+                if (video.dataset.commerceVideo !== 'youtube' || video.dataset.connected) return;
+                video.dataset.connected = '1';
+                var hint = document.createElement('link');
+                hint.rel = 'preconnect';
+                hint.href = 'https://www.youtube-nocookie.com';
+                document.head?.appendChild(hint);
+            }, { passive: true });
         }
 
         // Scrolls the thumbnail rail (when there is one) so the selected photo's thumbnail is in view.
@@ -4660,7 +4767,7 @@
             }
             main.scrollTo({ left: index * main.clientWidth, behavior: 'instant' });
             mark(index);
-            if (lightbox?.open && zoom) {
+            if (lightbox?.open && zoom && index !== videoAt) {
                 zoom.src = slides[index].href;
                 zoom.alt = slides[index].querySelector('img').alt;
             }
@@ -4681,6 +4788,8 @@
         });
         gallery.addEventListener('keydown', function (event) {
             if (!event.target.closest('.commerce-gallery__stage, .commerce-gallery__thumbs, .commerce-gallery__lightbox')) return;
+            // The arrow keys seek a playing video.
+            if (event.target.hasAttribute?.('data-commerce-video-player')) return;
             if (slides.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
             event.preventDefault();
             show(active + (event.key === 'ArrowLeft' ? -1 : 1));
@@ -4709,15 +4818,19 @@
             }
             lightbox.addEventListener('close', function () {
                 pending = -1;
+                pause();
                 // The page's gallery shows the last photo viewed.
                 main.scrollTo({ left: active * main.clientWidth, behavior: 'instant' });
                 mark(active);
                 slides[active].focus({ preventScroll: true });
             });
             slides.forEach(function (slide, index) {
+                // The video plays where it is (see play()); the lightbox shows it as one of the slides.
+                if (slide === video) return;
                 slide.addEventListener('click', function (event) {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
+                    pause();
                     lightbox.showModal();
                     if (track) scrollTrack(index, 'instant'); // opens on the photo, with no visible scroll
                     else show(index);

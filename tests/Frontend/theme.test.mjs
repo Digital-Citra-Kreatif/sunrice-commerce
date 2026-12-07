@@ -100,7 +100,7 @@ test('theme: one sticky bar at a time, with the page bottom kept clear for the t
 test('theme: the gallery counts photos and announces the selected one', () => {
     const js = readFileSync(new URL('../../stubs/theme/commerce.js', import.meta.url), 'utf8');
     assert.match(js, /current\.textContent = String\(index \+ 1\)/);
-    assert.match(js, /new CustomEvent\('commerce:gallery', \{ bubbles: true, detail: \{ index: index, count: slides\.length \} \}\)/);
+    assert.match(js, /new CustomEvent\('commerce:gallery', \{ bubbles: true, detail: \{ index: index, count: slides\.length, video: index === videoAt \} \}\)/);
     assert.match(css, /\.commerce-gallery__counter \{[^}]*position: absolute/);
 });
 

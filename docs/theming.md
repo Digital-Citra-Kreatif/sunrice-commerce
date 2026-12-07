@@ -385,7 +385,7 @@ them on the same elements.
 | `commerce-stock-alert` | `__title`, `__submit`, `__done`; `--embedded`, `.is-done` | "Tell me when it's back"; inside the sold-out block (0.6.21) without the title, its button primary, and confirmed in place |
 | `commerce-sold-out` | `__title`, `__note`, `__alert` | The sold-out block (0.6.21, `partials.sold-out`): in place of the quantity and Add to cart while the chosen variant is sold out; `.commerce-buy--sold-out` on the buying block hides those, `.commerce-buy-bar--sold-out` turns the buy bar's button into "Notify me" |
 | `commerce-reviews`, `commerce-review` | `commerce-reviews__summary`, `__score`, `__stars`, `__breakdown`, `__write`, `__form`, `__empty`; `commerce-review__meta`, `__body`, `__reply`, `__verified`; `commerce-rating`, `commerce-rating__empty`; since 0.6.6 `commerce-reviews__all`, `__all-link`, `commerce-reviews--all` (the reviews page), `__back`, `__average`; the dialog `commerce-reviews-dialog`, `__content`, `__list`, `__loading`, `__pages`, `__step` (`--previous`, `--next`), `__status` | |
-| `commerce-inquiry`, `commerce-related`, `commerce-product-video` | — | |
+| `commerce-inquiry`, `commerce-related` | — | |
 
 ### Cart, mini-cart and checkout
 

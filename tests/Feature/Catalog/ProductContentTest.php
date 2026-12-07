@@ -9,7 +9,9 @@ use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Product;
+use Sunrice\Commerce\Catalog\ProductContent;
 use Sunrice\Commerce\Catalog\ProductContentFields;
+use Sunrice\Commerce\Catalog\ProductGallery;
 
 beforeEach(function () {
     app(ScaffoldStore::class)->handle();
@@ -170,12 +172,154 @@ it('preserves gallery order and shows local or YouTube videos as selected', func
     saveCatalogContentProduct('Local video', ['gallery' => [$second->id, $first->id],
         'commerce_presentation' => ['video_source' => 'local', 'video_file' => $video->id]]);
     $this->get('/products/local-video')->assertOk()->assertSeeInOrder(['second.png', 'first.png'])
-        ->assertSee('<video src="'.$video->url().'" controls', false);
+        ->assertSee('href="'.$video->url().'"', false);
     saveCatalogContentProduct('YouTube video', [
         'commerce_presentation' => ['video_source' => 'external', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ'],
     ]);
     $this->get('/products/youtube-video')->assertOk()->assertSee('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
 });
+
+/** The product page's gallery as a DOM: its stage slides, thumbnails, lightbox slides and the old video section. */
+function videoGallery(string $html): array
+{
+    $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $all = fn (string $selector) => iterator_to_array($dom->querySelectorAll($selector));
+
+    return [
+        'dom' => $dom,
+        'slides' => $all('.commerce-gallery__main > [data-commerce-gallery-image]'),
+        'thumbs' => $all('[data-commerce-thumb]'),
+        'views' => $all('[data-commerce-gallery-lightbox-slide]'),
+        'video' => $dom->querySelector('[data-commerce-video]'),
+        'total' => $dom->querySelector('[data-commerce-gallery-total]')?->textContent,
+        'section' => $dom->querySelector('.commerce-product-video'),
+        'iframes' => count($all('iframe')) + count($all('video')),
+    ];
+}
+
+it('puts the product video in the gallery after the cover photo, as a poster that plays on a tap', function (string $source, array $presentation, string $type, string $href, ?string $poster) {
+    $media = fn (string $name, string $mime) => Media::query()->create([
+        'disk' => 'public', 'path' => $name, 'filename' => $name, 'mime_type' => $mime, 'size' => 10, 'sizes' => [],
+    ]);
+    $first = $media('first.png', 'image/png');
+    $second = $media('second.png', 'image/png');
+    $file = $media('clip.mp4', 'video/mp4');
+    $presentation = ['video_source' => $source, ...$presentation];
+    if ($source === 'local') {
+        $presentation['video_file'] = $file->id;
+    }
+
+    saveCatalogContentProduct('Video '.$type, ['gallery' => [$first->id, $second->id], 'commerce_presentation' => $presentation]);
+    $g = videoGallery($this->get('/products/video-'.$type)->assertOk()->getContent());
+
+    expect($g['slides'])->toHaveCount(3)
+        ->and($g['slides'][1])->toBe($g['video'])
+        ->and($g['video']->getAttribute('data-commerce-video'))->toBe($type)
+        ->and($g['video']->getAttribute('id'))->toBe('commerce-image-1')
+        ->and($g['video']->getAttribute('aria-label'))->toBe(__('commerce::storefront.product.play_video'))
+        ->and($g['video']->getAttribute('data-commerce-video-title'))->toBe(__('commerce::storefront.product.video'))
+        ->and($g['video']->getAttribute('href'))->toBe(str_replace('{file}', $file->url(), $href))
+        ->and($g['video']->querySelector('img')?->getAttribute('src'))->toBe(str_replace('{first}', $first->url(), (string) $poster))
+        ->and($g['video']->querySelector('img')?->getAttribute('loading'))->toBe('lazy')
+        ->and($g['video']->querySelector('.commerce-gallery__play'))->not->toBeNull()
+        // Thumbnails follow the slides; the video's has the play badge.
+        ->and(array_map(fn ($a) => $a->getAttribute('data-commerce-thumb'), $g['thumbs']))->toBe(['0', '1', '2'])
+        ->and($g['thumbs'][1]->getAttribute('class'))->toBe('commerce-gallery__thumb-video')
+        ->and($g['thumbs'][1]->querySelector('img')?->getAttribute('alt'))->toBe(__('commerce::storefront.product.video'))
+        ->and($g['total'])->toBe('3')
+        // The lightbox has the photos; commerce.js adds the video's slide.
+        ->and($g['views'])->toHaveCount(2)
+        // No player, no separate section: nothing from YouTube before the tap.
+        ->and($g['iframes'])->toBe(0)
+        ->and($g['section'])->toBeNull()
+        ->and($g['dom']->saveHtml())->not->toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ?');
+    if ($type === 'youtube') {
+        expect($g['video']->getAttribute('data-src'))->toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
+            ->and($g['video']->getAttribute('class'))->toContain('commerce-gallery__video--wide')
+            ->and($g['thumbs'][1]->querySelector('img')->getAttribute('src'))->toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg');
+    } else {
+        expect($g['video']->hasAttribute('data-src'))->toBeFalse()
+            ->and($g['video']->getAttribute('class'))->not->toContain('--wide');
+    }
+    expect($g['video']->getAttribute('target'))->toBe($type === 'external' ? '_blank' : null);
+})->with([
+    'youtube' => ['external', ['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'], 'youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'],
+    'local' => ['local', [], 'local', '{file}', '{first}'],
+    'external' => ['external', ['video_url' => 'https://vimeo.com/76979871'], 'external', 'https://vimeo.com/76979871', '{first}'],
+]);
+
+it('renders the gallery unchanged without a video, and uses the chosen cover image and position', function () {
+    $media = fn (string $name, string $mime) => Media::query()->create([
+        'disk' => 'public', 'path' => $name, 'filename' => $name, 'mime_type' => $mime, 'size' => 10, 'sizes' => [],
+    ]);
+    $first = $media('first.png', 'image/png');
+    $second = $media('second.png', 'image/png');
+    $cover = $media('cover.jpg', 'image/jpeg');
+
+    saveCatalogContentProduct('No video', ['gallery' => [$first->id, $second->id], 'commerce_presentation' => ['video_source' => 'none', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ']]);
+    $html = $this->get('/products/no-video')->assertOk()->getContent();
+    $g = videoGallery($html);
+    expect($g['slides'])->toHaveCount(2)->and($g['video'])->toBeNull()->and($g['total'])->toBe('2')
+        ->and($html)->not->toContain('commerce-gallery__video')->not->toContain('commerce-gallery__thumb-video')->not->toContain('ytimg');
+
+    saveCatalogContentProduct('Covered', ['gallery' => [$first->id, $second->id], 'commerce_presentation' => [
+        'video_source' => 'external', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ', 'video_cover' => $cover->id,
+    ]]);
+    config(['commerce.storefront.gallery_video_position' => -1]);
+    $g = videoGallery($this->get('/products/covered')->assertOk()->getContent());
+    expect($g['slides'][2])->toBe($g['video'])
+        ->and($g['video']->querySelector('img')->getAttribute('src'))->toBe($cover->url())
+        ->and($g['video']->getAttribute('class'))->not->toContain('--wide')
+        ->and($g['thumbs'][2]->querySelector('img')->getAttribute('src'))->toBe($cover->url('thumb'));
+
+    config(['commerce.storefront.gallery_video_position' => 0]);
+    $g = videoGallery($this->get('/products/covered')->assertOk()->getContent());
+    expect($g['slides'][0])->toBe($g['video'])
+        // The page still opens on the first item, with the video's poster as the eager image.
+        ->and($g['video']->querySelector('img')->getAttribute('loading'))->toBe('eager');
+});
+
+it('moves variant photos past the video so a variant still opens on its photo', function () {
+    expect(ProductGallery::items(collect([1, 2, 3]), [10 => 0, 11 => 2], true))
+        ->toBe(['items' => [1, null, 2, 3], 'variantImages' => [10 => 0, 11 => 3], 'video' => 1])
+        ->and(ProductGallery::items(collect([1, 2]), [10 => 1], false))
+        ->toBe(['items' => [1, 2], 'variantImages' => [10 => 1], 'video' => null])
+        ->and(ProductGallery::items(collect([]), [], true)['items'])->toBe([null]);
+    config(['commerce.storefront.gallery_video_position' => 9]);
+    expect(ProductGallery::videoPosition(3))->toBe(3);
+});
+
+it('adds the video cover field to existing product blueprints once', function () {
+    $blueprint = Blueprint::query()->where('handle', 'product')->firstOrFail();
+    $fields = collect($blueprint->fields)->map(function (array $field) {
+        if ($field['handle'] === 'commerce_presentation') {
+            $field['fields'] = collect($field['fields'])->reject(fn ($child) => $child['handle'] === 'video_cover')->values()->all();
+        }
+
+        return $field;
+    })->all();
+    $blueprint->update(['fields' => $fields]);
+    $migration = require __DIR__.'/../../../database/migrations/2026_12_15_000007_add_video_cover_to_product_presentation.php';
+    $migration->up();
+    $migration->up();
+
+    $group = collect($blueprint->fresh()->fields)->firstWhere('handle', 'commerce_presentation');
+    expect(array_column($group['fields'], 'handle'))->toContain('video_cover')
+        ->and(array_count_values(array_column($group['fields'], 'handle'))['video_cover'])->toBe(1)
+        ->and(array_search('video_cover', array_column($group['fields'], 'handle'), true))
+        ->toBe(array_search('video_url', array_column($group['fields'], 'handle'), true) + 1);
+});
+
+it('reads YouTube ids from watch, short, embed and shorts links only', function (string $url, ?string $id) {
+    expect(ProductContent::youtubeId($url))->toBe($id);
+})->with([
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10', 'dQw4w9WgXcQ'],
+    ['https://youtu.be/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    ['https://m.youtube.com/shorts/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    ['https://www.youtube.com/watch?v=short', null],
+    ['https://example.com/watch?v=dQw4w9WgXcQ', null],
+]);
 
 it('upgrades existing product blueprints without moving content or overwriting custom fields', function () {
     $blueprint = Blueprint::query()->where('handle', 'product')->firstOrFail();

@@ -226,9 +226,46 @@ for theme configuration and shortcut placement.
 Drag the images in the product editor to reorder them. The first image is the cover. The product
 gallery extends the CMS media field and stores the same ordered list of image IDs. The storefront
 displays one photo at a time, with thumbnails and a lightbox. It appends each variant photo not
-already in the gallery. Choosing a variant jumps to its photo. To publish a
-product video, select a video in the Media Library or enter an HTTPS link under **Display options
-and video**. YouTube links use an embedded player. Other HTTPS sources open as links.
+already in the gallery. Choosing a variant jumps to its photo. A product video is one more item of
+the gallery (see [Product video](#product-video)).
+
+### Product video
+
+On the product, open **Display options and video** and choose **Product video**:
+
+- **Media library**: pick or upload an MP4 (H.264 + AAC plays everywhere; keep it short and small,
+  e.g. 720p, under ~10 MB, saved with "fast start" so it plays before it has fully downloaded).
+- **External link**: an HTTPS link. YouTube links (`youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`,
+  `/embed/…`) play in the gallery from `youtube-nocookie.com`; any other link (Vimeo, a page) opens in
+  a new tab from the gallery.
+- **Video cover image** (optional): the picture shown before the video plays. Without one the gallery
+  uses YouTube's own thumbnail (sharpened to the HD one when the shopper reaches the video), or the
+  first product photo for a store's own file or another link.
+
+On the product page the video is an item of the gallery, **after the cover photo** by default: its
+thumbnail carries a play badge, the photo counter counts it ("2 / 5"), and the stage shows the cover
+with a large play button ("Play product video" for screen readers). A tap plays it in place: YouTube's
+player loads only then and starts at once, a store's own file streams from its first frame
+(`preload="none"`, `playsinline`, controls with sound and full screen). Swiping or arrowing to another
+photo, choosing a variant (which still jumps to its photo) or opening/closing the lightbox pauses it.
+The lightbox shows the video as a slide in the same place, playing there too. The player takes the
+poster's box, so nothing on the page moves. Without JavaScript the play button is a link to the video.
+
+Nothing is loaded from YouTube before the tap (no iframe, no script, no cookies); the HTML grows by
+about 100 bytes on a product with a video and not at all without one.
+
+Settings and theming:
+
+| What | Where |
+|---|---|
+| Position in the gallery | `commerce.storefront.gallery_video_position` / `COMMERCE_GALLERY_VIDEO_POSITION`: `1` after the cover (default), `0` first, `-1` last |
+| Markup | `partials.product-gallery-video` (the slide), `partials.product-gallery` (thumbnail `.commerce-gallery__thumb-video`) |
+| Look | `--commerce-gallery-play-size` (64px), `--commerce-gallery-play-bg`, `--commerce-gallery-play-fg`, `--commerce-gallery-video-bg` (YouTube thumbnail ground and player background), `--commerce-gallery-player-bottom` (room for a panel overlapping the bottom of the stage on phones, so the controls stay tappable) |
+| Script hooks | `data-commerce-video="youtube|local|external"` on the slide, `data-commerce-video-player` on the player, `.is-playing`, `.commerce-gallery--video` on the gallery while the video's slide is shown, `commerce:gallery` → `detail.video` |
+| Data | `ProductContent::forEntry($entry)['video']`: `type`, `url` (what plays), `link` (no-JS link), `poster`, `thumb`, `cover` |
+
+The previous separate "Product video" section under the photos (`.commerce-product-video`) is gone; a
+theme that copied `partials.product-gallery` before 0.6.81 keeps it until the copy is updated.
 
 Run migrations when upgrading. The existing product blueprint gains the display and video group and
 sortable gallery while keeping existing field handles and saved content. Update published product
