@@ -2,7 +2,8 @@
     The voucher block of the checkout's order summary (inside the checkout form: its
     buttons post with formaction, so the shopper's entries are kept). $cart (CartView);
     voucherError / voucherMessage / voucherCode from the session or the refresh.
-    Applied codes are chips with what they take off; a refused code is an error tied to
+    Applied codes are chips with what they take off ("Applied automatically" on the listed codes
+    AutoVouchers picked); a refused code is an error tied to
     the field (aria-describedby); "Code … applied." shows under it (partials.voucher-status,
     a live region).
     commerce.js swaps it ([data-commerce-checkout-vouchers]) after a code changes.
@@ -24,12 +25,15 @@
         <ul class="commerce-checkout__voucher-codes commerce-summary-vouchers__codes" aria-label="{{ __('commerce::storefront.cart.vouchers_applied') }}">
             @foreach ($codes as $code)
                 @php($amount = $amounts[$code] ?? null)
-                <li @class(['commerce-voucher-chip', 'commerce-voucher-chip--pending' => $amount === null])>
+                <li @class(['commerce-voucher-chip', 'commerce-voucher-chip--pending' => $amount === null, 'commerce-voucher-chip--auto' => in_array($code, $cart->autoCodes, true)])>
                     <span class="commerce-voucher-chip__code">{{ $code }}</span>
                     @if ($amount > 0)
                         <span class="commerce-voucher-chip__amount">-{{ $money->format($amount) }}</span>
                     @elseif ($amount !== null && in_array($code, $freeShippingCodes, true))
                         <span class="commerce-voucher-chip__amount">{{ __('commerce::storefront.cart.voucher_free_shipping') }}</span>
+                    @endif
+                    @if (in_array($code, $cart->autoCodes, true))
+                        <span class="commerce-voucher-chip__auto">{{ __('commerce::storefront.cart.voucher_auto') }}</span>
                     @endif
                     <button type="submit" formaction="{{ commerce_url('commerce.checkout.voucher') }}" name="remove_voucher" value="{{ $code }}" class="commerce-voucher-chip__remove"
                         data-commerce-voucher-submit aria-label="{{ __('commerce::checkout.voucher.remove', ['code' => $code]) }}">@include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'close'])</button>

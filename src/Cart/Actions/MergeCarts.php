@@ -66,6 +66,7 @@ class MergeCarts
                 }
             }
             $target->vouchers = array_values(array_unique([...(array) $target->vouchers, ...(array) $guest->vouchers]));
+            $target->vouchers_declined = array_values(array_unique([...(array) $target->vouchers_declined, ...(array) $guest->vouchers_declined])) ?: null;
             $target->checkout = array_replace((array) $guest->checkout, (array) $target->checkout);
             $target->last_activity_at = now();
             $target->save();

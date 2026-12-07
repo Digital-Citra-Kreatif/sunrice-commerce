@@ -239,6 +239,7 @@ return [
         'voucher_title' => 'Kode voucher',
         'voucher_free_shipping' => 'Gratis ongkir',
         'voucher_applies_later' => 'Berlaku saat checkout',
+        'voucher_auto' => 'Diterapkan otomatis',
         'vouchers_applied' => 'Kode terpakai',
         'remove' => 'Hapus',
         'remove_item' => 'Hapus :item dari keranjang',

@@ -17,7 +17,8 @@ use Sunrice\Commerce\Customers\Models\Customer;
  * @property int|null $customer_id
  * @property string $currency
  * @property string|null $locale
- * @property array<int, string>|null $vouchers
+ * @property array<int, string>|null $vouchers the codes the shopper entered
+ * @property array<int, string>|null $vouchers_declined listed codes the shopper removed: not applied for them again (AutoVouchers) until the cart is emptied
  * @property array<string, mixed>|null $checkout
  * @property string $status active | merged | converted | abandoned
  * @property int|null $order_id
@@ -30,7 +31,7 @@ class Cart extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['vouchers' => 'array', 'checkout' => 'array', 'last_activity_at' => 'datetime'];
+    protected $casts = ['vouchers' => 'array', 'vouchers_declined' => 'array', 'checkout' => 'array', 'last_activity_at' => 'datetime'];
 
     /** @return HasMany<CartItem, $this> */
     public function items(): HasMany

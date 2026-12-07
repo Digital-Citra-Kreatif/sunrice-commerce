@@ -84,3 +84,12 @@ test('swapped summaries set up their popups again (the store vouchers list)', ()
     assert.match(theme, /if \(freshSummary\) initDialogs\(freshSummary\);/);
     assert.match(theme, /initDialogs\(replacement\);/);
 });
+
+test('checkout refreshes swap the voucher block (codes applied automatically) unless a code is being typed', () => {
+    const swap = theme.slice(theme.indexOf("replaceFragment('[data-commerce-summary]', json.summary);"));
+    const block = swap.slice(0, swap.indexOf("replaceFragment('[data-commerce-points]'"));
+    assert.match(block, /!voucher && typeof json\.vouchers_html === 'string'/);
+    assert.match(block, /!voucherBlock\.contains\(document\.activeElement\)/);
+    assert.match(block, /!\(voucherInput && voucherInput\.value\.trim\(\)\)/);
+    assert.match(css, /\.commerce-voucher-chip__auto \{[^}]*color: var\(--commerce-muted\)/);
+});

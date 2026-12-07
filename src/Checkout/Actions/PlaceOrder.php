@@ -291,7 +291,7 @@ class PlaceOrder
             'customer_note' => $this->settings->get('checkout.order_notes', true) ? $data->get('notes') : null,
             'dropship' => $this->settings->get('checkout.dropshipper', false) && $data->dropship()['enabled'] ? $data->dropship() : null,
             'fields' => $data->allowedFields($state) ?: null,
-            'meta' => [...array_filter(['checkout_cart_id' => $draft ? $cart->id : null, 'codes' => $state->appliedCodes ?: null, 'pickup' => $data->isPickup() ? ($rate['meta']['location'] ?? null) : null,
+            'meta' => [...array_filter(['checkout_cart_id' => $draft ? $cart->id : null, 'codes' => $state->appliedCodes ?: null, 'auto_codes' => ($state->data['auto_codes'] ?? []) ?: null, 'pickup' => $data->isPickup() ? ($rate['meta']['location'] ?? null) : null,
                 // Shipped from somewhere else than the store (an extension's origin): carriers book it from there.
                 'shipping_origin' => $state->shipping['needed'] && ! $data->isPickup() ? app(ShippingOrigins::class)->custom($state)?->toArray() : null])],
             'ip_address' => $client['ip_address'] ?? null,
@@ -491,7 +491,9 @@ class PlaceOrder
                 $voucher->batchCode = $codes[$voucher->id] ?? null;
             }
             if (! app(VoucherRedemptions::class)->redeem($voucher, $order->id, $amounts[$voucher->id], $state->ctx)) {
-                throw new CheckoutRefused(__('commerce::checkout.errors.voucher', ['code' => $voucher->label()]));
+                // A code applied for the shopper ran out meanwhile: the next calculation leaves it out by itself.
+                $auto = in_array($voucher->enteredCode(), (array) ($state->data['auto_codes'] ?? []), true);
+                throw new CheckoutRefused(__('commerce::checkout.errors.'.($auto ? 'voucher_auto' : 'voucher'), ['code' => $voucher->label()]));
             }
         }
         $order->setMeta('reserved.vouchers', $amounts !== []);

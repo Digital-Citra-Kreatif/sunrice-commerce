@@ -128,13 +128,28 @@ class VoucherEligibility
             return new Eligibility('min_quantity', params: ['count' => $voucher->min_quantity]);
         }
 
-        // 7. Combination (SPEC.md, vouchers): exclusive vouchers stand alone; automatic discounts
-        // combine with anything else; two codes need both marked combinable, except that a
-        // free-shipping code may join one other code (checkout.free_shipping_combines).
+        // 7. Combination
+        $blocker = $this->blocker($voucher, $applied);
+        if ($blocker !== null) {
+            return new Eligibility('not_combinable', params: ['code' => $blocker->label()]);
+        }
+
+        return new Eligibility(null, $lines, $pending, value: Voucher::tierValue($voucher, $subtotal));
+    }
+
+    /**
+     * The applied voucher that keeps this one out, if any (SPEC.md, vouchers): exclusive vouchers stand
+     * alone; automatic discounts combine with anything else; two codes need both marked combinable,
+     * except that a free-shipping code may join one other code (checkout.free_shipping_combines).
+     *
+     * @param  array<int, Voucher>  $applied  in the order they applied
+     */
+    public function blocker(Voucher $voucher, array $applied): ?Voucher
+    {
         $codes = array_values(array_filter($applied, fn (Voucher $v) => ! $v->automatic));
         foreach ($applied as $other) {
             if ($other->exclusive || $voucher->exclusive) {
-                return new Eligibility('not_combinable', params: ['code' => $other->label()]);
+                return $other;
             }
             if ($voucher->automatic || $other->automatic || ($voucher->combinable && $other->combinable)) {
                 continue;
@@ -144,10 +159,10 @@ class VoucherEligibility
                 continue;
             }
 
-            return new Eligibility('not_combinable', params: ['code' => $other->label()]);
+            return $other;
         }
 
-        return new Eligibility(null, $lines, $pending, value: Voucher::tierValue($voucher, $subtotal));
+        return null;
     }
 
     /**

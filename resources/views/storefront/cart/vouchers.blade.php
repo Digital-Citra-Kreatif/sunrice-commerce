@@ -25,7 +25,7 @@
         <ul class="commerce-summary-vouchers__codes" aria-label="{{ __('commerce::storefront.cart.vouchers_applied') }}">
             @foreach ($codes as $code)
                 @php($amount = $amounts[$code] ?? null)
-                <li @class(['commerce-voucher-chip', 'commerce-voucher-chip--pending' => $amount === null])>
+                <li @class(['commerce-voucher-chip', 'commerce-voucher-chip--pending' => $amount === null, 'commerce-voucher-chip--auto' => in_array($code, $cart->autoCodes, true)])>
                     <span class="commerce-voucher-chip__code">{{ $code }}</span>
                     @if ($amount > 0)
                         <span class="commerce-voucher-chip__amount">-{{ $money->format($amount) }}</span>
@@ -33,6 +33,9 @@
                         <span class="commerce-voucher-chip__amount">{{ __('commerce::storefront.cart.voucher_free_shipping') }}</span>
                     @elseif ($amount !== null)
                         <span class="commerce-voucher-chip__amount">{{ __('commerce::storefront.cart.voucher_applies_later') }}</span>
+                    @endif
+                    @if (in_array($code, $cart->autoCodes, true))
+                        <span class="commerce-voucher-chip__auto">{{ __('commerce::storefront.cart.voucher_auto') }}</span>
                     @endif
                     <form method="POST" action="{{ commerce_url('commerce.cart.voucher.remove', ['code' => $code]) }}" class="commerce-voucher-chip__form" data-commerce-voucher-form>
                         @csrf @method('DELETE')

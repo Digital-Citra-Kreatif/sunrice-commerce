@@ -1867,6 +1867,15 @@
                     replaceFragment('[data-commerce-rates]', json.rates_html);
                     replaceFragment('[data-commerce-payments]', json.payments_html);
                     replaceFragment('[data-commerce-summary]', json.summary);
+                    // Codes applied automatically follow the address, shipping and payment: swap the voucher block
+                    // too, unless the shopper is typing a code there.
+                    if (!voucher && typeof json.vouchers_html === 'string') {
+                        var voucherBlock = form.querySelector('[data-commerce-checkout-vouchers]');
+                        var voucherInput = voucherBlock?.querySelector('input[name=voucher_code]:not([type=submit])');
+                        if (voucherBlock && !voucherBlock.contains(document.activeElement) && !(voucherInput && voucherInput.value.trim())) {
+                            replaceFragment('[data-commerce-checkout-vouchers]', json.vouchers_html);
+                        }
+                    }
                     // Loyalty points: what may be used now, and why not (the limits follow the totals).
                     replaceFragment('[data-commerce-points]', json.points_html);
                     if (typeof json.totals?.total?.formatted === 'string') lastTotal = json.totals.total.formatted;

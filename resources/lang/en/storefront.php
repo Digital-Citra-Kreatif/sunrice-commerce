@@ -243,6 +243,7 @@ return [
         'voucher_title' => 'Voucher code',
         'voucher_free_shipping' => 'Free shipping',
         'voucher_applies_later' => 'Applies at checkout',
+        'voucher_auto' => 'Applied automatically',
         'vouchers_applied' => 'Applied codes',
         'remove' => 'Remove',
         'remove_item' => 'Remove :item from cart',

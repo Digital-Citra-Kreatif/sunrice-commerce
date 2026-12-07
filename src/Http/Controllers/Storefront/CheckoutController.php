@@ -39,6 +39,7 @@ use Sunrice\Commerce\Payments\Contracts\PaymentMethod;
 use Sunrice\Commerce\Payments\PaymentContext;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Pricing\CalculationState;
+use Sunrice\Commerce\Promotions\Vouchers\AutoVouchers;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Shipping\Types\LocalPickup;
@@ -326,7 +327,9 @@ class CheckoutController
             'notices' => $view->state->notices,
             'rates_html' => view(Layout::view('partials.shipping-methods'), $props)->render(),
             'payments_html' => view(Layout::view('partials.payment-methods'), $props)->render(),
-            'vouchers_html' => $voucherFeedback === [] ? null : view(Layout::view('partials.checkout-vouchers'), [...$props, ...$voucherFeedback])->render(),
+            // With codes applied automatically, a refresh (address, shipping, payment) can change the codes too.
+            'vouchers_html' => $voucherFeedback === [] && ! app(AutoVouchers::class)->enabled() ? null
+                : view(Layout::view('partials.checkout-vouchers'), [...$props, ...$voucherFeedback])->render(),
             'summary' => view(Layout::view('checkout.summary'), $props)->render(),
             // Paying with points: the amount allowed and the limits follow the totals.
             'points_html' => ($props['loyaltyPoints'] ?? 0) > 0 && $this->mode()->payment() ? view(Layout::view('checkout.points'), $props)->render() : null,

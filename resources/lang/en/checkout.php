@@ -156,6 +156,7 @@ return [
         'points' => 'Your points balance changed. Please check your order total.',
         'flash_sale' => 'The flash sale quantity just ran out. Please check your cart.',
         'voucher' => 'The voucher :code can\'t be used any more.',
+        'voucher_auto' => 'Voucher :code just ran out, so we removed it. Check the new total, then place your order again.',
     ],
     'order' => [
         'title' => 'Order :number',

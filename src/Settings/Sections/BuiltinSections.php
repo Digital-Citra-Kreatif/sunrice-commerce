@@ -268,6 +268,9 @@ final class BuiltinSections
                 // A page of the site's: any collection but the products.
                 'config' => ['collections' => Collection::query()->whereNotIn('handle', (array) config('commerce.catalog.collections', ['products']))->orderBy('title')->pluck('handle')->all()]],
             ['handle' => 'free_shipping_combines', 'type' => 'toggle', 'label' => 'A free-shipping code can be used with one other code', 'instructions' => 'Even when neither is marked combinable.'],
+            ['handle' => 'auto_vouchers', 'type' => 'toggle', 'label' => 'Apply the best listed voucher automatically',
+                'instructions' => 'In the cart and at checkout, the vouchers shown to shoppers that save them the most are applied for them. Shoppers can remove one. Private codes never apply by themselves.',
+                'config' => ['default' => true]],
             ['handle' => 'customer_cancel', 'type' => 'toggle', 'label' => 'Customers can cancel unpaid orders'],
             ['handle' => 'confirmation_reminder_hours', 'type' => 'number', 'label' => 'Remind staff of a payment confirmation not reviewed after (hours)', 'instructions' => 'Once, by the "Payment confirmation to verify" email. 0: no reminder.', 'config' => ['min' => 0, 'max' => 720], 'validation' => ['integer']],
             ['handle' => 'balance_reminder_days', 'type' => 'number', 'label' => 'Remind of an unpaid balance (days before it is due)', 'instructions' => 'For orders paid with a deposit. 0: no reminder.', 'config' => ['min' => 0, 'max' => 60], 'validation' => ['integer']],

@@ -28,10 +28,14 @@ class ApplyVoucher
             throw new CartException(__('commerce::storefront.cart.empty'), 'empty');
         }
         $previousCodes = (array) $cart->vouchers;
+        $previousDeclined = $cart->vouchers_declined;
         $cart->vouchers = array_values(array_unique([...$previousCodes, $code]));
+        // Entered again after removing it: it's the shopper's own code now.
+        $cart->vouchers_declined = array_values(array_diff((array) $cart->vouchers_declined, [$code])) ?: null;
         $view = CartView::for($cart, $context);
         if (! in_array($code, $view->state->appliedCodes, true)) {
             $cart->vouchers = $previousCodes;
+            $cart->vouchers_declined = $previousDeclined;
             $notice = collect($view->state->notices)->firstWhere('voucher', $code);
             throw new CartException((string) ($notice['message'] ?? __('commerce::validation.voucher.not_found', ['code' => $code])), (string) ($notice['code'] ?? 'voucher_invalid'));
         }

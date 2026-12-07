@@ -19,6 +19,8 @@ use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 beforeEach(function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
     config(['honeypot.enabled' => false]);
+    // "Use" on a listed code; listed codes applied by themselves: AutoVouchersTest.
+    config(['commerce.defaults.checkout.auto_vouchers' => false]);
     $this->mug = checkoutStore(['initial_stock' => 20]);
     Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 5000, 'show_on_storefront' => true]);
     Voucher::query()->create(['name' => 'Diskon', 'code' => 'DISKON', 'type' => 'percent', 'value' => 1000]);

@@ -20,6 +20,8 @@ class RemoveVoucher
         }
         $code = Str::upper(trim($code));
         $cart->vouchers = array_values(array_diff((array) $cart->vouchers, [$code]));
+        // Removed by the shopper: not applied for them automatically again in this cart (AutoVouchers).
+        $cart->vouchers_declined = array_values(array_unique([...(array) $cart->vouchers_declined, $code]));
         $cart->save();
         VoucherRemoved::dispatch($cart, $code);
     }

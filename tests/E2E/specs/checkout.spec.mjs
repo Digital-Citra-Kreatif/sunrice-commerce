@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-    addToBag, checkoutForm, checkoutTotal, choosePickup, isPhone, orders, placeOrder, rupiah, shopper,
+    addToBag, checkoutForm, checkoutTotal, choosePickup, isPhone, orders, phoneFor, placeOrder, rupiah, shopper,
     signIn, signInWithCode, summaryTotal, tap, variant,
 } from '../support/store.mjs';
 
@@ -56,17 +56,23 @@ test('guest browses, buys a bulk quantity, signs in with a code and pays by bank
     await choosePickup(page);
     await expect(checkoutForm(page).getByRole('group', { name: /Shipping address/ })).toHaveCount(0);
     await tap(page, checkoutForm(page).getByText('Bank transfer (BCA or Mandiri)').first());
-    expect(await checkoutTotal(page)).toBe(4 * 1852500);
+    // Signed in for a first order: the listed WELCOME10 (10%) applies by itself (0.6.83).
+    // ONGKIR (free delivery, applied in the bag) goes: pickup is free anyway.
+    const vouchers = page.getByRole('region', { name: 'Apply a voucher' });
+    await expect(vouchers.locator('.commerce-voucher-chip--auto', { hasText: 'WELCOME10' })).toBeVisible();
+    await expect(vouchers.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(0);
+    expect(await checkoutTotal(page)).toBe(4 * 1852500 - 741000);
     await placeOrder(page);
 
     // One order: pickup, bank transfer, a unique code (under Rp1.000) added to the goods.
     const list = await orders(page.request, email);
     expect(list).toHaveLength(1);
     const [order] = list;
-    expect(order.items).toEqual([{ sku, quantity: 4, unit_price: 1852500, total: 4 * 1852500 }]);
+    expect(order.items).toEqual([{ sku, quantity: 4, unit_price: 1852500, total: 4 * 1852500 - 741000 }]);
     expect(order.payment_method).toBe('bank_transfer');
     expect(order.shipping_total).toBe(0);
-    const uniqueCode = order.total - order.subtotal;
+    expect(order.discount_total).toBe(741000);
+    const uniqueCode = order.total - order.subtotal + order.discount_total;
     expect(uniqueCode).toBeGreaterThan(0);
     expect(uniqueCode).toBeLessThan(1000);
     expect((await variant(page.request, sku)).stock).toBe(stockBefore - 4);
@@ -104,7 +110,7 @@ test('delivery to an address adds the shipping cost to the total', async ({ page
     const dialog = page.getByRole('dialog', { name: 'Shipping address' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: /Recipient name/ }).fill('QA Delivery');
-    await dialog.getByRole('textbox', { name: /^Phone/ }).fill('081234567891');
+    await dialog.getByRole('textbox', { name: /^Phone/ }).fill(phoneFor(email)); // its own: WELCOME10's per-customer limit counts phone numbers
     await dialog.getByRole('combobox', { name: /Province/ }).selectOption({ label: 'Jawa Barat' });
     const city = dialog.getByRole('combobox', { name: /City/ });
     await expect(city).toBeEnabled();
@@ -124,17 +130,23 @@ test('delivery to an address adds the shipping cost to the total', async ({ page
         await tap(page, form.getByText('Two-person delivery and placement').first());
     }
     await expect(rate).toBeChecked();
+    // The listed ONGKIR (free delivery from Rp5.000.000) applied by itself; removed, the rate is paid.
+    const vouchers = page.getByRole('region', { name: 'Apply a voucher' });
+    await expect(vouchers.locator('.commerce-voucher-chip--auto', { hasText: 'ONGKIR' })).toBeVisible();
+    await tap(page, vouchers.getByRole('button', { name: 'Remove voucher ONGKIR' }));
+    await expect(vouchers.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(0);
     const shippingRow = page.locator('[data-commerce-summary] .commerce-totals dt', { hasText: 'Shipping' }).first().locator('xpath=..');
     await expect(shippingRow).not.toContainText('Free');
     const total = await checkoutTotal(page);
-    expect(total).toBeGreaterThan(6900000);
+    // WELCOME10 (10%, first order) still applies.
+    expect(total).toBeGreaterThan(6900000 - 690000);
 
     await tap(page, form.getByText('Bank transfer (BCA or Mandiri)').first());
     await placeOrder(page);
 
     const [order] = await orders(page.request, email);
-    expect(order.items).toEqual([{ sku, quantity: 1, unit_price: 6900000, total: 6900000 }]);
-    expect(order.shipping_total).toBe(total - 6900000);
+    expect(order.items).toEqual([{ sku, quantity: 1, unit_price: 6900000, total: 6900000 - 690000 }]);
+    expect(order.shipping_total).toBe(total - 6900000 + 690000);
     expect(order.shipping_total).toBe(38 * 8000);
     expect(order.total - total).toBeGreaterThan(0); // the bank-transfer unique code
     expect(order.total - total).toBeLessThan(1000);
