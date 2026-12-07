@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
+
+### Added
+
+- **The best listed voucher applies by itself** (marketplace style), in the cart and at checkout: the codes listed to shoppers ("Show on product pages") that this shopper can use and that save them the most, within the combining rules (e.g. the best discount code plus a free-shipping code). Picked again on every change (items, address, shipping, payment, sign-in, placing): a better code replaces one, a code that stops applying goes quietly. Guests in the cart only get codes for everyone; private and single-use batch codes never apply by themselves; typed codes stay and apply first. The chip says "Applied automatically" / "Diterapkan otomatis"; removing one is remembered for the cart until it's emptied (new `commerce_carts.vouchers_declined` column). Setting: Settings → Store → Checkout → **Apply the best listed voucher automatically** (`checkout.auto_vouchers`, on). If a picked code's last use goes to another order while placing, checkout says so ("Voucher … just ran out, so we removed it…") and the next try leaves it out. Orders record `meta.auto_codes`. See docs/pricing.md → Vouchers applied automatically.
+- Checkout refreshes return the voucher block (`vouchers_html`) while the setting is on; commerce.js swaps it unless a code is being typed. `VoucherEligibility::blocker()` exposes the combining rule; `CartView::for(..., autoVouchers: false)` skips the picks (the count badge does).
+
 ## 0.6.82 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

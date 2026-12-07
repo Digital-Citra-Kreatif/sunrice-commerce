@@ -742,6 +742,8 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-voucher-chip__code { font-weight: 800; letter-spacing: .04em; overflow-wrap: anywhere; }
 .commerce-voucher-chip__amount { color: var(--commerce-muted); white-space: nowrap; }
 .commerce-voucher-chip--pending { border-color: var(--commerce-muted); color: var(--commerce-muted); }
+.commerce-voucher-chip__auto { color: var(--commerce-muted); font-size: 12px; white-space: nowrap; }
+.commerce-voucher-chip__auto::before { content: "\00B7\00A0"; }
 .commerce-voucher-chip form { display: contents; }
 .commerce-voucher-chip button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer; }
 .commerce-voucher-chip button .commerce-icon { width: 14px; height: 14px; }

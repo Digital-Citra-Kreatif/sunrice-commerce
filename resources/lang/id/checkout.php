@@ -156,6 +156,7 @@ return [
         'points' => 'Saldo poin Anda berubah. Silakan periksa total pesanan.',
         'flash_sale' => 'Kuota flash sale baru saja habis. Silakan periksa keranjang Anda.',
         'voucher' => 'Voucher :code tidak bisa dipakai lagi.',
+        'voucher_auto' => 'Voucher :code baru saja habis, jadi kami lepas. Cek total baru, lalu buat pesanan lagi.',
     ],
     'order' => [
         'title' => 'Pesanan :number',

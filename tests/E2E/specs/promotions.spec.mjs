@@ -14,14 +14,22 @@ test('a store voucher taken with "Use" is in the order placed with the first tap
     await page.goto('/checkout');
     await choosePickup(page);
     await agreeToTerms(page);
-    expect(await checkoutTotal(page)).toBe(9200000);
-
-    // WELCOME10 (first order, 10% up to Rp1.000.000) is offered with a Use button. Once its total
-    // shows, ONE tap on Place order places the order with it (the "needs two taps" bug, 0.6.59).
+    // WELCOME10 (first order, 10% up to Rp1.000.000) is listed: it applies by itself (0.6.83).
     const offer = page.getByRole('region', { name: 'Apply a voucher' });
-    await expect(offer).toContainText('WELCOME10');
+    const welcome = offer.locator('.commerce-voucher-chip--auto', { hasText: 'WELCOME10' });
+    await expect(welcome).toContainText('Applied automatically');
+    // ONGKIR (applied in the bag, from Rp5.000.000) goes: pickup is free anyway.
+    await expect(offer.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(0);
+    expect(await checkoutTotal(page)).toBe(9200000 - 920000);
+
+    // Removed, it stays out (the list offers it with a Use button); once Use's total shows, ONE tap on
+    // Place order places the order with it (the "needs two taps" bug, 0.6.59).
+    await tap(page, offer.getByRole('button', { name: 'Remove voucher WELCOME10' }));
+    await expect(offer.locator('.commerce-voucher-chip')).toHaveCount(0);
+    expect(await checkoutTotal(page)).toBe(9200000);
     await tap(page, offer.getByRole('button', { name: 'Use' }));
     await expect(offer).toContainText('Code WELCOME10 applied.');
+    await expect(offer.locator('.commerce-voucher-chip--auto')).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000 - 920000);
     await tap(page, page.locator('.commerce-checkout__submit'));
     await expect(page).toHaveURL(/\/order\/[^/]+$/, { timeout: 15_000 });
@@ -42,6 +50,11 @@ test('a typed voucher code is in the order placed with the first tap', async ({ 
     await page.goto('/checkout');
     await choosePickup(page);
     await agreeToTerms(page);
+    // The listed first-order WELCOME10 applies by itself; removed, it's offered with a Use button.
+    const offer = page.getByRole('region', { name: 'Apply a voucher' });
+    await expect(offer.locator('.commerce-voucher-chip--auto', { hasText: 'WELCOME10' })).toBeVisible();
+    await tap(page, offer.getByRole('button', { name: 'Remove voucher WELCOME10' }));
+    await expect(offer.locator('.commerce-voucher-chip')).toHaveCount(0);
     // Rp10.950.000 reaches the automatic "Belanja 20jt" tier (5% from Rp10.000.000).
     const before = await checkoutTotal(page);
     expect(before).toBe(10950000 - 547500);
@@ -49,7 +62,6 @@ test('a typed voucher code is in the order placed with the first tap', async ({ 
     // FURNI10: 10% up to Rp1.500.000 from Rp3.000.000, typed while store vouchers ("Use" buttons
     // that share the field's name) are offered — that sent an empty code before 0.6.65. Applied,
     // then one tap on Place order.
-    const offer = page.getByRole('region', { name: 'Apply a voucher' });
     await expect(offer.getByRole('button', { name: 'Use' }).first()).toBeVisible();
     await offer.getByRole('textbox', { name: 'Voucher code' }).fill('FURNI10');
     await tap(page, offer.getByRole('button', { name: 'Apply' }));

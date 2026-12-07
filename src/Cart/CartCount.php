@@ -33,7 +33,7 @@ final class CartCount
             return 0;
         }
 
-        return $this->counts[$this->key($cart)] ?? CartView::for($cart)->count();
+        return $this->counts[$this->key($cart)] ?? CartView::for($cart, autoVouchers: false)->count();
     }
 
     /** The cart and its lines as they are now: a change to a line is a different key. */

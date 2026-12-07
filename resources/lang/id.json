@@ -2154,5 +2154,7 @@
     "Where couriers pick up: needed for instant and same-day couriers. Pick it on the map, or type latitude, longitude (in Google Maps, right-click the spot and click the numbers to copy them).": "Tempat kurir menjemput paket: diperlukan untuk kurir instan dan same day. Pilih di peta, atau ketik lintang, bujur (di Google Maps, klik kanan titiknya lalu klik angkanya untuk menyalin).",
     "Enter the point as latitude, longitude, e.g. -6.2297, 106.8166.": "Isi titik sebagai lintang, bujur, misalnya -6.2297, 106.8166.",
     "Map pin": "Pin peta",
-    "Delivery pin": "Pin pengiriman"
+    "Delivery pin": "Pin pengiriman",
+    "Apply the best listed voucher automatically": "Terapkan voucher toko terbaik otomatis",
+    "In the cart and at checkout, the vouchers shown to shoppers that save them the most are applied for them. Shoppers can remove one. Private codes never apply by themselves.": "Di keranjang dan checkout, voucher yang ditampilkan ke pembeli dan paling hemat untuk mereka langsung dipakai. Pembeli bisa melepasnya. Kode privat tidak pernah dipakai otomatis."
 }

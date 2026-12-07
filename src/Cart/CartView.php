@@ -28,6 +28,7 @@ use Sunrice\Commerce\Pricing\PricingContext;
 use Sunrice\Commerce\Promotions\FlashSales\EndedSales;
 use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
 use Sunrice\Commerce\Promotions\TierLadder;
+use Sunrice\Commerce\Promotions\Vouchers\AutoVouchers;
 use Sunrice\Commerce\Promotions\Vouchers\DiscountGoal;
 use Sunrice\Commerce\Promotions\Vouchers\DiscountProgress;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherOffer;
@@ -56,12 +57,16 @@ class CartView implements JsonSerializable
 
     protected bool $discountGoalResolved = false;
 
+    /** @var array<int, string> the listed codes applied for the shopper (AutoVouchers), not entered */
+    public array $autoCodes = [];
+
     public function __construct(public readonly ?Cart $cart, public readonly CalculationState $state) {}
 
     /**
      * @param  array<string, mixed>  $context  PricingContext overrides (checkout: destination, rate, payment)
+     * @param  bool  $autoVouchers  add the best listed codes (AutoVouchers); off where only the lines matter (the count badge)
      */
-    public static function for(?Cart $cart, array $context = []): self
+    public static function for(?Cart $cart, array $context = [], bool $autoVouchers = true): self
     {
         $ctx = PricingContext::current()->with($context);
         if ($cart === null) {
@@ -83,8 +88,13 @@ class CartView implements JsonSerializable
         foreach ($cart->items as $item) {
             $lines['i'.$item->id] = [$item->variant, $item->quantity, (array) $item->meta];
         }
-        $state = app(Calculator::class)->calculate($lines, $ctx, (array) $cart->vouchers);
+        [$state, $auto] = $autoVouchers
+            ? app(AutoVouchers::class)->calculate($lines, $ctx, (array) $cart->vouchers, (array) $cart->vouchers_declined)
+            : [app(Calculator::class)->calculate($lines, $ctx, (array) $cart->vouchers), []];
+        // Placing the order records them (order meta auto_codes) and names them if one ran out meanwhile.
+        $state->data['auto_codes'] = $auto;
         $view = new self($cart, $state);
+        $view->autoCodes = $auto;
         $view->attach();
         app(CartCount::class)->remember($cart, $view->count());
 

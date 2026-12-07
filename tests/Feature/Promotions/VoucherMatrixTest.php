@@ -30,6 +30,8 @@ use Sunrice\Commerce\Promotions\Vouchers\VoucherLinks;
 
 beforeEach(function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
+    // The codes the shopper enters or picks from the list; listed codes applied by themselves: AutoVouchersTest.
+    config(['commerce.defaults.checkout.auto_vouchers' => false]);
     $this->mug = checkoutStore(['initial_stock' => 50]);
 });
 

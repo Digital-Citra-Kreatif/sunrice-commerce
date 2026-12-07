@@ -15,6 +15,7 @@ code, a choice); every amount is computed on the server from the catalog and the
 - [Vouchers and automatic discounts](#vouchers-and-automatic-discounts)
 - [Store vouchers on product pages](#store-vouchers-on-product-pages)
 - [Store vouchers in the cart and checkout](#store-vouchers-in-the-cart-and-checkout)
+- [Vouchers applied automatically](#vouchers-applied-automatically)
 - [Loyalty points](#loyalty-points)
 - [Taxes](#taxes)
 - [Staff prices in manual orders, edits and quotes](#staff-prices-in-manual-orders-edits-and-quotes)
@@ -713,6 +714,58 @@ foreach (CartView::for($cart)->voucherOffers() as $offer) {
     $offer->voucher->code; $offer->status; $offer->saving; $offer->reason; $offer->best;
 }
 CartView::for($cart)->discountProgress()?->message(); // "Spend Rp2.500.000 more to get 10% off (now 5% off)."
+```
+
+## Vouchers applied automatically
+
+Like marketplace apps, the cart and checkout apply the store's listed codes that save the shopper
+the most, without typing (`Promotions\Vouchers\AutoVouchers`). Settings → Store → Checkout →
+**Apply the best listed voucher automatically** (`checkout.auto_vouchers`, on by default) turns it
+off; the store vouchers list and its **Use** buttons stay either way.
+
+- **Which codes.** Only codes listed to shoppers (**Show on product pages**) that this shopper can
+  use now: started and not ended, uses left in total and for them, their audience (**First order
+  only**, **Signed-in customers**, roles, **These customers**), minimum spend and items, eligible
+  products, and the destination, shipping and payment once checkout knows them (a code that waits
+  for one of those isn't applied in the cart). Guests, in the cart before signing in, only get codes
+  for **Everyone**; checkout always signs in, so first-order and member codes apply there. Private
+  codes (not listed) and a batch's single-use codes are never applied by themselves.
+- **Which combination.** Each candidate is tried with the calculator that prices the order, after the
+  codes the shopper typed; then every combination the [combining rules](#order-and-combining) allow
+  is checked, and the one saving the most wins (discounts plus shipping discounts), e.g. the best
+  discount code plus the free-shipping code. Before a shipping option is chosen (the cart) a
+  free-shipping code that applies counts too, its amount not known yet. Equal savings: fewer codes,
+  then the listed order (higher **priority**, then the older voucher).
+- **Always current.** Picks aren't stored: every calculation (items, quantities, address, shipping,
+  payment, signing in, placing the order) picks again. A bigger cart can swap a code for a better
+  one, and a code that stops applying just goes, without a "Spend at least …" message the shopper
+  never asked for. At checkout the voucher block is swapped after each update, unless the shopper is
+  typing a code.
+- **The shopper's own codes stay.** Typed codes (and "Use" in the list, and `?voucher=` links)
+  apply first and are kept as they are; automatic picks only fill around them within the
+  combining rules.
+- **Removing one.** An applied code shows like a typed one, with "Applied automatically"
+  ("Diterapkan otomatis") on its chip (`.commerce-voucher-chip--auto`, `__auto`;
+  `storefront.cart.voucher_auto`). Its × removes it and the cart remembers that
+  (`commerce_carts.vouchers_declined`): it isn't applied by itself again until the cart is emptied,
+  and typing it applies it again.
+- **Placing the order.** The order is priced again under the checkout's lock, so the totals the
+  shopper saw are checked as usual: a code used up meanwhile is left out and checkout shows the new
+  total ("Your order changed. The new total is …"). If the last use goes to another order in the
+  very last moment, the order isn't placed and checkout says "Voucher HEMAT just ran out, so we
+  removed it. Check the new total, then place your order again." (`checkout.errors.voucher_auto`);
+  the next try leaves it out. Uses are counted when the order is placed and given back on
+  cancellation, as for typed codes. The order keeps the codes in `meta.codes` and the automatic ones
+  in `meta.auto_codes`.
+- **Cost.** Each candidate is one more calculation, at most `commerce.storefront.voucher_offers_max`
+  (8), only while there are listed codes this shopper can use; picks are remembered for the request.
+  The cart count badge doesn't pick (`CartView::for($cart, autoVouchers: false)`). Cart and checkout
+  pages are personal, so the full-page cache never keeps them.
+
+```php
+$view = CartView::for($cart);       // with the picks
+$view->autoCodes;                   // ['WELCOME10', 'ONGKIR']
+$view->state->appliedCodes;         // typed and automatic codes, in the order they applied
 ```
 
 ## Loyalty points

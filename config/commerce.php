@@ -678,6 +678,8 @@ return [
             'dropshipper' => false,
             'terms_page' => null,
             'free_shipping_combines' => true,
+            // AutoVouchers: the listed codes that save the shopper the most apply by themselves.
+            'auto_vouchers' => true,
             'customer_cancel' => true,
             'balance_reminder_days' => 2,
             'confirmation_reminder_hours' => 24,
