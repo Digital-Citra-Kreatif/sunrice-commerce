@@ -34,9 +34,6 @@
                     @elseif ($amount !== null)
                         <span class="commerce-voucher-chip__amount">{{ __('commerce::storefront.cart.voucher_applies_later') }}</span>
                     @endif
-                    @if (in_array($code, $cart->autoCodes, true))
-                        <span class="commerce-voucher-chip__auto">{{ __('commerce::storefront.cart.voucher_auto') }}</span>
-                    @endif
                     <form method="POST" action="{{ commerce_url('commerce.cart.voucher.remove', ['code' => $code]) }}" class="commerce-voucher-chip__form" data-commerce-voucher-form>
                         @csrf @method('DELETE')
                         <button type="submit" class="commerce-voucher-chip__remove" aria-label="{{ __('commerce::checkout.voucher.remove', ['code' => $code]) }}">@include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'close'])</button>

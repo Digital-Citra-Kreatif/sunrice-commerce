@@ -239,49 +239,33 @@ it('renders badges and the details popup on the product page', function () {
         ->toContain('Berlaku untuk semua produk.')
         ->toContain('Minimal belanja Rp100.000.')
         ->toContain('Berlaku hingga 31 Des 2030, 23:59')
-        ->toContain('data-commerce-voucher-copy="HEMAT10"')
-        ->toContain('Otomatis terpasang di keranjang');
-    // The automatic discount has no code to copy.
-    expect(substr_count($html, 'data-commerce-voucher-copy='))->toBe(1);
+        ->toContain('<input type="hidden" name="code" value="HEMAT10">')
+        ->not->toContain('Otomatis');
+    // The automatic discount has no code to use.
+    expect(substr_count($html, 'data-commerce-voucher-use'))->toBe(1);
 });
 
-it('says listed codes apply automatically while the store applies them, and keeps the copy button', function () {
+it('gives each listed code a Use button, and no how-to lines (0.6.93)', function () {
     voucherProduct();
     storeVoucher(['code' => 'HEMAT10', 'name' => 'Hemat']);
     storeVoucher(['code' => 'PERTAMA', 'name' => 'Pertama', 'audience' => 'first_order']);
     storeVoucher(['name' => 'Ongkir', 'code' => null, 'automatic' => true, 'type' => 'free_shipping', 'value' => 0]);
-    $how = function (string $html): array {
-        $doc = HTMLDocument::createFromString($html, LIBXML_NOERROR);
-        $lines = [];
-        foreach ($doc->querySelectorAll('.commerce-voucher') as $voucher) {
-            $lines[trim($voucher->querySelector('.commerce-voucher__name')->textContent)] = trim($voucher->querySelector('.commerce-voucher__how')->textContent);
-        }
 
-        return $lines;
-    };
-
-    // On (the default): a guest's code for everyone in the cart, a first-order code once signed in at checkout.
-    $html = $this->get('/products/kursi?deferred=1')->assertOk()->getContent();
-    expect($how($html))->toBe([
-        'Ongkir' => 'Otomatis terpasang di keranjang jika syarat terpenuhi.',
-        'Hemat' => 'Otomatis dipakai di keranjang saat pesanan memenuhi syarat.',
-        'Pertama' => 'Otomatis dipakai saat checkout jika pesanan memenuhi syarat.',
-    ])->and($html)->toContain('data-commerce-voucher-copy="HEMAT10"')->toContain('data-commerce-voucher-copy="PERTAMA"');
-
-    $this->actingAs(buyer(), CurrentCustomer::guard());
-    app()->forgetScopedInstances();
-    expect($how($this->get('/products/kursi?deferred=1')->getContent())['Pertama'])->toBe('Otomatis dipakai di keranjang saat pesanan memenuhi syarat.');
-
-    // Off: codes are typed.
-    app(StoreSettings::class)->saveSection('checkout', ['auto_vouchers' => false]);
-    app()->forgetScopedInstances();
-    expect($how($this->get('/products/kursi?deferred=1')->getContent()))->toBe([
-        'Ongkir' => 'Otomatis terpasang di keranjang jika syarat terpenuhi.',
-        'Hemat' => 'Masukkan kode di keranjang atau saat checkout.',
-        'Pertama' => 'Masukkan kode di keranjang atau saat checkout.',
-    ]);
+    $doc = HTMLDocument::createFromString($this->get('/products/kursi?deferred=1')->assertOk()->getContent(), LIBXML_NOERROR);
+    $buttons = [];
+    foreach ($doc->querySelectorAll('form[data-commerce-voucher-use]') as $form) {
+        expect($form->getAttribute('method'))->toBe('POST')->and($form->getAttribute('action'))->toEndWith('/cart/vouchers')
+            ->and($form->querySelector('input[name=use]')->getAttribute('value'))->toBe('1')
+            ->and($form->querySelector('input[name=_token]'))->not->toBeNull()
+            ->and($form->querySelector('[role=status]'))->not->toBeNull();
+        $button = $form->querySelector('button[type=submit]');
+        $buttons[$form->querySelector('input[name=code]')->getAttribute('value')] = [trim($button->textContent), $button->hasAttribute('disabled'), $button->getAttribute('data-used')];
+    }
+    expect($buttons)->toBe(['HEMAT10' => ['Pakai', false, 'Dipakai'], 'PERTAMA' => ['Pakai', false, 'Dipakai']])
+        ->and($doc->querySelector('.commerce-voucher__how'))->toBeNull()
+        ->and($doc->querySelector('[data-commerce-voucher-copy]'))->toBeNull();
     app()->setLocale('en');
-    expect(__('commerce::storefront.vouchers.auto_code'))->toBe('Applied automatically in your cart when your order qualifies.');
+    expect(__('commerce::storefront.vouchers.use'))->toBe('Use')->and(__('commerce::storefront.vouchers.used'))->toBe('Used');
 });
 
 it('shows compact badges on product cards only when turned on', function () {

@@ -657,18 +657,17 @@ Minimum spend and items, payment, shipping and destination conditions don't hide
 depend on the cart); the details list them. Checkout still checks every condition when the code is
 entered.
 
-The details end with how the voucher is used: an automatic discount "applies in your cart when the
-conditions are met"; a code says "Applied automatically in your cart when your order qualifies."
-while [Apply the best listed voucher automatically](#vouchers-applied-automatically) is on ("… at
-checkout …" for a guest looking at a first-order or members' code), and "Enter the code in your cart
-or at checkout." when it is off (0.6.90; [blade-components.md](blade-components.md#commercevouchers)).
+Each code in the details has a **Use** button that puts it on the shopper's cart, applied now or as
+soon as the order qualifies (0.6.93, [Use on the product page](#vouchers-applied-automatically);
+[blade-components.md](blade-components.md#commercevouchers)). The details no longer say how a voucher
+is used (the 0.6.90 "Applied automatically…" / "Enter the code…" lines are gone).
 
 **Labels** come from the type, with amounts in short form (`commerce_money_compact()`): amount off
 ("Diskon Rp10RB", "Rp10K off"), amount off each item, percent off with its maximum ("Diskon 10% s.d.
 Rp50RB"), free shipping (with the most it covers) and Buy X get Y, followed by the minimum spend
 ("Min. Rp100RB"). The texts are the translations `commerce::storefront.vouchers.*`.
 
-The details (terms, conditions, code and Copy code) are a [deferred part](performance.md#deferred-sections) of the
+The details (terms, conditions, code and Use) are a [deferred part](performance.md#deferred-sections) of the
 product page (0.6.89): they arrive with the page's other deferred parts, or as soon as a badge is
 touched, so they don't weigh on the page's first HTML. Without JavaScript the disclosure stays empty.
 
@@ -754,11 +753,17 @@ off; the store vouchers list and its **Use** buttons stay either way.
 - **The shopper's own codes stay.** Typed codes (and "Use" in the list, and `?voucher=` links)
   apply first and are kept as they are; automatic picks only fill around them within the
   combining rules.
-- **Removing one.** An applied code shows like a typed one, with "Applied automatically"
-  ("Diterapkan otomatis") on its chip (`.commerce-voucher-chip--auto`, `__auto`;
-  `storefront.cart.voucher_auto`). Its × removes it and the cart remembers that
-  (`commerce_carts.vouchers_declined`): it isn't applied by itself again until the cart is emptied,
-  and typing it applies it again.
+- **Removing one.** An applied code shows like a typed one: a one-line chip with the code, what it
+  takes off and × (`.commerce-voucher-chip--auto`; no "Applied automatically" note since 0.6.93).
+  Its × removes it and the cart remembers that (`commerce_carts.vouchers_declined`): it isn't
+  applied by itself again until the cart is emptied, and typing it (or **Use** on the product
+  page) applies it again.
+- **Use on the product page** (0.6.93, `Cart\Actions\UseVoucher`). The store vouchers' **Use**
+  puts a listed code on the cart (made when there is none). It applies at once when the cart
+  qualifies; otherwise it is kept in `commerce_carts.vouchers` like a code that stopped applying
+  (a pending chip with the reason in the cart) and applies by itself once the order qualifies.
+  Combining rules are those of typed codes. Codes kept this way count as the shopper's own (they
+  apply first). Refusals no cart change can fix (`VoucherLinks::FINAL`) are errors.
 - **Placing the order.** The order is priced again under the checkout's lock, so the totals the
   shopper saw are checked as usual: a code used up meanwhile is left out and checkout shows the new
   total ("Your order changed. The new total is …"). If the last use goes to another order in the

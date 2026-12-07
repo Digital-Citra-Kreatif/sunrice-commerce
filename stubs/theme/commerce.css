@@ -326,13 +326,15 @@ button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring
 .commerce-voucher__offer { font-weight: 800; color: var(--commerce-voucher); }
 .commerce-voucher--free_shipping .commerce-voucher__offer { color: var(--commerce-voucher-shipping); }
 .commerce-voucher__name { font-size: 15px; }
-.commerce-voucher__terms, .commerce-voucher__how, .commerce-voucher__expiry { font-size: 14px; color: var(--commerce-muted); }
+.commerce-voucher__terms, .commerce-voucher__expiry { font-size: 14px; color: var(--commerce-muted); }
 .commerce-voucher__conditions { padding-left: 18px; font-size: 14px; }
 .commerce-voucher__code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .commerce-voucher__code-label { font-size: 13px; color: var(--commerce-muted); }
 .commerce-voucher__code-value { padding: 4px 10px; border: 1px dashed var(--commerce-line); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; letter-spacing: .06em; }
-.commerce-voucher__copy { min-height: 36px; padding: 6px 12px; }
-.commerce-voucher__copy[hidden] { display: none; }
+/* Use: puts the code on the cart (UseVoucher); "Used", disabled, once it is there. A refusal shows under it. */
+.commerce-voucher__use { min-height: 36px; padding: 6px 16px; }
+.commerce-voucher__use[disabled] { opacity: .55; }
+.commerce-voucher__status:not(.commerce-visually-hidden) { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--commerce-warn); }
 .commerce-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .commerce-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--commerce-fg); font-size: 13px; text-decoration: none; }
 @media (hover: hover) { .commerce-chip:hover { background: var(--commerce-surface); } }
@@ -806,13 +808,6 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-voucher-chip__code { font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
 .commerce-voucher-chip__amount { color: var(--commerce-muted); white-space: nowrap; }
 .commerce-voucher-chip--pending { border-color: var(--commerce-muted); color: var(--commerce-muted); }
-/* A code applied automatically: "Applied automatically" on a second line under code and amount, × beside both
-   (narrow phones keep the code on one line). Specific enough to beat themes' own chip display. */
-.commerce-summary-vouchers__codes > .commerce-voucher-chip.commerce-voucher-chip--auto { display: inline-grid; grid-template-columns: auto auto auto; grid-template-areas: "code amount remove" "note note remove"; column-gap: 6px; row-gap: 0; align-items: center; padding-block: 3px; }
-.commerce-voucher-chip--auto .commerce-voucher-chip__code { grid-area: code; }
-.commerce-voucher-chip--auto .commerce-voucher-chip__amount { grid-area: amount; }
-.commerce-voucher-chip--auto button { grid-area: remove; }
-.commerce-voucher-chip__auto { grid-area: note; color: var(--commerce-muted); font-size: 12px; line-height: 1.25; white-space: nowrap; }
 .commerce-voucher-chip form { display: contents; }
 .commerce-voucher-chip button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer; }
 .commerce-voucher-chip button .commerce-icon { width: 14px; height: 14px; }

@@ -2,9 +2,11 @@
     Store vouchers (<x-commerce::vouchers>). $vouchers: StoreVoucher[] the visitor
     can use on $product (ProductView), $compact, $limit, $id.
     Full: a labelled row of badge buttons that open one dialog with every voucher's
-    details (title, terms, conditions, expiry, code with a copy button, how it is
-    used: $how); without JavaScript the details are a <details> below the badges,
-    hidden by commerce.css while they are a deferred part nothing can load.
+    details (title, terms, conditions, expiry, and a code's Use button: a form posting
+    it to the cart with use=1, CartController / UseVoucher; "Used", disabled, once it is
+    on the visitor's cart: $used($code)); without JavaScript the details are a
+    <details> below the badges, hidden by commerce.css while they are a deferred part
+    nothing can load.
     Compact (product cards): up to $limit badges and "+N", linking to the product.
 --}}
 @if ($compact)
@@ -60,15 +62,17 @@
                             <p class="commerce-voucher__expiry">{{ $expiry }}</p>
                         @endif
                         @if ($voucher->code !== null)
-                            <div class="commerce-voucher__code">
+                            @php($isUsed = $used($voucher->code))
+                            <form method="POST" action="{{ commerce_url('commerce.cart.voucher') }}" class="commerce-voucher__code" data-commerce-voucher-use>
+                                @csrf
+                                <input type="hidden" name="code" value="{{ $voucher->code }}">
+                                <input type="hidden" name="use" value="1">
                                 <span class="commerce-voucher__code-label">{{ __('commerce::storefront.vouchers.code') }}</span>
-                                <strong class="commerce-voucher__code-value" data-commerce-voucher-code>{{ $voucher->code }}</strong>
-                                <button type="button" class="commerce-button commerce-button--secondary commerce-voucher__copy" data-commerce-voucher-copy="{{ $voucher->code }}"
-                                    data-copied="{{ __('commerce::storefront.vouchers.copied') }}" data-copy-manual="{{ __('commerce::payments.copy_manual') }}" hidden>{{ __('commerce::storefront.vouchers.copy') }}</button>
-                                <span class="commerce-visually-hidden" role="status" data-commerce-voucher-status></span>
-                            </div>
+                                <strong class="commerce-voucher__code-value">{{ $voucher->code }}</strong>
+                                <button type="submit" class="commerce-button commerce-button--primary commerce-voucher__use" data-used="{{ __('commerce::storefront.vouchers.used') }}" @disabled($isUsed)>{{ $isUsed ? __('commerce::storefront.vouchers.used') : __('commerce::storefront.vouchers.use') }}</button>
+                                <span class="commerce-voucher__status commerce-visually-hidden" role="status" data-commerce-voucher-status></span>
+                            </form>
                         @endif
-                        <p class="commerce-voucher__how">{{ $how($voucher) }}</p>
                     </article>
                 @endforeach
                 </x-commerce::deferred>
