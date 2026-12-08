@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Sunrice\Commerce\Orders\Actions\AcceptQuote;
 use Sunrice\Commerce\Orders\Actions\DeclineQuote;
 use Sunrice\Commerce\Orders\Actor;
+use Sunrice\Commerce\Orders\OrderAccess;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Support\DomainException;
 
@@ -18,7 +19,7 @@ class QuoteController
 {
     public function show(Request $request, string $key, OrderController $orders): View|RedirectResponse
     {
-        $order = $orders->find($request, $key);
+        $order = app(OrderAccess::class)->view($request, $key);
         if (! $order->isQuote()) {
             return redirect($order->url());
         }

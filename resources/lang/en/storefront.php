@@ -531,6 +531,10 @@ return [
     'quote' => [
         'to_be_quoted' => 'To be quoted',
     ],
+    'staff_preview' => [
+        'title' => 'Staff preview — this is what the customer sees',
+        'back' => 'Back to the order',
+    ],
     'errors' => [
         'code' => 'Error :status',
         'home' => 'Home',

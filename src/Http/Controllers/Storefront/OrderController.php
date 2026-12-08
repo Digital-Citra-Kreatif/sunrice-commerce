@@ -15,6 +15,7 @@ use Sunrice\Commerce\Orders\InvalidTransition;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderAccess;
 use Sunrice\Commerce\Orders\OrderStatus;
+use Sunrice\Commerce\Orders\StaffPreview;
 use Sunrice\Commerce\Payments\Actions\PayWithMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
 use Sunrice\Commerce\Settings\StoreSettings;
@@ -27,7 +28,7 @@ class OrderController
 {
     public function show(Request $request, string $key): View|RedirectResponse
     {
-        $order = $this->find($request, $key);
+        $order = app(OrderAccess::class)->view($request, $key);
         if ($order->isQuote()) {
             return redirect($order->url());
         }
@@ -49,8 +50,9 @@ class OrderController
 
     public function invoice(Request $request, string $key, Documents $documents): Response
     {
-        $order = $this->find($request, $key);
-        abort_unless($this->invoiceAvailable($order), 404);
+        $access = app(OrderAccess::class);
+        $order = $access->view($request, $key);
+        abort_unless($this->invoiceAvailable($order) && (! $access->previewing($request) || app(StaffPreview::class)->invoices($request)), 404);
 
         return response($documents->pdf($order, 'invoice'), 200, ['Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.str_replace('/', '-', (string) $order->number).'.pdf"']);
@@ -81,24 +83,32 @@ class OrderController
         return app(OrderAccess::class)->find($request, $key);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The page's data. A staff preview (OrderAccess::previewing()) shows what the customer sees,
+     * without anything that acts for them: no pay, cancel or WhatsApp button, no download links
+     * (a download counts), the invoice only with commerce.documents.view, and $staffPreview with the admin's page of the order.
+     *
+     * @return array<string, mixed>
+     */
     public function data(Request $request, Order $order): array
     {
         $order->load(['items.children', 'adjustments', 'payments', 'shipments']);
         $payment = $order->payment();
         $method = $payment !== null ? app(PaymentManager::class)->get($payment->method) : null;
+        $preview = app(OrderAccess::class)->previewing($request);
 
         return [
             'order' => $order,
             'payment' => $payment,
             'instructionsView' => $method?->instructionsView(),
-            'whatsappUrl' => $order->meta('whatsapp_url'),
-            'openWhatsApp' => $request->boolean('whatsapp') && $order->meta('whatsapp_url') !== null,
-            'payUrl' => commerce_feature('payments') && app(PayWithMethod::class)->payable($order) && $order->payment_method !== 'whatsapp'
+            'whatsappUrl' => $preview ? null : $order->meta('whatsapp_url'),
+            'openWhatsApp' => ! $preview && $request->boolean('whatsapp') && $order->meta('whatsapp_url') !== null,
+            'payUrl' => ! $preview && commerce_feature('payments') && app(PayWithMethod::class)->payable($order) && $order->payment_method !== 'whatsapp'
                 ? commerce_url('commerce.order.pay', ['key' => $order->order_key]) : null,
             'downloads' => DownloadGrant::query()->with('file')->where('order_id', $order->id)->whereNull('revoked_at')->get(),
-            'invoiceUrl' => $this->invoiceAvailable($order) ? commerce_url('commerce.order.invoice', ['key' => $order->order_key]) : null,
-            'canCancel' => app(CancelOrderByCustomer::class)->allowed($order),
+            'invoiceUrl' => $this->invoiceAvailable($order) && (! $preview || app(StaffPreview::class)->invoices($request)) ? commerce_url('commerce.order.invoice', ['key' => $order->order_key]) : null,
+            'canCancel' => ! $preview && app(CancelOrderByCustomer::class)->allowed($order),
+            'staffPreview' => $preview ? ['admin_url' => app(StaffPreview::class)->adminUrl($order)] : null,
         ];
     }
 }

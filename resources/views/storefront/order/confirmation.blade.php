@@ -8,7 +8,7 @@
     @if ($order->isQuote() && $order->status === $S::QUOTED)
         <p class="commerce-order__thanks">{{ __('commerce::checkout.quote.intro') }}
             @if ($order->quote_valid_until) {{ __('commerce::checkout.quote.valid_until', ['date' => commerce_date($order->quote_valid_until)]) }}@endif</p>
-        @if (! $order->quote_valid_until?->isPast())
+        @if (! $order->quote_valid_until?->isPast() && empty($staffPreview))
             <div class="commerce-order__quote-actions">
                 <form method="POST" action="{{ commerce_url('commerce.quote.accept', ['key' => $order->order_key]) }}">@csrf
                     <button type="submit" class="commerce-button commerce-button--primary">{{ __('commerce::checkout.quote.accept') }}</button></form>

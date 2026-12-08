@@ -24,7 +24,9 @@
                     @endif
                 </td>
                 <td class="commerce-downloads__action">
-                    @if ($refusal === null)
+                    @if ($refusal === null && ! empty($staffPreview))
+                        {{-- Staff preview: a download counts against the customer's, so no link. --}}
+                    @elseif ($refusal === null)
                         <a href="{{ $grant->url() }}" class="commerce-button commerce-button--secondary" rel="nofollow">{{ __('commerce::digital.download') }}</a>
                     @else
                         <small>{{ __('commerce::digital.'.$refusal) }}</small>
