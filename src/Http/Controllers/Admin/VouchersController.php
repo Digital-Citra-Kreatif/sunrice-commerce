@@ -172,8 +172,8 @@ class VouchersController extends Controller
         $ids = array_map('intval', $data['ids']);
 
         return match ($data['action']) {
-            'disable' => back()->with('success', __(':count codes switched off.', ['count' => $manage->disable($voucher, $ids)])),
-            'enable' => back()->with('success', __(':count codes switched on.', ['count' => $manage->enable($voucher, $ids)])),
+            'disable' => back()->with('success', $this->counted($manage->disable($voucher, $ids), '1 code switched off.', ':count codes switched off.')),
+            'enable' => back()->with('success', $this->counted($manage->enable($voucher, $ids), '1 code switched on.', ':count codes switched on.')),
             default => $this->deleted($manage->delete($voucher, $ids)),
         };
     }
@@ -190,12 +190,18 @@ class VouchersController extends Controller
     /** @param array{deleted: int, kept: int} $result */
     protected function deleted(array $result): RedirectResponse
     {
-        $message = __(':count codes deleted.', ['count' => $result['deleted']]);
+        $message = $this->counted($result['deleted'], '1 code deleted.', ':count codes deleted.');
         if ($result['kept'] > 0) {
-            $message .= ' '.__(':count used codes kept: they belong to their orders.', ['count' => $result['kept']]);
+            $message .= ' '.$this->counted($result['kept'], '1 used code kept: it belongs to its order.', ':count used codes kept: they belong to their orders.');
         }
 
         return back()->with('success', $message);
+    }
+
+    /** A count in words: the singular line for 1. */
+    protected function counted(int $count, string $one, string $many): string
+    {
+        return __($count === 1 ? $one : $many, ['count' => $count]);
     }
 
     /** One of this voucher's codes, or 404. */
@@ -337,7 +343,8 @@ class VouchersController extends Controller
                         'href' => $order->customer_id !== null && $seeCustomers ? "commerce/customers/{$order->customer_id}" : null,
                     ],
                     'used_at' => StoreTime::date($code->used_at, 'j M Y H:i') ?: null,
-                    'created_at' => StoreTime::date($code->created_at, 'j M Y H:i') ?: null,
+                    // The batch's day; the time is in the CSV and the sort (the column must stay narrow).
+                    'created_at' => StoreTime::date($code->created_at, 'j M Y') ?: null,
                     'deletable' => $code->order_id === null,
                 ];
             }),

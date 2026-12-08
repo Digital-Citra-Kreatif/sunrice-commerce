@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.120 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- **Voucher codes list fits the card at 1440px** with a used and switched-off code: Created shows the batch's date (the time stays in the CSV and the sort), so the ⋮ column stays in view.
+- One code reads "1 code" (summary and messages), not "1 codes".
+
 ## 0.6.119 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate; saved vouchers are unchanged.

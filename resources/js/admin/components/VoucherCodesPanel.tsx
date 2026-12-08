@@ -99,7 +99,7 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
     };
 
     const summary = [
-        t(':count codes', { count: codes.total }),
+        codes.total === 1 ? t('1 code') : t(':count codes', { count: codes.total }),
         t(':count used', { count: codes.used }),
         t(':count switched off', { count: codes.disabled }),
     ].join(' · ');
