@@ -58,6 +58,12 @@ final class TableQuery
         return $this;
     }
 
+    /** A `%term%` pattern for whereLike(), with LIKE's wildcards in the term escaped. */
+    public static function like(string $term): string
+    {
+        return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term).'%';
+    }
+
     /** @param list<string> $columns */
     public function searchable(array $columns): self
     {
@@ -89,7 +95,7 @@ final class TableQuery
             ($this->search)($this->builder, mb_substr($search, 0, 100));
             $this->meta['search'] = $search;
         } elseif ($search !== '' && $this->searchable !== []) {
-            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_substr($search, 0, 100)).'%';
+            $like = self::like(mb_substr($search, 0, 100));
             $this->builder->where(function (Builder $q) use ($like): void {
                 foreach ($this->searchable as $column) {
                     $q->orWhereLike($column, $like);

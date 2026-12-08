@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { inertia, t } from '../lib/sunrice';
-import { cellText, PER_PAGE, tableQuery, type TableMeta } from '../lib/table';
+import { cellText, PER_PAGE, SEARCH_DEBOUNCE_MS, searchChange, tableQuery, type TableMeta } from '../lib/table';
 import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, SearchIcon, XIcon } from './Icons';
 
@@ -13,7 +13,8 @@ const ui = Ui as unknown as Record<string, AnyComponent>;
 const useTablePreferences = (Ui as unknown as { useTablePreferences: (key: string, initial?: { columns?: string[] | null } | null) => { setColumns: (columns: string[] | null) => Promise<unknown> } }).useTablePreferences;
 
 export interface Column { key: string; label: string; sortable?: boolean; type?: string; /** Long text wraps (Column::$wrap). */ wrap?: boolean }
-export interface Filter { key: string; label: string; type: 'select'; options: Array<{ value: string; label: string }> }
+/** A select in the toolbar; a 'chip' filter is set by a link (e.g. ?product=12) and shows as a removable chip "Label: option ×". */
+export interface Filter { key: string; label: string; type: 'select' | 'chip'; options: Array<{ value: string; label: string }> }
 /** `confirm`: one question ("Delete the selected reviews for good?") or the dialog's words ({ title, description, confirmLabel, destructive }). */
 export interface BulkAction { key: string; label: string; variant?: 'destructive'; confirm?: ConfirmRequest | null }
 export interface Paginator<R> { data: R[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null; per_page: number }
@@ -72,16 +73,37 @@ export function DataTable(props: DataTableProps) {
     const mobileBadges = columns.filter((column) => column.type === 'badge' && props.mobileBadgeColumns?.includes(column.key));
     const bulk = (props.bulkActions ?? []).length > 0 && props.bulkUrl !== undefined;
     const ids = rows.data.map((r) => r.id).filter((id): id is number | string => id !== undefined);
-    const filters = props.filters ?? [];
+    const allFilters = props.filters ?? [];
+    const filters = allFilters.filter((f) => f.type !== 'chip');
     const inline = filters.slice(0, INLINE_FILTERS);
     const more = filters.slice(INLINE_FILTERS);
     const active = (key: string) => (meta.filters?.[key] ?? '') !== '';
     const activeMore = more.filter((f) => active(f.key)).length;
-    const anyActive = filters.some((f) => active(f.key)) || !!meta.search;
+    const chips = allFilters.filter((f) => f.type === 'chip' && active(f.key));
+    const anyActive = allFilters.some((f) => active(f.key)) || !!meta.search;
 
+    // The latest list state, for a debounced search that fires after a newer visit.
+    const metaRef = React.useRef(meta);
+    metaRef.current = meta;
     const visit = (changes: Partial<TableMeta> & { page?: number }) => {
         setSelected([]);
-        router.get(window.location.pathname, tableQuery(meta, changes), { preserveState: true, preserveScroll: true, replace: true });
+        router.get(window.location.pathname, tableQuery(metaRef.current, changes), { preserveState: true, preserveScroll: true, replace: true });
+    };
+    // Typing searches after a pause; emptying the box (its ×, Esc, backspace) shows the full list at once.
+    const searchInput = React.useRef<HTMLInputElement>(null);
+    const typing = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const stopTyping = () => { clearTimeout(typing.current); typing.current = undefined; };
+    React.useEffect(() => stopTyping, []);
+    // Back/forward or a link changes the list's search: show it unless the user is typing.
+    React.useEffect(() => {
+        if (document.activeElement !== searchInput.current) setSearch(meta.search ?? '');
+    }, [meta.search]);
+    const changeSearch = (value: string) => {
+        setSearch(value);
+        stopTyping();
+        const when = searchChange(value, metaRef.current.search);
+        if (when === 'now') visit({ search: '' });
+        if (when === 'later') typing.current = setTimeout(() => { typing.current = undefined; visit({ search: value.trim() }); }, SEARCH_DEBOUNCE_MS);
     };
     const setFilter = (key: string, value: string) => visit({ filters: { ...meta.filters, [key]: value === ALL ? '' : value } });
     const sortBy = (column: Column) => visit({ sort: column.key, direction: meta.sort === column.key && meta.direction === 'asc' ? 'desc' : 'asc' });
@@ -104,11 +126,34 @@ export function DataTable(props: DataTableProps) {
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-4">
             <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
-                <form className="cm:relative cm:w-full cm:max-w-xs" role="search" onSubmit={(e: React.FormEvent) => { e.preventDefault(); visit({ search }); }}>
+                <form className="commerce-table-search cm:relative cm:w-full cm:max-w-xs" role="search"
+                    onSubmit={(e: React.FormEvent) => { e.preventDefault(); stopTyping(); visit({ search: search.trim() }); }}>
                     <SearchIcon className="cm:pointer-events-none cm:absolute cm:top-1/2 cm:left-2.5 cm:size-4 cm:-translate-y-1/2 cm:text-muted-foreground" />
-                    <Input type="search" className="cm:pl-9" value={search} aria-label={t('Search')} placeholder={props.searchPlaceholder ?? t('Search…')}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)} />
+                    <Input ref={searchInput} type="search" className="commerce-table-search__input cm:pl-9 cm:pr-9" value={search} aria-label={t('Search')}
+                        placeholder={props.searchPlaceholder ?? t('Search…')}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => changeSearch(e.target.value)}
+                        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                            if (e.key === 'Escape' && search !== '') { e.preventDefault(); changeSearch(''); }
+                        }} />
+                    {search !== '' && (
+                        <button type="button" aria-label={t('Clear search')}
+                            onClick={() => { changeSearch(''); searchInput.current?.focus(); }}
+                            className="commerce-table-search__clear cm:absolute cm:top-1/2 cm:right-1.5 cm:inline-flex cm:size-7 cm:-translate-y-1/2 cm:items-center cm:justify-center cm:rounded-md cm:text-muted-foreground cm:hover:bg-accent cm:hover:text-accent-foreground">
+                            <XIcon className="cm:size-4" />
+                        </button>
+                    )}
                 </form>
+                {chips.map((filter) => (
+                    <span key={filter.key} className="commerce-table-chip cm:inline-flex cm:h-9 cm:items-center cm:gap-1 cm:rounded-md cm:border cm:bg-muted/60 cm:pr-1 cm:pl-3 cm:text-sm">
+                        <span className="cm:max-w-56 cm:truncate">
+                            {filter.label}: {filter.options.find((o) => o.value === meta.filters?.[filter.key])?.label ?? meta.filters?.[filter.key]}
+                        </span>
+                        <button type="button" aria-label={t('Remove filter :filter', { filter: filter.label })} onClick={() => setFilter(filter.key, '')}
+                            className="cm:inline-flex cm:size-7 cm:items-center cm:justify-center cm:rounded cm:text-muted-foreground cm:hover:bg-accent cm:hover:text-accent-foreground">
+                            <XIcon className="cm:size-4" />
+                        </button>
+                    </span>
+                ))}
                 {inline.map((filter) => filterSelect(filter, 'cm:w-40'))}
                 {more.length > 0 && (
                     <Popover>
@@ -126,7 +171,7 @@ export function DataTable(props: DataTableProps) {
                     </Popover>
                 )}
                 {anyActive && (
-                    <Button variant="ghost" onClick={() => { setSearch(''); visit({ search: '', filters: {} }); }}><XIcon /> {t('Clear')}</Button>
+                    <Button variant="ghost" onClick={() => { stopTyping(); setSearch(''); visit({ search: '', filters: {} }); }}><XIcon /> {t('Clear')}</Button>
                 )}
                 {choosable && (
                     <DropdownMenu>

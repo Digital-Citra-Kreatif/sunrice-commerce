@@ -14,6 +14,7 @@ use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductDefaults;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
+use Sunrice\Commerce\Reviews\Models\Review;
 
 /** JSON for the product editor control. */
 class ProductApiController extends Controller
@@ -56,6 +57,9 @@ class ProductApiController extends Controller
             'sync_error' => $product->sync_error,
             'synced_at' => $product->synced_at?->toIso8601String(),
             'sales_count' => $product->sales_count,
+            // The editor's "Reviews (n)" link to Shop → Reviews for this product.
+            'reviews_count' => commerce_feature('reviews') && $request->user()->can('commerce.reviews.manage')
+                ? Review::query()->where('product_id', $product->id)->count() : null,
             'stock_adjustment' => commerce_feature('inventory') && $request->user()->can('commerce.inventory.adjust')
                 ? ['reasons' => AdjustStock::REASONS] : null,
             'variants' => $product->variants()->get()->mapWithKeys(fn (Variant $v) => [$v->uid => [

@@ -2238,5 +2238,9 @@
     "1 shipment": "1 pengiriman",
     ":count shipments": ":count pengiriman",
     "1 event": "1 catatan",
-    ":count events": ":count catatan"
+    ":count events": ":count catatan",
+    "Clear search": "Hapus pencarian",
+    "Remove filter :filter": "Hapus filter :filter",
+    "Search reviews or products": "Cari ulasan atau produk",
+    "Reviews (:count)": "Ulasan (:count)"
 }

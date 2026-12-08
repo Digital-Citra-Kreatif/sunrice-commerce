@@ -880,6 +880,11 @@ write a review on its page (`<x-commerce::reviews :entry="$entry" />`).
 - Staff with `commerce.reviews.manage` can record a review from a buyer in Shop → Products → Reviews.
   Enter the paid order number and select its product. The system takes the buyer identity from the
   order. Staff can edit the rating, title, text, reply and status, or delete a review.
+- The Reviews list's search finds the reviewer's name or email, the review's title or text, and the
+  product: its title (any language), a variant's SKU or name. `?product=<id>` (a `commerce_products`
+  id, also `filters[product]`) opens the list for one product, shown as a removable
+  "Product: Senja Sofa ×" chip that **Clear** removes too; it combines with the search and the other
+  filters. The product editor links there as **Reviews (n)** when the product has reviews.
 - The storefront form has a honeypot and takes 5 reviews an hour from an address.
 - Approved reviews make the product's rating (`commerce_products.rating_count` and
   `rating_average`), shown on cards, under the product's title and in its JSON-LD

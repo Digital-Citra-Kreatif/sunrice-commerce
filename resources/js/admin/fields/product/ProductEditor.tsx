@@ -87,13 +87,20 @@ export default function ProductEditor({ field, value: raw, onChange, errors, id 
                 </div>
             )}
             {error && <p role="alert" className="cm:text-sm cm:text-destructive">{error}</p>}
-            <div role="tablist" aria-label={t('Product data')} className="cm:flex cm:flex-wrap cm:gap-x-2 cm:border-b">
-                {tabs.map((tab) => (
-                    <button key={tab.key} type="button" id={`${id}-tab-${tab.key}`} role="tab" aria-controls={`${id}-panel`} aria-selected={tab.key === active.key} onClick={() => setCurrent(tab.key)}
-                        className={cn('cm:-mb-px cm:border-b-2 cm:px-3 cm:py-2 cm:text-sm', tab.key === active.key ? 'cm:border-primary cm:font-medium' : 'cm:border-transparent cm:text-muted-foreground cm:hover:text-foreground')}>
-                        {tab.label}
-                    </button>
-                ))}
+            <div className="cm:flex cm:flex-wrap cm:items-end cm:gap-x-2 cm:border-b">
+                <div role="tablist" aria-label={t('Product data')} className="cm:flex cm:flex-wrap cm:gap-x-2">
+                    {tabs.map((tab) => (
+                        <button key={tab.key} type="button" id={`${id}-tab-${tab.key}`} role="tab" aria-controls={`${id}-panel`} aria-selected={tab.key === active.key} onClick={() => setCurrent(tab.key)}
+                            className={cn('cm:-mb-px cm:border-b-2 cm:px-3 cm:py-2 cm:text-sm', tab.key === active.key ? 'cm:border-primary cm:font-medium' : 'cm:border-transparent cm:text-muted-foreground cm:hover:text-foreground')}>
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+                {live && (live.reviews_count ?? 0) > 0 && (
+                    <a href={adminUrl(`commerce/reviews?product=${live.id}`)} className="cm:ml-auto cm:px-1 cm:py-2 cm:text-sm cm:text-muted-foreground cm:underline-offset-4 cm:hover:text-foreground cm:hover:underline">
+                        {t('Reviews (:count)', { count: live.reviews_count ?? 0 })}
+                    </a>
+                )}
             </div>
             <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${active.key}`}>{active.render(tabProps)}</div>
         </div>

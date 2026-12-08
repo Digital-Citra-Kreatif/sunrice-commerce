@@ -59,6 +59,9 @@ export interface EditorConfig {
 
 /** Live data from commerce/api/products/{entry}. */
 export interface LiveProduct {
+    id: number;
+    /** Reviews of the product, for staff who manage them (null otherwise). */
+    reviews_count?: number | null;
     sync_status: 'ok' | 'failed';
     sync_error: string | null;
     synced_at: string | null;
