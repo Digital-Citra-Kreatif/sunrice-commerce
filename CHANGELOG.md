@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.102 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
+
+### Changed
+
+- **The cart says when it changed.** After a quantity change or a removal on the cart page (and in the mini-cart drawer), a small toast with a check says "Cart updated" / "Item removed" (id: "Keranjang diperbarui" / "Barang dihapus") for 2.5 s, where the add-to-cart toast shows (centred above the checkout bar on phones; in the drawer, under its header). Quick + + + clicks keep one toast and restart its time, nothing stacks, and it doesn't move the page. The line total and totals still fade in once. It is the one announcement for screen readers (`role=status`), so the line no longer carries a hidden "Your cart was updated.". Limits and refusals stay under their line. Answers of `cart/items/{id}` and the cart API carry it as `toast` (new keys `storefront.cart.toast_updated`, `toast_removed`).
+
+### Fixed
+
+- **No focus ring around a quantity stepper after a mouse click.** Pressing Shift, Caps Lock or Print Screen on their own (for example the start of a screenshot shortcut) switched the page to keyboard mode, so the stepper just clicked drew its dark keyboard ring. Keys that move nothing no longer do; Tab and the other moving keys still show the ring.
+
 ## 0.6.101 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.

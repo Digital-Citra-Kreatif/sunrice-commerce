@@ -29,6 +29,7 @@ it('answers a quantity change with the lines, the summary, the line’s message 
         ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('line.item', $item->id)->assertJsonPath('line.code', 'updated')
         ->assertJsonPath('message', __('commerce::storefront.cart.updated'))->assertJsonPath('error', null)
+        ->assertJsonPath('toast', __('commerce::storefront.cart.toast_updated'))
         ->assertJsonPath('cart.count', 4)->assertJsonPath('items', trans_choice('commerce::storefront.cart.items', 4, ['count' => 4]))
         ->assertJsonPath('empty', null)
         ->json();
@@ -38,11 +39,11 @@ it('answers a quantity change with the lines, the summary, the line’s message 
     $message = $lines->getElementById('cart-line-'.$item->id.'-message');
     expect($line?->querySelector('input[name=quantity]')?->getAttribute('value'))->toBe('3')
         ->and($line?->querySelector('form[data-commerce-cart-quantity]'))->not->toBeNull()
-        ->and($message?->hasAttribute('hidden'))->toBeFalse()
-        ->and($message?->querySelector('.commerce-line-notice__message--updated'))->not->toBeNull()
+        // 0.6.102: the toast says "Cart updated" (role=status); the line doesn't say it again, even to screen readers.
+        ->and($message?->hasAttribute('hidden'))->toBeTrue()
+        ->and($message?->querySelector('.commerce-line-notice__message--updated'))->toBeNull()
         ->and($lines->querySelectorAll('[data-commerce-cart-line]')->length)->toBe(2)
-        // Only the changed line says something.
-        ->and($lines->querySelectorAll('[data-commerce-line-message]:not([hidden])')->length)->toBe(1)
+        ->and($lines->querySelectorAll('[data-commerce-line-message]:not([hidden])')->length)->toBe(0)
         ->and($lines->querySelector('.commerce-cart__continue'))->not->toBeNull()
         ->and($json['summary'])->toStartWith('<aside class="commerce-cart__summary"')->toContain('data-commerce-summary');
 
@@ -68,7 +69,7 @@ it('puts a limit or a refusal on the line, as the redirect does', function () {
     $item = $cart->items()->sole();
 
     $limited = $this->patchJson("/cart/items/{$item->id}", ['quantity' => 5])->assertOk()
-        ->assertJsonPath('line.code', 'out_of_stock')->assertJsonPath('cart.count', 2)->json();
+        ->assertJsonPath('line.code', 'out_of_stock')->assertJsonPath('cart.count', 2)->assertJsonPath('toast', null)->json();
     $input = inPlaceLines($limited['lines'])->querySelector('#cart-line-'.$item->id.' input[name=quantity]');
     expect($input?->getAttribute('value'))->toBe('2')
         ->and($input?->getAttribute('max'))->toBe('2')
@@ -76,7 +77,7 @@ it('puts a limit or a refusal on the line, as the redirect does', function () {
 
     $this->large->update(['min_qty' => 2, 'qty_step' => 2, 'stock_quantity' => 10]);
     $refused = $this->patchJson("/cart/items/{$item->id}", ['quantity' => 3])->assertStatus(422)
-        ->assertJsonPath('line.error', true)->json();
+        ->assertJsonPath('line.error', true)->assertJsonPath('toast', null)->json();
     expect($refused['lines'])->toContain('commerce-line-notice__message--error')
         ->and($refused['summary'])->toContain('data-commerce-summary');
 });
@@ -98,6 +99,7 @@ it('removes a line in place, and swaps in the empty cart once the last one goes'
 
     $json = $this->deleteJson("/cart/items/{$large->id}")->assertOk()
         ->assertJsonPath('message', __('commerce::storefront.cart.removed'))->assertJsonPath('line', null)
+        ->assertJsonPath('toast', __('commerce::storefront.cart.toast_removed'))
         ->assertJsonPath('cart.count', 1)->assertJsonPath('empty', null)->json();
     $lines = inPlaceLines($json['lines']);
     expect($lines->getElementById('cart-line-'.$large->id))->toBeNull()
@@ -128,4 +130,20 @@ it('points page links at the cart page, not at the form’s address', function (
     expect($lines->getElementById('cart-line-'.$item->id))->not->toBeNull()
         ->and($lines->querySelector('.commerce-pagination a')?->getAttribute('href'))->toContain('/cart?page=1')
         ->and($lines->querySelector('.commerce-pagination a')?->getAttribute('href'))->not->toContain('/cart/items/');
+});
+
+it('0.6.102: the drawer’s cart API says "Cart updated" / "Item removed" as a toast; a line that got fewer says why instead', function () {
+    $this->large->update(['track_stock' => true, 'stock_quantity' => 2, 'backorders' => 'no']);
+    $cart = cartWith([[$this->mug, 1], [$this->large, 1]]);
+    [$mug, $large] = [$cart->items()->where('variant_id', $this->mug->id)->sole(), $cart->items()->where('variant_id', $this->large->id)->sole()];
+
+    $this->patchJson("/commerce/api/cart/items/{$mug->id}?drawer=1", ['quantity' => 2])->assertOk()
+        ->assertJsonPath('toast', __('commerce::storefront.cart.toast_updated'))->assertJsonMissingPath('line');
+    $this->patchJson("/commerce/api/cart/items/{$large->id}?drawer=1", ['quantity' => 5])->assertOk()
+        ->assertJsonMissingPath('toast')->assertJsonPath('line.code', 'out_of_stock');
+    $this->deleteJson("/commerce/api/cart/items/{$large->id}?drawer=1")->assertOk()
+        ->assertJsonPath('toast', __('commerce::storefront.cart.toast_removed'));
+    expect(__('commerce::storefront.cart.toast_updated', [], 'en'))->toBe('Cart updated')
+        ->and(__('commerce::storefront.cart.toast_updated', [], 'id'))->toBe('Keranjang diperbarui')
+        ->and(__('commerce::storefront.cart.toast_removed', [], 'en'))->toBe('Item removed');
 });

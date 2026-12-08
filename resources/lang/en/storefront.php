@@ -231,6 +231,9 @@ return [
         'split' => ':sale_count × :sale_price sale + :regular_count × :regular_price',
         'updated' => 'Your cart was updated.',
         'removed' => 'The item was removed.',
+        // 0.6.102: the short toast after a change made in place (cart page, drawer).
+        'toast_updated' => 'Cart updated',
+        'toast_removed' => 'Item removed',
         'full' => 'Your cart is full (:count products). Remove one to add another.',
         'merge_full' => 'Your cart holds up to :count products, so :left from before you signed in were not added.',
         'more_lines' => 'and :count more',

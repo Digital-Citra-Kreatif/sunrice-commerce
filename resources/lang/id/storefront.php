@@ -226,6 +226,9 @@ return [
         'split' => ':sale_count × :sale_price promo + :regular_count × :regular_price',
         'updated' => 'Keranjang diperbarui.',
         'removed' => 'Barang dihapus dari keranjang.',
+        // 0.6.102
+        'toast_updated' => 'Keranjang diperbarui',
+        'toast_removed' => 'Barang dihapus',
         'full' => 'Keranjang sudah penuh (:count produk). Hapus satu untuk menambah yang lain.',
         'merge_full' => 'Keranjang maksimal :count produk, jadi :left produk dari sebelum Anda masuk tidak ditambahkan.',
         'more_lines' => 'dan :count lainnya',

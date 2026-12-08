@@ -128,7 +128,7 @@ class CartController
             return $this->linesResponse($request, null, error: $e->getMessage(), status: $e->reason === 'not_found' ? 404 : 422);
         }
 
-        return $this->linesResponse($request, null, __('commerce::storefront.cart.removed'));
+        return $this->linesResponse($request, null, __('commerce::storefront.cart.removed'), toast: __('commerce::storefront.cart.toast_removed'));
     }
 
     /**
@@ -136,14 +136,18 @@ class CartController
      * `lines` (cart.lines, the inside of [data-commerce-cart-lines]), `summary` (cart.summary,
      * [data-commerce-summary]), `items` ("3 items", [data-commerce-cart-items]), `line` (the
      * answer about the changed line, also in its HTML: partials.cart-line-messages), `message` /
-     * `error` (said about the cart), and `cart` (CartView, for the header count). Once the last
-     * line is gone, `empty` holds the whole cart (<x-commerce::cart>, its empty state) instead of
-     * lines and summary.
+     * `error` (said about the cart), `toast` (0.6.102: "Cart updated" / "Item removed", shown by
+     * commerce.js as one short status toast), and `cart` (CartView, for the header count). Once the
+     * last line is gone, `empty` holds the whole cart (<x-commerce::cart>, its empty state) instead
+     * of lines and summary.
      */
-    protected function linesResponse(Request $request, ?LineFeedback $feedback, ?string $message = null, ?string $error = null, int $status = 200): JsonResponse
+    protected function linesResponse(Request $request, ?LineFeedback $feedback, ?string $message = null, ?string $error = null, int $status = 200, ?string $toast = null): JsonResponse
     {
+        // 0.6.102: a plain "updated" is said by the toast (role=status), so the line doesn't say it again.
+        $done = $feedback !== null && ! $feedback->error && $feedback->code === 'updated';
+        $toast ??= $done ? __('commerce::storefront.cart.toast_updated') : null;
         // The line partial reads the answer where it reads it after a redirect: this request's session.
-        if ($feedback !== null) {
+        if ($feedback !== null && ! $done) {
             $request->session()->now(LineFeedback::SESSION_KEY, $feedback->toArray());
         }
         $cart = CartView::for(app(CartManager::class)->current());
@@ -155,6 +159,7 @@ class CartController
         return tap(response()->json([
             'message' => $message ?? $feedback?->message,
             'error' => $error,
+            'toast' => $toast,
             'line' => $feedback?->toArray(),
             'lines' => $empty ? null : view(Layout::view('cart.lines'), ['cart' => $cart, 'lines' => $component->lines,
                 'continueShopping' => app(ShoppingDestination::class)->url()])->render(),
