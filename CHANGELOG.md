@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.119 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate; saved vouchers are unchanged.
+
+### Changed
+
+- **Voucher editor reorganised** (Shop → Vouchers → a voucher). Cards in order: **Basics** (name, terms), **How shoppers get it**, **Visibility** (Active, Show on product pages), **Discount**, **Products**, **Requirements**, **Customers and limits** (who can use it, uses, combining, priority), **Schedule**. No more switches floating beside unrelated inputs; text inputs keep a readable width; shorter help texts (en + id).
+- **How shoppers get it** is one choice instead of two switches that could contradict each other: *Shoppers enter a code*, *Applied automatically* (no Code field) or *Single-use codes* (the code becomes the batch prefix; the Generate/Download card shows once saved as single-use). It is stored as before (`automatic`, `unique_codes`); the form's value is `mode` (`SaveVoucher::MODE_*`). MCP agents and API callers may still send `automatic` / `unique_codes`, which win over `mode`.
+- "Show on product pages" now says what it does since 0.6.83: listed vouchers apply automatically in the cart when the order qualifies.
+- Voucher header: the voucher's name as title, then its status badge, its code as a badge that copies it, and "Used N times". The Discount select is labelled "Discount type".
+- Every schema form (vouchers, flash sales, loyalty rules, pricing rules, settings, …): a switch's help sits under its label, not under the switch; two switches with help side by side line up at the top; Delete in the header is an outline trash icon before Save, as in the CMS entry editor (still with the styled confirm). Selects can be drawn as radio cards (`config.display: 'radio'`, each option's `hint` as its second line).
+
 ## 0.6.118 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

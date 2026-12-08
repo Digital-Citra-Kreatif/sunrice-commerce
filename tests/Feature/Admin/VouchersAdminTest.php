@@ -56,7 +56,7 @@ it('requires a unique code unless automatic', function () {
 it('saves spend tiers and shows the single-use codes panel', function () {
     actingAsSuperAdmin();
     $this->post('/admin/commerce/vouchers', ['values' => [
-        'name' => 'Belanja 20jt', 'code' => 'BELANJA20JT', 'active' => true, 'type' => 'percent', 'percent' => null, 'audience' => 'everyone',
+        'name' => 'Belanja 20jt', 'code' => 'BELANJA20JT', 'mode' => 'single_use', 'active' => true, 'type' => 'percent', 'percent' => null, 'audience' => 'everyone',
         'tiers' => [['min_subtotal' => 20000000, 'percent' => 10], ['min_subtotal' => 10000000, 'percent' => 5]],
     ]])->assertSessionHasNoErrors();
     $voucher = Voucher::query()->sole();
@@ -66,6 +66,7 @@ it('saves spend tiers and shows the single-use codes panel', function () {
 
     $this->get("/admin/commerce/vouchers/{$voucher->id}/edit")->assertOk()->assertInertia(fn ($p) => $p
         ->where('form.values.tiers.1.percent', 10)
+        // The batch panel shows for single-use codes (0.6.119: not for a plain code).
         ->where('codes.total', 0)
         ->where('codes.prefix', 'BELANJA20JT'));
     $this->get('/admin/commerce/vouchers')->assertSee('Tiers: from Rp10.000.000 5%', false);
@@ -105,4 +106,36 @@ it('saves "Not for items at a bulk price" next to "Not for items already on sale
     expect($voucher->fresh()->exclude_bulk_priced)->toBeFalse();
     $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => ['name' => 'No bulk', 'code' => 'NOBULK', 'active' => true, 'type' => 'percent', 'percent' => 10,
         'audience' => 'everyone', 'exclude_bulk_priced' => 'nope']])->assertSessionHasErrors('values.exclude_bulk_priced');
+});
+
+it('maps "How shoppers get it" to the automatic and single-use switches and back, both ways (0.6.119)', function () {
+    actingAsSuperAdmin();
+    $base = ['active' => true, 'type' => 'percent', 'percent' => 10, 'audience' => 'everyone'];
+
+    // Each mode saves as the two switches did, and opens as the same mode.
+    foreach ([['code', 'MODECODE', false, false], ['automatic', null, true, false], ['single_use', 'MODEBATCH', false, true]] as [$mode, $code, $automatic, $unique]) {
+        $this->post('/admin/commerce/vouchers', ['values' => [...$base, 'name' => "Mode {$mode}", 'mode' => $mode, 'code' => $code ?? 'IGNORED']])->assertSessionHasNoErrors();
+        $voucher = Voucher::query()->where('name', "Mode {$mode}")->sole();
+        expect($voucher->automatic)->toBe($automatic)->and((bool) $voucher->unique_codes)->toBe($unique)->and($voucher->code)->toBe($code);
+        $this->get("/admin/commerce/vouchers/{$voucher->id}/edit")->assertOk()->assertInertia(fn ($p) => $p->where('form.values.mode', $mode));
+        // Saving it again unchanged keeps it as it was.
+        $this->put("/admin/commerce/vouchers/{$voucher->id}", ['values' => [...$base, 'name' => "Mode {$mode}", 'mode' => $mode, 'code' => $code]])->assertSessionHasNoErrors();
+        expect($voucher->fresh()->automatic)->toBe($automatic)->and((bool) $voucher->fresh()->unique_codes)->toBe($unique)->and($voucher->fresh()->code)->toBe($code);
+    }
+
+    // A voucher saved before the choice existed (both switches as stored) opens as its mode; the batch panel only for single-use.
+    $old = Voucher::query()->create(['name' => 'Old batch', 'code' => 'OLDBATCH', 'automatic' => false, 'unique_codes' => true, 'active' => true, 'type' => 'percent', 'value' => 500, 'audience' => 'everyone']);
+    $this->get("/admin/commerce/vouchers/{$old->id}/edit")->assertInertia(fn ($p) => $p->where('form.values.mode', 'single_use')->where('codes.enabled', true));
+    $plain = Voucher::query()->where('name', 'Mode code')->sole();
+    $this->get("/admin/commerce/vouchers/{$plain->id}/edit")->assertInertia(fn ($p) => $p->where('codes', null)->where('copy.text', 'MODECODE')->where('status.label', 'Active'));
+
+    // The older switches (MCP agents, API callers) still work and win over the mode.
+    $this->put("/admin/commerce/vouchers/{$old->id}", ['values' => [...$base, 'name' => 'Old batch', 'code' => 'OLDBATCH', 'automatic' => false, 'unique_codes' => false]])->assertSessionHasNoErrors();
+    expect((bool) $old->fresh()->unique_codes)->toBeFalse();
+    $this->put("/admin/commerce/vouchers/{$old->id}", ['values' => [...$base, 'name' => 'Old batch', 'mode' => 'code', 'code' => 'OLDBATCH', 'unique_codes' => true]])->assertSessionHasNoErrors();
+    expect((bool) $old->fresh()->unique_codes)->toBeTrue()->and($old->fresh()->automatic)->toBeFalse();
+
+    // An unknown mode is refused; a code is required unless automatic.
+    $this->put("/admin/commerce/vouchers/{$old->id}", ['values' => [...$base, 'name' => 'Old batch', 'mode' => 'nope', 'code' => 'OLDBATCH']])->assertSessionHasErrors('values.mode');
+    $this->post('/admin/commerce/vouchers', ['values' => [...$base, 'name' => 'No code', 'mode' => 'single_use', 'code' => '']])->assertSessionHasErrors('values.code');
 });

@@ -162,8 +162,8 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
                 <CardTitle>{t('Single-use codes')}</CardTitle>
                 <CardDescription>
                     {codes.total > 0
-                        ? (codes.enabled ? t('Each works once; only these codes apply.') : t('Each works once; only these codes apply once “Single-use codes only” is on.'))
-                        : t('Make a batch of unique codes (for example one per email or WhatsApp contact). Each works once, with this voucher’s discount and conditions.')}
+                        ? (codes.enabled ? t('Each works once; only these codes apply.') : t('Each works once. They apply only while “Single-use codes” is chosen.'))
+                        : t('Make a batch of unique codes, for example one per email or WhatsApp contact. Each works once.')}
                 </CardDescription>
             </CardHeader>
             <CardContent className="cm:grid cm:gap-6">
