@@ -1,10 +1,10 @@
-import { i as p, R as g, j as n, z as B, b as t, c as q, S as r, t as i, F as H } from "./main-BvQXxWqS.js";
+import { i as p, R as g, j as n, B as T, b as t, c as q, S as r, t as i, F as H } from "./main-DrLT4sIq.js";
 function R({ sections: f, mode: a, groups: b, updateUrl: y }) {
-  const { Card: v, CardContent: x, CardHeader: k, CardTitle: w, Switch: C, Button: d, Dialog: S, DialogContent: N, DialogDescription: j, DialogFooter: D, DialogHeader: F, DialogTitle: _ } = q, { errors: o } = p.usePage().props, [l, s] = g.useState(null), [T, m] = g.useState(null), h = (c, e) => {
+  const { Card: v, CardContent: x, CardHeader: k, CardTitle: w, Switch: C, Button: d, Dialog: S, DialogContent: N, DialogDescription: j, DialogFooter: D, DialogHeader: F, DialogTitle: _ } = q, { errors: o } = p.usePage().props, [l, s] = g.useState(null), [B, m] = g.useState(null), h = (c, e) => {
     m(c.key), p.router.put(y.replace("__key__", c.key), { on: e }, { preserveScroll: !0, onFinish: () => m(null) });
   };
   return /* @__PURE__ */ n(
-    B,
+    T,
     {
       sections: f,
       current: "features",
@@ -36,7 +36,7 @@ function R({ sections: f, mode: a, groups: b, updateUrl: y }) {
               {
                 id: `feature-${e.key}`,
                 checked: e.switched_on,
-                disabled: e.core || T === e.key,
+                disabled: e.core || B === e.key,
                 onCheckedChange: (u) => !u && e.dependents.length > 0 ? s(e) : h(e, u)
               }
             )

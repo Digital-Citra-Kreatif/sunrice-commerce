@@ -1,15 +1,15 @@
-import { i as y, R as g, d as _, u as D, a as p, t as a, j as c, b as t, P as S, c as N, l as q, S as C, m as $, n as I } from "./main-BvQXxWqS.js";
-import { D as F } from "./DataTable-CpF6aXsM.js";
+import { i as y, R as g, d as _, u as D, a as p, t as a, j as c, b as t, P as S, c as N, o as q, S as C, q as $, e as I } from "./main-DrLT4sIq.js";
+import { D as F } from "./DataTable-BtYqW0IS.js";
 const A = { in_stock: "ok", out_of_stock: "error", backorder: "warning" }, B = (n) => ({ in_stock: a("In stock"), out_of_stock: a("Out of stock"), backorder: a("On backorder") })[n] ?? n.replace(/_/g, " ");
 function E({ row: n, reasons: u, onClose: d }) {
-  const { Dialog: o, DialogContent: l, DialogHeader: r, DialogTitle: i, DialogDescription: b, DialogFooter: x, Button: f, Input: k, Label: m } = N, s = y.useForm({ mode: "add", quantity: 0, reason: "manual", note: "" }), [h, v] = g.useState(null);
+  const { Dialog: i, DialogContent: l, DialogHeader: r, DialogTitle: o, DialogDescription: b, DialogFooter: x, Button: f, Input: k, Label: m } = N, s = y.useForm({ mode: "add", quantity: 0, reason: "manual", note: "" }), [h, v] = g.useState(null);
   g.useEffect(() => {
     $(p(`commerce/inventory/${n.id}/history`)).then((e) => v(e.data)).catch(() => v([]));
   }, [n.id]);
   const j = s.data.mode === "set" ? s.data.quantity : (n.stock_quantity ?? 0) + s.data.quantity;
-  return /* @__PURE__ */ t(o, { open: !0, onOpenChange: (e) => !e && d(), children: /* @__PURE__ */ c(l, { className: "cm:max-w-lg", children: [
+  return /* @__PURE__ */ t(i, { open: !0, onOpenChange: (e) => !e && d(), children: /* @__PURE__ */ c(l, { className: "cm:max-w-lg", children: [
     /* @__PURE__ */ c(r, { children: [
-      /* @__PURE__ */ t(i, { children: a("Adjust stock") }),
+      /* @__PURE__ */ t(o, { children: a("Adjust stock") }),
       /* @__PURE__ */ c(b, { children: [
         n.product_title,
         n.sku ? ` · ${n.sku}` : "",
@@ -75,7 +75,7 @@ function E({ row: n, reasons: u, onClose: d }) {
   ] }) });
 }
 function P(n) {
-  const { Button: u } = N, { Link: d } = y, [o, l] = g.useState(null);
+  const { Button: u } = N, { Link: d } = y, [i, l] = g.useState(null);
   return _(), D([{ label: a("Shop"), href: p("commerce") }, { label: a("Inventory") }]), /* @__PURE__ */ c("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ t(S, { title: a("Inventory"), description: a("Stock of every product variant. Every change is recorded.") }),
     /* @__PURE__ */ t(
@@ -84,17 +84,17 @@ function P(n) {
         ...n,
         searchPlaceholder: a("Search products or SKUs…"),
         onRowClick: n.can.adjust ? (r) => l(r) : void 0,
-        renderCell: (r, i) => {
-          if (i.key === "product_title" && r.edit_url) return /* @__PURE__ */ c("span", { className: "cm:inline-flex cm:items-center cm:gap-2", children: [
+        renderCell: (r, o) => {
+          if (o.key === "product_title" && r.edit_url) return /* @__PURE__ */ c("span", { className: "cm:inline-flex cm:items-center cm:gap-2", children: [
             r.product_title,
             /* @__PURE__ */ t(u, { asChild: !0, variant: "ghost", size: "icon", className: "cm:size-8 cm:shrink-0", children: /* @__PURE__ */ t(d, { href: r.edit_url, title: a("Edit product"), "aria-label": a("Edit product :name", { name: r.product_title }), children: /* @__PURE__ */ t(q, {}) }) })
           ] });
-          if (i.key === "status") return /* @__PURE__ */ t(C, { tone: r.low ? "warning" : A[r.status], children: r.low ? a("Low") : B(r.status) });
-          if (i.key === "stock_quantity") return r.track_stock ? r.stock_quantity : /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: "—" });
+          if (o.key === "status") return /* @__PURE__ */ t(C, { tone: r.low ? "warning" : A[r.status], children: r.low ? a("Low") : B(r.status) });
+          if (o.key === "stock_quantity") return r.track_stock ? r.stock_quantity : /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: "—" });
         }
       }
     ),
-    o && /* @__PURE__ */ t(E, { row: o, reasons: n.reasons, onClose: () => l(null) })
+    i && /* @__PURE__ */ t(E, { row: i, reasons: n.reasons, onClose: () => l(null) })
   ] });
 }
 export {

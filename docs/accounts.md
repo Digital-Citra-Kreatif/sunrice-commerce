@@ -242,9 +242,32 @@ account (Registered, or Guest for a customer staff made for a manual order who h
   marketing consent, sign-up date, city and province. Exports are recorded in the activity log.
 - Sort by name, email, orders, amount spent, last order or sign-up date.
 
-**A customer's page**: profile, language, addresses, statistics, the 20 latest orders, the staff
-note and, for registered customers, whether the email is verified, their roles and the linked Google
-account.
+**A customer's page** is laid out like an order's page: the name with email (mail link) and
+phone (WhatsApp link), each with a copy button; badges for Registered / No account yet, email
+verified, their customer roles, marketing consent and a deletion request; and a ⋮ menu (View all
+orders, Adjust points, Send password reset link, Mark email verified, Remove personal data…, each
+only with its permission). Below it:
+
+- **Figures**: orders, total spent, average order, last order (how long ago, and the date) and,
+  with loyalty on, the points balance.
+- **Orders** (`commerce.orders.view`): the 10 latest, drawn like the Orders list (number, date,
+  status, payment, items, total), and **View all orders**, which opens Orders filtered to this
+  customer (`?filters[customer]={id}`; the filter shows in the toolbar while it's on and clears with
+  the others).
+- **Loyalty points** (the `loyalty` feature and `commerce.loyalty.manage`): balance and its value,
+  points expiring within `loyalty.expiry_reminder_days` (14), the 5 latest movements, and links to
+  the full history and the adjust form.
+- **Addresses**: saved addresses with their default labels and a link to the map pin, read-only.
+- **Cart and wishlist**: what's in their active cart and the 6 newest wishlist items.
+- **Profile** (name, phone, marketing consent, staff note) and **Customer roles**, saved with one
+  Save button; leaving with unsaved changes asks first.
+- **Account**: email verified (with the date), created, last sign-in (with how: password, emailed
+  code, Google…) and the ways they can sign in. The last sign-in is kept on the customer record
+  (`meta.last_sign_in`, `Customers\Listeners\RecordLastSignIn`) from Commerce 0.6.115 on: older
+  sign-ins aren't known.
+
+Cards fold from their header; each staff member's folded cards are remembered (the panel
+preference `commerce.cards.customers`).
 
 | Action | Permission | What it does |
 | --- | --- | --- |
@@ -253,9 +276,13 @@ account.
 | Mark email verified | `commerce.customers.edit` | Verifies the email without the link, as the account package does it |
 | Anonymize | `commerce.customers.delete` | Removes personal data (below) |
 
-Only roles without admin access, and with less access than your own (Sunrice's
-[who can manage whom](https://github.com/Digital-Citra-Kreatif/sunrice-cms/blob/main/docs/permissions.md#who-can-manage-whom)),
-can be given or taken away here; the account's other roles, including staff roles, are kept. Staff
+Only customer roles can be given or taken away here: never the super admin role, a role that opens
+the admin or a staff role (Settings → Accounts' staff roles), and only roles with less access than
+your own (Sunrice's
+[who can manage whom](https://github.com/Digital-Citra-Kreatif/sunrice-cms/blob/main/docs/permissions.md#who-can-manage-whom)).
+Asking for another role is refused with a message ("That role can't be given from a customer's
+page."), not quietly dropped. The account's other roles, including staff roles, are kept and shown
+("Also has …, managed in Users"). Staff
 accounts can't be anonymized here: they are managed in Users. Edits, verifications and
 anonymizations are recorded in Sunrice's activity log (type `customer`).
 

@@ -49,7 +49,8 @@ it('lists, filters, edits and anonymizes customers', function () {
     Role::findOrCreate('Agent', 'web')->givePermissionTo(Permission::findOrCreate('sunrice.ai-access', 'web'));
     $this->get("/admin/commerce/customers/{$registered->id}")->assertInertia(fn (AssertableInertia $page) => $page
         ->where('roleOptions', fn ($options) => ! collect($options)->contains('Agent') && collect($options)->contains('Reseller')));
-    $this->put("/admin/commerce/customers/{$registered->id}", ['roles' => ['Customer', 'Agent']])->assertSessionHasNoErrors();
+    // Asked for anyway: refused with a message, not quietly dropped (0.6.115).
+    $this->put("/admin/commerce/customers/{$registered->id}", ['roles' => ['Customer', 'Agent']])->assertSessionHasErrors('roles.1');
     expect($user->fresh()->hasRole('Agent'))->toBeFalse()
         ->and(Profile::forUser($user)->accepts_marketing)->toBeTrue()
         ->and($registered->fresh()->phone)->toBe('+6281211112222');

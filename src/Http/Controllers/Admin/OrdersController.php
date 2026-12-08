@@ -22,6 +22,7 @@ use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Analytics\Day;
 use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
+use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Documents\Documents;
 use Sunrice\Commerce\Loyalty\Loyalty;
@@ -90,7 +91,7 @@ class OrdersController extends Controller
             'createUrl' => $request->user()->can('commerce.orders.create') ? 'commerce/orders/create' : null,
             'createLabel' => 'New order',
             ...$this->tableProps(self::TABLE, $table, $columns, $rows->through(fn (Model $o) => $o instanceof Order ? $this->row($o, $money) : []),
-                $this->filters(), $this->bulkActions($request)),
+                $this->filters($table->meta()['filters']['customer'] ?? null), $this->bulkActions($request)),
             'visibleColumns' => $saved['columns'] ?? ['number', 'date', 'customer', 'status', 'payment', 'fulfillment', 'total'],
             'mobileBadgeColumns' => ['status', 'payment', 'fulfillment'],
             'bulkUrl' => route('sunrice.admin.commerce.orders.bulk', [], false),
@@ -808,6 +809,8 @@ class OrdersController extends Controller
                     : $q,
             })
             ->filter('trashed', fn (Builder $q, mixed $v) => $v === 'only' ? $q->whereNotNull('deleted_at') : $q)
+            // One customer's orders ("View all orders" on the customer page).
+            ->filter('customer', fn (Builder $q, mixed $v) => $q->where('customer_id', (int) $v))
             ->sortable(['number', 'placed_at', 'total', 'status'])
             ->apply($request);
         if (($table->meta()['filters']['trashed'] ?? null) !== 'only') {
@@ -841,8 +844,12 @@ class OrdersController extends Controller
         ];
     }
 
-    /** @return array<string, mixed> */
-    protected function row(Order $order, MoneyFormatter $money): array
+    /**
+     * A row of the orders list (also the customer page's orders card, so both read the same).
+     *
+     * @return array<string, mixed>
+     */
+    public function row(Order $order, MoneyFormatter $money): array
     {
         $tone = fn (string $status) => match ($status) {
             'completed', 'paid', 'shipped', 'accepted' => 'ok',
@@ -874,12 +881,15 @@ class OrdersController extends Controller
     }
 
     /** @return array<int, array<string, mixed>> */
-    protected function filters(): array
+    protected function filters(?string $customer = null): array
     {
         $options = fn (array $statuses, string $kind = 'status') => OrderStatus::options($statuses, $kind);
         $methods = Order::query()->whereNotNull('payment_method')->distinct()->pluck('payment_method_title', 'payment_method');
+        // A customer filter shows (first, so it can be seen and cleared) only while it is on: listing every customer as an option wouldn't scale.
+        $person = $customer !== null ? Customer::query()->find((int) $customer) : null;
 
         return [
+            ...($person !== null ? [['key' => 'customer', 'label' => 'Customer', 'type' => 'select', 'options' => [['value' => (string) $person->id, 'label' => $person->name ?: $person->email]]]] : []),
             ['key' => 'type', 'label' => 'Type', 'type' => 'select', 'options' => [['value' => 'order', 'label' => 'Orders'], ['value' => 'quote', 'label' => 'Quotes']]],
             ['key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => $options(array_values(array_unique([...OrderStatus::ORDER_STATUSES, ...OrderStatus::QUOTE_STATUSES])))],
             ['key' => 'payment', 'label' => 'Payment', 'type' => 'select', 'options' => $options(OrderStatus::PAYMENT_STATUSES, 'payment')],

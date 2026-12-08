@@ -1,17 +1,17 @@
-import { i as A, d as W, e as B, j as a, b as e, P as H, t as c, c as M, a as l, S as E, K as P, g as U, E as w, C as Y, h as I, k as X, p as D, f as q } from "./main-BvQXxWqS.js";
+import { i as A, d as W, h as B, j as a, b as e, P as H, t as c, c as M, a as l, S as E, k as P, K as U, E as w, l as Y, m as I, n as X, p as D, f as q } from "./main-DrLT4sIq.js";
 const G = { pending: "warning", on_hold: "warning", processing: "info", completed: "ok", cancelled: "error", refunded: "neutral", failed: "error" }, j = (m) => /* @__PURE__ */ new Date(`${m}T00:00:00`), J = (m) => j(m).toLocaleDateString(D(), { day: "numeric", month: "short" }), O = new Intl.DateTimeFormat(D(), { day: "numeric", month: "short", year: "numeric" }), F = (m, s) => O.formatRange(j(m), j(s));
 function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: $, kpis: g, sales: k, topProducts: C, noResultSearches: b, todo: S, widgets: T, recentOrders: t }) {
-  const { Card: o, CardContent: n, CardHeader: i, CardTitle: h, CardDescription: _, Button: f } = M, { Link: u } = A;
+  const { Card: n, CardContent: o, CardHeader: i, CardTitle: h, CardDescription: _, Button: f } = M, { Link: u } = A;
   W();
   const L = s.filter((r) => !r.done), z = y.filter((r) => r.status !== "ok"), N = d.key === "today", K = d.compareFrom && d.compareTo ? F(d.compareFrom, d.compareTo) : null, V = Object.entries(B.dashboardWidgets()).filter(([r]) => T !== void 0 && r in T);
   return /* @__PURE__ */ a("div", { className: "commerce-dashboard cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(H, { title: c("Store"), description: c("Selling mode: :mode", { mode: m.label }) }),
-    L.length > 0 && /* @__PURE__ */ a(o, { children: [
+    L.length > 0 && /* @__PURE__ */ a(n, { children: [
       /* @__PURE__ */ a(i, { children: [
         /* @__PURE__ */ e(h, { children: c("Set up your store") }),
         /* @__PURE__ */ e(_, { children: c(":done of :total done", { done: s.length - L.length, total: s.length }) })
       ] }),
-      /* @__PURE__ */ e(n, { className: "cm:grid cm:gap-2", children: s.map((r) => /* @__PURE__ */ a(u, { href: l(r.href), className: "cm:flex cm:items-start cm:gap-3 cm:rounded-md cm:p-2 cm:hover:bg-muted", children: [
+      /* @__PURE__ */ e(o, { className: "cm:grid cm:gap-2", children: s.map((r) => /* @__PURE__ */ a(u, { href: l(r.href), className: "cm:flex cm:items-start cm:gap-3 cm:rounded-md cm:p-2 cm:hover:bg-muted", children: [
         /* @__PURE__ */ e("span", { "aria-hidden": !0, className: r.done ? "cm:text-emerald-600" : "cm:text-muted-foreground", children: r.done ? "✓" : "○" }),
         /* @__PURE__ */ a("span", { className: "cm:grid", children: [
           /* @__PURE__ */ e("span", { className: r.done ? "cm:text-muted-foreground cm:line-through" : "cm:font-medium", children: r.label }),
@@ -19,9 +19,9 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
         ] })
       ] }, r.key)) })
     ] }),
-    z.length > 0 && /* @__PURE__ */ a(o, { children: [
+    z.length > 0 && /* @__PURE__ */ a(n, { children: [
       /* @__PURE__ */ e(i, { children: /* @__PURE__ */ e(h, { children: c("Needs attention") }) }),
-      /* @__PURE__ */ e(n, { className: "cm:grid cm:gap-3", children: z.map((r) => /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-1", children: [
+      /* @__PURE__ */ e(o, { className: "cm:grid cm:gap-3", children: z.map((r) => /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a("div", { className: "cm:flex cm:items-center cm:gap-2", children: [
           /* @__PURE__ */ e(E, { tone: r.status, children: r.status === "error" ? c("Problem") : c("Warning") }),
           /* @__PURE__ */ e("span", { className: "cm:font-medium", children: r.label })
@@ -54,12 +54,12 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
       ] }),
       /* @__PURE__ */ e("div", { className: "commerce-dashboard-kpis", children: g === void 0 ? Array.from({ length: 5 }, (r, v) => /* @__PURE__ */ e(P, { className: p && v === 0 ? "commerce-dashboard-sales-kpi" : void 0 }, v)) : g.map((r) => /* @__PURE__ */ e(U, { kpi: r, className: r.key === "total_sales" ? "commerce-dashboard-sales-kpi" : void 0 }, r.key)) }),
       p && /* @__PURE__ */ a("div", { className: "commerce-dashboard-grid", children: [
-        /* @__PURE__ */ a(o, { className: "cm:min-w-0", children: [
+        /* @__PURE__ */ a(n, { className: "cm:min-w-0", children: [
           /* @__PURE__ */ a(i, { children: [
             /* @__PURE__ */ e(h, { children: c("Sales trend") }),
             K && /* @__PURE__ */ e(_, { children: c("Compared with :period", { period: K }) })
           ] }),
-          /* @__PURE__ */ e(n, { children: k === void 0 ? /* @__PURE__ */ e("div", { className: "cm:h-[280px] cm:animate-pulse cm:rounded-md cm:bg-muted" }) : k.some((r) => r.total !== 0 || (r.previous ?? 0) !== 0) ? /* @__PURE__ */ e(
+          /* @__PURE__ */ e(o, { children: k === void 0 ? /* @__PURE__ */ e("div", { className: "cm:h-[280px] cm:animate-pulse cm:rounded-md cm:bg-muted" }) : k.some((r) => r.total !== 0 || (r.previous ?? 0) !== 0) ? /* @__PURE__ */ e(
             Y,
             {
               label: N ? c("Sales today and yesterday") : c("Daily sales this period and the previous period"),
@@ -78,9 +78,9 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
             }
           ) : /* @__PURE__ */ e("div", { className: "cm:grid cm:min-h-[280px] cm:content-center", children: /* @__PURE__ */ e(w, { title: c("No sales in these periods") }) }) })
         ] }),
-        /* @__PURE__ */ a(o, { className: "cm:min-w-0", children: [
+        /* @__PURE__ */ a(n, { className: "cm:min-w-0", children: [
           /* @__PURE__ */ e(i, { children: /* @__PURE__ */ e(h, { children: c("Top products") }) }),
-          /* @__PURE__ */ e(n, { children: C === void 0 ? /* @__PURE__ */ e(x, { rows: 5 }) : C.length === 0 ? /* @__PURE__ */ e(w, { title: c("No products sold this period") }) : /* @__PURE__ */ a("table", { className: "commerce-dashboard-table", children: [
+          /* @__PURE__ */ e(o, { children: C === void 0 ? /* @__PURE__ */ e(x, { rows: 5 }) : C.length === 0 ? /* @__PURE__ */ e(w, { title: c("No products sold this period") }) : /* @__PURE__ */ a("table", { className: "commerce-dashboard-table", children: [
             /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ a("tr", { children: [
               /* @__PURE__ */ e("th", { scope: "col", children: c("Product") }),
               /* @__PURE__ */ e("th", { scope: "col", className: "commerce-dashboard-number", children: c("Units") }),
@@ -94,7 +94,7 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
           ] }) })
         ] })
       ] }),
-      p && b !== null && /* @__PURE__ */ a(o, { className: "commerce-dashboard-searches cm:min-w-0", children: [
+      p && b !== null && /* @__PURE__ */ a(n, { className: "commerce-dashboard-searches cm:min-w-0", children: [
         /* @__PURE__ */ a(i, { className: "cm:flex cm:flex-row cm:flex-wrap cm:items-center cm:justify-between cm:gap-2", children: [
           /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-1", children: [
             /* @__PURE__ */ e(h, { children: c("Top searches with no results") }),
@@ -102,7 +102,7 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
           ] }),
           $ && b && b.length > 0 && /* @__PURE__ */ e(f, { asChild: !0, size: "sm", variant: "outline", children: /* @__PURE__ */ e(u, { href: l(`commerce/reports/searches?view=not_found&period=${d.key}`), children: c("View all") }) })
         ] }),
-        /* @__PURE__ */ e(n, { children: b === void 0 ? /* @__PURE__ */ e(x, { rows: 3 }) : b.length === 0 ? /* @__PURE__ */ e(w, { title: c("Every search found something this period") }) : /* @__PURE__ */ a("table", { className: "commerce-dashboard-table", children: [
+        /* @__PURE__ */ e(o, { children: b === void 0 ? /* @__PURE__ */ e(x, { rows: 3 }) : b.length === 0 ? /* @__PURE__ */ e(w, { title: c("Every search found something this period") }) : /* @__PURE__ */ a("table", { className: "commerce-dashboard-table", children: [
           /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ a("tr", { children: [
             /* @__PURE__ */ e("th", { scope: "col", children: c("Search term") }),
             /* @__PURE__ */ e("th", { scope: "col", className: "commerce-dashboard-number", children: c("Searches") }),
@@ -121,12 +121,12 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
       ] })
     ] }),
     /* @__PURE__ */ a("div", { className: "commerce-dashboard-grid commerce-dashboard-activity", "data-has-orders": t === void 0 || t.length > 0, children: [
-      (t === void 0 || t.length > 0) && /* @__PURE__ */ a(o, { className: "cm:min-w-0", children: [
+      (t === void 0 || t.length > 0) && /* @__PURE__ */ a(n, { className: "cm:min-w-0", children: [
         /* @__PURE__ */ a(i, { className: "cm:flex cm:flex-row cm:flex-wrap cm:items-center cm:justify-between cm:gap-2", children: [
           /* @__PURE__ */ e(h, { children: c("Recent orders") }),
           t && /* @__PURE__ */ e(f, { asChild: !0, size: "sm", variant: "outline", children: /* @__PURE__ */ e(u, { href: l("commerce/orders"), children: c("View orders") }) })
         ] }),
-        /* @__PURE__ */ e(n, { children: t === void 0 ? /* @__PURE__ */ e(x, { rows: 5 }) : /* @__PURE__ */ a("table", { className: "commerce-dashboard-table commerce-dashboard-orders", children: [
+        /* @__PURE__ */ e(o, { children: t === void 0 ? /* @__PURE__ */ e(x, { rows: 5 }) : /* @__PURE__ */ a("table", { className: "commerce-dashboard-table commerce-dashboard-orders", children: [
           /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ a("tr", { children: [
             /* @__PURE__ */ e("th", { scope: "col", children: c("Order") }),
             /* @__PURE__ */ e("th", { scope: "col", className: "commerce-dashboard-order-customer", children: c("Customer") }),
@@ -146,9 +146,9 @@ function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: 
           ] }, r.id)) })
         ] }) })
       ] }),
-      /* @__PURE__ */ a(o, { className: "cm:min-w-0", children: [
+      /* @__PURE__ */ a(n, { className: "cm:min-w-0", children: [
         /* @__PURE__ */ e(i, { children: /* @__PURE__ */ e(h, { children: c("To do") }) }),
-        /* @__PURE__ */ e(n, { children: S === void 0 ? /* @__PURE__ */ e(x, { rows: 2 }) : S.length === 0 ? /* @__PURE__ */ e(w, { title: c("You’re caught up") }) : /* @__PURE__ */ e("ul", { className: "commerce-dashboard-tasks", children: S.map((r) => /* @__PURE__ */ e("li", { children: /* @__PURE__ */ a(u, { href: l(r.href), children: [
+        /* @__PURE__ */ e(o, { children: S === void 0 ? /* @__PURE__ */ e(x, { rows: 2 }) : S.length === 0 ? /* @__PURE__ */ e(w, { title: c("You’re caught up") }) : /* @__PURE__ */ e("ul", { className: "commerce-dashboard-tasks", children: S.map((r) => /* @__PURE__ */ e("li", { children: /* @__PURE__ */ a(u, { href: l(r.href), children: [
           /* @__PURE__ */ e("span", { children: r.label }),
           /* @__PURE__ */ e("strong", { children: r.count.toLocaleString() })
         ] }) }, r.key)) }) })

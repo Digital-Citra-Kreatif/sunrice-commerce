@@ -321,6 +321,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         // An account is a customer from the start, and its record follows the account's profile.
         Event::listen([Registered::class, ProfileUpdated::class,
             SignedIn::class, DeletionRequested::class], Customers\Listeners\SyncCustomerFromAccount::class);
+        // After the sync, so a first sign-in finds its customer: "Last sign-in" on the admin's customer page.
+        Event::listen(SignedIn::class, Customers\Listeners\RecordLastSignIn::class);
         Event::listen(Verified::class, function (Verified $event): void {
             $customer = Customers\Listeners\SyncCustomerFromAccount::sync($event->user);
             Customers\Listeners\MergeOnSignIn::claimVerifiedOrders($event->user, $customer);

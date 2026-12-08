@@ -61,3 +61,8 @@ export function formatDateTime(iso: string | null | undefined, timeZone?: string
 export function formatDate(iso: string | null | undefined, timeZone?: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
     return formatIn(iso, options, false, timeZone ?? store.timeZone);
 }
+
+/** The store's zone as set from the `commerce` shared prop ("Asia/Jakarta"), if any. */
+export function storeTimeZone(): string | undefined {
+    return store.timeZone;
+}
