@@ -25,6 +25,19 @@ use Sunrice\Commerce\Support\Staff;
  */
 class SaveVoucher
 {
+    /** How shoppers get it (the form's `mode`): stored as `automatic` and `unique_codes`. */
+    public const MODE_CODE = 'code';
+
+    public const MODE_AUTOMATIC = 'automatic';
+
+    public const MODE_SINGLE_USE = 'single_use';
+
+    /** A voucher's mode from its two switches (automatic wins: an automatic discount has no codes). */
+    public static function modeOf(bool $automatic, bool $uniqueCodes): string
+    {
+        return $automatic ? self::MODE_AUTOMATIC : ($uniqueCodes ? self::MODE_SINGLE_USE : self::MODE_CODE);
+    }
+
     /** A new voucher with the form's defaults (a random code unless automatic). */
     public function blank(bool $automatic = false): Voucher
     {
@@ -39,25 +52,29 @@ class SaveVoucher
         $options = fn (array $labels) => array_map(fn ($v, $l) => ['value' => $v, 'label' => $l], array_keys($labels), $labels);
 
         return [
-            ['handle' => 'name', 'section' => 'Voucher', 'width' => 50, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'instructions' => 'Shown to customers in the cart.', 'config' => ['max' => 120]],
-            ['handle' => 'automatic', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Automatic discount (no code)'],
-            ['handle' => 'code', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'text', 'label' => 'Code', 'translatable' => false,
-                'instructions' => 'What shoppers type. Letters, numbers, - and _ only (no spaces).', 'validation' => ['max:64']],
-            ['handle' => 'active', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
-            ['handle' => 'unique_codes', 'section' => 'Voucher', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'not_equals', 'value' => true], 'type' => 'toggle', 'label' => 'Single-use codes only',
-                'instructions' => 'Only codes generated for this voucher work, each once (for example one per email or WhatsApp contact); the code above is just the batch\'s prefix. Generate and download them after saving.'],
-            ['handle' => 'show_on_storefront', 'section' => 'Voucher', 'width' => 50, 'type' => 'toggle', 'label' => 'Show on product pages',
-                'instructions' => 'List it as a store voucher on the products it applies to, for shoppers who can use it. Off: only people you give the code to know it.'],
-            ['handle' => 'description', 'section' => 'Voucher', 'width' => 50, 'type' => 'textarea', 'label' => 'Terms', 'translatable' => false,
-                'instructions' => 'Shown to shoppers in the voucher details.', 'config' => ['max' => 500]],
-            ['handle' => 'type', 'section' => 'Discount', 'width' => 50, 'type' => 'select', 'label' => 'Discount', 'required' => true, 'config' => ['options' => $options([
+            // Basics; then how shoppers get it (one choice: a code, automatic or a batch of single-use codes),
+            // whether it runs and is listed; then what it gives and when it applies (0.6.117 layout).
+            ['handle' => 'name', 'section' => 'Basics', 'width' => 66, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'instructions' => 'Shown to shoppers in the cart.', 'config' => ['max' => 120]],
+            ['handle' => 'description', 'section' => 'Basics', 'width' => 66, 'type' => 'textarea', 'label' => 'Terms', 'translatable' => false,
+                'instructions' => 'Shown in the voucher details.', 'config' => ['max' => 500]],
+            ['handle' => 'mode', 'section' => 'How shoppers get it', 'type' => 'select', 'label' => 'How shoppers get it', 'required' => true, 'config' => ['display' => 'radio', 'options' => [
+                ['value' => self::MODE_CODE, 'label' => 'Shoppers enter a code', 'hint' => 'One code for everyone you share it with.'],
+                ['value' => self::MODE_AUTOMATIC, 'label' => 'Applied automatically', 'hint' => 'No code: the cart applies it when the order qualifies.'],
+                ['value' => self::MODE_SINGLE_USE, 'label' => 'Single-use codes', 'hint' => 'A batch of unique codes, each works once.'],
+            ]]],
+            ['handle' => 'code', 'section' => 'How shoppers get it', 'width' => 50, 'condition' => ['field' => 'mode', 'operator' => 'not_equals', 'value' => self::MODE_AUTOMATIC], 'type' => 'text', 'label' => 'Code', 'translatable' => false,
+                'instructions' => 'Letters, numbers, - and _ only. For single-use codes: the batch\'s prefix.', 'validation' => ['max:64']],
+            ['handle' => 'active', 'section' => 'Visibility', 'type' => 'toggle', 'label' => 'Active', 'instructions' => 'Off: nobody can use it until you switch it on again.'],
+            ['handle' => 'show_on_storefront', 'section' => 'Visibility', 'type' => 'toggle', 'label' => 'Show on product pages',
+                'instructions' => 'Listed vouchers apply automatically in the cart when the order qualifies.'],
+            ['handle' => 'type', 'section' => 'Discount', 'width' => 33, 'type' => 'select', 'label' => 'Discount type', 'required' => true, 'config' => ['options' => $options([
                 'percent' => 'Percent off', 'fixed_cart' => 'Amount off the order', 'fixed_item' => 'Amount off each item', 'free_shipping' => 'Free shipping', 'buy_x_get_y' => 'Buy X get Y',
             ])]],
-            ['handle' => 'percent', 'section' => 'Discount', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'number', 'label' => 'Percent', 'config' => ['min' => 0, 'max' => 100]],
-            ['handle' => 'amount', 'section' => 'Discount', 'width' => 50, 'condition' => ['match' => 'any', 'rules' => [['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_cart'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_item'], ['field' => 'type', 'operator' => 'equals', 'value' => 'free_shipping']]], 'type' => 'commerce_money', 'label' => 'Amount', 'instructions' => 'For free shipping: the most it covers (empty: all of it).'],
-            ['handle' => 'max_discount', 'section' => 'Discount', 'width' => 50, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'commerce_money', 'label' => 'Maximum discount', 'instructions' => 'For percent off.'],
+            ['handle' => 'percent', 'section' => 'Discount', 'width' => 33, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'number', 'label' => 'Percent', 'config' => ['min' => 0, 'max' => 100]],
+            ['handle' => 'amount', 'section' => 'Discount', 'width' => 33, 'condition' => ['match' => 'any', 'rules' => [['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_cart'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_item'], ['field' => 'type', 'operator' => 'equals', 'value' => 'free_shipping']]], 'type' => 'commerce_money', 'label' => 'Amount', 'instructions' => 'Free shipping: the most it covers (empty: all).'],
+            ['handle' => 'max_discount', 'section' => 'Discount', 'width' => 33, 'condition' => ['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], 'type' => 'commerce_money', 'label' => 'Maximum discount'],
             ['handle' => 'tiers', 'section' => 'Discount', 'condition' => ['match' => 'any', 'rules' => [['field' => 'type', 'operator' => 'equals', 'value' => 'percent'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_cart'], ['field' => 'type', 'operator' => 'equals', 'value' => 'fixed_item']]],
-                'type' => 'repeater', 'label' => 'Spend tiers', 'instructions' => 'Optional. Spend more, save more: from each spend, this percent or amount replaces the one above (for example from Rp10.000.000 5%, from Rp20.000.000 10%). The cart shows how much more to spend for the next tier. The lowest tier is also the minimum spend.',
+                'type' => 'repeater', 'label' => 'Spend tiers', 'instructions' => 'Optional. Spend more, save more: each tier replaces the discount above it. The lowest tier is also the minimum spend.',
                 // 0.6.50: one row is a "tier" ("Add a tier"); it shows the percent or the amount by the voucher's
                 // discount (a row's condition reads the form's `type`), and folds to "From Rp10.000.000 · 5%".
                 'config' => ['max' => 10, 'item_label' => 'tier', 'fields' => [
@@ -74,22 +91,21 @@ class SaveVoucher
                 ['handle' => 'buy_targets', 'width' => 50, 'type' => 'commerce_targets', 'label' => 'Buy from', 'instructions' => 'Empty: any product.'],
                 ['handle' => 'get_targets', 'width' => 50, 'type' => 'commerce_targets', 'label' => 'Get from', 'instructions' => 'Empty: the same products.'],
             ]]],
-            ['handle' => 'dates', 'section' => 'Schedule and limits', 'type' => 'commerce_datetime_range', 'label' => 'When', 'instructions' => 'Empty: always.'],
             ['handle' => 'include', 'section' => 'Products', 'width' => 50, 'type' => 'commerce_targets', 'label' => 'Only for', 'instructions' => 'Empty: every product.'],
             ['handle' => 'exclude', 'section' => 'Products', 'width' => 50, 'type' => 'commerce_targets', 'label' => 'Except'],
             ['handle' => 'exclude_sale_items', 'section' => 'Products', 'width' => 50, 'type' => 'toggle', 'label' => 'Not for items already on sale',
-                'instructions' => 'Leaves out items in a flash sale or below their compare-at price.'],
+                'instructions' => 'Flash sale items and items below their compare-at price.'],
             ['handle' => 'exclude_bulk_priced', 'section' => 'Products', 'width' => 50, 'type' => 'toggle', 'label' => 'Not for items at a bulk price',
-                'instructions' => 'Leaves out items whose quantity gets a bulk (tier) price. The same items at their normal price still count.'],
+                'instructions' => 'Items at a bulk (tier) price. At their normal price they still count.'],
             ['handle' => 'min_subtotal', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_money', 'label' => 'Minimum spend'],
             ['handle' => 'max_subtotal', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_money', 'label' => 'Maximum spend'],
             ['handle' => 'subtotal_basis', 'section' => 'Requirements', 'width' => 50, 'type' => 'select', 'label' => 'Spend counted on', 'config' => ['options' => $options(['cart' => 'The whole cart', 'eligible' => 'The eligible products only'])]],
             ['handle' => 'min_quantity', 'section' => 'Requirements', 'width' => 50, 'type' => 'number', 'label' => 'Minimum items', 'config' => ['min' => 1], 'validation' => ['integer']],
-            ['handle' => 'audience', 'section' => 'Customers', 'width' => 50, 'type' => 'select', 'label' => 'Customers', 'config' => ['options' => $options([
+            ['handle' => 'audience', 'section' => 'Customers and limits', 'width' => 66, 'type' => 'select', 'label' => 'Who can use it', 'config' => ['options' => $options([
                 'everyone' => 'Everyone', 'signed_in' => 'Signed-in customers', 'roles' => 'Customers with these roles', 'customers' => 'These customers', 'first_order' => 'First order only',
             ])]],
-            ['handle' => 'roles', 'section' => 'Customers', 'condition' => ['field' => 'audience', 'operator' => 'equals', 'value' => 'roles'], 'type' => 'select', 'label' => 'Roles', 'config' => ['options' => $roles, 'multiple' => true]],
-            ['handle' => 'emails', 'section' => 'Customers', 'condition' => ['field' => 'audience', 'operator' => 'equals', 'value' => 'customers'], 'type' => 'textarea', 'label' => 'Customer emails', 'instructions' => 'One per line.', 'config' => ['max' => 20000]],
+            ['handle' => 'roles', 'section' => 'Customers and limits', 'condition' => ['field' => 'audience', 'operator' => 'equals', 'value' => 'roles'], 'type' => 'select', 'label' => 'Roles', 'config' => ['options' => $roles, 'multiple' => true]],
+            ['handle' => 'emails', 'section' => 'Customers and limits', 'condition' => ['field' => 'audience', 'operator' => 'equals', 'value' => 'customers'], 'type' => 'textarea', 'label' => 'Customer emails', 'instructions' => 'One per line.', 'config' => ['max' => 20000]],
             ['handle' => 'payment_methods', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_choices', 'label' => 'Only with payment methods', 'translatable' => false,
                 'config' => ['source' => 'payment_methods', 'creatable' => false, 'placeholder' => 'Any payment method'], 'instructions' => 'Empty: any.'],
             ['handle' => 'shipping_methods', 'section' => 'Requirements', 'width' => 50, 'type' => 'commerce_choices', 'label' => 'Only with shipping methods', 'translatable' => false,
@@ -98,11 +114,12 @@ class SaveVoucher
                 'config' => ['max' => 50, 'item_label' => 'destination', 'fields' => [
                     ['handle' => 'region', 'type' => 'commerce_region', 'label' => 'Ships to', 'config' => ['depth' => 'city']],
                 ]]],
-            ['handle' => 'usage_limit', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'number', 'label' => 'Uses in total', 'config' => ['min' => 1], 'validation' => ['integer']],
-            ['handle' => 'usage_limit_per_customer', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'number', 'label' => 'Uses per customer', 'config' => ['min' => 1], 'validation' => ['integer']],
-            ['handle' => 'combinable', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'toggle', 'label' => 'Can be combined with other vouchers'],
-            ['handle' => 'exclusive', 'section' => 'Schedule and limits', 'width' => 50, 'type' => 'toggle', 'label' => 'Exclusive: no other voucher with it'],
-            ['handle' => 'priority', 'section' => 'Schedule and limits', 'width' => 50, 'condition' => ['field' => 'automatic', 'operator' => 'equals', 'value' => true], 'type' => 'number', 'label' => 'Priority', 'instructions' => 'Automatic discounts with a higher priority apply first.', 'validation' => ['integer']],
+            ['handle' => 'usage_limit', 'section' => 'Customers and limits', 'width' => 50, 'type' => 'number', 'label' => 'Uses in total', 'config' => ['min' => 1], 'validation' => ['integer']],
+            ['handle' => 'usage_limit_per_customer', 'section' => 'Customers and limits', 'width' => 50, 'type' => 'number', 'label' => 'Uses per customer', 'config' => ['min' => 1], 'validation' => ['integer']],
+            ['handle' => 'combinable', 'section' => 'Customers and limits', 'width' => 50, 'type' => 'toggle', 'label' => 'Can be combined with other vouchers'],
+            ['handle' => 'exclusive', 'section' => 'Customers and limits', 'width' => 50, 'type' => 'toggle', 'label' => 'Exclusive: no other voucher with it'],
+            ['handle' => 'priority', 'section' => 'Customers and limits', 'width' => 50, 'condition' => ['field' => 'mode', 'operator' => 'equals', 'value' => self::MODE_AUTOMATIC], 'type' => 'number', 'label' => 'Priority', 'instructions' => 'Higher applies first.', 'validation' => ['integer']],
+            ['handle' => 'dates', 'section' => 'Schedule', 'type' => 'commerce_datetime_range', 'label' => 'When', 'instructions' => 'Empty: always.'],
         ];
     }
 
@@ -114,12 +131,11 @@ class SaveVoucher
             : [];
         $bxgy = (array) $voucher->bxgy + ['buy_qty' => 2, 'get_qty' => 1, 'get_type' => 'free', 'get_value' => 0];
         $values = [
-            'name' => $voucher->name, 'automatic' => $voucher->automatic, 'code' => $voucher->code, 'active' => $voucher->active,
+            'name' => $voucher->name, 'mode' => self::modeOf((bool) $voucher->automatic, (bool) $voucher->unique_codes), 'code' => $voucher->code, 'active' => $voucher->active,
             'show_on_storefront' => (bool) $voucher->show_on_storefront, 'description' => $voucher->description, 'type' => $voucher->type,
             'percent' => $voucher->type === 'percent' ? $voucher->value / 100 : null,
             'amount' => in_array($voucher->type, ['fixed_cart', 'fixed_item', 'free_shipping'], true) && $voucher->value > 0 ? $voucher->value : null,
             'max_discount' => $voucher->max_discount,
-            'unique_codes' => (bool) $voucher->unique_codes,
             'tiers' => array_map(fn (array $tier) => ['min_subtotal' => $tier['min_subtotal'],
                 'percent' => $voucher->type === 'percent' ? $tier['value'] / 100 : null, 'amount' => $voucher->type !== 'percent' ? $tier['value'] : null], Voucher::normalTiers($voucher->tiers)),
             'bxgy' => ['buy_qty' => $bxgy['buy_qty'], 'get_qty' => $bxgy['get_qty'], 'get_type' => $bxgy['get_type'],
@@ -151,8 +167,19 @@ class SaveVoucher
     {
         // Codes are stored uppercase (and deleted vouchers keep theirs).
         $input['code'] = is_string($input['code'] ?? null) ? mb_strtoupper(trim($input['code'])) : null;
+        // `mode` (the form) or the older `automatic` / `unique_codes` switches (MCP agents, API callers): a switch
+        // sent wins over the mode, the other half comes from the mode. Nothing sent: a code.
+        $mode = is_string($input['mode'] ?? null) ? $input['mode'] : self::MODE_CODE;
+        if (array_key_exists('automatic', $input) || array_key_exists('unique_codes', $input)) {
+            $mode = self::modeOf(
+                filter_var($input['automatic'] ?? ($mode === self::MODE_AUTOMATIC), FILTER_VALIDATE_BOOL),
+                filter_var($input['unique_codes'] ?? ($mode === self::MODE_SINGLE_USE), FILTER_VALIDATE_BOOL),
+            );
+        }
+        $input['mode'] = $mode;
         $values = SchemaForm::make($this->fields())->validate($input, [
-            'code' => ['required_unless:automatic,true', Rule::unique('commerce_vouchers', 'code')->ignore($voucher->id),
+            'mode' => ['in:'.implode(',', [self::MODE_CODE, self::MODE_AUTOMATIC, self::MODE_SINGLE_USE])],
+            'code' => ['required_unless:mode,'.self::MODE_AUTOMATIC, Rule::unique('commerce_vouchers', 'code')->ignore($voucher->id),
                 // 0.6.50: said "The code field format is invalid." (a regex rule) before.
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (is_string($value) && preg_match('/^[A-Za-z0-9_-]*$/', $value) !== 1) {
@@ -208,18 +235,19 @@ class SaveVoucher
         $emails = array_values(array_unique(array_filter(array_map(fn ($e) => mb_strtolower(trim($e)), preg_split('/[\s,;]+/', (string) $values['emails']) ?: []),
             fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL) !== false)));
 
-        if (! (bool) $values['automatic'] && filled($values['code']) && VoucherCode::query()->where('code', $values['code'])->exists()) {
+        $automatic = $values['mode'] === self::MODE_AUTOMATIC;
+        if (! $automatic && filled($values['code']) && VoucherCode::query()->where('code', $values['code'])->exists()) {
             $fail('code', 'A single-use code of another voucher already has this code.');
         }
 
-        DB::transaction(function () use ($voucher, $values, $value, $bxgy, $tiers, $list, $emails): void {
+        DB::transaction(function () use ($voucher, $values, $automatic, $value, $bxgy, $tiers, $list, $emails): void {
             $voucher->fill([
-                'name' => $values['name'], 'automatic' => (bool) $values['automatic'], 'code' => $values['automatic'] ? null : $values['code'],
+                'name' => $values['name'], 'automatic' => $automatic, 'code' => $automatic ? null : $values['code'],
                 'active' => (bool) $values['active'], 'type' => $values['type'], 'value' => $value,
                 'show_on_storefront' => (bool) ($values['show_on_storefront'] ?? false),
                 'description' => filled($values['description'] ?? null) ? trim((string) $values['description']) : null,
                 'max_discount' => $values['type'] === 'percent' ? $values['max_discount'] : null, 'bxgy' => $bxgy, 'tiers' => $tiers ?: null,
-                'unique_codes' => ! $values['automatic'] && (bool) ($values['unique_codes'] ?? false),
+                'unique_codes' => $values['mode'] === self::MODE_SINGLE_USE,
                 'starts_at' => $values['dates']['start'] ?? null, 'ends_at' => $values['dates']['end'] ?? null,
                 'min_subtotal' => $values['min_subtotal'], 'max_subtotal' => $values['max_subtotal'], 'subtotal_basis' => $values['subtotal_basis'] ?: 'cart',
                 'min_quantity' => $values['min_quantity'], 'exclude_sale_items' => (bool) $values['exclude_sale_items'],

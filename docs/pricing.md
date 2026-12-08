@@ -573,8 +573,8 @@ then the voucher applies with the notice "HEMAT10 depends on the payment method,
 ### Limits
 
 - **Uses in total** and **uses per customer**. Per customer counts by account, email or phone.
-- **Single-use codes** (code batches): turn on **Single-use codes only** on a voucher and generate
-  codes for it (Shop → Vouchers → the voucher → Single-use codes: how many, a prefix; or
+- **Single-use codes** (code batches): choose **Single-use codes** under *How shoppers get it* on a
+  voucher, save, and generate codes for it (Shop → Vouchers → the voucher → Single-use codes: how many, a prefix; or
   `php artisan commerce:voucher-codes FURNI-VIP 100 --csv=codes.csv`). Each code (`FURNI-VIP-K7QM3XA`:
   the prefix and 7 characters without look-alikes) works once, with the voucher's discount and
   conditions; the voucher's own code is then only the batch's prefix: it isn't accepted and isn't

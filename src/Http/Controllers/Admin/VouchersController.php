@@ -26,6 +26,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Shop → Vouchers: discount codes and automatic discounts. */
 class VouchersController extends Controller
 {
+    /** A status's badge tone (others neutral). */
+    private const TONES = ['Active' => 'ok', 'Scheduled' => 'info', 'Used up' => 'warning'];
+
+    /** Off, Scheduled, Expired, Used up or Active (the list's Status column and the editor's header). */
+    private function status(Voucher $v): string
+    {
+        return match (true) {
+            ! $v->active => 'Off', $v->starts_at?->isFuture() ?? false => 'Scheduled', $v->ends_at?->isPast() ?? false => 'Expired',
+            $v->usage_limit !== null && $v->times_used >= $v->usage_limit => 'Used up', default => 'Active',
+        };
+    }
+
     public function index(Request $request, MoneyFormatter $money): Response
     {
         $this->guard();
@@ -66,11 +78,8 @@ class VouchersController extends Controller
                 'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
                 'ends_at' => StoreTime::date($v->ends_at, 'j M Y') ?: null,
-                'status' => __($status = match (true) {
-                    ! $v->active => 'Off', $v->starts_at?->isFuture() ?? false => 'Scheduled', $v->ends_at?->isPast() ?? false => 'Expired',
-                    $v->usage_limit !== null && $v->times_used >= $v->usage_limit => 'Used up', default => 'Active',
-                }),
-                'status_tone' => ['Active' => 'ok', 'Scheduled' => 'info', 'Used up' => 'warning'][$status] ?? 'neutral',
+                'status' => __($status = $this->status($v)),
+                'status_tone' => self::TONES[$status] ?? 'neutral',
             ] : []), [[
                 'key' => 'kind', 'label' => 'Kind', 'type' => 'select', 'options' => [['value' => 'code', 'label' => 'Codes'], ['value' => 'automatic', 'label' => 'Automatic discounts']],
             ]], []),
@@ -153,16 +162,23 @@ class VouchersController extends Controller
     {
         $values = app(SaveVoucher::class)->values($voucher);
 
+        $status = $voucher->exists ? $this->status($voucher) : null;
+
         return $this->page('Commerce/Shared/SchemaForm', [
-            'title' => $voucher->exists ? $voucher->label() : __('New voucher'),
+            // The voucher's name, its code as a badge to copy, then "Active · Used 3 times" (0.6.117).
+            'title' => $voucher->exists ? ($voucher->name ?: $voucher->label()) : __('New voucher'),
             'description' => $voucher->exists ? __('Used :count times.', ['count' => $voucher->times_used]) : null,
+            'copy' => $voucher->exists && filled($voucher->code) ? ['text' => $voucher->code, 'label' => 'Copy code'] : null,
+            'status' => $status === null ? null : ['label' => $status, 'tone' => self::TONES[$status] ?? 'neutral'],
             'form' => SchemaForm::make($this->fields(), $values)->descriptions([
-                'Voucher' => '',
+                'Basics' => '',
+                'How shoppers get it' => '',
+                'Visibility' => '',
                 'Discount' => 'What the customer gets.',
                 'Products' => 'Which products it applies to. Empty: all of them.',
                 'Requirements' => 'What the cart must have for the voucher to apply.',
-                'Customers' => 'Who may use it.',
-                'Schedule and limits' => 'When it runs, how often it can be used, and with which other vouchers.',
+                'Customers and limits' => 'Who may use it, how often, and with which other vouchers.',
+                'Schedule' => '',
             ])->action(
                 $voucher->exists ? route('sunrice.admin.commerce.vouchers.update', $voucher, false) : route('sunrice.admin.commerce.vouchers.store', [], false),
                 $voucher->exists ? 'put' : 'post',
@@ -171,7 +187,8 @@ class VouchersController extends Controller
             'deleteUrl' => $voucher->exists ? "commerce/vouchers/{$voucher->id}" : null,
             'deleteConfirm' => $voucher->exists ? __('Delete ":name"? Shoppers can no longer use it. To stop it for now, switch off Active instead.', ['name' => $voucher->label()]) : null,
             // Single-use codes: the batch's counts, Generate and Download (rendered under the form).
-            'codes' => $voucher->exists && ! $voucher->automatic ? [
+            // Only for a voucher saved as single-use codes (or one that still has a batch).
+            'codes' => $voucher->exists && ! $voucher->automatic && ($voucher->unique_codes || VoucherCode::query()->where('voucher_id', $voucher->id)->exists()) ? [
                 'enabled' => (bool) $voucher->unique_codes,
                 'total' => $total = VoucherCode::query()->where('voucher_id', $voucher->id)->count(),
                 'used' => $total === 0 ? 0 : VoucherCode::query()->where('voucher_id', $voucher->id)->whereNotNull('order_id')->count(),

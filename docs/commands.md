@@ -133,7 +133,7 @@ steps with `Commerce::onPrune()`.
 php artisan commerce:voucher-codes FURNI-VIP 100 [--prefix=WA] [--csv=storage/app/furni-vip.csv]
 ```
 
-Adds single-use codes to the voucher with that code (or id) and turns on "Single-use codes only";
+Adds single-use codes to the voucher with that code (or id) and switches it to "Single-use codes" (How shoppers get it);
 with a count of 0 it only reports the batch. `--csv` writes the whole batch: code, a link that
 applies it, status, order and when it was used. See [pricing.md](pricing.md#limits).
 

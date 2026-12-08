@@ -29,8 +29,8 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
                 <CardTitle>{t('Single-use codes')}</CardTitle>
                 <CardDescription>
                     {codes.total > 0
-                        ? (codes.enabled ? t(':total codes, :used used. Each works once; only these codes apply.', { total: codes.total, used: codes.used }) : t(':total codes, :used used. Each works once; only these codes apply once “Single-use codes only” is on.', { total: codes.total, used: codes.used }))
-                        : t('Make a batch of unique codes (for example one per email or WhatsApp contact). Each works once, with this voucher’s discount and conditions.')}
+                        ? (codes.enabled ? t(':total codes, :used used. Each works once; only these codes apply.', { total: codes.total, used: codes.used }) : t(':total codes, :used used. They apply only while “Single-use codes” is chosen.', { total: codes.total, used: codes.used }))
+                        : t('Make a batch of unique codes, for example one per email or WhatsApp contact. Each works once.')}
                 </CardDescription>
             </CardHeader>
             <CardContent>
