@@ -12,10 +12,12 @@
                 @if ($withPhotos)
                     <td class="commerce-order__thumb">@if (isset($thumbnails[$item->id]))<img src="{{ $thumbnails[$item->id] }}" alt="" width="64" height="64" loading="lazy" decoding="async">@endif</td>
                 @endif
-                <td>{{ $item->title() }}
-                    @foreach ($item->details() as $detail)<br><small class="commerce-order__detail">{{ $detail }}</small>@endforeach
+                {{-- 0.6.108: the name, then the variant, details and flash sale on lines of their own (Cart\LineSummary, as in the cart and emails). --}}
+                @php($summary = \Sunrice\Commerce\Cart\LineSummary::fromOrderItem($item))
+                <td>{{ $summary->name }}
+                    @foreach ($summary->notes() as $note)<small class="commerce-order__detail">{{ $note }}</small>@endforeach
                     @if ($item->children->isNotEmpty())
-                        <ul class="commerce-order__components">@foreach ($item->children as $child)<li>{{ $child->quantity }} × {{ $child->title() }}</li>@endforeach</ul>
+                        <ul class="commerce-order__components">@foreach ($summary->pieces as $piece)<li>{{ \Sunrice\Commerce\Cart\LineSummary::pieceText($piece) }}</li>@endforeach</ul>
                     @endif
                 </td>
                 @if ($awaiting)

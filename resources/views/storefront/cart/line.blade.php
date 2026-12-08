@@ -3,7 +3,9 @@
     $L = \Sunrice\Commerce\Storefront\Layout::class;
     $line = $row['line'];
     $productName = $row['entry']?->title ?? $row['entry']?->draft_title ?? '';
-    $itemName = implode(' · ', array_filter([$productName, $line->variant->title]));
+    // 0.6.108: the name, variant, details and sale as every line list names them (Cart\LineSummary).
+    $summary = \Sunrice\Commerce\Cart\LineSummary::fromCart($line, (string) $productName);
+    $itemName = implode(' · ', array_filter([$productName, $summary->variant]));
     $lineMax = isset($cart) ? $cart->lineMax($row) : $line->variant->maxOrderQuantity();
     $lineMessages = isset($cart) ? $cart->lineMessages($row) : [];
     $messageId = 'cart-line-'.$row['item']->id.'-message';
@@ -17,10 +19,10 @@
             <span class="commerce-cart__thumb">@if ($image)<img src="{{ $image->url('thumb') }}" alt="" width="64" height="80" loading="lazy">@endif</span>
             <span class="commerce-cart__info">
                 <a href="{{ isset($cart) ? $cart->lineUrl($row) : $row['entry']?->url() }}">{{ $productName }}</a>
-                @if ($line->variant->title !== '')<span class="commerce-cart__variant">{{ $line->variant->title }}</span>@endif
-                @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($line->meta) as $detail)<span class="commerce-cart__detail">{{ $detail }}</span>@endforeach
+                @if ($summary->variant)<span class="commerce-cart__variant">{{ $summary->variant }}</span>@endif
+                @foreach ($summary->details as $detail)<span class="commerce-cart__detail">{{ $detail }}</span>@endforeach
                 {{-- 0.6.43: the sale's name and its countdown (the cart reloads at zero, with the regular price and a notice). --}}
-                @if ($line->priceSource['type'] === 'flash_sale')<span class="commerce-cart__flash"><span class="commerce-badge commerce-badge--sale">{{ $line->priceSource['label'] ?? '' }}</span>@if (is_string($line->priceMeta['ends_at'] ?? null)) @include($L::view('partials.countdown'), ['until' => $line->priceMeta['ends_at'], 'date' => true])@endif</span>@endif
+                @if ($summary->sale !== null)<span class="commerce-cart__flash"><span class="commerce-badge commerce-badge--sale">{{ $summary->sale }}</span>@if (is_string($line->priceMeta['ends_at'] ?? null)) @include($L::view('partials.countdown'), ['until' => $line->priceMeta['ends_at'], 'date' => true])@endif</span>@endif
                 <span class="commerce-cart__price">
                     <span class="commerce-visually-hidden">{{ __('commerce::storefront.cart.unit_price') }}</span>
                     @if ($line->onRequest)
