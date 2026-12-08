@@ -6,6 +6,7 @@ import { useCommerceShared } from '../../lib/store';
 import { rate, statusLabel } from '../../lib/marketing';
 import { formatDateTime } from '../../lib/dates';
 import { MissedNotice } from '../../components/MissedNotice';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 interface Props {
     campaign: {
@@ -27,6 +28,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
     const { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } = ui;
     const { router, Link } = inertia;
     const automation = campaign.type === 'automation';
+    const [confirm, confirmDialog] = useConfirm();
     useCommerceShared();
     useBreadcrumbs([
         { label: t('Shop'), href: adminUrl('commerce') },
@@ -50,7 +52,9 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 actions={<>
                     <StatusBadge tone={tones[campaign.status] ?? 'neutral'}>{statusLabel(campaign.status)}</StatusBadge>
                     {campaign.status === 'sending' && (
-                        <Button variant="outline" onClick={() => window.confirm(t('Stop sending? Emails not yet sent won\'t go out.')) && router.post(adminUrl(`commerce/marketing/${campaign.id}/cancel`), {}, { preserveScroll: true })}>{t('Stop sending')}</Button>
+                        <Button variant="outline" onClick={async () => {
+                            if (await confirm({ title: t('Stop sending?'), description: t('Emails not yet sent won\'t go out.'), confirmLabel: t('Stop sending'), destructive: true })) router.post(adminUrl(`commerce/marketing/${campaign.id}/cancel`), {}, { preserveScroll: true });
+                        }}>{t('Stop sending')}</Button>
                     )}
                     {campaign.editable && <Button variant="outline" asChild><Link href={adminUrl(`commerce/marketing/${campaign.id}/edit`)}>{t('Edit')}</Link></Button>}
                     <Button variant="outline" onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/duplicate`))}>{t('Duplicate')}</Button>
@@ -125,6 +129,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                     )}
                 </CardContent>
             </Card>
+            {confirmDialog}
         </div>
     );
 }

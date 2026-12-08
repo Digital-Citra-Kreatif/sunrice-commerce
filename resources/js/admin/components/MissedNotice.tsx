@@ -1,5 +1,6 @@
 import { React, adminUrl, inertia, ui, t } from '../lib/sunrice';
 import { formatDateTime } from '../lib/dates';
+import { useConfirm } from './ConfirmDialog';
 
 interface Props {
     id: number | null;
@@ -18,9 +19,10 @@ interface Props {
 export function MissedNotice({ id, name, due, graceMinutes, disabled = false, onReschedule }: Props) {
     const { Button } = ui;
     const { router, Link } = inertia;
+    const [confirm, confirmDialog] = useConfirm();
     if (id === null) return null;
-    const sendNow = () => {
-        if (!window.confirm(t('Send ":name" now? It goes to everyone who matches the audience today.', { name }))) return;
+    const sendNow = async () => {
+        if (!await confirm({ title: t('Send ":name" now?', { name }), description: t('It goes to everyone who matches the audience today.'), confirmLabel: t('Send now') })) return;
         router.post(adminUrl(`commerce/marketing/${id}/send`), {}, { preserveScroll: true });
     };
 
@@ -40,6 +42,7 @@ export function MissedNotice({ id, name, due, graceMinutes, disabled = false, on
                     : <Button size="sm" variant="outline" asChild><Link href={adminUrl(`commerce/marketing/${id}/edit`)}>{t('Reschedule')}</Link></Button>}
                 <Button size="sm" disabled={disabled} title={disabled ? t('Save first') : undefined} onClick={sendNow}>{t('Send now')}</Button>
             </div>
+            {confirmDialog}
         </div>
     );
 }
