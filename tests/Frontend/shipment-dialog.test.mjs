@@ -49,3 +49,23 @@ test('the dialog defaults to all, hides the lines behind a disclosure and keeps 
     assert.match(dialog, /t\('Ship only some items'\)/);
     assert.match(dialog, /aria-describedby=\{error \?/);
 });
+
+test('one line left, however many units, shows just that item with no toggle; 2+ lines keep it', () => {
+    const dialog = source('pages/Orders/dialogs.tsx');
+    assert.match(dialog, /const canChoose = items\.length > 1;/);
+    assert.doesNotMatch(dialog, /left > 1/);
+    assert.match(dialog, /const only = items\.length === 1 \? items\[0\] : null;/);
+    assert.match(dialog, /\{title\(only\)\} × \{only\.unfulfilled\}/);
+    assert.match(dialog, /\{canChoose && \(/);
+});
+
+test('the "Ship only some items" toggle looks like a link: underline, rotating chevron, focus ring', () => {
+    const dialog = source('pages/Orders/dialogs.tsx');
+    const start = dialog.indexOf('aria-expanded={!form.data.all}');
+    const toggle = dialog.slice(start, dialog.indexOf('</button>', start));
+    assert.match(toggle, /cm:underline /);
+    assert.match(toggle, /cm:underline-offset-4/);
+    assert.match(toggle, /cm:focus-visible:ring-2 cm:focus-visible:ring-ring/);
+    assert.match(toggle, /cm:group-aria-expanded:rotate-180/);
+    assert.match(toggle, /aria-hidden="true"/);
+});
