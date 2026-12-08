@@ -8,6 +8,8 @@ export interface OrderItemRow {
     components: Array<{ name: string; sku: string | null; quantity: number; piece: string }>;
     /** Tells this line from another of the same product and variant ("Flash sale price"), else null. */
     twin_label: string | null;
+    /** A small photo (the variant's, else the product's first), or null. */
+    image?: string | null;
 }
 
 export interface OrderData {
@@ -46,6 +48,8 @@ export interface OrderPageProps {
     transitions: Array<{ to: string; label: string; allowed: boolean; reason: string | null; permission: boolean }>;
     couriers: Array<{ key: string; name: string }>;
     panels: Array<{ key: string; label: string; data: Record<string, unknown> }>;
+    /** The cards this staff member folded on order pages (preference commerce.cards.orders). */
+    collapsed?: string[];
     can: Record<'edit' | 'cancel' | 'refund' | 'delete' | 'force_delete' | 'mark_paid' | 'shipments' | 'edit_items' | 'respond_quote' | 'edit_addresses' | 'send_link' | 'pickup_ready' | 'picked_up', boolean>;
 }
 

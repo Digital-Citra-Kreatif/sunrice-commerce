@@ -1,12 +1,13 @@
 import { React, adminUrl, inertia, panelLocale, t, ui, useBreadcrumbs } from '../../lib/sunrice';
 import { api } from '../../lib/api';
+import { AdminCard, CardFolds } from '../../components/Card';
 import { PageHeader } from '../../components/PageHeader';
 import { PaymentConfirmationDialog } from '../../components/PaymentConfirmationDialog';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
-import type { OrderPageProps, PinThumbnail } from './types';
+import type { OrderItemRow, OrderPageProps, PinThumbnail } from './types';
 import { formatDateTime } from '../../lib/dates';
 
 // In the store's zone with its name ("6 Dec 2026, 19:41 WIB"), not the device's.
@@ -20,7 +21,7 @@ const tone = (status: string) => ({
 
 export default function OrderShow(props: OrderPageProps) {
     const { order, transitions, can, panels } = props;
-    const { Card, CardContent, CardHeader, CardTitle, Button, Textarea, Label, Checkbox, Input, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
+    const { Button, Textarea, Label, Checkbox, Input, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
         DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
     const { Link, router } = inertia;
     useCommerceShared();
@@ -37,6 +38,8 @@ export default function OrderShow(props: OrderPageProps) {
     const [confirm, confirmDialog] = useConfirm();
     const quote = order.type === 'quote';
     const availableTransitions = transitions.filter((item) => item.permission && item.allowed);
+    const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    const withPhotos = order.items.some((item) => item.image);
 
     const go = (to: string, why?: string) => router.post(adminUrl(`${base}/transition`), { to, reason: why ?? null }, { preserveScroll: true, onFinish: () => setTransition(null) });
 
@@ -94,55 +97,28 @@ export default function OrderShow(props: OrderPageProps) {
                 </div>
             </PageHeader>
 
+            <CardFolds page="orders" initial={props.collapsed}>
             <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]">
                 <div className="cm:grid cm:content-start cm:gap-6">
-                    <Card>
-                        <CardHeader><CardTitle>{t('Items')}</CardTitle></CardHeader>
-                        <CardContent className="cm:grid cm:gap-4">
-                            <ul className="cm:divide-y cm:divide-border">
-                                {order.items.map((item) => (
-                                    <li key={item.id} className="cm:grid cm:gap-1 cm:py-3 cm:first:pt-0 cm:sm:grid-cols-[1fr_auto] cm:sm:gap-4">
-                                        <div className="cm:min-w-0">
-                                            <p className="cm:font-medium">
-                                                {item.product_href ? <Link href={adminUrl(item.product_href)} className="cm:hover:underline">{item.name}</Link> : item.name}
-                                                {item.variant_title && <span className="cm:text-muted-foreground"> · {item.variant_title}</span>}
-                                            </p>
-                                            {item.details.map((detail) => <p key={detail} className="cm:text-sm">{detail}</p>)}
-                                            <p className="cm:text-xs cm:text-muted-foreground">
-                                                {item.sku && <>{t('SKU :sku', { sku: item.sku })} · </>}{item.price_source.label}
-                                                {item.requires_shipping && order.fulfillment_status !== 'not_required' && <> · {t('shipped :done/:total', { done: item.fulfilled_quantity, total: item.quantity })}</>}
-                                                {item.refunded_quantity > 0 && <> · {t('refunded :count', { count: item.refunded_quantity })}</>}
-                                            </p>
-                                            {item.components.length > 0 && (
-                                                <ul className="cm:mt-1 cm:text-xs cm:text-muted-foreground">{item.components.map((c, i) => <li key={i}>{c.quantity} × {c.name}</li>)}</ul>
-                                            )}
-                                        </div>
-                                        <div className="cm:text-sm cm:sm:text-right">
-                                            <p>{item.quantity} × {item.regular_unit_price && <del className="cm:text-muted-foreground">{item.regular_unit_price}</del>} {item.unit_price_formatted}</p>
-                                            {item.discount && <p className="cm:text-xs cm:text-muted-foreground">−{item.discount}</p>}
-                                            <p className="cm:font-medium">{item.total}</p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                            <dl className="cm:grid cm:gap-1 cm:border-t cm:pt-3 cm:text-sm">
-                                <Row label={t('Subtotal')} value={order.totals.subtotal} />
-                                {order.adjustments.filter((a) => a.kind !== 'tax').map((a, i) => <Row key={i} label={`${a.label}${a.code ? ` (${a.code})` : ''}`} value={a.amount} muted />)}
-                                {order.totals.shipping !== null && <Row label={`${t('Shipping')}${order.shipping_method?.label ? ` · ${order.shipping_method.label}` : ''}`} value={order.totals.shipping} />}
-                                {order.adjustments.filter((a) => a.kind === 'tax').map((a, i) => <Row key={`t${i}`} label={`${a.label}${a.included ? ' ' + t('(included)') : ''}`} value={a.amount} muted />)}
-                                <Row label={t('Total')} value={order.totals.total} strong />
-                                {order.type === 'order' && <Row label={t('Paid')} value={order.totals.paid} muted />}
-                                {order.totals.refunded && <Row label={t('Refunded')} value={`−${order.totals.refunded}`} muted />}
-                                {order.totals.deposit && <Row label={t('Deposit asked')} value={order.totals.deposit} muted />}
-                                {order.totals.balance && <Row label={order.totals.balance_due_at ? t('Balance, due :date', { date: dateTime(order.totals.balance_due_at) }) : t('Balance')} value={order.totals.balance} />}
-                            </dl>
-                        </CardContent>
-                    </Card>
+                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: units })} · ${order.totals.total}`} contentClassName="cm:grid cm:gap-5">
+                        <ul className="cm:divide-y cm:divide-border">
+                            {order.items.map((item) => <ItemRow key={item.id} item={item} withPhotos={withPhotos} shipped={order.fulfillment_status !== 'not_required'} />)}
+                        </ul>
+                        <dl className="cm:grid cm:w-full cm:grid-cols-[minmax(0,1fr)_auto] cm:gap-x-6 cm:gap-y-2 cm:justify-self-end cm:border-t cm:pt-4 cm:text-sm cm:sm:max-w-md">
+                            <Row label={t('Subtotal')} value={order.totals.subtotal} />
+                            {order.adjustments.filter((a) => a.kind !== 'tax').map((a, i) => <Row key={i} label={`${a.label}${a.code ? ` (${a.code})` : ''}`} value={a.amount} muted />)}
+                            {order.totals.shipping !== null && <Row label={`${t('Shipping')}${order.shipping_method?.label ? ` · ${order.shipping_method.label}` : ''}`} value={order.totals.shipping} />}
+                            {order.adjustments.filter((a) => a.kind === 'tax').map((a, i) => <Row key={`t${i}`} label={`${a.label}${a.included ? ' ' + t('(included)') : ''}`} value={a.amount} muted />)}
+                            <Row label={t('Total')} value={order.totals.total} strong />
+                            {order.type === 'order' && <Row label={t('Paid')} value={order.totals.paid} muted />}
+                            {order.totals.refunded && <Row label={t('Refunded')} value={`−${order.totals.refunded}`} muted />}
+                            {order.totals.deposit && <Row label={t('Deposit asked')} value={order.totals.deposit} muted />}
+                            {order.totals.balance && <Row label={order.totals.balance_due_at ? t('Balance, due :date', { date: dateTime(order.totals.balance_due_at) }) : t('Balance')} value={order.totals.balance} />}
+                        </dl>
+                    </AdminCard>
 
                     {(order.payments.length > 0 || order.confirmations.length > 0) && (
-                        <Card>
-                            <CardHeader><CardTitle>{t('Payments')}</CardTitle></CardHeader>
-                            <CardContent className="cm:grid cm:gap-2 cm:text-sm">
+                        <AdminCard id="payments" collapsible title={t('Payments')} summary={order.payment_label} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.payments.map((p) => (
                                     <div key={p.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
                                         <div><p className="cm:font-medium">{p.method} · {p.amount}</p>
@@ -160,14 +136,11 @@ export default function OrderShow(props: OrderPageProps) {
                                         </span>
                                     </div>
                                 ))}
-                            </CardContent>
-                        </Card>
+                        </AdminCard>
                     )}
 
                     {order.shipments.length > 0 && (
-                        <Card>
-                            <CardHeader><CardTitle>{t('Shipments')}</CardTitle></CardHeader>
-                            <CardContent className="cm:grid cm:gap-2 cm:text-sm">
+                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: order.shipments.length })} · ${order.fulfillment_label}`} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.shipments.map((s) => (
                                     <div key={s.id} className="cm:grid cm:gap-1 cm:rounded-md cm:border cm:p-3">
                                         <div className="cm:flex cm:items-center cm:justify-between">
@@ -180,14 +153,11 @@ export default function OrderShow(props: OrderPageProps) {
                                         )}
                                     </div>
                                 ))}
-                            </CardContent>
-                        </Card>
+                        </AdminCard>
                     )}
 
                     {order.downloads.length > 0 && (
-                        <Card>
-                            <CardHeader><CardTitle>{t('Downloads')}</CardTitle></CardHeader>
-                            <CardContent className="cm:grid cm:gap-2 cm:text-sm">
+                        <AdminCard id="downloads" collapsible title={t('Downloads')} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.downloads.map((d) => (
                                     <div key={d.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
                                         <span><span className="cm:font-medium">{d.name}</span> · {t(':count downloaded', { count: d.count })}{d.remaining !== null ? ' · ' + t(':count left', { count: d.remaining }) : ''}{d.expires_at ? ' · ' + t('until :date', { date: dateTime(d.expires_at) }) : ''}</span>
@@ -201,14 +171,11 @@ export default function OrderShow(props: OrderPageProps) {
                                         </span>
                                     </div>
                                 ))}
-                            </CardContent>
-                        </Card>
+                        </AdminCard>
                     )}
 
                     {order.refunds.length > 0 && (
-                        <Card>
-                            <CardHeader><CardTitle>{t('Refunds')}</CardTitle></CardHeader>
-                            <CardContent className="cm:grid cm:gap-1 cm:text-sm">
+                        <AdminCard id="refunds" collapsible title={t('Refunds')} summary={order.totals.refunded ?? undefined} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.refunds.map((r) => (
                                     <div key={r.id} className="cm:grid cm:gap-1">
                                         <p className="cm:flex cm:flex-wrap cm:items-center cm:gap-1">
@@ -229,20 +196,17 @@ export default function OrderShow(props: OrderPageProps) {
                                         )}
                                     </div>
                                 ))}
-                            </CardContent>
-                        </Card>
+                        </AdminCard>
                     )}
 
                     {panels.map((panel) => {
                         const Panel = registry[panel.key];
                         return Panel ? (
-                            <Card key={panel.key}><CardHeader><CardTitle>{panel.label}</CardTitle></CardHeader><CardContent><Panel order={order} data={panel.data} /></CardContent></Card>
+                            <AdminCard key={panel.key} id={`panel-${panel.key.replace(/[^A-Za-z0-9_-]/g, '-')}`} collapsible title={panel.label}><Panel order={order} data={panel.data} /></AdminCard>
                         ) : null;
                     })}
 
-                    <Card>
-                        <CardHeader><CardTitle>{t('Timeline')}</CardTitle></CardHeader>
-                        <CardContent className="cm:grid cm:gap-4">
+                    <AdminCard id="timeline" collapsible title={t('Timeline')} summary={order.timeline.length === 1 ? t('1 event') : t(':count events', { count: order.timeline.length })} contentClassName="cm:grid cm:gap-4">
                             {can.edit && (
                                 <form className="cm:grid cm:gap-2" onSubmit={(e) => { e.preventDefault(); note.post(adminUrl(`${base}/notes`), { preserveScroll: true, onSuccess: () => note.reset() }); }}>
                                     <Label htmlFor="o-note" className="cm:sr-only">{t('Note')}</Label>
@@ -261,45 +225,32 @@ export default function OrderShow(props: OrderPageProps) {
                                     </li>
                                 ))}
                             </ol>
-                        </CardContent>
-                    </Card>
+                    </AdminCard>
                 </div>
 
                 <div className="cm:grid cm:content-start cm:gap-6">
-                    <Card>
-                        <CardHeader><CardTitle>{t('Customer')}</CardTitle></CardHeader>
-                        <CardContent className="cm:grid cm:gap-1 cm:text-sm">
+                    <AdminCard id="customer" collapsible title={t('Customer')} summary={order.customer.name ?? order.customer.email ?? undefined} contentClassName="cm:grid cm:gap-1 cm:text-sm">
                             <p className="cm:font-medium">{order.customer.href ? <Link href={adminUrl(order.customer.href)} className="cm:hover:underline">{order.customer.name ?? order.customer.email}</Link> : (order.customer.name ?? order.customer.email)}</p>
                             {order.customer.email && <a href={`mailto:${order.customer.email}`} className="cm:text-muted-foreground cm:hover:underline">{order.customer.email}</a>}
                             {order.customer.phone && <a href={`https://wa.me/${order.customer.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="cm:text-muted-foreground cm:hover:underline">{order.customer.phone}</a>}
                             {order.customer.guest && <p className="cm:text-xs cm:text-muted-foreground">{t('No account yet: the order joins theirs when they sign in with this email')}</p>}
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="cm:flex cm:flex-row cm:items-center cm:justify-between">
-                            <CardTitle>{t('Addresses')}</CardTitle>
-                            {can.edit_addresses && <Button size="sm" variant="ghost" asChild><Link href={adminUrl(`${base}/addresses`)}>{t('Edit')}</Link></Button>}
-                        </CardHeader>
-                        <CardContent className="cm:grid cm:gap-3 cm:text-sm">
-                            {order.pickup && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Pickup')}</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">{t('Ready for pickup since :date', { date: dateTime(order.pickup.ready_at) })}</p>}</div>}
-                            {order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Shipping')}</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p>{order.shipping_pin?.thumbnail && <PinMap thumbnail={order.shipping_pin.thumbnail} label={t('Delivery pin')} />}{order.shipping_pin && <p className="cm:mt-1"><a className="cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:underline cm:underline-offset-4" href={order.shipping_pin.url} target="_blank" rel="noopener noreferrer">{t('Open in Google Maps')}</a>{order.shipping_pin.source && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{order.shipping_pin.source === 'gps' ? t('Pin from the customer\'s location') : order.shipping_pin.source === 'geocoded' ? t('Pin from the address, confirmed by the customer') : t('Pin placed by the customer')}</span>}</p>}</div>}
-                            {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Billing')}</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
-                            {order.dropship && <div><p className="cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground">{t('Dropshipper')}</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}
+                    </AdminCard>
+                    <AdminCard id="addresses" collapsible title={t('Addresses')} summary={order.pickup ? t('Pickup') : order.shipping_address?.city ?? undefined}
+                        actions={can.edit_addresses ? <Button size="sm" variant="ghost" asChild><Link href={adminUrl(`${base}/addresses`)}>{t('Edit')}</Link></Button> : undefined}
+                        contentClassName="cm:grid cm:gap-3 cm:text-sm">
+                            {order.pickup && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Pickup')}</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">{t('Ready for pickup since :date', { date: dateTime(order.pickup.ready_at) })}</p>}</div>}
+                            {order.shipping_address_text && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Shipping')}</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p>{order.shipping_pin?.thumbnail && <PinMap thumbnail={order.shipping_pin.thumbnail} label={t('Delivery pin')} />}{order.shipping_pin && <p className="cm:mt-1"><a className="cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:underline cm:underline-offset-4" href={order.shipping_pin.url} target="_blank" rel="noopener noreferrer">{t('Open in Google Maps')}</a>{order.shipping_pin.source && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{order.shipping_pin.source === 'gps' ? t('Pin from the customer\'s location') : order.shipping_pin.source === 'geocoded' ? t('Pin from the address, confirmed by the customer') : t('Pin placed by the customer')}</span>}</p>}</div>}
+                            {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Billing')}</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
+                            {order.dropship && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Dropshipper')}</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}
                             {!order.shipping_address_text && !order.billing_address_text && !order.pickup && <p className="cm:text-muted-foreground">{t('No address.')}</p>}
-                        </CardContent>
-                    </Card>
+                    </AdminCard>
                     {(order.customer_note || (order.fields && Object.keys(order.fields).length > 0)) && (
-                        <Card>
-                            <CardHeader><CardTitle>{t('From the customer')}</CardTitle></CardHeader>
-                            <CardContent className="cm:grid cm:gap-2 cm:text-sm">
+                        <AdminCard id="from-customer" collapsible title={t('From the customer')} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.customer_note && <p className="cm:whitespace-pre-line">{order.customer_note}</p>}
                                 {order.fields && Object.entries(order.fields).map(([k, v]) => <p key={k}><span className="cm:text-muted-foreground">{k.replace(/_/g, ' ')}:</span> {String(v ?? '')}</p>)}
-                            </CardContent>
-                        </Card>
+                        </AdminCard>
                     )}
-                    <Card>
-                        <CardHeader><CardTitle>{t('Details')}</CardTitle></CardHeader>
-                        <CardContent className="cm:grid cm:gap-1 cm:text-sm">
+                    <AdminCard id="details" collapsible title={t('Details')} summary={order.payment_method_title ?? undefined} contentClassName="cm:grid cm:gap-1 cm:text-sm">
                             {order.payment_method_title && <p>{t('Payment: :method', { method: order.payment_method_title })}</p>}
                             {order.expires_at && order.payment_status === 'unpaid' && <p>{t('Pay before :date', { date: dateTime(order.expires_at) })}</p>}
                             {order.paid_at && <p>{t('Paid :date', { date: dateTime(order.paid_at) })}</p>}
@@ -311,10 +262,10 @@ export default function OrderShow(props: OrderPageProps) {
                                     {order.documents.map((d) => <Button key={d.type} size="sm" variant="outline" asChild><a href={d.url} target="_blank" rel="noreferrer">{d.label}{d.number ? ` ${d.number}` : ''}</a></Button>)}
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                    </AdminCard>
                 </div>
             </div>
+            </CardFolds>
 
             <Dialog open={transition !== null} onOpenChange={(open: boolean) => !open && setTransition(null)}>
                 <DialogContent>
@@ -344,11 +295,68 @@ export default function OrderShow(props: OrderPageProps) {
     );
 }
 
+/** A totals row: label and amount in the two columns of the totals grid; Total gets a rule above it. */
 function Row({ label, value, muted, strong }: { label: string; value: string; muted?: boolean; strong?: boolean }) {
+    const tone = strong ? 'cm:text-base cm:font-semibold' : muted ? 'cm:text-muted-foreground' : '';
+
     return (
-        <div className={`cm:flex cm:justify-between cm:gap-4 ${muted ? 'cm:text-muted-foreground' : ''} ${strong ? 'cm:text-base cm:font-semibold' : ''}`}>
-            <dt>{label}</dt><dd>{value}</dd>
-        </div>
+        <>
+            {strong && <div aria-hidden="true" className="cm:col-span-2 cm:my-1 cm:border-t" />}
+            <dt className={`cm:min-w-0 ${tone}`}>{label}</dt>
+            <dd className={`cm:text-right cm:tabular-nums cm:whitespace-nowrap ${tone}`}>{value}</dd>
+        </>
+    );
+}
+
+/**
+ * One order line, named as everywhere else (Cart\LineSummary): the name, then on their own small
+ * muted lines the variant, the line's details (a gift card's recipient and message, a
+ * personalisation) and a set's pieces, then SKU · price as the smallest line. The line total leads
+ * the right column with "qty × unit price" muted under it. A line that shares product and variant
+ * with another (a flash allowance split) carries its twin label, as in Add shipment.
+ */
+function ItemRow({ item, withPhotos, shipped }: { item: OrderItemRow; withPhotos: boolean; shipped: boolean }) {
+    const { Link } = inertia;
+    const priceLabel = item.price_source.label && item.price_source.label !== item.twin_label ? item.price_source.label : null;
+    const meta = [
+        item.sku ? t('SKU :sku', { sku: item.sku }) : null,
+        priceLabel,
+        item.requires_shipping && shipped ? t('shipped :done/:total', { done: item.fulfilled_quantity, total: item.quantity }) : null,
+        item.refunded_quantity > 0 ? t('refunded :count', { count: item.refunded_quantity }) : null,
+    ].filter((part): part is string => !!part);
+    const twinIsDetails = item.twin_label !== null && item.twin_label === item.details.join(', ');
+
+    return (
+        <li className="cm:flex cm:gap-3 cm:py-4 cm:first:pt-0 cm:last:pb-0" data-line={item.id}>
+            {withPhotos && (
+                <span className="cm:size-12 cm:shrink-0 cm:overflow-hidden cm:rounded-md cm:border cm:bg-muted">
+                    {item.image && <img src={item.image} alt="" width={48} height={48} loading="lazy" decoding="async" className="cm:size-full cm:object-cover" />}
+                </span>
+            )}
+            <div className="cm:grid cm:min-w-0 cm:flex-1 cm:gap-x-6 cm:gap-y-2 cm:sm:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="cm:grid cm:min-w-0 cm:content-start cm:gap-1">
+                    <p className="cm:flex cm:flex-wrap cm:items-center cm:gap-x-2 cm:gap-y-1 cm:font-medium cm:leading-snug">
+                        {item.product_href ? <Link href={adminUrl(item.product_href)} className="cm:hover:underline">{item.name}</Link> : <span>{item.name}</span>}
+                        {item.twin_label && !twinIsDetails && <span className="cm:rounded-full cm:border cm:px-2 cm:py-px cm:text-xs cm:font-normal cm:text-muted-foreground">{item.twin_label}</span>}
+                    </p>
+                    {item.variant_title && <p className="cm:text-[13px] cm:leading-snug cm:text-muted-foreground">{item.variant_title}</p>}
+                    {item.details.map((detail) => <p key={detail} className="cm:text-[13px] cm:leading-snug cm:text-muted-foreground cm:[overflow-wrap:anywhere]">{detail}</p>)}
+                    {item.components.length > 0 && (
+                        <ul className="cm:grid cm:gap-0.5 cm:text-[13px] cm:leading-snug cm:text-muted-foreground">
+                            {item.components.map((c, i) => <li key={i} className="cm:flex cm:gap-1.5"><span className="cm:tabular-nums">{c.quantity}×</span><span className="cm:min-w-0">{c.piece}</span></li>)}
+                        </ul>
+                    )}
+                    {meta.length > 0 && <p className="cm:pt-0.5 cm:text-xs cm:leading-snug cm:text-muted-foreground">{meta.join(' · ')}</p>}
+                </div>
+                <div className="cm:flex cm:flex-row-reverse cm:items-baseline cm:justify-between cm:gap-3 cm:sm:flex-col cm:sm:items-end cm:sm:justify-start cm:sm:gap-1">
+                    <p className="cm:font-medium cm:tabular-nums cm:whitespace-nowrap">{item.total}</p>
+                    <p className="cm:text-xs cm:text-muted-foreground cm:tabular-nums cm:sm:text-right">
+                        <span className="cm:whitespace-nowrap">{item.quantity} × {item.regular_unit_price && <><del>{item.regular_unit_price}</del> </>}{item.unit_price_formatted}</span>
+                        {item.discount && <span className="cm:block">−{item.discount}</span>}
+                    </p>
+                </div>
+            </div>
+        </li>
     );
 }
 

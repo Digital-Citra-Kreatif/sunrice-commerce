@@ -563,13 +563,30 @@ Scripts that may load first queue their calls:
 ```
 
 `api.formatMoney(amount)` and `api.parseMoney(text)` use the store's currency format;
-`api.components` has `PageHeader`, `EmptyState`, `StatusBadge`, `MoneyInput`, `SchemaFormView`,
+`api.components` has `AdminCard`, `CardFolds`, `PageHeader`, `EmptyState`, `StatusBadge`, `MoneyInput`, `SchemaFormView`,
 `SectionNav`, `SettingsLayout`, `KpiCard` and `Chart` (recharts, loaded on first use). Load your
 script with `Sunrice::registerAdminScript()`.
 
 `Chart` accepts `formatAxis` for numeric tick labels while `format` also formats tooltip values.
 Line charts accept `interpolation="linear"` for straight segments between points. `KpiCard` accepts
 an optional `className` on the card container.
+
+`AdminCard` is the panel's card with a header that can fold it:
+
+```tsx
+<CardFolds page="customers" initial={props.collapsed}>   {/* remembered per staff user as commerce.cards.customers */}
+    <AdminCard id="addresses" collapsible title={t('Addresses')} summary={t(':count addresses', { count })}
+        actions={<Button size="sm" variant="ghost">{t('Edit')}</Button>}>
+        …
+    </AdminCard>
+</CardFolds>
+```
+
+Props: `id` (unique on the page), `title`, `summary` (shown beside the title while folded), `actions`
+(header buttons outside the toggle), `collapsible`, `className`, `contentClassName`. Inside `CardFolds`
+the folded ids are saved to the user's preference `commerce.cards.{page}`; read it in the controller
+(`app(Preferences::class)->get($user, 'commerce.cards.{page}')`) and pass it as `initial` so the first
+paint is already right. Outside `CardFolds` a card folds for the visit only.
 
 ## Admin languages
 

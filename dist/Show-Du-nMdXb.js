@@ -1,4 +1,4 @@
-import { i as J, d as Q, u as Y, a as s, t as r, R as P, j as t, b as a, P as ee, x as D, c as ae, g as ce, C as re, k as te, E as ne, h as B, p as y } from "./main-D98rNy4H.js";
+import { i as J, d as Q, u as Y, a as s, t as r, R as P, j as t, b as a, P as ee, y as D, c as ae, g as ce, C as re, k as te, E as ne, h as B, p as y } from "./main-BvQXxWqS.js";
 const E = (c) => c.toLocaleString(y(), { maximumFractionDigits: 0 });
 function l(c, o) {
   return c == null || c === "" ? "—" : o === "datetime" && typeof c == "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(c) ? (/* @__PURE__ */ new Date(`${c.replace(" ", "T").slice(0, 16)}:00Z`)).toLocaleString(y(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : typeof c != "number" ? o === "date" && /^\d{4}-\d{2}-\d{2}$/.test(String(c)) ? (/* @__PURE__ */ new Date(`${c}T00:00:00`)).toLocaleDateString(y(), { day: "numeric", month: "short", year: "numeric" }) : String(c) : o === "money" ? B(c) : o === "percent" ? `${c.toLocaleString(y(), { maximumFractionDigits: 1 })}%` : E(c);
@@ -17,8 +17,8 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
     Select: b,
     SelectContent: k,
     SelectItem: m,
-    SelectTrigger: x,
-    SelectValue: w,
+    SelectTrigger: w,
+    SelectValue: x,
     Table: z,
     TableBody: G,
     TableCell: u,
@@ -52,7 +52,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
       /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(h, { htmlFor: "report-preset", children: r("Period") }),
         /* @__PURE__ */ t(b, { value: i.preset ?? "custom", onValueChange: (e) => e !== "custom" && H.get(s(`commerce/reports/${c.key}`), { period: e, compare: i.compare, ...c.view ? { view: c.view } : {} }, { preserveScroll: !0 }), children: [
-          /* @__PURE__ */ a(x, { id: "report-preset", className: "cm:w-44", children: /* @__PURE__ */ a(w, {}) }),
+          /* @__PURE__ */ a(w, { id: "report-preset", className: "cm:w-44", children: /* @__PURE__ */ a(x, {}) }),
           /* @__PURE__ */ t(k, { children: [
             Object.entries(i.presets).map(([e, T]) => /* @__PURE__ */ a(m, { value: e, children: r(T) }, e)),
             /* @__PURE__ */ a(m, { value: "custom", children: r("Custom") })
@@ -75,7 +75,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
       /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(h, { htmlFor: "report-compare", children: r("Compare with") }),
         /* @__PURE__ */ t(b, { value: i.compare, onValueChange: (e) => g({ compare: e }), children: [
-          /* @__PURE__ */ a(x, { id: "report-compare", className: "cm:w-44", children: /* @__PURE__ */ a(w, {}) }),
+          /* @__PURE__ */ a(w, { id: "report-compare", className: "cm:w-44", children: /* @__PURE__ */ a(x, {}) }),
           /* @__PURE__ */ t(k, { children: [
             /* @__PURE__ */ a(m, { value: "previous", children: r("Previous period") }),
             /* @__PURE__ */ a(m, { value: "year", children: r("Same period last year") }),
@@ -86,7 +86,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
       c.key === "sales" && /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(h, { htmlFor: "report-interval", children: r("Group by") }),
         /* @__PURE__ */ t(b, { value: i.interval, onValueChange: (e) => g({ interval: e }), children: [
-          /* @__PURE__ */ a(x, { id: "report-interval", className: "cm:w-32", children: /* @__PURE__ */ a(w, {}) }),
+          /* @__PURE__ */ a(w, { id: "report-interval", className: "cm:w-32", children: /* @__PURE__ */ a(x, {}) }),
           /* @__PURE__ */ t(k, { children: [
             /* @__PURE__ */ a(m, { value: "day", children: r("Day") }),
             /* @__PURE__ */ a(m, { value: "week", children: r("Week") }),
