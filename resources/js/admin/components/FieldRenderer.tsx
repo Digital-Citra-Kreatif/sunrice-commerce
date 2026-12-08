@@ -66,8 +66,9 @@ export function FieldRenderer({ fields, values, onChange, errors = {}, pathPrefi
         <div className="cm:grid cm:grid-cols-1 cm:gap-x-5 cm:gap-y-6 cm:md:grid-cols-12">
             {defs.filter((field) => isShown(field, context)).map((field) => (
                 <div key={field.handle} className={cn('cm:min-w-0', SPAN[field.width ?? 100] ?? SPAN[100],
-                    // A switch beside an input sits level with the input, not its label.
-                    field.type === 'toggle' && (field.width ?? 100) < 100 && 'cm:md:self-end cm:md:pb-2.5')}>
+                    // A switch without help beside an input sits level with the input, not its label; one with help
+                    // starts at the top of its row like the field beside it (two toggles side by side line up).
+                    field.type === 'toggle' && (field.width ?? 100) < 100 && !field.instructions && 'cm:md:self-end cm:md:pb-2.5')}>
                     <FieldRow field={field} value={values?.[field.handle]} path={`${pathPrefix}.${field.handle}`} errors={messages} hideLabel={!!section && field.label === section} scope={context}
                         onChange={(value) => onChange({ ...values, [field.handle]: value })} />
                 </div>
@@ -105,11 +106,27 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
         );
     }
 
+    if (inline) {
+        // A switch row (as the CMS's): the switch, then its label with the help right under it, in one column.
+        const { Switch } = ui;
+        return (
+            <div className="cm:flex cm:items-start cm:gap-3" data-field={field.handle}>
+                <Switch id={id} className="cm:mt-0.5 cm:shrink-0" checked={value === true} aria-describedby={describedBy} aria-invalid={error !== undefined} onCheckedChange={(on: boolean) => onChange(on)} />
+                <div className="cm:grid cm:min-w-0 cm:gap-1">
+                    <Label htmlFor={id} id={`${id}-label`} className="cm:leading-5">{label}</Label>
+                    {help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
+                    {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
+                </div>
+            </div>
+        );
+    }
+    const radios = field.type === 'select' && field.config?.display === 'radio';
+
     return (
         <div className="cm:grid cm:gap-1.5" data-field={field.handle}>
             {/* A label the card's title or a language tab already says is kept for screen readers only. */}
             {!inline && (
-                <Label htmlFor={field.type === 'repeater' ? undefined : id} id={`${id}-label`} className={hideLabel ? 'cm:sr-only' : undefined}>
+                <Label htmlFor={field.type === 'repeater' || radios ? undefined : id} id={`${id}-label`} className={hideLabel ? 'cm:sr-only' : undefined}>
                     {label}{field.required && <span className="cm:text-destructive"> *</span>}
                 </Label>
             )}
@@ -148,12 +165,8 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label, s
             return <TextInput id={id} type="date" value={typeof value === 'string' ? value : ''} aria-invalid={invalid} aria-describedby={describedBy}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value || null)} />;
         case 'toggle':
-            return (
-                <div className="cm:flex cm:items-center cm:gap-3">
-                    <Switch id={id} checked={value === true} aria-describedby={describedBy} onCheckedChange={(on: boolean) => onChange(on)} />
-                    <Label htmlFor={id}>{label}</Label>
-                </div>
-            );
+            // FieldRow draws a toggle's row (switch, label, help); this is the bare switch.
+            return <Switch id={id} checked={value === true} aria-describedby={describedBy} onCheckedChange={(on: boolean) => onChange(on)} />;
         case 'select':
         case 'entries':
         case 'terms': {
@@ -178,6 +191,24 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label, s
                 );
             }
             const current = Array.isArray(value) ? value[0] : value;
+            if (config.display === 'radio') {
+                // A few choices that change the form (`config.display: 'radio'`): cards side by side, each its label and a
+                // muted line (the option's hint), one chosen. Native radios: arrow keys move between them.
+                return (
+                    <div role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={describedBy} aria-invalid={invalid} className="cm:grid cm:gap-2 cm:sm:grid-cols-3">
+                        {options.map((o) => (
+                            <label key={o.value} className="cm:flex cm:cursor-pointer cm:items-start cm:gap-2.5 cm:rounded-lg cm:border cm:bg-background cm:p-3 cm:text-sm cm:transition-colors cm:hover:bg-muted/50 cm:has-checked:border-primary cm:has-checked:bg-muted/60 cm:has-focus-visible:ring-2 cm:has-focus-visible:ring-ring">
+                                <input type="radio" name={id} value={o.value} checked={String(current ?? '') === o.value} onChange={() => onChange(fromSelect(toSelect(o.value), numeric))}
+                                    className="cm:mt-0.5 cm:size-4 cm:shrink-0 cm:accent-primary cm:focus-visible:outline-none" />
+                                <span className="cm:grid cm:gap-0.5">
+                                    <span className="cm:font-medium cm:leading-5">{o.label}</span>
+                                    {o.hint && <span className="cm:text-muted-foreground">{o.hint}</span>}
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                );
+            }
             const chosen = selectValue(current, options);
             return (
                 <Select value={chosen} onValueChange={(next: string) => onChange(fromSelect(next, numeric))}>
