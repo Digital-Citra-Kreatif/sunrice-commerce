@@ -18,7 +18,8 @@ use Sunrice\Commerce\Shipping\Couriers;
 /**
  * A parcel for some or all of what's left to ship. Quantities can't
  * exceed what's left; the order's fulfilment status follows (partially
- * shipped, shipped).
+ * shipped, shipped). Items null = everything still to ship, worked out
+ * here under the order lock (never from quantities a form sent).
  */
 class CreateShipment
 {
@@ -26,11 +27,11 @@ class CreateShipment
 
     /**
      * @param  array{courier?: string|null, courier_name?: string|null, service?: string|null, tracking_number?: string|null, cost?: int|null}  $details
-     * @param  array<int, array{order_item_id: int, quantity: int}>  $items
+     * @param  array<int, array{order_item_id: int, quantity: int}>|null  $items  null: all that's left
      *
      * @throws ValidationException
      */
-    public function handle(Order $order, array $details, array $items, Actor $actor): Shipment
+    public function handle(Order $order, array $details, ?array $items, Actor $actor): Shipment
     {
         $shipment = DB::transaction(function () use ($order, $details, $items, $actor): Shipment {
             /** @var Order $locked */
@@ -39,6 +40,7 @@ class CreateShipment
                 throw ValidationException::withMessages(['items' => __('Only processing orders with something to ship can get a shipment.')]);
             }
             $lines = $locked->items()->whereNull('parent_id')->get()->keyBy('id');
+            $items ??= self::remaining($lines->values()->all());
             $requestedQty = [];
             foreach ($items as $row) {
                 $qty = (int) $row['quantity'];
@@ -91,6 +93,24 @@ class CreateShipment
         DB::afterCommit(fn () => ShipmentCreated::dispatch($order, $shipment));
 
         return $shipment;
+    }
+
+    /**
+     * Every line's units still to ship, as shipment rows.
+     *
+     * @param  list<OrderItem>  $lines  top-level lines
+     * @return list<array{order_item_id: int, quantity: int}>
+     */
+    public static function remaining(array $lines): array
+    {
+        $rows = [];
+        foreach ($lines as $line) {
+            if ($line->parent_id === null && $line->unfulfilled() > 0) {
+                $rows[] = ['order_item_id' => (int) $line->id, 'quantity' => $line->unfulfilled()];
+            }
+        }
+
+        return $rows;
     }
 
     /** Shipped when every shippable line is fully sent, partially when some is. */

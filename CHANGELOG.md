@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.106 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Add shipment ships everything left by default.** The admin dialog asks only for the courier, service and tracking number; the parcel reads "Ship all remaining items (31)" (id: "Kirim semua barang tersisa (31)"). The form sends `all: true` and the server counts what's left under the order lock, never from quantities the browser sent. "Ship only some items" ("Kirim sebagian barang") opens the per-line quantities for a partial parcel (furniture often goes out in parts), with errors under the row; pressing it again goes back to all. One line with one unit left shows just that item.
+- Lines of the same product and variant in that list carry a small label ("Flash sale price" / "Regular price" when a flash sale's per-customer allowance split the units into two lines), and a set lists its pieces under its name.
+
+### Fixed
+
+- The MCP `commerce_update_order` shipment without `items` (and Picked up) count what's left under the order lock; the MCP tool also subtracted only shipped units, not refunded ones, so a partly refunded order could not be shipped in one go.
 ## 0.6.105 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.

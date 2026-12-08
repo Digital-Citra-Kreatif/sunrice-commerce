@@ -87,3 +87,55 @@ it('records refunds from the admin with the refund permission', function () {
     $this->post("/admin/commerce/orders/{$this->order->id}/refunds", ['amount' => 10000, 'reason' => 'Goodwill'])->assertSessionHas('success');
     expect($this->order->fresh()->refunded_total)->toBe(10000);
 });
+
+it('ships everything left from the admin with all, counting it on the server', function () {
+    Event::fake([ShipmentCreated::class]);
+    actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
+    $url = "/admin/commerce/orders/{$this->order->id}/shipments";
+
+    // Partial still works: one of the three.
+    $this->post($url, ['courier' => 'jne', 'tracking_number' => 'P1', 'items' => [['order_item_id' => $this->item->id, 'quantity' => 1]]])->assertSessionHas('success');
+    expect($this->order->fresh()->fulfillment_status)->toBe('partially_shipped');
+    // More than is left is refused, and nothing is recorded.
+    $this->post($url, ['courier' => 'jne', 'items' => [['order_item_id' => $this->item->id, 'quantity' => 3]]])->assertSessionHasErrors('items');
+    expect($this->order->shipments()->count())->toBe(1);
+
+    // "All" ignores quantities sent with it: the server ships the 2 left.
+    $this->post($url, ['courier' => 'jne', 'tracking_number' => 'A1', 'all' => true, 'items' => [['order_item_id' => $this->item->id, 'quantity' => 99]]])->assertSessionHas('success');
+    $last = $this->order->shipments()->reorder('id', 'desc')->first();
+    expect($last->items)->toEqual([['order_item_id' => $this->item->id, 'quantity' => 2]])
+        ->and($this->item->fresh()->fulfilled_quantity)->toBe(3)
+        ->and($this->order->fresh()->fulfillment_status)->toBe('shipped');
+
+    // Nothing left: all is refused.
+    $this->post($url, ['courier' => 'jne', 'all' => true])->assertSessionHasErrors('items');
+    // Without all, items are still required.
+    $this->post($url, ['courier' => 'jne'])->assertSessionHasErrors('items');
+});
+
+it('leaves refunded units out of all', function () {
+    Event::fake([ShipmentCreated::class, OrderRefunded::class]);
+    app(RecordRefund::class)->handle($this->order, 50000, [['order_item_id' => $this->item->id, 'quantity' => 1]], 'Broken', false, Actor::admin());
+    $shipment = app(CreateShipment::class)->handle($this->order, ['courier' => 'jne'], null, Actor::admin());
+    expect($shipment->items)->toEqual([['order_item_id' => $this->item->id, 'quantity' => 2]])
+        ->and($this->order->fresh()->fulfillment_status)->toBe('shipped');
+});
+
+it('labels lines of the same variant and lists set pieces for the shipment dialog', function () {
+    actingAsUserWith(['commerce.orders.view', 'commerce.shipments.manage']);
+    $order = makeOrder(['status' => 'processing', 'payment_status' => 'paid']);
+    $sale = $order->items()->create(['name' => 'Bumi Armchair', 'variant_title' => 'Sage', 'sku' => 'B1', 'quantity' => 1, 'price_source' => ['type' => 'flash_sale', 'id' => 1, 'label' => 'Year-End']]);
+    $regular = $order->items()->create(['name' => 'Bumi Armchair', 'variant_title' => 'Sage', 'sku' => 'B1', 'quantity' => 1, 'price_source' => ['type' => 'base']]);
+    $other = $order->items()->create(['name' => 'Bumi Armchair', 'variant_title' => 'Oatmeal', 'sku' => 'B2', 'quantity' => 1, 'price_source' => ['type' => 'base']]);
+    $set = $order->items()->create(['name' => 'Senja Living Set', 'sku' => 'SET', 'quantity' => 2]);
+    $order->items()->create(['name' => 'Senja Sofa', 'variant_title' => 'Terracotta / 3-Seater', 'sku' => 'S3', 'quantity' => 2, 'parent_id' => $set->id]);
+    $order->items()->create(['name' => 'Lembah Coffee Table', 'variant_title' => 'Travertine', 'sku' => 'L1', 'quantity' => 2, 'parent_id' => $set->id]);
+
+    $this->get("/admin/commerce/orders/{$order->id}")->assertOk()->assertInertia(fn ($page) => $page->component('Commerce/Orders/Show')
+        ->where('order.items.0.id', $sale->id)->where('order.items.0.twin_label', 'Flash sale price')
+        ->where('order.items.1.id', $regular->id)->where('order.items.1.twin_label', 'Regular price')
+        ->where('order.items.2.id', $other->id)->where('order.items.2.twin_label', null)
+        ->where('order.items.3.twin_label', null)->where('order.items.3.unfulfilled', 2)
+        ->where('order.items.3.components.0.piece', 'Senja Sofa · Terracotta / 3-Seater')
+        ->where('order.items.3.components.1.piece', 'Lembah Coffee Table · Travertine'));
+});

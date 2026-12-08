@@ -5,7 +5,9 @@ export interface OrderItemRow {
     quantity: number; fulfilled_quantity: number; refunded_quantity: number; unfulfilled: number; requires_shipping: boolean;
     unit_price: number; unit_price_formatted: string; regular_unit_price: string | null; price_source: { type: string; label: string };
     subtotal: string; discount: string | null; total: string; product_href: string | null;
-    components: Array<{ name: string; sku: string | null; quantity: number }>;
+    components: Array<{ name: string; sku: string | null; quantity: number; piece: string }>;
+    /** Tells this line from another of the same product and variant ("Flash sale price"), else null. */
+    twin_label: string | null;
 }
 
 export interface OrderData {

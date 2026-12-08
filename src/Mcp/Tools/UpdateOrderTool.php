@@ -72,9 +72,7 @@ class UpdateOrderTool extends CommerceTool
             $order->refresh()->load('items');
             $items = isset($args['shipment']['items'])
                 ? array_map(fn (array $i) => ['order_item_id' => (int) $i['item_id'], 'quantity' => (int) $i['quantity']], $args['shipment']['items'])
-                : $order->items->whereNull('parent_id')->where('requires_shipping', true)
-                    ->map(fn ($i) => ['order_item_id' => $i->id, 'quantity' => $i->quantity - $i->fulfilled_quantity])
-                    ->filter(fn (array $i) => $i['quantity'] > 0)->values()->all();
+                : null; // everything left (refunded units excluded), counted under the order lock
             app(CreateShipment::class)->handle($order, [
                 'courier_name' => $args['shipment']['courier'], 'service' => $args['shipment']['service'] ?? null,
                 'tracking_number' => $args['shipment']['tracking_number'] ?? null,
