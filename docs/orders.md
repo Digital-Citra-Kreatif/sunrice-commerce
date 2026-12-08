@@ -188,6 +188,22 @@ The order page shows, by panel:
 - **Timeline**: newest first.
 - Extension panels registered with `Commerce::registerOrderPanel()`.
 
+Each line reads like the cart (`Cart\LineSummary`): a small photo when the product has one, the
+name, then on their own small grey lines the variant, the line's details (a gift card's recipient and
+message, a personalisation) and a set's pieces, then `SKU · price` as the smallest line. The line total
+leads the right column with `qty × unit price` under it. Two lines of the same product and variant (a
+flash sale's limit split the units) carry the same label as in Add shipment ("Flash sale price",
+"Regular price"). The totals sit in a right-aligned two-column grid with a rule above **Total**.
+
+**Folding cards.** Every card has a chevron in its header (the title is the button: `aria-expanded`,
+`aria-controls`, Enter/Space, no animation with reduced motion). A folded card keeps a short summary
+next to its title ("Items · 2 items · Rp1.000.815", "Payments · Paid", "Timeline · 14 events").
+What each staff member folds is kept for them on the server (Sunrice Admin's per-user preferences,
+key `commerce.cards.orders`, via `PUT admin/preferences/{key}`), so it follows them to other devices;
+the controller passes it to the page as `collapsed`, so the page opens already folded with no jump.
+All cards start open; unfolding the last card forgets the preference. Extension panels fold too
+(id `panel-{key}`).
+
 Actions, each with its permission:
 
 | Action | Permission | When |

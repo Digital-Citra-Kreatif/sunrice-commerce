@@ -2182,5 +2182,13 @@
     "Delete \":name\"?": "Hapus \":name\"?",
     "Its results go too. This can't be undone.": "Hasilnya ikut terhapus. Tindakan ini tidak bisa dibatalkan.",
     "Are you sure?": "Anda yakin?",
-    "Continue": "Lanjutkan"
+    "Continue": "Lanjutkan",
+    "Collapse": "Ciutkan",
+    "Expand": "Bentangkan",
+    "1 item": "1 barang",
+    ":count items": ":count barang",
+    "1 shipment": "1 pengiriman",
+    ":count shipments": ":count pengiriman",
+    "1 event": "1 catatan",
+    ":count events": ":count catatan"
 }
