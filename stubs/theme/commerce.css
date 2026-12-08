@@ -289,7 +289,7 @@
 .commerce-toast--status:has(> .commerce-toast__message:empty) { opacity: 0; }
 .commerce-toast--status .commerce-icon { flex: none; width: 18px; height: 18px; color: currentColor; }
 @media (max-width: 47.99rem) { .commerce-toast.commerce-toast--status { margin-inline: auto; } }
-.commerce-toast.commerce-toast--in-drawer { margin-inline: auto; }
+.commerce-toast.commerce-toast--in-drawer { position: absolute; top: auto !important; right: 16px !important; bottom: var(--commerce-toast-drawer-bottom, 16px) !important; left: 16px !important; margin-inline: auto; }
 @keyframes commerce-toast-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .commerce-toast--status { animation: none; } }
 :is(.commerce-toast__cart, .commerce-toast__action) { display: grid; place-items: center; width: 44px; height: 44px; color: var(--commerce-fg); background: #fff; border-radius: var(--commerce-radius); }

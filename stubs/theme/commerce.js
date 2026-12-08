@@ -898,18 +898,11 @@
             el.setAttribute('aria-live', 'polite');
             el.innerHTML = statusCheck + '<span class="commerce-toast__message"></span>';
             if (within) {
-                // In the drawer (a modal dialog, above the page): centred in it, just above its totals.
+                // In the drawer (a modal dialog, above the page): placed in the drawer itself (absolute, so its
+                // slide-in doesn't matter), centred just above its totals.
                 el.classList.add('commerce-toast--in-drawer');
-                var panel = within.getBoundingClientRect?.();
                 var foot = within.querySelector?.('[data-commerce-drawer-footer]:not([hidden]), .commerce-drawer__footer:not([hidden])');
-                var footTop = foot?.getBoundingClientRect?.().top;
-                var viewH = window.innerHeight || 0;
-                if (panel && el.style?.setProperty) {
-                    el.style.setProperty('top', 'auto', 'important');
-                    el.style.setProperty('bottom', Math.max(16, (footTop && footTop < viewH ? viewH - footTop : 0) + 12) + 'px', 'important');
-                    el.style.setProperty('left', Math.max(0, panel.left) + 16 + 'px', 'important');
-                    el.style.setProperty('right', Math.max(0, (window.innerWidth || panel.right) - panel.right) + 16 + 'px', 'important');
-                }
+                el.style?.setProperty?.('--commerce-toast-drawer-bottom', ((foot?.offsetHeight || 0) + 12) + 'px');
             } else {
                 var header = document.querySelector('.commerce-header');
                 var headerBottom = header?.getBoundingClientRect?.().bottom || 0;
