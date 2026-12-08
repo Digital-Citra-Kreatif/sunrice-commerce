@@ -158,9 +158,11 @@ test('a variant the sale doesn\'t cover gets no split', () => {
     assert.equal(p.note.textContent, '');
 });
 
-// The toast: at the bottom above the bar, unless it would cover the buy row or its lines; then at the top.
-function toastPage({ rowTop }) {
+// The toast: always at the bottom above the bar (0.6.105: it no longer jumps to the top); when it would cover the buy
+// row or its lines, the page scrolls just enough to lift them above it.
+function toastPage({ rowTop, reduced = false }) {
     const created = [];
+    const scrolls = [];
     const row = element({ getBoundingClientRect: () => ({ top: rowTop, bottom: rowTop + 56, height: 56 }) });
     const product = element({ querySelectorAll: (selector) => (selector.includes('[data-commerce-buy-controls]') ? [row] : []) });
     const form = element({ dataset: { commerceCartApi: '/api/cart/items' }, closest: (selector) => (selector === '[data-commerce-add]' ? form : selector === '[data-commerce-product]' ? product : null),
@@ -176,7 +178,7 @@ function toastPage({ rowTop }) {
         querySelector: () => null,
         querySelectorAll: () => [],
         createElement: () => {
-            const el = element({ remove() {}, getBoundingClientRect: () => (el.classes.has('commerce-toast--clear-top') ? { top: 16, bottom: 76, height: 60 } : { top: 700, bottom: 760, height: 60 }) });
+            const el = element({ remove() {}, getBoundingClientRect: () => ({ top: 700, bottom: 760, height: 60 }) });
             created.push(el);
             return el;
         },
@@ -184,7 +186,7 @@ function toastPage({ rowTop }) {
     let resolveFetch;
     runInNewContext(theme, {
         document,
-        window: element({ matchMedia: () => ({ matches: false }), innerHeight: 844 }),
+        window: element({ matchMedia: () => ({ matches: reduced }), innerHeight: 844, scrollBy: (options) => scrolls.push(options) }),
         innerHeight: 844,
         CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
         Event: class { constructor(type) { this.type = type; } },
@@ -194,7 +196,7 @@ function toastPage({ rowTop }) {
         setTimeout: () => 0,
         clearTimeout: () => {},
     });
-    return { created, form, documentListeners, answer: (ok, json) => resolveFetch({ ok, status: ok ? 200 : 422, json: () => Promise.resolve(json) }) };
+    return { created, scrolls, body: document.body, form, documentListeners, answer: (ok, json) => resolveFetch({ ok, status: ok ? 200 : 422, json: () => Promise.resolve(json) }) };
 }
 
 async function submitAdd(p, ok, message) {
@@ -204,17 +206,23 @@ async function submitAdd(p, ok, message) {
     await new Promise((resolve) => setImmediate(resolve));
 }
 
-test('the add toast moves to the top when it would cover the buy row on a phone', async () => {
+test('the add toast stays at the bottom and the page lifts the buy row clear of it (no jump to the top)', async () => {
     const p = toastPage({ rowTop: 720 });
     await submitAdd(p, true, 'Added 3. 2 at the sale price, 1 at the regular price.');
     const shown = p.created.find((el) => el.textContent === 'Added 3. 2 at the sale price, 1 at the regular price.');
     assert.ok(shown, 'toast shown');
-    assert.equal(shown.classes.has('commerce-toast--clear-top'), true);
+    assert.equal(shown.classes.has('commerce-toast--clear-top'), false);
+    // The row's bottom (776) goes 8px above the toast's top (700): 84px.
+    assert.equal(JSON.stringify(p.scrolls), JSON.stringify([{ top: 84, behavior: 'smooth' }]));
+    const reduced = toastPage({ rowTop: 720, reduced: true });
+    await submitAdd(reduced, true, 'Added');
+    assert.equal(JSON.stringify(reduced.scrolls), JSON.stringify([{ top: 84, behavior: 'instant' }]));
 });
 
-test('the add toast stays at the bottom when the buy row is clear of it', async () => {
+test('the add toast stays at the bottom when the buy row is clear of it, and nothing scrolls', async () => {
     const p = toastPage({ rowTop: 300 });
     await submitAdd(p, true, 'Added 3. 2 at the sale price, 1 at the regular price.');
     const shown = p.created.find((el) => el.textContent === 'Added 3. 2 at the sale price, 1 at the regular price.');
     assert.equal(shown.classes.has('commerce-toast--clear-top'), false);
+    assert.equal(p.scrolls.length, 0);
 });

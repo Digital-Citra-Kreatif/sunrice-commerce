@@ -41,7 +41,8 @@ function element(props = {}) {
 function run({ disabled = '', nodes = {}, single = {}, fetch = () => { throw new Error('no request expected'); } } = {}) {
     const documentListeners = {};
     const created = [];
-    const body = element({ appendChild: (node) => created.push(node) });
+    const appended = [];
+    const body = element({ appendChild: (node) => { created.push(node); appended.push(node); } });
     const document = {
         currentScript: { getAttribute: (name) => (name === 'data-commerce-disable' && disabled ? disabled : null) },
         documentElement: element(),
@@ -70,7 +71,7 @@ function run({ disabled = '', nodes = {}, single = {}, fetch = () => { throw new
         clearTimeout() {},
         getComputedStyle: () => ({ display: 'block' }),
     });
-    return { documentListeners, created, fetches, body, observed };
+    return { documentListeners, created, appended, fetches, body, observed };
 }
 
 /** An element whose closest() finds data-commerce-disable values given here (as if set on a parent). */
@@ -245,16 +246,19 @@ test('the add-to-cart toast can be replaced with commerce:toast, or turned off a
     assert.equal(shown.form.toastEvent.detail.message, 'Added');
     assert.equal(shown.form.toastEvent.detail.error, false);
     assert.equal(shown.form.toastEvent.detail.form, shown.form);
-    assert.equal(shown.notices.length, 1);
-    assert.ok(shown.notices[0].classes.has('commerce-toast--cart-success'));
+    // 0.6.105: the toast goes straight into <body> (one fixed box), never next to the form.
+    assert.equal(shown.notices.length, 0);
+    const toasts = shown.page.appended.filter((node) => node.classes.has('commerce-toast--cart-success'));
+    assert.equal(toasts.length, 1);
 
     const replaced = await addToCart({ cancel: true });
-    assert.equal(replaced.notices.length, 0);
+    assert.equal(replaced.page.appended.length, 0);
     assert.equal(replaced.page.created.length, 0);
 
     for (const options of [{ disabled: 'add-toast' }, { around: 'add-toast' }]) {
         const off = await addToCart(options);
         assert.equal(off.notices.length, 0);
+        assert.equal(off.page.appended.filter((node) => node.classes.has('commerce-toast--cart-success')).length, 0);
         const [announcer] = off.page.created;
         assert.equal(announcer.getAttribute('role'), 'status');
         assert.equal(announcer.textContent, 'Added');
