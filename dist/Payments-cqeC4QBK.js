@@ -1,4 +1,4 @@
-import { i as g, j as c, y as f, b as t, E as k, t as a, c as x, a as s, S as b } from "./main-l14JxzXR.js";
+import { i as g, j as c, y as f, b as t, E as k, t as a, c as x, a as s, S as b } from "./main-CQVYZuJ9.js";
 function C({ sections: o, methods: n, instanceTypes: d }) {
   const { Card: h, CardContent: p, Button: r, Switch: u } = x, { Link: y, router: l } = g, m = (e, i) => l.post(s("commerce/settings/payments/move"), { key: e, direction: i }, { preserveScroll: !0 });
   return /* @__PURE__ */ c(f, { sections: o, current: "payments", title: a("Payments"), description: a("Payment methods offered at checkout and on the pay page, in this order."), children: [

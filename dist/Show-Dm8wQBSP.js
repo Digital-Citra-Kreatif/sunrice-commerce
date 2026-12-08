@@ -1,5 +1,5 @@
-import { R as z, i as G, b as e, c as Y, j as n, t as a, M as ce, a as u, F as P, d as le, u as ie, e as se, P as de, S, n as me } from "./main-l14JxzXR.js";
-import { P as oe } from "./PaymentConfirmationDialog-YdM7ioT_.js";
+import { R as z, i as G, b as e, c as Y, j as n, t as a, M as ce, a as u, F as P, d as le, u as ie, e as se, P as de, S, n as me } from "./main-CQVYZuJ9.js";
+import { P as oe } from "./PaymentConfirmationDialog-yphIaNLU.js";
 function re(l) {
   return l.filter((r) => r.unfulfilled > 0);
 }
@@ -24,30 +24,30 @@ function ge(l, r) {
   return l ? { all: !0, items: [] } : { all: !1, items: r.map((s) => ({ order_item_id: s.order_item_id, quantity: J(s.quantity) ?? 0 })) };
 }
 function fe({ order: l, couriers: r, onClose: s }) {
-  const { Dialog: h, DialogContent: E, DialogFooter: b, DialogHeader: x, DialogTitle: _, Button: g, Input: m, Label: C } = Y, v = re(l.items), f = ue(v), $ = v.length > 1 || f > 1, d = z.useId(), R = () => v.map((c) => ({ order_item_id: c.id, quantity: String(c.unfulfilled) })), i = G.useForm({
+  const { Dialog: h, DialogContent: A, DialogFooter: b, DialogHeader: x, DialogTitle: _, Button: g, Input: m, Label: C } = Y, f = re(l.items), v = ue(f), $ = f.length > 1, d = z.useId(), R = () => f.map((c) => ({ order_item_id: c.id, quantity: String(c.unfulfilled) })), i = G.useForm({
     courier: r[0]?.key ?? "",
     courier_name: "",
     service: "",
     tracking_number: "",
     all: !0,
     rows: R()
-  }), [B, O] = z.useState(!1), F = i.errors, V = "cm:h-9 cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm", Q = i.data.rows.map((c, N) => pe(c.quantity, v[N].unfulfilled)), U = !i.data.all && i.data.rows.every((c) => (J(c.quantity) ?? 0) === 0), Z = (c) => {
+  }), [B, O] = z.useState(!1), j = i.errors, V = "cm:h-9 cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm", Q = i.data.rows.map((c, N) => pe(c.quantity, f[N].unfulfilled)), U = !i.data.all && i.data.rows.every((c) => (J(c.quantity) ?? 0) === 0), Z = (c) => {
     const N = Q[c];
-    return N === "whole" ? a("Enter a whole number.") : N === "max" ? a("Only :count left to ship.", { count: v[c].unfulfilled }) : F[`items.${c}.quantity`] ?? null;
-  }, A = (c) => {
+    return N === "whole" ? a("Enter a whole number.") : N === "max" ? a("Only :count left to ship.", { count: f[c].unfulfilled }) : j[`items.${c}.quantity`] ?? null;
+  }, L = (c) => {
     O(!1), i.clearErrors(), i.setData({ ...i.data, all: c, rows: R() });
-  }, k = (c) => {
+  }, y = (c) => {
     c.preventDefault(), O(!0), !(!i.data.all && (U || Q.some((N) => N !== null))) && (i.transform((N) => {
-      const { rows: M, all: w, ...L } = N;
-      return { ...L, ...ge(w, M) };
+      const { rows: M, all: w, ...E } = N;
+      return { ...E, ...ge(w, M) };
     }), i.post(u(`commerce/orders/${l.id}/shipments`), { preserveScroll: !0, onSuccess: s }));
-  }, p = (c) => `${c.name}${c.variant_title ? ` · ${c.variant_title}` : ""}`, j = (c) => /* @__PURE__ */ n(P, { children: [
+  }, p = (c) => `${c.name}${c.variant_title ? ` · ${c.variant_title}` : ""}`, F = (c) => /* @__PURE__ */ n(P, { children: [
     c.twin_label && /* @__PURE__ */ e("span", { className: "cm:block cm:text-xs cm:text-muted-foreground", children: c.twin_label }),
     c.components.length > 0 && /* @__PURE__ */ e("span", { className: "cm:block cm:text-xs cm:text-muted-foreground", children: he(c) })
-  ] }), D = v.length === 1 ? v[0] : null;
-  return /* @__PURE__ */ e(h, { open: !0, onOpenChange: (c) => !c && s(), children: /* @__PURE__ */ n(E, { className: "cm:max-h-[90dvh] cm:overflow-y-auto cm:sm:max-w-lg", children: [
+  ] }), D = f.length === 1 ? f[0] : null;
+  return /* @__PURE__ */ e(h, { open: !0, onOpenChange: (c) => !c && s(), children: /* @__PURE__ */ n(A, { className: "cm:max-h-[90dvh] cm:overflow-y-auto cm:sm:max-w-lg", children: [
     /* @__PURE__ */ e(x, { children: /* @__PURE__ */ e(_, { children: a("Add a shipment") }) }),
-    /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: k, noValidate: !0, children: [
+    /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: y, noValidate: !0, children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ e(C, { htmlFor: "s-courier", children: a("Courier") }),
         /* @__PURE__ */ n("select", { id: "s-courier", className: V, value: i.data.courier, onChange: (c) => i.setData("courier", c.target.value), children: [
@@ -58,7 +58,7 @@ function fe({ order: l, couriers: r, onClose: s }) {
       i.data.courier === "" && /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ e(C, { htmlFor: "s-name", children: a("Courier name") }),
         /* @__PURE__ */ e(m, { id: "s-name", value: i.data.courier_name, onChange: (c) => i.setData("courier_name", c.target.value) }),
-        F.courier_name && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: F.courier_name })
+        j.courier_name && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: j.courier_name })
       ] }),
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ e(C, { htmlFor: "s-service", children: a("Service") }),
@@ -71,30 +71,31 @@ function fe({ order: l, couriers: r, onClose: s }) {
       /* @__PURE__ */ n("div", { role: "group", "aria-labelledby": `${d}-label`, className: "cm:grid cm:gap-2", children: [
         /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-x-3", children: [
           /* @__PURE__ */ e("span", { id: `${d}-label`, className: "cm:text-sm cm:font-medium", children: a("In this parcel") }),
-          $ && /* @__PURE__ */ e(
-            g,
+          $ && /* @__PURE__ */ n(
+            "button",
             {
               type: "button",
-              variant: "link",
-              size: "sm",
-              className: "cm:h-auto cm:p-0",
               "aria-expanded": !i.data.all,
               "aria-controls": d,
-              onClick: () => A(!i.data.all),
-              children: i.data.all ? a("Ship only some items") : a("Ship all remaining items")
+              onClick: () => L(!i.data.all),
+              className: "cm:group cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:rounded-sm cm:text-sm cm:font-medium cm:text-primary cm:underline cm:decoration-1 cm:underline-offset-4 cm:hover:decoration-2 cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring cm:focus-visible:ring-offset-2 cm:focus-visible:ring-offset-background",
+              children: [
+                i.data.all ? a("Ship only some items") : a("Ship all remaining items"),
+                /* @__PURE__ */ e("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", className: "cm:size-4 cm:shrink-0 cm:transition-transform cm:group-aria-expanded:rotate-180 cm:motion-reduce:transition-none", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ e("path", { d: "m6 9 6 6 6-6" }) })
+              ]
             }
           )
         ] }),
         i.data.all && /* @__PURE__ */ n("div", { className: "cm:flex cm:items-start cm:gap-2 cm:rounded-md cm:border cm:border-border cm:bg-muted/40 cm:p-3 cm:text-sm", children: [
           /* @__PURE__ */ e("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", className: "cm:mt-0.5 cm:size-4 cm:shrink-0 cm:text-primary", fill: "none", stroke: "currentColor", strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ e("path", { d: "M20 6 9 17l-5-5" }) }),
           D ? /* @__PURE__ */ n("span", { className: "cm:min-w-0", children: [
-            D.unfulfilled,
-            " × ",
             p(D),
-            j(D)
-          ] }) : /* @__PURE__ */ e("span", { children: a("Ship all remaining items (:count)", { count: f }) })
+            " × ",
+            D.unfulfilled,
+            F(D)
+          ] }) : /* @__PURE__ */ e("span", { children: a("Ship all remaining items (:count)", { count: v }) })
         ] }),
-        /* @__PURE__ */ e("ul", { id: d, hidden: i.data.all, className: "cm:grid cm:gap-3", children: v.map((c, N) => {
+        /* @__PURE__ */ e("ul", { id: d, hidden: i.data.all, className: "cm:grid cm:gap-3", children: f.map((c, N) => {
           const M = i.data.all ? null : Z(N), w = `${d}-q${c.id}`;
           return /* @__PURE__ */ n("li", { className: "cm:flex cm:items-start cm:justify-between cm:gap-3 cm:text-sm", children: [
             /* @__PURE__ */ n("div", { className: "cm:min-w-0", children: [
@@ -103,7 +104,7 @@ function fe({ order: l, couriers: r, onClose: s }) {
                 " ",
                 /* @__PURE__ */ e("span", { className: "cm:text-muted-foreground", children: a("(:count left)", { count: c.unfulfilled }) })
               ] }),
-              j(c),
+              F(c),
               M && /* @__PURE__ */ e("p", { id: `${w}-error`, className: "cm:text-xs cm:text-destructive", children: M })
             ] }),
             /* @__PURE__ */ e(
@@ -119,13 +120,13 @@ function fe({ order: l, couriers: r, onClose: s }) {
                 value: i.data.rows[N].quantity,
                 "aria-invalid": M ? !0 : void 0,
                 "aria-describedby": M ? `${w}-error` : void 0,
-                onChange: (L) => i.setData("rows", i.data.rows.map((H, K) => K === N ? { ...H, quantity: L.target.value } : H))
+                onChange: (E) => i.setData("rows", i.data.rows.map((H, K) => K === N ? { ...H, quantity: E.target.value } : H))
               }
             )
           ] }, c.id);
         }) }),
         B && U && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: a("Choose what is in this parcel.") }),
-        F.items && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: F.items })
+        j.items && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: j.items })
       ] }),
       /* @__PURE__ */ n(b, { children: [
         /* @__PURE__ */ e(g, { type: "button", variant: "outline", onClick: s, children: a("Cancel") }),
@@ -135,23 +136,23 @@ function fe({ order: l, couriers: r, onClose: s }) {
   ] }) });
 }
 function ve({ order: l, onClose: r }) {
-  const { Dialog: s, DialogContent: h, DialogFooter: E, DialogHeader: b, DialogTitle: x, DialogDescription: _, Button: g, Input: m, Label: C, Checkbox: v } = Y, f = G.useForm({
+  const { Dialog: s, DialogContent: h, DialogFooter: A, DialogHeader: b, DialogTitle: x, DialogDescription: _, Button: g, Input: m, Label: C, Checkbox: f } = Y, v = G.useForm({
     amount: l.totals.refundable,
     reason: "",
     restock: !1,
     items: l.items.map((d) => ({ order_item_id: d.id, quantity: 0 }))
-  }), $ = f.errors;
+  }), $ = v.errors;
   return /* @__PURE__ */ e(s, { open: !0, onOpenChange: (d) => !d && r(), children: /* @__PURE__ */ n(h, { children: [
     /* @__PURE__ */ n(b, { children: [
       /* @__PURE__ */ e(x, { children: a("Refund") }),
       /* @__PURE__ */ e(_, { children: a("Record money you returned to the customer.") })
     ] }),
     /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: (d) => {
-      d.preventDefault(), f.post(u(`commerce/orders/${l.id}/refunds`), { preserveScroll: !0, onSuccess: r });
+      d.preventDefault(), v.post(u(`commerce/orders/${l.id}/refunds`), { preserveScroll: !0, onSuccess: r });
     }, children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ e(C, { htmlFor: "r-amount", children: a("Amount") }),
-        /* @__PURE__ */ e(ce, { id: "r-amount", value: f.data.amount, onChange: (d) => f.setData("amount", d) }),
+        /* @__PURE__ */ e(ce, { id: "r-amount", value: v.data.amount, onChange: (d) => v.setData("amount", d) }),
         $.amount && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: $.amount })
       ] }),
       /* @__PURE__ */ n("fieldset", { className: "cm:grid cm:gap-2", children: [
@@ -168,29 +169,29 @@ function ve({ order: l, onClose: r }) {
               min: 0,
               max: d.quantity - d.refunded_quantity,
               className: "cm:w-20",
-              value: f.data.items[R].quantity,
-              onChange: (i) => f.setData("items", f.data.items.map((B, O) => O === R ? { ...B, quantity: Number(i.target.value) } : B))
+              value: v.data.items[R].quantity,
+              onChange: (i) => v.setData("items", v.data.items.map((B, O) => O === R ? { ...B, quantity: Number(i.target.value) } : B))
             }
           )
         ] }, d.id))
       ] }),
       /* @__PURE__ */ n("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
-        /* @__PURE__ */ e(v, { checked: f.data.restock, onCheckedChange: (d) => f.setData("restock", d === !0) }),
+        /* @__PURE__ */ e(f, { checked: v.data.restock, onCheckedChange: (d) => v.setData("restock", d === !0) }),
         " ",
         a("Put the returned items back in stock")
       ] }),
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ e(C, { htmlFor: "r-reason", children: a("Reason") }),
-        /* @__PURE__ */ e(m, { id: "r-reason", value: f.data.reason, onChange: (d) => f.setData("reason", d.target.value) })
+        /* @__PURE__ */ e(m, { id: "r-reason", value: v.data.reason, onChange: (d) => v.setData("reason", d.target.value) })
       ] }),
-      /* @__PURE__ */ n(E, { children: [
+      /* @__PURE__ */ n(A, { children: [
         /* @__PURE__ */ e(g, { type: "button", variant: "outline", onClick: r, children: a("Cancel") }),
-        /* @__PURE__ */ e(g, { type: "submit", disabled: f.processing, children: a("Record refund") })
+        /* @__PURE__ */ e(g, { type: "submit", disabled: v.processing, children: a("Record refund") })
       ] })
     ] })
   ] }) });
 }
-const y = (l) => me(l), W = (l) => ({
+const k = (l) => me(l), W = (l) => ({
   completed: "ok",
   paid: "ok",
   shipped: "ok",
@@ -213,36 +214,36 @@ const y = (l) => me(l), W = (l) => ({
   expired: "error"
 })[l] ?? "neutral";
 function Ne(l) {
-  const { order: r, transitions: s, can: h, panels: E } = l, {
+  const { order: r, transitions: s, can: h, panels: A } = l, {
     Card: b,
     CardContent: x,
     CardHeader: _,
     CardTitle: g,
     Button: m,
     Textarea: C,
-    Label: v,
-    Checkbox: f,
+    Label: f,
+    Checkbox: v,
     Input: $,
     Dialog: d,
     DialogContent: R,
     DialogFooter: i,
     DialogHeader: B,
     DialogTitle: O,
-    DialogDescription: F,
+    DialogDescription: j,
     DropdownMenu: V,
     DropdownMenuTrigger: Q,
     DropdownMenuContent: U,
     DropdownMenuItem: Z
-  } = Y, { Link: A, router: k } = G;
+  } = Y, { Link: L, router: y } = G;
   le(), ie([{ label: a("Shop"), href: u("commerce") }, { label: a("Orders"), href: u("commerce/orders") }, { label: r.number }]);
-  const p = `commerce/orders/${r.id}`, [j, D] = z.useState(null), [c, N] = z.useState(""), [M, w] = z.useState(!1), [L, H] = z.useState(!1), [K, X] = z.useState(!1), I = G.useForm({ message: "", customer: !1 }), T = G.useForm({ reference: "", paid_at: "", account: "" }), ae = se.orderPanels(), ee = s.filter((t) => t.permission && t.allowed), te = (t, o) => k.post(u(`${p}/transition`), { to: t, reason: o ?? null }, { preserveScroll: !0, onFinish: () => D(null) });
+  const p = `commerce/orders/${r.id}`, [F, D] = z.useState(null), [c, N] = z.useState(""), [M, w] = z.useState(!1), [E, H] = z.useState(!1), [K, X] = z.useState(!1), I = G.useForm({ message: "", customer: !1 }), T = G.useForm({ reference: "", paid_at: "", account: "" }), ae = se.orderPanels(), ee = s.filter((t) => t.permission && t.allowed), te = (t, o) => y.post(u(`${p}/transition`), { to: t, reason: o ?? null }, { preserveScroll: !0, onFinish: () => D(null) });
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(
       de,
       {
         title: r.type === "quote" ? a("Quote :number", { number: r.number }) : a("Order :number", { number: r.number }),
         description: /* @__PURE__ */ n(P, { children: [
-          a("Placed :date", { date: y(r.placed_at) }),
+          a("Placed :date", { date: k(r.placed_at) }),
           " · ",
           r.channel_label ?? r.channel,
           r.trashed ? " · " + a("in the trash") : ""
@@ -256,24 +257,24 @@ function Ne(l) {
             }, children: t.to === "cancelled" ? a("Cancel order…") : t.to === "on_hold" ? a("Put on hold…") : a("Mark :status", { status: t.label.toLowerCase() }) }, t.to)) })
           ] }),
           h.mark_paid && /* @__PURE__ */ e(m, { variant: "outline", onClick: () => w(!0), children: a("Mark paid") }),
-          h.pickup_ready && /* @__PURE__ */ e(m, { variant: "outline", onClick: () => k.post(u(`${p}/pickup-ready`), {}, { preserveScroll: !0 }), children: a("Mark ready for pickup") }),
+          h.pickup_ready && /* @__PURE__ */ e(m, { variant: "outline", onClick: () => y.post(u(`${p}/pickup-ready`), {}, { preserveScroll: !0 }), children: a("Mark ready for pickup") }),
           h.picked_up && /* @__PURE__ */ e(m, { variant: "outline", onClick: () => {
-            window.confirm(a("Mark everything left as picked up by the customer?")) && k.post(u(`${p}/picked-up`), {}, { preserveScroll: !0 });
+            window.confirm(a("Mark everything left as picked up by the customer?")) && y.post(u(`${p}/picked-up`), {}, { preserveScroll: !0 });
           }, children: a("Mark picked up") }),
           h.shipments && !r.pickup && r.items.some((t) => t.unfulfilled > 0) && /* @__PURE__ */ e(m, { variant: "outline", onClick: () => H(!0), children: a("Add shipment") })
         ] }),
-        primary: h.respond_quote ? /* @__PURE__ */ e(m, { asChild: !0, children: /* @__PURE__ */ e(A, { href: u(`${p}/quote`), children: r.status === "quoted" ? a("Edit quote") : a("Send a quote") }) }) : void 0,
+        primary: h.respond_quote ? /* @__PURE__ */ e(m, { asChild: !0, children: /* @__PURE__ */ e(L, { href: u(`${p}/quote`), children: r.status === "quoted" ? a("Edit quote") : a("Send a quote") }) }) : void 0,
         menu: [
           { label: a("Preview as customer"), href: r.storefront_url, external: !0 },
           ...h.edit_items ? [{ label: a("Edit items"), href: u(`${p}/edit`) }] : [],
           ...h.refund ? [{ label: a("Refund…"), onSelect: () => X(!0) }] : [],
-          ...h.send_link ? [{ label: a("Send payment link"), onSelect: () => k.post(u(`${p}/payment-link`), {}, { preserveScroll: !0 }) }] : [],
+          ...h.send_link ? [{ label: a("Send payment link"), onSelect: () => y.post(u(`${p}/payment-link`), {}, { preserveScroll: !0 }) }] : [],
           ...h.delete && !r.trashed ? [{ label: a("Move to trash"), destructive: !0, group: a("Delete"), onSelect: () => {
-            window.confirm(a("Move this order to the trash?")) && k.delete(u(p));
+            window.confirm(a("Move this order to the trash?")) && y.delete(u(p));
           } }] : [],
-          ...h.delete && r.trashed ? [{ label: a("Restore"), group: a("Delete"), onSelect: () => k.post(u(`${p}/restore`)) }] : [],
+          ...h.delete && r.trashed ? [{ label: a("Restore"), group: a("Delete"), onSelect: () => y.post(u(`${p}/restore`)) }] : [],
           ...h.force_delete ? [{ label: a("Delete for good"), destructive: !0, group: a("Delete"), onSelect: () => {
-            window.confirm(a("Delete this order for good? This can't be undone.")) && k.delete(u(`${p}/force`));
+            window.confirm(a("Delete this order for good? This can't be undone.")) && y.delete(u(`${p}/force`));
           } }] : []
         ],
         children: /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-1.5", children: [
@@ -291,7 +292,7 @@ function Ne(l) {
             /* @__PURE__ */ e("ul", { className: "cm:divide-y cm:divide-border", children: r.items.map((t) => /* @__PURE__ */ n("li", { className: "cm:grid cm:gap-1 cm:py-3 cm:first:pt-0 cm:sm:grid-cols-[1fr_auto] cm:sm:gap-4", children: [
               /* @__PURE__ */ n("div", { className: "cm:min-w-0", children: [
                 /* @__PURE__ */ n("p", { className: "cm:font-medium", children: [
-                  t.product_href ? /* @__PURE__ */ e(A, { href: u(t.product_href), className: "cm:hover:underline", children: t.name }) : t.name,
+                  t.product_href ? /* @__PURE__ */ e(L, { href: u(t.product_href), className: "cm:hover:underline", children: t.name }) : t.name,
                   t.variant_title && /* @__PURE__ */ n("span", { className: "cm:text-muted-foreground", children: [
                     " · ",
                     t.variant_title
@@ -343,7 +344,7 @@ function Ne(l) {
               r.type === "order" && /* @__PURE__ */ e(q, { label: a("Paid"), value: r.totals.paid, muted: !0 }),
               r.totals.refunded && /* @__PURE__ */ e(q, { label: a("Refunded"), value: `−${r.totals.refunded}`, muted: !0 }),
               r.totals.deposit && /* @__PURE__ */ e(q, { label: a("Deposit asked"), value: r.totals.deposit, muted: !0 }),
-              r.totals.balance && /* @__PURE__ */ e(q, { label: r.totals.balance_due_at ? a("Balance, due :date", { date: y(r.totals.balance_due_at) }) : a("Balance"), value: r.totals.balance })
+              r.totals.balance && /* @__PURE__ */ e(q, { label: r.totals.balance_due_at ? a("Balance, due :date", { date: k(r.totals.balance_due_at) }) : a("Balance"), value: r.totals.balance })
             ] })
           ] })
         ] }),
@@ -362,7 +363,7 @@ function Ne(l) {
                     a("Ref :reference", { reference: t.reference }),
                     " · "
                   ] }),
-                  t.paid_at ? a("Paid :date", { date: y(t.paid_at) }) : t.expires_at ? a("Due :date", { date: y(t.expires_at) }) : "",
+                  t.paid_at ? a("Paid :date", { date: k(t.paid_at) }) : t.expires_at ? a("Due :date", { date: k(t.expires_at) }) : "",
                   t.refunded && " · " + a("refunded :amount", { amount: t.refunded })
                 ] })
               ] }),
@@ -402,10 +403,10 @@ function Ne(l) {
             /* @__PURE__ */ n("p", { className: "cm:text-xs cm:text-muted-foreground", children: [
               t.items.map((o) => `${o.quantity} × ${o.name}`).join(", "),
               " · ",
-              a("shipped :date", { date: y(t.shipped_at) }),
-              t.delivered_at ? " · " + a("delivered :date", { date: y(t.delivered_at) }) : ""
+              a("shipped :date", { date: k(t.shipped_at) }),
+              t.delivered_at ? " · " + a("delivered :date", { date: k(t.delivered_at) }) : ""
             ] }),
-            h.shipments && t.status !== "delivered" && /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(m, { size: "sm", variant: "outline", onClick: () => k.post(u(`${p}/shipments/${t.id}/delivered`), {}, { preserveScroll: !0 }), children: a("Mark delivered") }) })
+            h.shipments && t.status !== "delivered" && /* @__PURE__ */ e("div", { children: /* @__PURE__ */ e(m, { size: "sm", variant: "outline", onClick: () => y.post(u(`${p}/shipments/${t.id}/delivered`), {}, { preserveScroll: !0 }), children: a("Mark delivered") }) })
           ] }, t.id)) })
         ] }),
         r.downloads.length > 0 && /* @__PURE__ */ n(b, { children: [
@@ -416,11 +417,11 @@ function Ne(l) {
               " · ",
               a(":count downloaded", { count: t.count }),
               t.remaining !== null ? " · " + a(":count left", { count: t.remaining }) : "",
-              t.expires_at ? " · " + a("until :date", { date: y(t.expires_at) }) : ""
+              t.expires_at ? " · " + a("until :date", { date: k(t.expires_at) }) : ""
             ] }),
             /* @__PURE__ */ n("span", { className: "cm:flex cm:items-center cm:gap-1", children: [
               /* @__PURE__ */ e(S, { tone: t.state === "active" ? "ok" : "warning", children: t.state.replace("_", " ") }),
-              h.edit && ["resend", "extend", "reset", "revoke"].map((o) => /* @__PURE__ */ e(m, { size: "sm", variant: "ghost", onClick: () => k.post(u(`${p}/downloads/${t.id}`), { action: o }, { preserveScroll: !0 }), children: { resend: a("Resend"), extend: a("+7 days"), reset: a("Reset count"), revoke: a("Revoke") }[o] }, o))
+              h.edit && ["resend", "extend", "reset", "revoke"].map((o) => /* @__PURE__ */ e(m, { size: "sm", variant: "ghost", onClick: () => y.post(u(`${p}/downloads/${t.id}`), { action: o }, { preserveScroll: !0 }), children: { resend: a("Resend"), extend: a("+7 days"), reset: a("Reset count"), revoke: a("Revoke") }[o] }, o))
             ] })
           ] }, t.id)) })
         ] }),
@@ -431,7 +432,7 @@ function Ne(l) {
               /* @__PURE__ */ n("span", { children: [
                 t.amount,
                 " · ",
-                y(t.created_at),
+                k(t.created_at),
                 t.reason ? ` · ${t.reason}` : "",
                 t.restock ? " · " + a("restocked") : ""
               ] }),
@@ -441,13 +442,13 @@ function Ne(l) {
             t.status === "pending" && t.stale && /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1 cm:text-muted-foreground", children: [
               /* @__PURE__ */ e("p", { children: a("The payment provider's answer was never recorded. Check the refund in the provider's dashboard, then record what happened.") }),
               h.refund && /* @__PURE__ */ n("span", { className: "cm:flex cm:gap-2", children: [
-                /* @__PURE__ */ e(m, { size: "sm", variant: "outline", onClick: () => k.post(u(`${p}/refunds/${t.id}/settle`), { refunded: !0 }, { preserveScroll: !0 }), children: a("It went through") }),
-                /* @__PURE__ */ e(m, { size: "sm", variant: "ghost", onClick: () => k.post(u(`${p}/refunds/${t.id}/settle`), { refunded: !1 }, { preserveScroll: !0 }), children: a("It didn't") })
+                /* @__PURE__ */ e(m, { size: "sm", variant: "outline", onClick: () => y.post(u(`${p}/refunds/${t.id}/settle`), { refunded: !0 }, { preserveScroll: !0 }), children: a("It went through") }),
+                /* @__PURE__ */ e(m, { size: "sm", variant: "ghost", onClick: () => y.post(u(`${p}/refunds/${t.id}/settle`), { refunded: !1 }, { preserveScroll: !0 }), children: a("It didn't") })
               ] })
             ] })
           ] }, t.id)) })
         ] }),
-        E.map((t) => {
+        A.map((t) => {
           const o = ae[t.key];
           return o ? /* @__PURE__ */ n(b, { children: [
             /* @__PURE__ */ e(_, { children: /* @__PURE__ */ e(g, { children: t.label }) }),
@@ -460,11 +461,11 @@ function Ne(l) {
             h.edit && /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-2", onSubmit: (t) => {
               t.preventDefault(), I.post(u(`${p}/notes`), { preserveScroll: !0, onSuccess: () => I.reset() });
             }, children: [
-              /* @__PURE__ */ e(v, { htmlFor: "o-note", className: "cm:sr-only", children: a("Note") }),
+              /* @__PURE__ */ e(f, { htmlFor: "o-note", className: "cm:sr-only", children: a("Note") }),
               /* @__PURE__ */ e(C, { id: "o-note", placeholder: a("Add a note…"), value: I.data.message, onChange: (t) => I.setData("message", t.target.value) }),
               /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:justify-between cm:gap-2", children: [
                 /* @__PURE__ */ n("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
-                  /* @__PURE__ */ e(f, { checked: I.data.customer, onCheckedChange: (t) => I.setData("customer", t === !0) }),
+                  /* @__PURE__ */ e(v, { checked: I.data.customer, onCheckedChange: (t) => I.setData("customer", t === !0) }),
                   " ",
                   a("Send to the customer")
                 ] }),
@@ -474,7 +475,7 @@ function Ne(l) {
             /* @__PURE__ */ e("ol", { className: "cm:grid cm:gap-3 cm:text-sm", children: r.timeline.map((t) => /* @__PURE__ */ n("li", { className: "cm:grid cm:gap-0.5 cm:border-l-2 cm:pl-3", style: { borderColor: t.visibility === "customer" ? "var(--color-primary, currentColor)" : void 0 }, children: [
               /* @__PURE__ */ e("span", { className: "cm:whitespace-pre-line", children: t.message }),
               /* @__PURE__ */ n("span", { className: "cm:text-xs cm:text-muted-foreground", children: [
-                y(t.created_at),
+                k(t.created_at),
                 " · ",
                 t.actor ?? t.source,
                 t.visibility === "customer" ? " · " + a("to the customer") : ""
@@ -487,7 +488,7 @@ function Ne(l) {
         /* @__PURE__ */ n(b, { children: [
           /* @__PURE__ */ e(_, { children: /* @__PURE__ */ e(g, { children: a("Customer") }) }),
           /* @__PURE__ */ n(x, { className: "cm:grid cm:gap-1 cm:text-sm", children: [
-            /* @__PURE__ */ e("p", { className: "cm:font-medium", children: r.customer.href ? /* @__PURE__ */ e(A, { href: u(r.customer.href), className: "cm:hover:underline", children: r.customer.name ?? r.customer.email }) : r.customer.name ?? r.customer.email }),
+            /* @__PURE__ */ e("p", { className: "cm:font-medium", children: r.customer.href ? /* @__PURE__ */ e(L, { href: u(r.customer.href), className: "cm:hover:underline", children: r.customer.name ?? r.customer.email }) : r.customer.name ?? r.customer.email }),
             r.customer.email && /* @__PURE__ */ e("a", { href: `mailto:${r.customer.email}`, className: "cm:text-muted-foreground cm:hover:underline", children: r.customer.email }),
             r.customer.phone && /* @__PURE__ */ e("a", { href: `https://wa.me/${r.customer.phone.replace(/\D/g, "")}`, target: "_blank", rel: "noreferrer", className: "cm:text-muted-foreground cm:hover:underline", children: r.customer.phone }),
             r.customer.guest && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: a("No account yet: the order joins theirs when they sign in with this email") })
@@ -496,7 +497,7 @@ function Ne(l) {
         /* @__PURE__ */ n(b, { children: [
           /* @__PURE__ */ n(_, { className: "cm:flex cm:flex-row cm:items-center cm:justify-between", children: [
             /* @__PURE__ */ e(g, { children: a("Addresses") }),
-            h.edit_addresses && /* @__PURE__ */ e(m, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(A, { href: u(`${p}/addresses`), children: a("Edit") }) })
+            h.edit_addresses && /* @__PURE__ */ e(m, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(L, { href: u(`${p}/addresses`), children: a("Edit") }) })
           ] }),
           /* @__PURE__ */ n(x, { className: "cm:grid cm:gap-3 cm:text-sm", children: [
             r.pickup && /* @__PURE__ */ n("div", { children: [
@@ -506,7 +507,7 @@ function Ne(l) {
                 /* @__PURE__ */ e("br", {}),
                 r.pickup.address
               ] }),
-              r.pickup.ready_at && /* @__PURE__ */ e("p", { className: "cm:text-muted-foreground", children: a("Ready for pickup since :date", { date: y(r.pickup.ready_at) }) })
+              r.pickup.ready_at && /* @__PURE__ */ e("p", { className: "cm:text-muted-foreground", children: a("Ready for pickup since :date", { date: k(r.pickup.ready_at) }) })
             ] }),
             r.shipping_address_text && /* @__PURE__ */ n("div", { children: [
               /* @__PURE__ */ e("p", { className: "cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground", children: a("Shipping") }),
@@ -550,14 +551,14 @@ function Ne(l) {
           /* @__PURE__ */ e(_, { children: /* @__PURE__ */ e(g, { children: a("Details") }) }),
           /* @__PURE__ */ n(x, { className: "cm:grid cm:gap-1 cm:text-sm", children: [
             r.payment_method_title && /* @__PURE__ */ e("p", { children: a("Payment: :method", { method: r.payment_method_title }) }),
-            r.expires_at && r.payment_status === "unpaid" && /* @__PURE__ */ e("p", { children: a("Pay before :date", { date: y(r.expires_at) }) }),
-            r.paid_at && /* @__PURE__ */ e("p", { children: a("Paid :date", { date: y(r.paid_at) }) }),
-            r.completed_at && /* @__PURE__ */ e("p", { children: a("Completed :date", { date: y(r.completed_at) }) }),
+            r.expires_at && r.payment_status === "unpaid" && /* @__PURE__ */ e("p", { children: a("Pay before :date", { date: k(r.expires_at) }) }),
+            r.paid_at && /* @__PURE__ */ e("p", { children: a("Paid :date", { date: k(r.paid_at) }) }),
+            r.completed_at && /* @__PURE__ */ e("p", { children: a("Completed :date", { date: k(r.completed_at) }) }),
             r.cancelled_at && /* @__PURE__ */ n("p", { children: [
-              a("Cancelled :date", { date: y(r.cancelled_at) }),
+              a("Cancelled :date", { date: k(r.cancelled_at) }),
               r.cancel_reason ? ` — ${r.cancel_reason}` : ""
             ] }),
-            r.quote_valid_until && /* @__PURE__ */ e("p", { children: a("Quote valid until :date", { date: y(r.quote_valid_until) }) }),
+            r.quote_valid_until && /* @__PURE__ */ e("p", { children: a("Quote valid until :date", { date: k(r.quote_valid_until) }) }),
             r.documents.length > 0 && /* @__PURE__ */ e("div", { className: "cm:mt-2 cm:flex cm:flex-wrap cm:gap-2", children: r.documents.map((t) => /* @__PURE__ */ e(m, { size: "sm", variant: "outline", asChild: !0, children: /* @__PURE__ */ n("a", { href: t.url, target: "_blank", rel: "noreferrer", children: [
               t.label,
               t.number ? ` ${t.number}` : ""
@@ -566,44 +567,44 @@ function Ne(l) {
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ e(d, { open: j !== null, onOpenChange: (t) => !t && D(null), children: /* @__PURE__ */ n(R, { children: [
+    /* @__PURE__ */ e(d, { open: F !== null, onOpenChange: (t) => !t && D(null), children: /* @__PURE__ */ n(R, { children: [
       /* @__PURE__ */ n(B, { children: [
-        /* @__PURE__ */ e(O, { children: j?.to === "cancelled" ? a("Cancel this order?") : a("Put this order on hold?") }),
-        /* @__PURE__ */ e(F, { children: j?.to === "cancelled" ? a("Stock, flash sale quantities and voucher uses are given back.") : a("It can go back to its status later.") })
+        /* @__PURE__ */ e(O, { children: F?.to === "cancelled" ? a("Cancel this order?") : a("Put this order on hold?") }),
+        /* @__PURE__ */ e(j, { children: F?.to === "cancelled" ? a("Stock, flash sale quantities and voucher uses are given back.") : a("It can go back to its status later.") })
       ] }),
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
-        /* @__PURE__ */ e(v, { htmlFor: "o-reason", children: a("Reason (on the timeline)") }),
+        /* @__PURE__ */ e(f, { htmlFor: "o-reason", children: a("Reason (on the timeline)") }),
         /* @__PURE__ */ e($, { id: "o-reason", value: c, onChange: (t) => N(t.target.value) })
       ] }),
       /* @__PURE__ */ n(i, { children: [
         /* @__PURE__ */ e(m, { variant: "outline", onClick: () => D(null), children: a("Back") }),
-        /* @__PURE__ */ e(m, { onClick: () => j && te(j.to, c), children: a("Confirm") })
+        /* @__PURE__ */ e(m, { onClick: () => F && te(F.to, c), children: a("Confirm") })
       ] })
     ] }) }),
     /* @__PURE__ */ e(d, { open: M, onOpenChange: w, children: /* @__PURE__ */ n(R, { children: [
       /* @__PURE__ */ n(B, { children: [
         /* @__PURE__ */ e(O, { children: a("Mark as paid") }),
-        /* @__PURE__ */ e(F, { children: a("Record a payment you received outside the store (:amount).", { amount: r.totals.total }) })
+        /* @__PURE__ */ e(j, { children: a("Record a payment you received outside the store (:amount).", { amount: r.totals.total }) })
       ] }),
       /* @__PURE__ */ n("form", { className: "cm:grid cm:gap-3", onSubmit: (t) => {
         t.preventDefault(), T.post(u(`${p}/mark-paid`), { preserveScroll: !0, onSuccess: () => w(!1) });
       }, children: [
         /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
-          /* @__PURE__ */ e(v, { htmlFor: "p-ref", children: a("Reference") }),
+          /* @__PURE__ */ e(f, { htmlFor: "p-ref", children: a("Reference") }),
           /* @__PURE__ */ e($, { id: "p-ref", value: T.data.reference, onChange: (t) => T.setData("reference", t.target.value) })
         ] }),
         /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
-          /* @__PURE__ */ e(v, { htmlFor: "p-date", children: a("Paid on") }),
+          /* @__PURE__ */ e(f, { htmlFor: "p-date", children: a("Paid on") }),
           /* @__PURE__ */ e($, { id: "p-date", type: "datetime-local", value: T.data.paid_at, onChange: (t) => T.setData("paid_at", t.target.value) })
         ] }),
         /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
-          /* @__PURE__ */ e(v, { htmlFor: "p-acc", children: a("Into account") }),
+          /* @__PURE__ */ e(f, { htmlFor: "p-acc", children: a("Into account") }),
           /* @__PURE__ */ e($, { id: "p-acc", value: T.data.account, onChange: (t) => T.setData("account", t.target.value) })
         ] }),
         /* @__PURE__ */ e(i, { children: /* @__PURE__ */ e(m, { type: "submit", disabled: T.processing, children: a("Record payment") }) })
       ] })
     ] }) }),
-    L && /* @__PURE__ */ e(fe, { order: r, couriers: l.couriers, onClose: () => H(!1) }),
+    E && /* @__PURE__ */ e(fe, { order: r, couriers: l.couriers, onClose: () => H(!1) }),
     K && /* @__PURE__ */ e(ve, { order: r, onClose: () => X(!1) })
   ] });
 }
