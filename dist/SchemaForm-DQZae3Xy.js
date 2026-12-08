@@ -1,6 +1,6 @@
-import { R as g, i as D, t as r, j as a, c as P, b as e, a as o, D as Q, S as L, G as Y, g as M, d as J, u as X, P as Z, F as T, r as ee } from "./main-_nbswj8G.js";
-import { D as te, t as re } from "./DataTable-M9nHO1-8.js";
-import { u as I } from "./ConfirmDialog-UyF5lCe8.js";
+import { R as g, i as D, t as r, j as a, c as P, b as e, a as o, D as Q, S as L, G as Y, g as M, d as J, u as X, P as Z, F as T, r as ee } from "./main-24zn3vuh.js";
+import { D as te, t as re } from "./DataTable-Dwe4FGfz.js";
+import { u as I } from "./ConfirmDialog-BHfnGg1t.js";
 const ce = ["codes", "flash", "errors"];
 function ae({ codes: c }) {
   const {
@@ -40,7 +40,7 @@ function ae({ codes: c }) {
       destructive: !0
     }) && N.delete(o(c.codeUrl), { data: { confirm: 1 }, preserveScroll: !0 });
   }, K = [
-    r(":count codes", { count: c.total }),
+    c.total === 1 ? r("1 code") : r(":count codes", { count: c.total }),
     r(":count used", { count: c.used }),
     r(":count switched off", { count: c.disabled })
   ].join(" · "), O = (t, v) => {

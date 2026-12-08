@@ -143,7 +143,7 @@ it('keeps bulk actions and single-code actions to this voucher\'s codes', functi
     expect(VoucherCode::query()->find($mine[1])->disabled_at)->toBeNull();
 
     $this->post($base.'/bulk', ['action' => 'delete', 'ids' => [...$mine, ...$foreign]])
-        ->assertSessionHas('success', fn (string $m) => str_contains($m, '2') && str_contains($m, '1'));
+        ->assertSessionHas('success', '2 codes deleted. 1 used code kept: it belongs to its order.');
     expect(VoucherCode::query()->whereIn('id', $mine)->pluck('id')->all())->toBe([$mine[0]])
         ->and(VoucherCode::query()->whereIn('id', $foreign)->count())->toBe(3);
     $this->post($base.'/bulk', ['action' => 'explode', 'ids' => $mine])->assertSessionHasErrors('action');
