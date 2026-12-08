@@ -582,9 +582,41 @@ then the voucher applies with the notice "HEMAT10 depends on the payment method,
   status, order and when it was used. A code is claimed by the order in the same step as the use is
   counted, and given back when the order is cancelled or expires. The voucher's limits still apply
   to the batch as a whole. In code: `app(GenerateVoucherCodes::class)->handle($voucher, 100, 'WA')`.
+  Listing, switching off and deleting codes: [Managing single-use codes](#managing-single-use-codes).
 - Use is counted when the order is placed, in one atomic step under the limit; if the limit was
   reached meanwhile, checkout refuses the order. It is given back when the order is cancelled or
   expires, but not on refund.
+
+### Managing single-use codes
+
+The voucher's **Single-use codes** card (Shop → Vouchers → the voucher, permission
+`commerce.vouchers.manage`) shows the batch's totals ("200 codes · 3 used · 1 switched off"),
+Generate (how many, prefix) and the codes themselves, 25 a page by default, newest first; a batch
+just generated is highlighted.
+
+- **Columns:** code (with Copy), status, used on (the order number, linked when the staff member can
+  view orders), used by (the order's customer), used at, created.
+- **Statuses** (also the Status filter): *Available*; *Reserved*: held by an order that isn't paid yet,
+  given back if it's cancelled or expires; *Used*; *Switched off*. A used code that was switched off
+  shows both.
+- **Search** by code or order number. Search, filter, sort and pages reload only the card (the form
+  above keeps what you typed), on the server: a batch of thousands never goes into the page.
+- **Switch off / Switch on** (`commerce_voucher_codes.disabled_at`): checkout refuses a switched-off
+  code with "This code is no longer valid.", also when it was applied before it was switched off
+  (the order claims only codes that are still on), and a `?voucher=` link ignores it. Switching off a
+  used code keeps it from working again if its order is cancelled and gives it back.
+- **Delete** removes unused codes only. A used (or reserved) code belongs to its order and the
+  reports, so it can't be deleted, in the list or on the server: switch it off instead.
+- **Ticked rows:** Switch off, Switch on, Delete (used ones are kept and counted in the message).
+  **Delete all unused** deletes every unused code after a confirmation. Every action is limited to
+  this voucher's codes.
+- **Download CSV** exports the current search and status filter (all codes without one): code, link,
+  status (`available`, `reserved`, `used`, `disabled`), order number, used at.
+- **Deleting the voucher** keeps its codes and their orders (vouchers are soft-deleted); the
+  confirmation says how many orders used a code.
+
+In code: `app(ManageVoucherCodes::class)->disable($voucher, $ids)` / `enable()` / `delete()` (returns
+`['deleted' => n, 'kept' => n]`) / `deleteUnused($voucher)`; the list is `VoucherCodeList`.
 
 ### Order and combining
 
@@ -610,7 +642,7 @@ Conditions are checked in this order, and the first that fails is the message:
 | Reason | Message |
 | --- | --- |
 | `not_found` | The code :code doesn't exist. |
-| `inactive` | This code is no longer valid. |
+| `inactive` | This code is no longer valid. (also a single-use code staff switched off) |
 | `not_started`, `expired` | This code is valid from :date. / This code has expired. |
 | `sign_in`, `audience`, `first_order` | Sign in to use this code. / This code isn't for your account. / This code is for a first order only. |
 | `usage_limit`, `customer_limit` | This code has been used up. / You have already used this code. |

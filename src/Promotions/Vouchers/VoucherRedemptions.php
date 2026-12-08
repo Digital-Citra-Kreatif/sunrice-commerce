@@ -46,7 +46,7 @@ class VoucherRedemptions
             // A single-use code of a batch: claimed by this order, or the order is refused.
             if ($locked->unique_codes) {
                 $claimed = $voucher->batchCode === null ? 0 : DB::table('commerce_voucher_codes')
-                    ->where('voucher_id', $locked->id)->where('code', $voucher->batchCode)->whereNull('order_id')
+                    ->where('voucher_id', $locked->id)->where('code', $voucher->batchCode)->whereNull('order_id')->whereNull('disabled_at')
                     ->update(['order_id' => $orderId, 'used_at' => now()]);
                 if ($claimed !== 1) {
                     return false;

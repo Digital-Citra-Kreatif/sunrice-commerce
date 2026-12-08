@@ -127,6 +127,6 @@ class VoucherLinks
     protected function exists(string $code): bool
     {
         return Voucher::query()->where('automatic', false)->where('code', $code)->where('unique_codes', false)->where('active', true)->exists()
-            || VoucherCode::query()->where('code', $code)->whereNull('order_id')->exists();
+            || VoucherCode::query()->where('code', $code)->whereNull('order_id')->whereNull('disabled_at')->exists();
     }
 }
