@@ -343,6 +343,7 @@ test('0.6.102: quick changes reuse the one toast and restart its time (no stacki
     runTimers(page, 50);
     const toasts = page.calls.appended.filter((el) => el.classList.contains('commerce-toast--status'));
     assert.equal(toasts.length, 1, 'one toast element');
+    assert.equal(toasts[0].textContent, 'Cart updated\u00a0', 'the same words again, read out again without blanking');
     const drops = page.calls.timers.filter((t) => t.ms === 2500);
     assert.equal(drops.length, 2);
     assert.equal(drops[0].cleared, true, 'the first countdown restarts');
