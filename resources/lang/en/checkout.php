@@ -123,7 +123,7 @@ return [
         'using' => 'Using :points points (:value).',
         'limit_max_percent' => 'Points can pay up to :percent% of an order.',
         'limit_max_points' => 'At most :points points per order.',
-        'limit_sale' => 'Sale items are paid otherwise.',
+        'limit_sale' => 'Points can’t pay for sale items.',
         'step' => 'Used in steps of :points.',
         'min_points' => 'At least :points points at once.',
         'blocked_min_points' => 'Points can be used from :points points. You have :balance; keep collecting.',

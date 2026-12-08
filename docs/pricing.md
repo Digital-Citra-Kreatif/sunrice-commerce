@@ -946,12 +946,33 @@ customer → Add or take points).
   (checkout signs them in; no "sign in to earn" prompt since 0.6.82), from the same calculation that
   completion uses. Nothing is said when the order earns nothing (e.g. below **Minimum order**).
 - **Checkout:** the Loyalty points section described [above](#spending-points).
-- **My Account → Points:** the balance and its value, **Expiring soon** (points expiring in the next 30
-  days, or the reminder's days when longer, by date), **How you earn** (the default rate with the
-  order maximum, the rules running now or starting within 30 days for the customer's roles, the order
-  minimum, the bonuses; left out when nothing earns), **How you spend** (every spending rule, steps
-  included, as checkout lists them), redeeming a gift card and the history (each line with its order and, for
-  points still there, when they expire).
+- **My Account → Points** (`account/points.blade.php`, redesigned in 0.6.121), top to bottom:
+  - **Summary card**: the balance ("116.000 points"), "= Rp116.000 to spend at checkout", what expires
+    soon in the same card ("7.000 points expire on 20 Dec", one line per date for the next 30 days, or
+    the reminder's days when longer; "No points expire in the next 30 days" when points expire at all but
+    none soon), a **Shop now** button (the shop's listing) and a **How points work** link to the rules.
+    A zero balance shows just "0 points" with the two links.
+  - **Recent activity**: the newest 10 movements (what, with the order linked; the date and, for points
+    still there, when they expire; + in green, − in the text colour). **Show more** adds 10 more each
+    time (`?history=20`, a plain link that lands on the first new row; up to 500,
+    `PointsController::HISTORY_PAGE` / `HISTORY_MAX`). Empty: "No points yet. You earn points when an
+    order is completed." (the second sentence only when something earns).
+  - **How points work**: two cards, **Earn** and **Spend**, as native `<details>`: folded on phones,
+    open without a toggle from 768px in browsers with `::details-content` (others keep the toggle).
+    Every line comes from a setting and is left out when that setting is off, with the number in bold:
+    Earn = "2% back on products (5% on Sofas)" (the rules running now or starting within 30 days for the
+    customer's roles go in brackets; without a default rate each rule is its own line), "+10.000 when you
+    create an account", "+25.000 on your first order", "+5.000 per approved review of something you
+    bought", "On orders from Rp5.000.000 of products", "Max 500.000 points per order", then "Points are
+    added when the order is completed."; no Earn card when nothing earns. Spend = "1 point = Rp1", "Use
+    from 10.000 points", "On orders from Rp3.000.000", "Up to 30% of an order, max 20.000 points per
+    order" (or either half), "In steps of 1.000 points", "Not for sale items", then "Choose “Pay with my
+    points” at checkout." The earning maximum sits only in Earn and the spending maximum only in Spend.
+  - **Have a gift card?** "Its value is added to your points." The code field and **Redeem** share a row
+    from 600px (stacked on phones). The answer shows in this card (the page reopens at `#gift-card`): a
+    refused code under the field (unknown, used, switched off, expired), a redeemed one as a green line
+    above it (session `commerce.gift_card`, not the page-top message).
+  Strings: `commerce::account.points.*` (en + id). Themes restyle the `commerce-points__*` classes.
 - **Emails** (Settings → Emails): **Points earned** (`points_earned`, transactional: after a completed
   order earns points, with the balance) and **Points expiring soon** (`points_expiring`, see below).
 

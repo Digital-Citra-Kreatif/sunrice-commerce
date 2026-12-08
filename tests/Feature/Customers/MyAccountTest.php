@@ -120,7 +120,7 @@ it('shows a points summary and history', function () {
     app(ToggleFeature::class)->handle('loyalty', true);
     $this->customer->update(['loyalty_points' => 12500]);
 
-    $this->get('/account/points')->assertOk()->assertSeeInOrder(['Poin tersedia', '12.500', 'Riwayat poin']);
+    $this->get('/account/points')->assertOk()->assertSeeInOrder(['Poin Anda', '12.500', 'Aktivitas terbaru']);
 });
 
 it('combines customer order search, status and an inclusive date range', function () {

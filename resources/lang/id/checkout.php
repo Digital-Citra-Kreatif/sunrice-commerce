@@ -121,7 +121,7 @@ return [
         'using' => 'Memakai :points poin (:value).',
         'limit_max_percent' => 'Poin bisa membayar hingga :percent% dari pesanan.',
         'limit_max_points' => 'Maksimal :points poin per pesanan.',
-        'limit_sale' => 'Produk diskon dibayar dengan cara lain.',
+        'limit_sale' => 'Poin tidak bisa membayar produk diskon.',
         'step' => 'Dipakai dalam kelipatan :points.',
         'min_points' => 'Minimal :points poin sekali pakai.',
         'blocked_min_points' => 'Poin bisa dipakai mulai :points poin. Anda punya :balance; terus kumpulkan.',

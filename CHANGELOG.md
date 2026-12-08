@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.121 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
+
+### Changed
+
+- **My Account → Points redesigned: calm and scannable.** A summary card first (balance, "= Rp… to spend at checkout", what expires soon inside the same card, Shop now, a "How points work" link), then **Recent activity** as a list (what + order link, date and expiry, + in green; newest 10 with **Show more**, `?history=N`, no JS), then **How points work** as two `<details>` cards, Earn and Spend (folded on phones, open from 768px), then a small **Have a gift card?** card with the field and Redeem on one row whose answer shows inside the card (`#gift-card`, session `commerce.gift_card`). One heading style (sentence case) on the page. `docs/pricing.md` → What shoppers see.
+- **Shorter rule lines, each from its setting and hidden when off**, numbers in bold: "2% back on products (5% on Sofas)", "+10.000 when you create an account", "Max 500.000 points per order" under Earn; "1 point = Rp1", "Use from 10.000 points", "Up to 30% of an order, max 20.000 points per order", "Not for sale items" under Spend. Earning and spending caps no longer sit side by side.
+- Wording: checkout's "Sale items are paid otherwise." is now "Points can’t pay for sale items."; the gift card intro is "Its value is added to your points.".
+- Lang keys `commerce::account.points.*` rewritten (en + id). Removed: `how`, `history`, `date`, `what`, `spend`, `expiring_title`; added `unit`, `shop`, `activity`, `none_earn`, `show_more`, `how_title`, `earn_note`, `spend_*`. Themes that override `account/points` or these keys should re-check them. Old `.commerce-points__card/__amount/__notes/__history` CSS is gone (`.commerce-points__summary`, `__activity`, `__rules`, `__gift` instead).
+
 ## 0.6.120 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

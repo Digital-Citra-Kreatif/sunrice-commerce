@@ -15,6 +15,7 @@ use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Loyalty\Actions\SaveLoyaltyRule;
 use Sunrice\Commerce\Loyalty\ExpiryReminders;
+use Sunrice\Commerce\Loyalty\GiftCards;
 use Sunrice\Commerce\Loyalty\Loyalty;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyRule;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
@@ -315,7 +316,7 @@ it('gives sign-up, first order and review bonuses once each', function () {
     expect($this->customer->fresh()->loyalty_points)->toBe(27000);
 
     $this->get('/account/points')->assertOk()->assertSee(idText('commerce::account.points.bonuses.review'))->assertSee(idText('commerce::account.points.bonuses.first_order'))
-        ->assertSee(idText('commerce::account.points.bonus_signup', ['points' => '10.000']))->assertSee(idText('commerce::account.points.bonus_review', ['points' => '5.000']));
+        ->assertSee(idText('commerce::account.points.bonus_signup', ['points' => '<strong>+10.000</strong>']), false)->assertSee(idText('commerce::account.points.bonus_review', ['points' => '<strong>+5.000</strong>']), false);
 });
 
 it('emails the points earned, and reminds customers who accept marketing before points expire, once', function () {
@@ -398,12 +399,12 @@ it('shows how points are earned and spent, what expires soon and each movement o
     app(Wallet::class)->credit($this->customer, 12000, 'earn');
 
     $this->get('/account/points')->assertOk()
-        ->assertSee(idText('commerce::account.points.earn_default', ['percent' => '2']))
-        ->assertSee('Sofas earn 5%: 5%')
-        ->assertSee('Double points weekend: ×2 (')
-        ->assertSee(idText('commerce::checkout.points.min_points', ['points' => '10.000']))
-        ->assertSee(idText('commerce::checkout.points.limit_max_percent', ['percent' => '30']))
-        ->assertSee(idText('commerce::account.points.expiring_title'))
+        ->assertSee(idText('commerce::account.points.earn_default', ['percent' => '<strong>2%</strong>']), false)
+        ->assertSee(idText('commerce::account.points.earn_rule', ['rate' => '5%', 'name' => 'Sofas earn 5%']))
+        ->assertSee(idText('commerce::account.points.earn_rule', ['rate' => '×2', 'name' => 'Double points weekend']).' '.idText('commerce::account.points.rule_from', ['date' => '']))
+        ->assertSee(idText('commerce::account.points.spend_min_points', ['points' => '<strong>10.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.spend_max_percent', ['percent' => '<strong>30%</strong>']), false)
+        ->assertSee(idText('commerce::account.points.expiring', ['points' => '12.000', 'date' => '']))
         ->assertSee('12.000 poin', false);
 });
 
@@ -449,16 +450,119 @@ it('leaves gift cards out of the minimum order to redeem points', function () {
 it('tells shoppers every rule that decides their points: the earning minimum, the steps, nothing about earning when nothing earns', function () {
     loyaltySettings(['min_subtotal' => 500000, 'max_points' => 30000, 'redeem_step' => 1000]);
     $this->get('/account/points')->assertOk()
-        ->assertSee(idText('commerce::account.points.min_order', ['amount' => 'Rp500.000']))
-        ->assertSee(idText('commerce::account.points.max', ['max' => '30.000']))
-        ->assertSee(idText('commerce::checkout.points.step', ['points' => '1.000']))
-        ->assertSee(idText('commerce::account.points.gift_card.intro', ['value' => 'Rp1']));
+        ->assertSee(idText('commerce::account.points.min_order', ['amount' => '<strong>Rp500.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.max', ['max' => '<strong>30.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.spend_step', ['points' => '<strong>1.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.spend_rate', ['value' => '<strong>Rp1</strong>']), false);
     // The product page says a smaller order earns nothing.
     $this->get('/products/vase')->assertOk()->assertSee(explode(':points', idText('commerce::storefront.points.earn_min', ['amount' => 'Rp500.000']))[1]);
 
     // No rate, no rule, no bonus: no "How you earn" at all (points only as a wallet, e.g. gift cards).
     loyaltySettings(['earn_percent' => 0, 'min_subtotal' => 500000, 'bonus_signup' => 0]);
     $this->get('/account/points')->assertOk()->assertDontSee(idText('commerce::account.points.earn_title'))
-        ->assertDontSee(idText('commerce::account.points.min_order', ['amount' => 'Rp500.000']))
+        ->assertDontSee(idText('commerce::account.points.min_order', ['amount' => '<strong>Rp500.000</strong>']), false)
         ->assertSee(idText('commerce::account.points.spend_title'));
+});
+
+it('opens the points page on a summary card: the balance, its value, what expires soon, Shop now and the how-it-works link', function () {
+    loyaltySettings(['expiry_days' => 365]);
+    app(Wallet::class)->credit($this->customer, 12000, 'earn', expiresAt: now()->addDays(10));
+    app(Wallet::class)->credit($this->customer, 30000, 'earn');
+
+    $html = $this->get('/account/points')->assertOk()
+        ->assertSeeInOrder([idText('commerce::account.points.available'), '42.000', idText('commerce::account.points.value', ['value' => 'Rp42.000']),
+            idText('commerce::account.points.expiring', ['points' => '12.000', 'date' => '']), 'href="#how-points-work"',
+            idText('commerce::account.points.activity'), idText('commerce::account.points.how_title'), idText('commerce::account.points.gift_card.title')], false)
+        ->assertDontSee(idText('commerce::account.points.expiring_none', ['days' => 30]))
+        ->getContent();
+    expect(substr_count((string) $html, '<details class="commerce-points__rules"'))->toBe(2)
+        ->and((string) $html)->not->toContain('<details class="commerce-points__rules" open');
+
+    // Nothing within 30 days: says so in the same card.
+    LoyaltyTransaction::query()->where('points', 12000)->update(['expires_at' => now()->addDays(200)]);
+    $this->get('/account/points')->assertOk()->assertSee(idText('commerce::account.points.expiring_none', ['days' => 30]));
+});
+
+it('shows a zero balance without a value line, and an empty activity that says how points come', function () {
+    $this->get('/account/points')->assertOk()
+        ->assertSee('<strong>0</strong>', false)
+        ->assertDontSee(idText('commerce::account.points.value', ['value' => 'Rp0']))
+        ->assertDontSee(idText('commerce::account.points.expiring_none', ['days' => 30]))
+        ->assertSee(idText('commerce::account.points.none').' '.idText('commerce::account.points.none_earn'));
+
+    // A wallet-only store (nothing earns): no promise about earning.
+    loyaltySettings(['earn_percent' => 0, 'bonus_signup' => 0]);
+    $this->get('/account/points')->assertOk()->assertSee(idText('commerce::account.points.none'))->assertDontSee(idText('commerce::account.points.none_earn'));
+});
+
+it('writes each earn and spend rule from its setting and leaves out the ones that are off', function () {
+    loyaltySettings(['max_points' => 500000, 'bonus_signup' => 10000, 'bonus_first_order' => 25000, 'bonus_review' => 5000,
+        'redeem_min_points' => 10000, 'redeem_min_order' => 3000000, 'redeem_max_percent' => 30, 'redeem_max_points' => 20000, 'redeem_exclude_sale' => true]);
+    loyaltyRule(['name' => 'Sofas', 'percent' => 5, 'targets' => categoryTarget($this->sofas)]);
+    $this->get('/account/points')->assertOk()
+        ->assertSee(idText('commerce::account.points.earn_default', ['percent' => '<strong>2%</strong>']).' ('.idText('commerce::account.points.earn_rule', ['rate' => '5%', 'name' => 'Sofas']).')', false)
+        ->assertSee(idText('commerce::account.points.bonus_signup', ['points' => '<strong>+10.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.bonus_first_order', ['points' => '<strong>+25.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.max', ['max' => '<strong>500.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.spend_min_order', ['amount' => '<strong>Rp3.000.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.spend_max_both', ['percent' => '<strong>30%</strong>', 'points' => '<strong>20.000</strong>']), false)
+        ->assertSee(idText('commerce::account.points.spend_no_sale'))
+        ->assertSee(idText('commerce::account.points.spend_note'))
+        // Earning and spending caps never sit in one list: the earn cap is in Earn, the spend cap in Spend.
+        ->assertSeeInOrder([idText('commerce::account.points.earn_title'), '500.000', idText('commerce::account.points.spend_title'), '20.000'], false);
+
+    loyaltySettings(['max_points' => 0, 'bonus_signup' => 0, 'bonus_first_order' => 0, 'bonus_review' => 0,
+        'redeem_min_points' => 0, 'redeem_min_order' => 0, 'redeem_max_percent' => 0, 'redeem_max_points' => 20000, 'redeem_exclude_sale' => false, 'redeem_step' => 1]);
+    LoyaltyRule::query()->delete();
+    $html = (string) $this->get('/account/points')->assertOk()
+        ->assertSee(idText('commerce::account.points.spend_max_points', ['points' => '<strong>20.000</strong>']), false)
+        ->getContent();
+    $off = [
+        'bonus_signup' => ['points' => '<strong>+10.000</strong>'], 'bonus_first_order' => ['points' => '<strong>+25.000</strong>'],
+        'bonus_review' => ['points' => '<strong>+5.000</strong>'], 'max' => ['max' => '<strong>500.000</strong>'],
+        'spend_min_points' => ['points' => '<strong>10.000</strong>'], 'spend_min_order' => ['amount' => '<strong>Rp3.000.000</strong>'],
+        'spend_max_percent' => ['percent' => '<strong>30%</strong>'], 'spend_step' => ['points' => '<strong>1.000</strong>'], 'spend_no_sale' => [],
+    ];
+    foreach ($off as $key => $replace) {
+        expect($html)->not->toContain(idText('commerce::account.points.'.$key, $replace));
+    }
+    // What stays: the 2% line, the rate and the one spend cap.
+    expect(substr_count($html, '<li>'))->toBe(3);
+});
+
+it('lists the newest ten movements and shows more on request, with the expiry of earned points', function () {
+    loyaltySettings(['expiry_days' => 365]);
+    foreach (range(1, 23) as $i) {
+        app(Wallet::class)->credit($this->customer, $i * 1000, 'earn');
+    }
+    $first = (string) $this->get('/account/points')->assertOk()->getContent();
+    expect(substr_count($first, 'class="commerce-points__row"'))->toBe(10)
+        ->and($first)->toContain('+23.000')->not->toContain('+13.000')
+        ->and($first)->toContain(e('/account/points?history=20#points-row-11'))
+        ->and($first)->toContain(idText('commerce::account.points.expires', ['date' => '']));
+
+    $second = (string) $this->get('/account/points?history=20')->assertOk()->getContent();
+    expect(substr_count($second, 'class="commerce-points__row"'))->toBe(20)->and($second)->toContain('+4.000')->toContain('id="points-row-11"');
+    $last = (string) $this->get('/account/points?history=30')->assertOk()->getContent();
+    expect(substr_count($last, 'class="commerce-points__row"'))->toBe(23)->and($last)->not->toContain('?history=40')
+        ->and($last)->not->toContain(idText('commerce::account.points.show_more'));
+
+    // A spend is shown neutral, with a minus sign.
+    app(Wallet::class)->debit($this->customer, 5000, 'redeem');
+    $this->get('/account/points')->assertOk()->assertSee('<span class="commerce-points__change ">−5.000</span>', false);
+});
+
+it('answers a gift card code in the gift card box: errors under the field, success above it', function () {
+    $this->from('/account/points')->post('/account/points/gift-card', ['code' => 'NOPE-NOPE-NOPE'])
+        ->assertRedirect('/account/points#gift-card')->assertSessionHasErrors(['code' => idText('commerce::account.points.gift_card.unknown')])->assertSessionHasInput('code', 'NOPE-NOPE-NOPE');
+    $this->get('/account/points')->assertOk()
+        ->assertSeeInOrder(['id="gift-card"', 'value="NOPE-NOPE-NOPE"', 'aria-invalid="true"', idText('commerce::account.points.gift_card.unknown')], false);
+
+    $this->post('/account/points/gift-card', ['code' => ''])->assertRedirect('/account/points#gift-card')->assertSessionHasErrors('code');
+
+    $card = app(GiftCards::class)->make(50000);
+    $this->post('/account/points/gift-card', ['code' => $card->code])->assertRedirect('/account/points#gift-card');
+    $this->get('/account/points')->assertOk()
+        ->assertSeeInOrder(['id="gift-card"', idText('commerce::account.points.gift_card.redeemed', ['points' => '50.000', 'value' => 'Rp50.000']), 'name="code"'], false)
+        ->assertDontSee('commerce-message--success" role="status">'.e(idText('commerce::account.points.gift_card.redeemed', ['points' => '50.000', 'value' => 'Rp50.000'])).'</p>'."\n".'        ', false);
 });
