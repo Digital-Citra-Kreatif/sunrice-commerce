@@ -260,7 +260,9 @@ after overriding those areas.
 | `account.address-form`, `account.address-card` | `$editing` for the address form (`$inDialog`: only the `<form>`, for the popup). The card takes `$address`, `$addresses`, and `$showAddressForm`; its Edit link carries `commerce_address_dialog_attributes($address)` (0.6.13). |
 | `account.address-list`, `account.address-dialog` | 0.6.13. The list: `$addresses`, `$showAddressForm` (the cards or the empty state; also the JSON answer's `html`). The dialog: `$editing`, `$showAddressForm`; the address popup (`account_address_dialog`) with the form in it when the page shows none. |
 | `account.order`, `account.order-returns` | Account order detail and its return history and form. Returns receive `$order`, `$returns` and `$returnable`. |
-| `order.confirmation`, `order.sidebar` | Thank-you or quote header, order status, shipping, tracking, and order actions. Both receive `$order`. |
+| `order.confirmation`, `order.thanks`, `order.actions` | 0.6.111: the compact header (status icon + "Order …", date and email line, the thank-you on the first view after checkout only — `order.thanks`, small enough to override for a store's own copy — and the quiet actions: Buy again, Download invoice, Cancel). `$order`, `$cancelled`, `$justPlaced`, `$invoiceUrl`, `$buyAgainUrl`, `$canCancel`. |
+| `order.progress`, `order.summary`, `order.details` | 0.6.111: the step tracker (`$progress` from `Orders\OrderProgress`, with shipments and tracking links; the status and who cancelled for cancelled/refunded orders), the aside (totals + Payment card) and the Delivery card (billing address only when it differs). `$order`. |
+| `order.sidebar` | Before 0.6.111 the order page's side column (states, addresses, actions). Still shipped for themes that include it; `order` no longer does. |
 | `partials.order-payment`, `partials.order-items`, `partials.downloads` | Shared payment, order items, and download markup for order and account screens. |
 
 Points and downloads are also independently overridable. See the
@@ -517,7 +519,9 @@ layout directly.
 | `partials.shipping-methods` | `$state`, `$data`, optional `$deliveryOffered`. |
 | `partials.payment-methods` | `$paymentMethods` (`[{key, title, description}]`), `$data`. |
 | `partials.address-fields` | `$address`, `$prefix`: country → province → city → district (→ village) selects filled from the regions API. |
-| `partials.order-items` | `$order`: the lines and totals. |
+| `partials.order-items` | `$order`: the lines (one row per order item) and totals; used by My Account's order page. |
+| `partials.order-lines` | 0.6.111, the order page: `$order`, `$lines` (`Orders\OrderLines`, a flash sale split joined as in the cart), `$thumbnails`. |
+| `partials.order-totals` | 0.6.111: `$order`, optional `$balance` (adds Paid and Balance due while a deposit leaves some to pay). |
 | `partials.downloads` | `$grants`. |
 | `partials.messages` | — Flash messages (`commerce.success`, `commerce.error` in the session). |
 | `partials.listing` | `$query`, `$without`: the filter column (a drawer on phones), the toolbar (Filters button with its count, sort, grid or table), the active filters and the products. Used by the shop, category, brand and tag pages. |

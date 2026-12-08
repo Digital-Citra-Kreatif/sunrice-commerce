@@ -395,6 +395,24 @@ refused for orders that received a payment, so the books stay complete.
   The key in the URL names the order; it never opens it by itself. A visitor is sent to sign in
   and comes back; anyone else gets 404. The response uses private, no-store caching.
 - **Staff preview**: see below.
+- **Layout (0.6.111)**: the order page uses the store's standard container (as wide as the header,
+  cart and checkout). A compact header: a small status icon with "Order ORD-…", the date and where
+  the details went, a thank-you only on the first view after checkout (the checkout flashes
+  `CheckoutController::JUST_PLACED` with the order key; the page passes `$justPlaced`), and quiet
+  actions on the right (Buy again for finished orders, Download invoice, Cancel). From 1024px two
+  columns: the main one with the step tracker, how to pay, the items (grouped as in the cart, with
+  photos) and the Delivery card; a sticky aside as wide as checkout's summary (`--commerce-order-aside-width`,
+  default `clamp(360px, 34vw, 440px)`) with the totals and the Payment card. Phones get one column,
+  the totals right after the items. The billing address shows only when it differs from the
+  shipping address ("Billing address: same as delivery" otherwise).
+- **Step tracker** (`Orders\OrderProgress::steps($order)`): a list of
+  `['key', 'label', 'state' => done|current|todo, 'date']`. Delivery: Placed → Paid → Preparing →
+  Shipped → Delivered (delivered once every shipment is marked delivered, or the order completed);
+  pickup: Placed → Paid → Preparing → Ready for pickup → Picked up; nothing to ship: Placed → Paid →
+  Completed; pay on delivery skips Paid. The current Paid step reads the shopper status ("Pending
+  payment", "Awaiting confirmation"), a partial shipment "Partly shipped". Cancelled, failed,
+  expired, refunded orders and quotes get `null`: the page shows their status and who cancelled.
+  Labels: `commerce::checkout.order.progress.*`.
 - **Emails** about an order link to its page in My Account (`/account/orders/{id}`).
 - **My Account** → Orders and Quotes: the signed-in customer's own orders, the same order page,
   "buy again" (adds the lines to the cart) and cancel. An order staff made for an email without
