@@ -119,23 +119,64 @@ class GiftCards
         return $sent > 0;
     }
 
-    /** The order was cancelled or refunded: its gift cards not redeemed yet stop working. */
+    /**
+     * The order was cancelled or refunded in full: its gift cards not redeemed yet stop working, and
+     * the points of those already redeemed come back off the wallet that took them (takeBack()).
+     *
+     * @return int cards switched off
+     */
     public function disableFor(Order $order): int
     {
-        return GiftCard::query()->where('order_id', $order->id)->where('status', GiftCard::ACTIVE)->update(['status' => GiftCard::DISABLED]);
-    }
-
-    /** An order line was refunded: its active gift cards stop working (up to the refunded quantity). */
-    public function disableForItem(int $orderItemId, ?int $limit = null): int
-    {
-        $query = GiftCard::query()->where('order_item_id', $orderItemId)->where('status', GiftCard::ACTIVE)->orderBy('id');
-        if ($limit !== null) {
-            $ids = $query->limit(max(0, $limit))->pluck('id');
-
-            return $ids->isEmpty() ? 0 : GiftCard::query()->whereKey($ids)->update(['status' => GiftCard::DISABLED]);
+        $disabled = GiftCard::query()->where('order_id', $order->id)->where('status', GiftCard::ACTIVE)->update(['status' => GiftCard::DISABLED]);
+        foreach (GiftCard::query()->where('order_id', $order->id)->where('status', GiftCard::REDEEMED)->orderBy('id')->get() as $card) {
+            $disabled += $this->takeBack($card) !== null ? 1 : 0;
         }
 
-        return $query->update(['status' => GiftCard::DISABLED]);
+        return $disabled;
+    }
+
+    /**
+     * Units of an order line were refunded: as many of its gift cards stop working, the ones not
+     * redeemed yet first, then redeemed ones, whose points come back off the redeemer's wallet.
+     * Without a limit: all of them.
+     *
+     * @return int cards switched off
+     */
+    public function disableForItem(int $orderItemId, ?int $limit = null): int
+    {
+        $active = GiftCard::query()->where('order_item_id', $orderItemId)->where('status', GiftCard::ACTIVE)->orderBy('id');
+        $ids = ($limit === null ? $active : $active->limit(max(0, $limit)))->pluck('id');
+        $disabled = $ids->isEmpty() ? 0 : GiftCard::query()->whereKey($ids)->update(['status' => GiftCard::DISABLED]);
+        $left = $limit === null ? PHP_INT_MAX : max(0, $limit - $disabled);
+        if ($left > 0) {
+            foreach (GiftCard::query()->where('order_item_id', $orderItemId)->where('status', GiftCard::REDEEMED)->orderBy('id')->limit(min($left, 1000))->get() as $card) {
+                $disabled += $this->takeBack($card) !== null ? 1 : 0;
+            }
+        }
+
+        return $disabled;
+    }
+
+    /**
+     * A redeemed card whose purchase was refunded: it is switched off and its value comes back off the
+     * wallet that redeemed it, as far as the balance allows (points already spent stay spent). Once:
+     * null when the card isn't redeemed (any more).
+     *
+     * @return int|null the points taken back
+     */
+    public function takeBack(GiftCard $card): ?int
+    {
+        return DB::transaction(function () use ($card): ?int {
+            /** @var GiftCard|null $locked */
+            $locked = GiftCard::query()->whereKey($card->id)->lockForUpdate()->first();
+            if ($locked === null || $locked->status !== GiftCard::REDEEMED) {
+                return null;
+            }
+            $locked->forceFill(['status' => GiftCard::DISABLED])->save();
+
+            return $locked->redeemed_by === null ? 0
+                : $this->wallet->debit($locked->redeemed_by, $locked->value, 'revoke', note: $locked->formatted(), all: false);
+        });
     }
 
     /**

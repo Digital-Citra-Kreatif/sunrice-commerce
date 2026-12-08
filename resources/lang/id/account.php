@@ -127,6 +127,7 @@ return [
         'title' => 'Poin',
         'how' => 'Anda mendapat :percent% dari belanja produk Anda dalam bentuk poin saat pesanan selesai. Pakai poinnya saat checkout.',
         'max' => 'Maksimal :max poin per pesanan.',
+        'min_order' => 'Pesanan mendapat poin mulai dari :amount belanja produk.',
         'expiring' => ':points poin kedaluwarsa pada :date.',
         'none' => 'Belum ada poin.',
         'date' => 'Tanggal',
@@ -134,7 +135,7 @@ return [
         'points' => 'Poin',
         'gift_card' => [
             'title' => 'Tukarkan kartu hadiah',
-            'intro' => 'Masukkan kodenya: nilainya menjadi poin (1 poin bernilai 1 rupiah saat checkout).',
+            'intro' => 'Masukkan kodenya: nilainya menjadi poin, dipakai saat checkout seperti poin Anda yang lain (1 poin bernilai :value).',
             'code' => 'Kode kartu hadiah',
             'submit' => 'Tukarkan',
             'redeemed' => 'Kartu hadiah ditukar: :points poin (:value) ditambahkan.',

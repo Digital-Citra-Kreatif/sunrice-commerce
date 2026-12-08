@@ -7,4 +7,4 @@
 @endforeach
 </x-mail::panel>
 
-{{ __('commerce::emails.gift_card_issued.how') }}
+{{ __('commerce::emails.gift_card_issued.how', ['value' => $money->format(1)]) }}

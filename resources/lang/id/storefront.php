@@ -413,6 +413,7 @@ return [
         'price_on_request' => ':Product belum ada harganya: minta penawaran kepada kami.',
         'price_hidden' => 'Masuk untuk membeli produk ini.',
         'feature_off' => 'Keranjang sedang ditutup.',
+        'gift_card_off' => 'Kartu hadiah belum bisa dibeli saat ini.',
         'out_of_stock' => 'Stok :product habis.',
         'stock_changed' => 'Stok produk berubah. Periksa kembali jumlah di keranjang atau pesanan Anda.',
         'not_enough_stock' => 'Stok :product tinggal :count.',
@@ -554,8 +555,9 @@ return [
         '503' => ['title' => 'Kami segera kembali', 'text' => 'Toko sedang diperbarui sebentar. Silakan kembali beberapa menit lagi.'],
     ],
     'points' => [
+        'earn_min' => 'Dapat :points poin untuk pesanan mulai :amount',
         'earn' => 'Dapat :points poin',
-        'earn_note' => 'Poin loyalitas untuk member: 1 poin bernilai 1 rupiah di pesanan berikutnya.',
+        'earn_note' => 'Poin loyalitas untuk member: 1 poin bernilai :value di pesanan berikutnya.',
         'order' => 'Anda akan mendapat :points poin dari pesanan ini.',
     ],
 ];

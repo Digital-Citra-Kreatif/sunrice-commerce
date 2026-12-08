@@ -13,7 +13,8 @@ use Sunrice\Commerce\Settings\StoreSettings;
  *
  * - **Minimum to redeem** (`redeem_min_points`): a balance below it can't be used, and less than it
  *   can't be spent at once.
- * - **Minimum order** (`redeem_min_order`): the products after discounts, without the tax they include.
+ * - **Minimum order** (`redeem_min_order`): the products after discounts, without the tax they include
+ *   (gift cards left out).
  * - **Maximum per order** (`redeem_max_points`) and **maximum share of the order** (`redeem_max_percent`,
  *   of the total before points).
  * - **Not on sale items** (`redeem_exclude_sale`): the lines on sale (flash sale or below the
@@ -56,7 +57,10 @@ class Redemption
         $sale = 0;
         foreach ($state->lines as $line) {
             /** @var CalcLine $line */
-            $products += max(0, $line->net() - ($included ? $line->tax() : 0));
+            // A gift card doesn't count towards the minimum order (as for earning): buying one can't unlock points.
+            if (! ($line->variant->product->gift_card ?? false)) {
+                $products += max(0, $line->net() - ($included ? $line->tax() : 0));
+            }
             if ($line->onSale) {
                 $sale += $line->net() + ($included ? 0 : $line->tax());
             }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Catalog;
 
 use Sunrice\Commerce\Catalog\Models\Product;
+use Sunrice\Commerce\Features\Features;
 
 /**
  * The button(s) a product shows: the resolved purchase mode with its
@@ -13,7 +14,7 @@ use Sunrice\Commerce\Catalog\Models\Product;
  */
 class CallToAction
 {
-    public function __construct(protected ProductDefaults $defaults) {}
+    public function __construct(protected ProductDefaults $defaults, protected Features $features) {}
 
     /**
      * @return array{type: string, label: string, url: string|null, links: array<int, array{label: string, url: string}>}
@@ -21,6 +22,10 @@ class CallToAction
     public function for(Product $product): array
     {
         $type = $this->defaults->purchaseMode($product->entry_id, $product->purchase_mode, (array) $product->external_links)['type'];
+        // A gift card is sold only while Loyalty points is on (its code becomes points): no button otherwise.
+        if ($product->gift_card && ! $this->features->active('loyalty')) {
+            $type = 'none';
+        }
         $go = fn (string $kind, array $query = []) => commerce_url('commerce.go', ['type' => $kind, 'entry' => $product->entry_id, ...$query]);
 
         return match ($type) {

@@ -13,5 +13,5 @@
 
 **{{ __('commerce::emails.gift_card_received.code') }}: {{ $card->formatted() }}**@if ($card->expires_at) ({{ __('commerce::emails.gift_card_issued.redeem_by', ['date' => commerce_date($card->expires_at)]) }})@endif
 
-{{ __('commerce::emails.gift_card_issued.how') }}
+{{ __('commerce::emails.gift_card_issued.how', ['value' => $money->format(1)]) }}
 @endif

@@ -30,8 +30,8 @@ class ProductPoints
 
     /**
      * @param  array<string, mixed>|null  $bundle  a set's offer (BundleOffers::for()): its price and each combination's
-     * @return array{points: array<int, int>, max: int, combinations?: array<string, int>}|null points per unit by variant id
-     *                                                                                          (and per set by combination key); null: nothing to show
+     * @return array{points: array<int, int>, max: int, min: int, combinations?: array<string, int>}|null points per unit by variant id
+     *                                                                                                    (and per set by combination key); null: nothing to show
      */
     public function for(ProductView $product, ?array $bundle = null): ?array
     {
@@ -76,7 +76,8 @@ class ProductPoints
             }
         }
 
-        return ['points' => $points, 'max' => max(0, (int) $this->settings->get('loyalty.max_points', 0))] + ($combinations !== null ? ['combinations' => $combinations] : []);
+        return ['points' => $points, 'max' => max(0, (int) $this->settings->get('loyalty.max_points', 0)), 'min' => max(0, (int) $this->settings->get('loyalty.min_subtotal', 0))]
+            + ($combinations !== null ? ['combinations' => $combinations] : []);
     }
 
     /** A price without the tax it includes (catalog prices: the store address's rates). */

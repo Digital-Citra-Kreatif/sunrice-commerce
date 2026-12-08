@@ -69,6 +69,7 @@ class PointsController
                 'review_verified' => (bool) $settings->get('loyalty.bonus_review_verified', true)],
             'spending' => $redemption->rules(),
             'max' => (int) $settings->get('loyalty.max_points', 0),
+            'min' => (int) $settings->get('loyalty.min_subtotal', 0),
         ]);
     }
 }
