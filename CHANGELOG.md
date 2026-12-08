@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.111 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **A calmer, roomier order page.** `/order/{key}` (also the thank-you page and the staff preview) now uses the store's standard container, so its edges line up with the header like cart and checkout; it was a narrow centred column. A compact header: a small status icon inline with "Order ORD-…", one muted line with the date and "We sent the details to …", the thank-you line only on the first view after checkout, and quiet actions on the right (Buy again for finished orders, Download invoice, Cancel; none of the customer's actions in a staff preview). Under it a step tracker (Placed → Paid → Preparing → Shipped → Delivered; pickup: … → Ready for pickup → Picked up) with couriers and tracking links, replacing the Status/Payment/Shipping/Date list; cancelled and refunded orders show their status and who cancelled. The items read like the cart: photos, the variant on its own line, and a flash sale line split by the sale's limit shown once with "1 × … sale + 1 × …". From 1024px the totals (with Paid and Balance due for deposits) and one Payment card (method, state, paid date) sit in a sticky aside as wide as checkout's summary; phones get them right after the items. One Delivery card holds the address, delivery option and pin; the billing address shows only when it differs ("Billing address: same as delivery"). Pay and payment confirmation pages start at the container's edge instead of being centred.
+- New: `Orders\OrderProgress`, views `order.progress`, `order.summary`, `order.details`, `order.actions`, `order.thanks`, `partials.order-lines`, `partials.order-totals` (`partials.order-items` now includes it), page data `$lines`, `$thumbnails`, `$progress`, `$justPlaced`, `$buyAgainUrl`, `CheckoutController::JUST_PLACED`, lang `checkout.order.progress.*` and friends (en + id). `order.sidebar` still ships but the order page no longer includes it: a theme overriding `order` or `order.sidebar` keeps its old layout until it drops the override. See [Orders → The customer's side](docs/orders.md#the-customers-side).
+
 ## 0.6.110 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

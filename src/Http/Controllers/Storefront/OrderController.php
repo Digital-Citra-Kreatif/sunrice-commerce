@@ -8,13 +8,17 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Route;
 use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Documents\Documents;
 use Sunrice\Commerce\Orders\Actions\CancelOrderByCustomer;
 use Sunrice\Commerce\Orders\InvalidTransition;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderAccess;
+use Sunrice\Commerce\Orders\OrderLines;
+use Sunrice\Commerce\Orders\OrderProgress;
 use Sunrice\Commerce\Orders\OrderStatus;
+use Sunrice\Commerce\Orders\OrderThumbnails;
 use Sunrice\Commerce\Orders\StaffPreview;
 use Sunrice\Commerce\Payments\Actions\PayWithMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
@@ -86,7 +90,7 @@ class OrderController
     /**
      * The page's data. A staff preview (OrderAccess::previewing()) shows what the customer sees,
      * without anything that acts for them: no pay, cancel or WhatsApp button, no download links
-     * (a download counts), the invoice only with commerce.documents.view, and $staffPreview with the admin's page of the order.
+     * (a download counts), no Buy again, the invoice only with commerce.documents.view, and $staffPreview with the admin's page of the order.
      *
      * @return array<string, mixed>
      */
@@ -109,6 +113,15 @@ class OrderController
             'invoiceUrl' => $this->invoiceAvailable($order) && (! $preview || app(StaffPreview::class)->invoices($request)) ? commerce_url('commerce.order.invoice', ['key' => $order->order_key]) : null,
             'canCancel' => ! $preview && app(CancelOrderByCustomer::class)->allowed($order),
             'staffPreview' => $preview ? ['admin_url' => app(StaffPreview::class)->adminUrl($order)] : null,
+            // 0.6.111: the page's own parts. Lines as the cart and emails group them, their photos,
+            // the step tracker, a thank-you only on the first view after checkout, and Buy again
+            // (into the cart) for the account's finished orders.
+            'lines' => app(OrderLines::class)->for($order),
+            'thumbnails' => app(OrderThumbnails::class)->for([$order]),
+            'progress' => OrderProgress::steps($order),
+            'justPlaced' => ! $preview && $request->hasSession() && $request->session()->get(CheckoutController::JUST_PLACED) === $order->order_key,
+            'buyAgainUrl' => ! $preview && ! $order->isQuote() && ! $order->isOpen() && commerce_feature('cart') && Route::has('commerce.account.orders.again')
+                ? commerce_url('commerce.account.orders.again', ['order' => $order->id]) : null,
         ];
     }
 }

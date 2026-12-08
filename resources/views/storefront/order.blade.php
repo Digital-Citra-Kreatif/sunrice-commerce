@@ -1,10 +1,13 @@
 {{--
     The order or quote page (by its key), also the thank-you page after checkout.
-    $order, $payment, $instructionsView, $payUrl, $whatsappUrl, $openWhatsApp,
-    $downloads, $invoiceUrl, $canCancel.
-    A confirmation header, then what to do next (how to pay, downloads),
-    the items and totals, and a side column with the order's states,
-    addresses, shipments and actions.
+    $order, $payment, $instructionsView, $payUrl, $whatsappUrl, $openWhatsApp, $downloads, $invoiceUrl,
+    $canCancel, $lines (Orders\OrderLines), $thumbnails, $progress (Orders\OrderProgress), $justPlaced,
+    $buyAgainUrl, $staffPreview.
+    0.6.111: the site's standard container (no narrow column). A compact header (number, date, actions),
+    then on desktop two columns: the main one with the step tracker, how to pay, the items and the
+    delivery card; a sticky aside with the totals and the payment. One column on phones, the totals
+    right after the items. Parts: order.confirmation, order.progress, partials.order-lines,
+    order.summary, order.details (theme overrides of order.sidebar are no longer used here).
 --}}
 @extends(\Sunrice\Commerce\Storefront\Layout::name())
 
@@ -28,6 +31,8 @@
                     @endif
                 @endif
 
+                @include($L::view('order.progress'))
+
                 @include($L::view('partials.order-payment'))
                 <x-commerce::slot name="order.after_payment" />
 
@@ -38,16 +43,18 @@
                     </div>
                 @endif
 
-                <div class="commerce-order__box">
-                    <h2>{{ __('commerce::checkout.order.items') }}</h2>
-                    @include($L::view('partials.order-items'), ['order' => $order])
+                <section class="commerce-order__box commerce-order__items-box" aria-labelledby="commerce-order-items-title">
+                    <h2 id="commerce-order-items-title">{{ __('commerce::checkout.order.items') }}</h2>
+                    @include($L::view('partials.order-lines'))
                     <x-commerce::slot name="order.after_summary" :order="$order" />
-                </div>
+                </section>
             </div>
 
-            @include($L::view('order.sidebar'))
+            @include($L::view('order.summary'))
+
+            @include($L::view('order.details'))
         </div>
         <x-commerce::slot name="order.after" />
-        <p class="commerce-order__continue"><a class="commerce-button commerce-button--primary" href="{{ app(\Sunrice\Commerce\Storefront\ShoppingDestination::class)->url() }}">{{ __('commerce::storefront.cart.continue') }}</a></p>
+        <p class="commerce-order__continue"><a class="commerce-link commerce-link--action" href="{{ app(\Sunrice\Commerce\Storefront\ShoppingDestination::class)->url() }}">{{ __('commerce::storefront.cart.continue') }}</a></p>
     </section>
 @endsection
