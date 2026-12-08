@@ -9,13 +9,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Promotions\Actions\GenerateVoucherCodes;
+use Sunrice\Commerce\Promotions\Actions\ManageVoucherCodes;
 use Sunrice\Commerce\Promotions\Actions\SaveVoucher;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherCode;
+use Sunrice\Commerce\Promotions\Vouchers\VoucherCodeList;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherCodesCsv;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\CsvExport;
@@ -84,11 +87,11 @@ class VouchersController extends Controller
         return $this->form(app(SaveVoucher::class)->blank($request->boolean('automatic')));
     }
 
-    public function edit(Voucher $voucher): Response
+    public function edit(Request $request, Voucher $voucher): Response
     {
         $this->guard();
 
-        return $this->form($voucher->load('targets', 'customers'));
+        return $this->form($voucher->load('targets', 'customers'), $request);
     }
 
     public function store(Request $request): RedirectResponse
@@ -120,19 +123,88 @@ class VouchersController extends Controller
     public function generateCodes(Request $request, Voucher $voucher, GenerateVoucherCodes $generate): RedirectResponse
     {
         $this->guard();
+        $before = (int) VoucherCode::query()->where('voucher_id', $voucher->id)->max('id');
         $made = $generate->handle($voucher, (int) $request->input('count', 0), $request->filled('prefix') ? (string) $request->input('prefix') : null);
 
-        return back()->with('success', __(':count single-use codes added.', ['count' => count($made)]));
+        // The list's first page (newest first) shows the new batch, highlighted.
+        return redirect()->route('sunrice.admin.commerce.vouchers.edit', $voucher)
+            ->with('commerce.voucher_codes.new', ['voucher' => $voucher->id, 'after' => $before])
+            ->with('success', __(':count single-use codes added.', ['count' => count($made)]));
+    }
+
+    /** Switch one code off or on (disabled: bool). Only this voucher's codes. */
+    public function updateCode(Request $request, Voucher $voucher, int $code, ManageVoucherCodes $manage): RedirectResponse
+    {
+        $this->guard();
+        $row = $this->code($voucher, $code);
+        $off = $request->boolean('disabled');
+        $off ? $manage->disable($voucher, [$row->id]) : $manage->enable($voucher, [$row->id]);
+
+        return back()->with('success', __($off ? 'Code :code switched off.' : 'Code :code switched on.', ['code' => $row->code]));
+    }
+
+    /** Delete one unused code. A used code stays (it belongs to its order and the reports). */
+    public function destroyCode(Voucher $voucher, int $code, ManageVoucherCodes $manage): RedirectResponse
+    {
+        $this->guard();
+        $row = $this->code($voucher, $code);
+        if ($manage->delete($voucher, [$row->id])['deleted'] !== 1) {
+            return back()->with('error', __('Code :code was used on an order, so it can\'t be deleted. Switch it off instead.', ['code' => $row->code]));
+        }
+
+        return back()->with('success', __('Code :code deleted.', ['code' => $row->code]));
+    }
+
+    /** The rows ticked in the list: disable, enable or delete (unused only), within this voucher's codes. */
+    public function bulkCodes(Request $request, Voucher $voucher, ManageVoucherCodes $manage): RedirectResponse
+    {
+        $this->guard();
+        $data = $request->validate(['action' => ['required', 'in:disable,enable,delete'], 'ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer']]);
+        $ids = array_map('intval', $data['ids']);
+
+        return match ($data['action']) {
+            'disable' => back()->with('success', __(':count codes switched off.', ['count' => $manage->disable($voucher, $ids)])),
+            'enable' => back()->with('success', __(':count codes switched on.', ['count' => $manage->enable($voucher, $ids)])),
+            default => $this->deleted($manage->delete($voucher, $ids)),
+        };
+    }
+
+    /** Delete every unused code of the voucher (confirm=1); used ones stay. */
+    public function destroyUnusedCodes(Request $request, Voucher $voucher, ManageVoucherCodes $manage): RedirectResponse
+    {
+        $this->guard();
+        $request->validate(['confirm' => ['accepted']]);
+
+        return $this->deleted($manage->deleteUnused($voucher));
+    }
+
+    /** @param array{deleted: int, kept: int} $result */
+    protected function deleted(array $result): RedirectResponse
+    {
+        $message = __(':count codes deleted.', ['count' => $result['deleted']]);
+        if ($result['kept'] > 0) {
+            $message .= ' '.__(':count used codes kept: they belong to their orders.', ['count' => $result['kept']]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /** One of this voucher's codes, or 404. */
+    protected function code(Voucher $voucher, int $id): VoucherCode
+    {
+        return VoucherCode::query()->where('voucher_id', $voucher->id)->whereKey($id)->firstOrFail();
     }
 
     /** The batch's codes as CSV (code, link, status, order, used at). */
-    public function exportCodes(Voucher $voucher, VoucherCodesCsv $csv): StreamedResponse
+    public function exportCodes(Request $request, Voucher $voucher, VoucherCodesCsv $csv, VoucherCodeList $list): StreamedResponse
     {
         $this->guard();
+        // The list's search and status filter, when given (?search=&filters[status]=).
+        $filtered = $request->filled('search') || $request->filled('filters') ? $list->table($voucher, $request)->builder() : null;
 
-        return response()->streamDownload(function () use ($voucher, $csv): void {
+        return response()->streamDownload(function () use ($voucher, $csv, $filtered): void {
             $writer = CsvExport::toOutput();
-            $csv->write($voucher, $writer);
+            $csv->write($voucher, $writer, $filtered);
             $writer->close();
         }, 'voucher-codes-'.Str::slug((string) $voucher->code ?: (string) $voucher->id).'-'.StoreTime::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv']);
     }
@@ -149,7 +221,7 @@ class VouchersController extends Controller
         return app(SaveVoucher::class)->fields();
     }
 
-    protected function form(Voucher $voucher): Response
+    protected function form(Voucher $voucher, ?Request $request = null): Response
     {
         $values = app(SaveVoucher::class)->values($voucher);
 
@@ -169,17 +241,88 @@ class VouchersController extends Controller
             ),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Vouchers', 'href' => 'commerce/vouchers']],
             'deleteUrl' => $voucher->exists ? "commerce/vouchers/{$voucher->id}" : null,
-            'deleteConfirm' => $voucher->exists ? __('Delete ":name"? Shoppers can no longer use it. To stop it for now, switch off Active instead.', ['name' => $voucher->label()]) : null,
-            // Single-use codes: the batch's counts, Generate and Download (rendered under the form).
-            'codes' => $voucher->exists && ! $voucher->automatic ? [
-                'enabled' => (bool) $voucher->unique_codes,
-                'total' => $total = VoucherCode::query()->where('voucher_id', $voucher->id)->count(),
-                'used' => $total === 0 ? 0 : VoucherCode::query()->where('voucher_id', $voucher->id)->whereNotNull('order_id')->count(),
-                'generateUrl' => route('sunrice.admin.commerce.vouchers.codes.generate', $voucher, false),
-                'exportUrl' => route('sunrice.admin.commerce.vouchers.codes.export', $voucher, false),
-                'prefix' => $voucher->code,
-                'max' => GenerateVoucherCodes::MAX,
-            ] : null,
+            'deleteConfirm' => ! $voucher->exists ? null : (($usedCodes = $voucher->automatic ? 0 : VoucherCode::query()->where('voucher_id', $voucher->id)->whereNotNull('order_id')->count()) > 0
+                // Vouchers are soft-deleted: the codes stay with their orders, reports and the activity log.
+                ? __('Delete ":name"? Shoppers can no longer use it or any of its single-use codes. The :count orders that used a code keep their discount and stay in reports. To stop it for now, switch off Active instead.', ['name' => $voucher->label(), 'count' => $usedCodes])
+                : __('Delete ":name"? Shoppers can no longer use it. To stop it for now, switch off Active instead.', ['name' => $voucher->label()])),
+            // Single-use codes: counts, Generate, Download and the list (a page of codes; partial reloads ask for `codes` only).
+            'codes' => $voucher->exists && ! $voucher->automatic ? fn () => $this->codes($voucher, $request ?? request()) : null,
+        ]);
+    }
+
+    /** @return array<string, mixed> the codes card's props (VoucherCodesPanel) */
+    protected function codes(Voucher $voucher, Request $request): array
+    {
+        $list = app(VoucherCodeList::class);
+        $totals = $list->totals($voucher);
+        $table = $list->table($voucher, $request);
+        $page = $table->paginate($request);
+        $orders = $list->orders($page->items());
+        $user = $request->user();
+        $seeOrders = $user !== null && $user->can('commerce.orders.view');
+        $seeCustomers = $user !== null && $user->can('commerce.customers.view');
+        $new = session('commerce.voucher_codes.new');
+        $labels = ['available' => 'Available', 'reserved' => 'Reserved', 'used' => 'Used', 'disabled' => 'Switched off'];
+        $tones = ['available' => 'ok', 'reserved' => 'warning', 'used' => 'info', 'disabled' => 'neutral'];
+        $base = route('sunrice.admin.commerce.vouchers.codes.generate', $voucher, false);
+
+        return AdminWords::props([
+            'enabled' => (bool) $voucher->unique_codes,
+            ...$totals,
+            'generateUrl' => $base,
+            'exportUrl' => route('sunrice.admin.commerce.vouchers.codes.export', $voucher, false),
+            'codeUrl' => $base,
+            'bulkUrl' => route('sunrice.admin.commerce.vouchers.codes.bulk', $voucher, false),
+            'prefix' => $voucher->code,
+            'max' => GenerateVoucherCodes::MAX,
+            // Codes made by the last Generate (ids above this), highlighted once.
+            'newAfter' => is_array($new) && ($new['voucher'] ?? null) === $voucher->id ? (int) ($new['after'] ?? 0) : null,
+            'tableKey' => 'commerce-voucher-codes',
+            'columns' => [
+                new Column('code', 'Code', sortable: true),
+                new Column('status', 'Status', type: 'badge'),
+                new Column('order', 'Used on'),
+                new Column('customer', 'Used by'),
+                new Column('used_at', 'Used at', sortable: true),
+                new Column('created_at', 'Created', sortable: true),
+                new Column('actions', ''),
+            ],
+            'meta' => $table->meta(),
+            'filters' => [[
+                'key' => 'status', 'label' => 'Status', 'type' => 'select',
+                'options' => array_map(fn (string $s) => ['value' => $s, 'label' => $labels[$s]], VoucherCodeList::STATUSES),
+            ]],
+            'bulkActions' => [
+                ['key' => 'disable', 'label' => 'Switch off'],
+                ['key' => 'enable', 'label' => 'Switch on'],
+                ['key' => 'delete', 'label' => 'Delete', 'variant' => 'destructive',
+                    'confirm' => 'Delete the selected codes? Used codes are kept: they belong to their orders.'],
+            ],
+            'rows' => $page->through(function (Model $code) use ($orders, $seeOrders, $seeCustomers, $labels, $tones): array {
+                /** @var VoucherCode $code */
+                $order = $code->order_id !== null ? ($orders[$code->order_id] ?? null) : null;
+                $status = VoucherCodeList::statusOf($code, $order);
+
+                return [
+                    'id' => $code->id,
+                    'code' => $code->code,
+                    'status' => AdminWords::say($labels[$status]),
+                    'status_key' => $status,
+                    'status_tone' => $tones[$status],
+                    'disabled' => $code->disabled_at !== null,
+                    'order' => $code->order_id === null ? null : [
+                        'number' => $order !== null ? ($order->number ?? '#'.$order->id) : '#'.$code->order_id,
+                        'href' => $order !== null && $seeOrders ? "commerce/orders/{$order->id}" : null,
+                    ],
+                    'customer' => $order === null ? null : [
+                        'name' => $order->customer_name ?: $order->email,
+                        'href' => $order->customer_id !== null && $seeCustomers ? "commerce/customers/{$order->customer_id}" : null,
+                    ],
+                    'used_at' => StoreTime::date($code->used_at, 'j M Y H:i') ?: null,
+                    'created_at' => StoreTime::date($code->created_at, 'j M Y H:i') ?: null,
+                    'deletable' => $code->order_id === null,
+                ];
+            }),
         ]);
     }
 

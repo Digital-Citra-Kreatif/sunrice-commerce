@@ -64,6 +64,10 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::delete('vouchers/{voucher}', [Admin\VouchersController::class, 'destroy'])->name('vouchers.destroy');
         Route::post('vouchers/{voucher}/codes', [Admin\VouchersController::class, 'generateCodes'])->name('vouchers.codes.generate');
         Route::get('vouchers/{voucher}/codes.csv', [Admin\VouchersController::class, 'exportCodes'])->name('vouchers.codes.export');
+        Route::post('vouchers/{voucher}/codes/bulk', [Admin\VouchersController::class, 'bulkCodes'])->name('vouchers.codes.bulk');
+        Route::delete('vouchers/{voucher}/codes', [Admin\VouchersController::class, 'destroyUnusedCodes'])->name('vouchers.codes.destroy-unused');
+        Route::patch('vouchers/{voucher}/codes/{code}', [Admin\VouchersController::class, 'updateCode'])->whereNumber('code')->name('vouchers.codes.update');
+        Route::delete('vouchers/{voucher}/codes/{code}', [Admin\VouchersController::class, 'destroyCode'])->whereNumber('code')->name('vouchers.codes.destroy');
 
         Route::get('loyalty', [Admin\LoyaltyController::class, 'index'])->name('loyalty');
         Route::get('loyalty/{customer}', [Admin\LoyaltyController::class, 'edit'])->whereNumber('customer')->name('loyalty.edit');

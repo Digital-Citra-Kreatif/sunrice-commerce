@@ -37,6 +37,10 @@ export interface DataTableProps {
     renderCell?: (row: any, column: Column) => React.ReactNode | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
     /** Under "Nothing here yet." when the list is empty and unfiltered (the page's New button). */
     emptyAction?: React.ReactNode;
+    /** A table inside a bigger page (a voucher's codes): reload only these props when searching, filtering or paging. */
+    only?: string[];
+    /** Extra classes for a row (highlight new ones). */
+    rowClassName?: (row: any) => string | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 const ALL = '__all';
@@ -87,7 +91,7 @@ export function DataTable(props: DataTableProps) {
     metaRef.current = meta;
     const visit = (changes: Partial<TableMeta> & { page?: number }) => {
         setSelected([]);
-        router.get(window.location.pathname, tableQuery(metaRef.current, changes), { preserveState: true, preserveScroll: true, replace: true });
+        router.get(window.location.pathname, tableQuery(metaRef.current, changes), { preserveState: true, preserveScroll: true, replace: true, ...(props.only ? { only: props.only } : {}) });
     };
     // Typing searches after a pause; emptying the box (its ×, Esc, backspace) shows the full list at once.
     const searchInput = React.useRef<HTMLInputElement>(null);
@@ -239,7 +243,7 @@ export function DataTable(props: DataTableProps) {
                                 const open = props.onRowClick ? () => props.onRowClick!(row) : href ? () => router.visit(href) : undefined;
                                 return (
                                     <TableRow key={String(id ?? index)} data-state={id !== undefined && selected.includes(id) ? 'selected' : undefined}
-                                        className={open ? 'cm:cursor-pointer' : undefined}
+                                        className={[open ? 'cm:cursor-pointer' : '', props.rowClassName?.(row) ?? ''].join(' ').trim() || undefined}
                                         onClick={open ? (e: React.MouseEvent) => {
                                             // Links, buttons and checkboxes inside the row do their own thing.
                                             if ((e.target as HTMLElement).closest('a, button, input, label, [role="checkbox"]')) return;

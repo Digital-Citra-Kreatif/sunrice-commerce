@@ -37,6 +37,11 @@ class VoucherDiscountProvider implements DiscountProvider
         foreach ($state->codes as $code) {
             $voucher = $found->get($code);
             if ($voucher === null && isset($batch[$code])) {
+                if ($batch[$code]->disabled()) {
+                    $state->notice('voucher_inactive', __('commerce::validation.voucher.inactive'), voucher: $code);
+
+                    continue;
+                }
                 if ($batch[$code]->used()) {
                     $state->notice('voucher_code_used', __('commerce::validation.voucher.code_used'), voucher: $code);
 

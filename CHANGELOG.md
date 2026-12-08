@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.117 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.
+
+### Added
+
+- **Manage a voucher's single-use codes in the admin.** The voucher's Single-use codes card now lists the codes (shared DataTable, server-side pages, newest first): code with Copy, status (Available, Reserved by an unpaid order, Used, Switched off), the order it was used on (linked), the customer, used at and created; search by code or order number, a Status filter and totals ("200 codes · 3 used · 1 switched off"). Codes can be switched off and on, unused ones deleted one by one, in bulk or all at once (styled confirm), and a just-generated batch is highlighted on the first page. Download CSV exports the current search and filter. `docs/pricing.md` → Managing single-use codes.
+- **Switched-off codes** (`commerce_voucher_codes.disabled_at`, migration): checkout refuses them with "This code is no longer valid.", the order never claims one, and `?voucher=` links ignore them. `Promotions\Actions\ManageVoucherCodes`, `Promotions\Vouchers\VoucherCodeList`.
+- `DataTable` takes `only` (reload just those props, for a table inside a bigger page) and `rowClassName`.
+
+### Changed
+
+- **Used codes can't be deleted**, in the list or on the server (they belong to their orders and reports); switch them off instead. Every code action is limited to that voucher's codes (`commerce.vouchers.manage`).
+- **Deleting a voucher whose codes were used** says in the confirmation that those orders keep their discount and stay in reports.
+- The CSV's status column (and `commerce:voucher-codes --csv`) also says `reserved` and `disabled`.
+
 ## 0.6.116 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

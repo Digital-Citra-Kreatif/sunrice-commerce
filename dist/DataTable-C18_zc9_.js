@@ -1,27 +1,27 @@
-import { D as H, G as O, H as ae, j as n, b as c, I as De, U as Pe, t as a, X as V, J as ze, L as Ae, N as Ee, O as Re, Q as je, i as Le, V as Be, W as Me, Y as Ue, Z as Fe } from "./main-BywRDBbt.js";
-import { u as He } from "./ConfirmDialog-eV1kbJP4.js";
-const re = (t) => globalThis.Sunrice?.t?.(t) ?? t, le = [10, 25, 50, 100, 200];
+import { D as H, G as O, H as ae, j as n, b as c, I as De, U as Pe, t as a, X as V, J as ze, L as Ae, N as Ee, O as Re, Q as je, i as Le, V as Be, W as Me, Y as Ue, Z as Fe } from "./main-CoJY6fjW.js";
+import { u as He } from "./ConfirmDialog-BWUXEW6h.js";
+const le = (t) => globalThis.Sunrice?.t?.(t) ?? t, re = [10, 25, 50, 100, 200];
 function Oe(t, h = {}) {
-  const r = { ...t, ...h }, g = {};
-  r.search && (g.search = r.search);
-  const b = Object.fromEntries(Object.entries(r.filters ?? {}).filter(([, T]) => T !== ""));
-  return Object.keys(b).length > 0 && (g.filters = b), r.sort && (g.sort = (r.direction === "desc" ? "-" : "") + r.sort), r.perPage && (g.per_page = r.perPage), h.page && h.page > 1 && (g.page = h.page), g;
+  const l = { ...t, ...h }, g = {};
+  l.search && (g.search = l.search);
+  const p = Object.fromEntries(Object.entries(l.filters ?? {}).filter(([, T]) => T !== ""));
+  return Object.keys(p).length > 0 && (g.filters = p), l.sort && (g.sort = (l.direction === "desc" ? "-" : "") + l.sort), l.perPage && (g.per_page = l.perPage), h.page && h.page > 1 && (g.page = h.page), g;
 }
 const Ve = 400;
 function Ke(t, h) {
-  const r = t.trim();
-  return r === (h ?? "").trim() ? "none" : r === "" ? "now" : "later";
+  const l = t.trim();
+  return l === (h ?? "").trim() ? "none" : l === "" ? "now" : "later";
 }
 function se(t) {
-  return t == null || t === "" ? "—" : typeof t == "boolean" ? re(t ? "Yes" : "No") : String(t);
+  return t == null || t === "" ? "—" : typeof t == "boolean" ? le(t ? "Yes" : "No") : String(t);
 }
 const { router: K, Link: $e } = Le, Ge = Pe, Qe = Fe, $ = "__all", ie = 3;
 function qe(t) {
   const {
     Input: h,
-    Button: r,
+    Button: l,
     Card: g,
-    Checkbox: b,
+    Checkbox: p,
     Table: T,
     TableHeader: oe,
     TableBody: me,
@@ -38,37 +38,37 @@ function qe(t) {
     DropdownMenuContent: he,
     DropdownMenuLabel: ge,
     DropdownMenuCheckboxItem: fe,
-    Popover: pe,
-    PopoverTrigger: be,
+    Popover: be,
+    PopoverTrigger: pe,
     PopoverContent: ve
-  } = Ge, { meta: l, rows: i } = t, [y, z] = H(l.search ?? ""), [p, k] = H([]), J = t.visibleColumns !== void 0 && t.tableKey !== void 0, [x, ye] = H(t.visibleColumns), ke = Qe(t.tableKey ?? "commerce-table", J ? { columns: t.visibleColumns } : null), xe = (e, s) => {
-    const o = t.columns.map((m) => m.key).filter((m) => m === e ? s : (x ?? []).includes(m));
+  } = Ge, { meta: r, rows: i } = t, [y, z] = H(r.search ?? ""), [b, k] = H([]), J = t.visibleColumns !== void 0 && t.tableKey !== void 0, [N, ye] = H(t.visibleColumns), ke = Qe(t.tableKey ?? "commerce-table", J ? { columns: t.visibleColumns } : null), Ne = (e, s) => {
+    const o = t.columns.map((m) => m.key).filter((m) => m === e ? s : (N ?? []).includes(m));
     o.length !== 0 && (ye(o), ke.setColumns(o));
-  }, N = x ? t.columns.filter((e) => x.includes(e.key)) : t.columns, W = N.filter((e) => e.type === "badge" && t.mobileBadgeColumns?.includes(e.key)), C = (t.bulkActions ?? []).length > 0 && t.bulkUrl !== void 0, A = i.data.map((e) => e.id).filter((e) => e !== void 0), E = t.filters ?? [], Z = E.filter((e) => e.type !== "chip"), Ne = Z.slice(0, ie), R = Z.slice(ie), j = (e) => (l.filters?.[e] ?? "") !== "", ee = R.filter((e) => j(e.key)).length, Ce = E.filter((e) => e.type === "chip" && j(e.key)), L = E.some((e) => j(e.key)) || !!l.search, B = O(l);
-  B.current = l;
+  }, x = N ? t.columns.filter((e) => N.includes(e.key)) : t.columns, W = x.filter((e) => e.type === "badge" && t.mobileBadgeColumns?.includes(e.key)), C = (t.bulkActions ?? []).length > 0 && t.bulkUrl !== void 0, A = i.data.map((e) => e.id).filter((e) => e !== void 0), E = t.filters ?? [], Z = E.filter((e) => e.type !== "chip"), xe = Z.slice(0, ie), R = Z.slice(ie), j = (e) => (r.filters?.[e] ?? "") !== "", ee = R.filter((e) => j(e.key)).length, Ce = E.filter((e) => e.type === "chip" && j(e.key)), L = E.some((e) => j(e.key)) || !!r.search, B = O(r);
+  B.current = r;
   const u = (e) => {
-    k([]), K.get(window.location.pathname, Oe(B.current, e), { preserveState: !0, preserveScroll: !0, replace: !0 });
+    k([]), K.get(window.location.pathname, Oe(B.current, e), { preserveState: !0, preserveScroll: !0, replace: !0, ...t.only ? { only: t.only } : {} });
   }, M = O(null), w = O(void 0), S = () => {
     clearTimeout(w.current), w.current = void 0;
   };
   ae(() => S, []), ae(() => {
-    document.activeElement !== M.current && z(l.search ?? "");
-  }, [l.search]);
+    document.activeElement !== M.current && z(r.search ?? "");
+  }, [r.search]);
   const U = (e) => {
     z(e), S();
     const s = Ke(e, B.current.search);
     s === "now" && u({ search: "" }), s === "later" && (w.current = setTimeout(() => {
       w.current = void 0, u({ search: e.trim() });
     }, Ve));
-  }, ce = (e, s) => u({ filters: { ...l.filters, [e]: s === $ ? "" : s } }), we = (e) => u({ sort: e.key, direction: l.sort === e.key && l.direction === "asc" ? "desc" : "asc" }), [Se, _e] = He(), Te = async (e) => {
-    e.confirm && !await Se(e.confirm, { confirmLabel: e.label, destructive: e.variant === "destructive" }) || K.post(t.bulkUrl, { action: e.key, ids: p }, { preserveScroll: !0, onSuccess: () => k([]) });
-  }, te = (e, s) => /* @__PURE__ */ n(Q, { value: l.filters?.[e.key] || $, onValueChange: (o) => ce(e.key, o), children: [
+  }, ce = (e, s) => u({ filters: { ...r.filters, [e]: s === $ ? "" : s } }), we = (e) => u({ sort: e.key, direction: r.sort === e.key && r.direction === "asc" ? "desc" : "asc" }), [Se, _e] = He(), Te = async (e) => {
+    e.confirm && !await Se(e.confirm, { confirmLabel: e.label, destructive: e.variant === "destructive" }) || K.post(t.bulkUrl, { action: e.key, ids: b }, { preserveScroll: !0, onSuccess: () => k([]) });
+  }, te = (e, s) => /* @__PURE__ */ n(Q, { value: r.filters?.[e.key] || $, onValueChange: (o) => ce(e.key, o), children: [
     /* @__PURE__ */ c(X, { className: s, "aria-label": e.label, children: /* @__PURE__ */ c(Y, {}) }),
     /* @__PURE__ */ n(q, { children: [
       /* @__PURE__ */ c(P, { value: $, children: a(":filter: all", { filter: e.label }) }),
       e.options.filter((o) => o.value !== "").map((o) => /* @__PURE__ */ c(P, { value: o.value, children: o.label }, o.value))
     ] })
-  ] }, e.key), Ie = N.length + (C ? 1 : 0);
+  ] }, e.key), Ie = x.length + (C ? 1 : 0);
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-4", children: [
     /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2", children: [
       /* @__PURE__ */ n(
@@ -115,7 +115,7 @@ function qe(t) {
         /* @__PURE__ */ n("span", { className: "cm:max-w-56 cm:truncate", children: [
           e.label,
           ": ",
-          e.options.find((s) => s.value === l.filters?.[e.key])?.label ?? l.filters?.[e.key]
+          e.options.find((s) => s.value === r.filters?.[e.key])?.label ?? r.filters?.[e.key]
         ] }),
         /* @__PURE__ */ c(
           "button",
@@ -128,9 +128,9 @@ function qe(t) {
           }
         )
       ] }, e.key)),
-      Ne.map((e) => te(e, "cm:w-40")),
-      R.length > 0 && /* @__PURE__ */ n(pe, { children: [
-        /* @__PURE__ */ c(be, { asChild: !0, children: /* @__PURE__ */ n(r, { variant: "outline", children: [
+      xe.map((e) => te(e, "cm:w-40")),
+      R.length > 0 && /* @__PURE__ */ n(be, { children: [
+        /* @__PURE__ */ c(pe, { asChild: !0, children: /* @__PURE__ */ n(l, { variant: "outline", children: [
           /* @__PURE__ */ c(ze, {}),
           " ",
           a("More filters"),
@@ -141,7 +141,7 @@ function qe(t) {
           te(e, "cm:w-full")
         ] }, e.key)) })
       ] }),
-      L && /* @__PURE__ */ n(r, { variant: "ghost", onClick: () => {
+      L && /* @__PURE__ */ n(l, { variant: "ghost", onClick: () => {
         S(), z(""), u({ search: "", filters: {} });
       }, children: [
         /* @__PURE__ */ c(V, {}),
@@ -149,7 +149,7 @@ function qe(t) {
         a("Clear")
       ] }),
       J && /* @__PURE__ */ n(de, { children: [
-        /* @__PURE__ */ c(ue, { asChild: !0, children: /* @__PURE__ */ n(r, { variant: "outline", className: "cm:ml-auto", children: [
+        /* @__PURE__ */ c(ue, { asChild: !0, children: /* @__PURE__ */ n(l, { variant: "outline", className: "cm:ml-auto", children: [
           /* @__PURE__ */ c(Ae, {}),
           " ",
           a("Columns")
@@ -159,9 +159,9 @@ function qe(t) {
           t.columns.map((e) => /* @__PURE__ */ c(
             fe,
             {
-              checked: (x ?? []).includes(e.key),
+              checked: (N ?? []).includes(e.key),
               onSelect: (s) => s.preventDefault(),
-              onCheckedChange: (s) => xe(e.key, s),
+              onCheckedChange: (s) => Ne(e.key, s),
               children: e.label
             },
             e.key
@@ -169,22 +169,22 @@ function qe(t) {
         ] })
       ] })
     ] }),
-    C && p.length > 0 && /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm", role: "region", "aria-label": a("Bulk actions"), children: [
-      /* @__PURE__ */ c("span", { className: "cm:text-muted-foreground", children: a(":count selected", { count: p.length }) }),
-      t.bulkActions.map((e) => /* @__PURE__ */ c(r, { type: "button", size: "sm", variant: e.variant === "destructive" ? "destructive" : "outline", onClick: () => Te(e), children: e.label }, e.key))
+    C && b.length > 0 && /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm", role: "region", "aria-label": a("Bulk actions"), children: [
+      /* @__PURE__ */ c("span", { className: "cm:text-muted-foreground", children: a(":count selected", { count: b.length }) }),
+      t.bulkActions.map((e) => /* @__PURE__ */ c(l, { type: "button", size: "sm", variant: e.variant === "destructive" ? "destructive" : "outline", onClick: () => Te(e), children: e.label }, e.key))
     ] }),
     /* @__PURE__ */ n(g, { className: "cm:gap-0 cm:overflow-hidden cm:py-0", children: [
       /* @__PURE__ */ c("div", { className: "cm:overflow-x-auto", children: /* @__PURE__ */ n(T, { children: [
         /* @__PURE__ */ c(oe, { className: "cm:bg-muted/60", children: /* @__PURE__ */ n(I, { className: "cm:hover:bg-transparent", children: [
           C && /* @__PURE__ */ c(G, { className: "cm:w-8", children: /* @__PURE__ */ c(
-            b,
+            p,
             {
               "aria-label": a("Select all rows"),
-              checked: A.length > 0 && p.length === A.length,
+              checked: A.length > 0 && b.length === A.length,
               onCheckedChange: (e) => k(e ? A : [])
             }
           ) }),
-          N.map((e) => /* @__PURE__ */ c(G, { "aria-sort": l.sort === e.key ? l.direction === "asc" ? "ascending" : "descending" : void 0, children: e.sortable ? /* @__PURE__ */ n(
+          x.map((e) => /* @__PURE__ */ c(G, { "aria-sort": r.sort === e.key ? r.direction === "asc" ? "ascending" : "descending" : void 0, children: e.sortable ? /* @__PURE__ */ n(
             "button",
             {
               type: "button",
@@ -192,7 +192,7 @@ function qe(t) {
               className: "cm:-ml-2 cm:inline-flex cm:h-8 cm:items-center cm:gap-1 cm:rounded-md cm:px-2 cm:hover:bg-accent cm:hover:text-accent-foreground",
               children: [
                 e.label,
-                l.sort === e.key ? l.direction === "asc" ? /* @__PURE__ */ c(Ee, { className: "cm:size-3" }) : /* @__PURE__ */ c(Re, { className: "cm:size-3" }) : /* @__PURE__ */ c(je, { className: "cm:size-3 cm:opacity-40" })
+                r.sort === e.key ? r.direction === "asc" ? /* @__PURE__ */ c(Ee, { className: "cm:size-3" }) : /* @__PURE__ */ c(Re, { className: "cm:size-3" }) : /* @__PURE__ */ c(je, { className: "cm:size-3 cm:opacity-40" })
               ]
             }
           ) : e.label }, e.key))
@@ -207,21 +207,21 @@ function qe(t) {
             return /* @__PURE__ */ n(
               I,
               {
-                "data-state": m !== void 0 && p.includes(m) ? "selected" : void 0,
-                className: F ? "cm:cursor-pointer" : void 0,
+                "data-state": m !== void 0 && b.includes(m) ? "selected" : void 0,
+                className: [F ? "cm:cursor-pointer" : "", t.rowClassName?.(e) ?? ""].join(" ").trim() || void 0,
                 onClick: F ? (d) => {
                   d.target.closest('a, button, input, label, [role="checkbox"]') || F();
                 } : void 0,
                 children: [
                   C && /* @__PURE__ */ c(D, { children: m !== void 0 && /* @__PURE__ */ c(
-                    b,
+                    p,
                     {
                       "aria-label": a("Select row"),
-                      checked: p.includes(m),
+                      checked: b.includes(m),
                       onCheckedChange: (d) => k((v) => d ? [...v, m] : v.filter((_) => _ !== m))
                     }
                   ) }),
-                  N.map((d, v) => {
+                  x.map((d, v) => {
                     const _ = t.renderCell?.(e, d), ne = _ === void 0 ? se(e[d.key]) : _;
                     return /* @__PURE__ */ n(D, { className: d.wrap ? "cm:min-w-44 cm:max-w-72 cm:whitespace-normal" : "cm:whitespace-nowrap", children: [
                       o && v === 0 ? /* @__PURE__ */ c($e, { href: o, className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: ne }) : ne,
@@ -238,15 +238,15 @@ function qe(t) {
       /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-4 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground", children: [
         /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:gap-4", children: [
           /* @__PURE__ */ c("span", { children: i.total === 0 ? a("No rows") : a(":from–:to of :total", { from: i.from, to: i.to, total: i.total }) }),
-          i.total > le[0] && /* @__PURE__ */ n(Q, { value: String(l.perPage), onValueChange: (e) => u({ perPage: Number(e) }), children: [
+          i.total > re[0] && /* @__PURE__ */ n(Q, { value: String(r.perPage), onValueChange: (e) => u({ perPage: Number(e) }), children: [
             /* @__PURE__ */ c(X, { className: "cm:h-8 cm:w-auto", "aria-label": a("Rows per page"), children: /* @__PURE__ */ c(Y, {}) }),
-            /* @__PURE__ */ c(q, { children: le.map((e) => /* @__PURE__ */ c(P, { value: String(e), children: a(":count per page", { count: e }) }, e)) })
+            /* @__PURE__ */ c(q, { children: re.map((e) => /* @__PURE__ */ c(P, { value: String(e), children: a(":count per page", { count: e }) }, e)) })
           ] })
         ] }),
         i.last_page > 1 && /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:gap-2", children: [
           /* @__PURE__ */ c("span", { children: a("Page :page of :pages", { page: i.current_page, pages: i.last_page }) }),
           /* @__PURE__ */ c(
-            r,
+            l,
             {
               type: "button",
               variant: "outline",
@@ -259,7 +259,7 @@ function qe(t) {
             }
           ),
           /* @__PURE__ */ c(
-            r,
+            l,
             {
               type: "button",
               variant: "outline",
@@ -278,5 +278,6 @@ function qe(t) {
   ] });
 }
 export {
-  qe as D
+  qe as D,
+  Oe as t
 };
