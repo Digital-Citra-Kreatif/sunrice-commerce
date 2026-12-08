@@ -506,7 +506,8 @@ final class ProductView implements JsonSerializable
             return [];
         }
 
-        return $cart->items()->whereIn('variant_id', $this->product->variants->modelKeys())
+        // reorder(): items() sorts by id, which MySQL 8 (ONLY_FULL_GROUP_BY) and PostgreSQL reject beside GROUP BY.
+        return $cart->items()->reorder()->whereIn('variant_id', $this->product->variants->modelKeys())
             ->selectRaw('variant_id, SUM(quantity) as quantity')->groupBy('variant_id')->pluck('quantity', 'variant_id')
             ->mapWithKeys(fn ($quantity, $variantId): array => [(int) $variantId => (int) $quantity])->filter()->all();
     }

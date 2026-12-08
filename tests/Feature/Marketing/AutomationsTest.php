@@ -381,7 +381,8 @@ it('saves an automation\'s quiet hours and frequency cap from the editor', funct
     post('/admin/commerce/marketing/automations', ['name' => 'Ulasan', 'trigger' => 'review_request', 'delay' => 5, 'content' => $content,
         'quiet_hours' => ['enabled' => true, 'start' => '20:30', 'end' => '07:00', 'timezone' => 'Asia/Jakarta'], 'frequency_cap' => ['emails' => 2, 'days' => 3]])
         ->assertRedirect();
-    expect(Campaign::query()->where('name', 'Ulasan')->sole()->trigger_config)->toBe([
+    // toEqual: MySQL's JSON type stores an object's keys in its own order.
+    expect(Campaign::query()->where('name', 'Ulasan')->sole()->trigger_config)->toEqual([
         'delay' => 5,
         'quiet_hours' => ['enabled' => true, 'start' => '20:30', 'end' => '07:00', 'timezone' => 'Asia/Jakarta'],
         'frequency_cap' => ['emails' => 2, 'days' => 3],

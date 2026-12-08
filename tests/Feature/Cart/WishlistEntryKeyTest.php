@@ -20,8 +20,9 @@ it('keeps a product saved without a variant once, even inserted twice', function
     $wishlist = Wishlist::query()->create(['token' => Str::random(64), 'share_token' => Str::random(40)]);
     $wishlist->items()->create(['product_id' => $this->mug->product_id]);
 
-    expect(fn () => $wishlist->items()->create(['product_id' => $this->mug->product_id]))->toThrow(QueryException::class)
-        ->and(DB::table('commerce_wishlist_items')->value('variant_key'))->toBe(0);
+    // In a savepoint: on PostgreSQL a failed statement aborts the test's whole transaction.
+    expect(fn () => DB::transaction(fn () => $wishlist->items()->create(['product_id' => $this->mug->product_id])))->toThrow(QueryException::class)
+        ->and((int) DB::table('commerce_wishlist_items')->value('variant_key'))->toBe(0);
 });
 
 it('adds a product once and removes it, with or without a variant', function (bool $withVariant) {

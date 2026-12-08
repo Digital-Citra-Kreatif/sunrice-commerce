@@ -104,7 +104,8 @@ class FlashSalesController extends Controller
     {
         $this->guard();
         // 0.6.43: re-indexed after the sale is gone; before, its products kept the sale price on listings.
-        $productIds = $sale->items()->distinct()->pluck('product_id')->all();
+        // reorder(): items() sorts by position, which MySQL 8 and PostgreSQL reject beside DISTINCT.
+        $productIds = $sale->items()->reorder()->distinct()->pluck('product_id')->all();
         $sale->delete();
         FlashSaleBoundaries::refreshProducts($productIds);
         PageCache::forget('flash_sale_deleted');
