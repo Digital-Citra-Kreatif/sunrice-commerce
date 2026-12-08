@@ -14,8 +14,12 @@
     window.addEventListener?.('pointerdown', function () { document.documentElement.setAttribute('data-commerce-input', 'pointer'); }, true);
     // 0.6.88: typing in a field (digits, Enter in a quantity) isn't moving focus by keyboard: only Tab, or keys
     // outside text fields, switch to keyboard, so a quantity clicked and typed into gets no ring after its update.
+    // 0.6.102: a key pressed on its own that moves nothing (Shift, Caps Lock, Print Screen: the start of a screenshot
+    // shortcut) keeps the pointer, so a stepper clicked with the mouse doesn't get a ring when the screen is captured.
+    var modalityIgnored = /^(Shift|Control|Alt|AltGraph|Meta|OS|Super|Hyper|Fn|FnLock|CapsLock|NumLock|ScrollLock|PrintScreen|Unidentified|Dead|Process)$/;
     window.addEventListener?.('keydown', function (event) {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (modalityIgnored.test(event.key || '')) return;
         var field = event.target?.matches?.('input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea, select');
         if (field && event.key !== 'Tab') return;
         document.documentElement.setAttribute('data-commerce-input', 'keyboard');
@@ -869,6 +873,53 @@
             if (!el.contains(event.relatedTarget) && !el.matches(':hover')) dismissLater();
         });
         dismissLater();
+    }
+
+    // 0.6.102: "Cart updated" / "Item removed" after a change made in place (the cart page's lines, the drawer),
+    // from the answer's `toast`. One small status toast with a check, where the add-to-cart toast shows (under the
+    // header, or above the bottom bars with toast_position 'bottom'; in the open drawer, under its header). Only one
+    // at a time: another change replaces its text and restarts its 2.5 s. role=status reads it out once, so the
+    // line has no hidden "updated" text of its own. Limits and refusals stay under their line, not here.
+    // A theme replaces it by cancelling `commerce:toast` (detail.status true).
+    var statusToast = null;
+    var statusTimer;
+    var statusCheck = '<svg class="commerce-icon commerce-icon--check" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+    function cartStatusToast(message, within) {
+        if (typeof message !== 'string' || !message) return;
+        var request = new CustomEvent('commerce:toast', { bubbles: true, cancelable: true, detail: { message: message, error: false, form: null, status: true } });
+        if (document.dispatchEvent && document.dispatchEvent(request) === false) return;
+        var host = within || document.body;
+        var el = statusToast;
+        if (!el || el.isConnected === false || el.parentNode !== host) {
+            if (el) dropToast(el);
+            el = toastElement();
+            el.classList.add('commerce-toast--cart-success', 'commerce-toast--status');
+            el.setAttribute('role', 'status');
+            el.setAttribute('aria-live', 'polite');
+            el.innerHTML = statusCheck + '<span class="commerce-toast__message"></span>';
+            if (within) {
+                // In the drawer (a modal dialog, above the page), under its header.
+                el.classList.add('commerce-toast--clear-top', 'commerce-toast--in-drawer');
+                var head = within.querySelector?.('.commerce-drawer__header');
+                el.style?.setProperty?.('--commerce-toast-top', Math.max(16, (head?.getBoundingClientRect?.().bottom || 0) + 8) + 'px');
+            } else {
+                var header = document.querySelector('.commerce-header');
+                var headerBottom = header?.getBoundingClientRect?.().bottom || 0;
+                el.style?.setProperty?.('--commerce-toast-top', Math.max(16, headerBottom > 0 ? headerBottom + 12 : 16) + 'px');
+            }
+            host.appendChild(el);
+            statusToast = el;
+            showToast(el);
+        }
+        var text = el.querySelector?.('.commerce-toast__message') || el;
+        // Emptied first, so the same words again are read out again.
+        text.textContent = '';
+        setTimeout(function () { text.textContent = message; }, 50);
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(function () {
+            dropToast(el);
+            if (statusToast === el) statusToast = null;
+        }, 2500);
     }
 
     // Voucher links (voucher-links, commerce.storefront.voucher_links): a page opened with ?voucher=CODE redirects
@@ -2727,7 +2778,9 @@
             if (count) count.hidden = true;
             target.cart.outerHTML = json.empty;
             if (json.cart && Number.isInteger(json.cart.count)) updateMiniCart(json.cart);
-            if (json.message || json.error) toast(json.message || json.error, !json.message);
+            if (json.error) toast(json.error, true);
+            else if (json.toast) cartStatusToast(json.toast);
+            else if (json.message) toast(json.message);
             var emptyCart = document.querySelector('[data-commerce-cart]');
             if (focusWasHere) emptyCart?.querySelector('.commerce-cart__empty a, .commerce-cart__empty')?.focus({ preventScroll: true });
             emptyCart?.dispatchEvent(new CustomEvent('commerce:cart-page', { bubbles: true, detail: json }));
@@ -2748,7 +2801,7 @@
         // A code typed into the voucher field but not applied yet stays.
         var typedCode = summary?.querySelector('[data-commerce-cart-vouchers] input[name=code]')?.value;
         // 0.6.88: the values this change alters fade in once (.commerce-value-changed): the line's total and
-        // the totals whose text changed. The "updated" message under the line is for screen readers only.
+        // the totals whose text changed. 0.6.102: and a short "Cart updated" toast says it (cartStatusToast).
         var before = cartValues(target.cart, target.id).map(function (node) { return node ? node.textContent.trim() : null; });
         var beforeTotal = target.cart.querySelector('[data-commerce-summary] .commerce-totals__total dd')?.textContent.trim();
         // − or + pressed (by keyboard): focus goes back to the same button of the new line, so it can be pressed again.
@@ -2793,7 +2846,9 @@
             target.region.querySelector('[data-commerce-cart-line="' + typing + '"] input[name=quantity]')?.focus({ preventScroll: true });
         } else if (focusWasHere && line && !target.remove) {
             // A touch screen: the message, not the number (no keyboard); otherwise the quantity, read with its message.
-            var focusTarget = coarsePointer() ? message : input;
+            // 0.6.102: a line with nothing to say (the toast says "Cart updated") gives a touch screen its − / + button.
+            var touchButton = stepButton || line.querySelector?.('[data-commerce-step]:not(:disabled):not([hidden])');
+            var focusTarget = coarsePointer() ? (message || touchButton) : input;
             if (stepButton && !coarsePointer()) {
                 // Read out with the live region below (the button has no description of its own).
                 stepButton.focus({ preventScroll: true });
@@ -2807,9 +2862,14 @@
             next = next[Math.min(Math.max(index, 0), next.length - 1)];
             next?.querySelector('[data-commerce-cart-remove-trigger]')?.focus({ preventScroll: true });
         }
-        if (target.remove || !line) {
-            if (json.message || json.error) toast(json.message || json.error, !json.message);
-        } else if (!focused && message) {
+        if (json.error) {
+            toast(json.error, true);
+        } else if (json.toast) {
+            cartStatusToast(json.toast);
+        } else if ((target.remove || !line) && json.message) {
+            toast(json.message);
+        }
+        if (!target.remove && line && !focused && message) {
             // A role=status region swapped in with its text isn't read out: fill it again.
             var html = message.innerHTML;
             message.innerHTML = '';
@@ -2909,6 +2969,8 @@
                     var status = drawer.querySelector('[data-commerce-drawer-status]');
                     if (status) status.textContent = json.line ? json.line.message : '';
                     if (!response.ok && json.message && !json.line) toast(json.message, true);
+                    // 0.6.102: "Cart updated" / "Item removed", in the drawer (it sits above the page).
+                    if (response.ok && json.toast) cartStatusToast(json.toast, drawer.open === false ? null : drawer);
                     var again = drawer.querySelector('[data-commerce-drawer-line="' + id + '"]');
                     var target = again && focused >= 0 ? again.querySelectorAll('a, button, input')[focused] : null;
                     // A disabled + hands focus to the quantity; on a touch screen that would open the keyboard, so to −.

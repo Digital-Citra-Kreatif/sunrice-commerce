@@ -216,7 +216,7 @@ comes back on phones after a tap. A frontend test fails on a bare `:hover`-only 
 | `--commerce-line-notice-bg` | `var(--commerce-surface)` | The message is a small band on its own full-width row of the cart line (phones; since 0.6.85 wider screens too, where browsers support `subgrid`); its background | `#fff4e0` |
 | `--commerce-cart-line-border` | `1px solid var(--commerce-line)` | 0.6.85, wider screens: the rule under each cart line (on the row, not its cells, so a line's message band sits above it) | `none` |
 | `--commerce-value-changed-duration` | `.5s` | 0.6.85: a cart line's total and the totals that a change altered fade in once (`.commerce-value-changed`; none with reduced motion) | `.4s` |
-| `--commerce-line-notice-done-delay` | `4s` | Since 0.6.85 the "updated" confirmation (`__message--done`, and a box that says only that: `.commerce-line-notice--quiet`) is visually hidden, for screen readers only; this delay only times when it leaves the accessibility tree | `6s` |
+| `--commerce-line-notice-done-delay` | `4s` | Since 0.6.102 an in-place change no longer renders it (a "Cart updated" toast says it); after a no-JS reload: since 0.6.85 the "updated" confirmation (`__message--done`, and a box that says only that: `.commerce-line-notice--quiet`) is visually hidden, for screen readers only; this delay only times when it leaves the accessibility tree | `6s` |
 | `--commerce-line-notice-done-fade` | `commerce-line-notice-out` | The fade's animation; `none` keeps the confirmation. With reduced motion it goes without fading | `none` |
 | `--commerce-drawer-thumb` | `72px` | The size of the square line photos in the mini-cart drawer | `64px` |
 | `--commerce-cart-busy-opacity` | `.6` (unset) | The cart page's line totals while a change is on its way (cart-in-place) | `.4` |
@@ -668,7 +668,7 @@ The gallery also needs the `.commerce-gallery__main` wrapper around the slides.
 | `commerce:variant` | the picker, bubbles | The variant (`id`, `price_formatted`, `sku`, `stock`…, `initial` on page load), or `null` for no match | The shopper picks options |
 | `commerce:gallery` | `[data-commerce-gallery]`, bubbles | `index` (from 0), `count` | The selected photo changes |
 | `commerce:sticky-bar` | `document` | `bar`: `buy-bar` or `bottom-nav` | The bottom bars swap |
-| `commerce:toast` | the form, else `document`, bubbles, cancelable | `message`, `error`, `form` | Before a toast shows. `preventDefault()` replaces it with yours |
+| `commerce:toast` | the form, else `document`, bubbles, cancelable | `message`, `error`, `form`, `status` (0.6.102: `true` for the cart's "Cart updated" / "Item removed") | Before a toast shows. `preventDefault()` replaces it with yours |
 | `commerce:listing` | `[data-commerce-listing]`, bubbles | `url`, `source` (`filter`, `page`, `view`, `history`) | After a live listing update |
 | `commerce:listing-page-loaded` | `.commerce-products`, bubbles | `page`, `count`, `url`, `mode`, `direction` (`next`, `previous`), `trigger` (`auto`, `button`, `restore`) | After infinite scroll or Load more adds a page ([listing-pagination.md](listing-pagination.md#events)) |
 | `commerce:cards-added` | `.commerce-products`, bubbles | `cards`, `page`, `direction` | Product cards were added to a grid (set up card scripts that don't use delegated handlers) |
@@ -1054,8 +1054,9 @@ document.addEventListener('commerce:toast', (event) => {
 - **Off:** `'cart_in_place' => false` or `data-commerce-disable="cart-in-place"` around the cart. Each
   change is then a normal form post that reloads the cart at the line (`#cart-line-{id}`).
 - **Data:** the cart page's own forms. `PATCH cart/items/{id}` (`quantity`, `page`) and
-  `DELETE cart/items/{id}` sent with `Accept: application/json` answer `{ line, message, error,
-  lines, summary, items, empty, cart }`: `lines` is `cart.lines` (the inside of
+  `DELETE cart/items/{id}` sent with `Accept: application/json` answer `{ line, message, error, toast,
+  lines, summary, items, empty, cart }` (`toast`, 0.6.102: "Cart updated" / "Item removed", `null` when a
+  limit or refusal is said under the line instead): `lines` is `cart.lines` (the inside of
   `[data-commerce-cart-lines]`), `summary` is `cart.summary`, `line` the answer about the changed line
   (`item`, `code`: `updated`, `out_of_stock`, a limit…, `error`; also in its HTML), `items` the
   "3 items" text and `cart` the cart (`count`…). Once the last line is gone `lines` and `summary` are
@@ -1065,9 +1066,16 @@ document.addEventListener('commerce:toast', (event) => {
   `data-commerce-summary`, and the quantity form inside its row. A copied `partials.cart` without
   `data-commerce-cart-lines` keeps the page loads.
 - **Focus and scroll:** the page doesn't scroll and its address doesn't change. When focus was on the
-  lines, a touch screen focuses the line's message (no keyboard), a mouse or keyboard the line's
+  lines, a touch screen focuses the line's message, or its − / + when it has none (no keyboard), a mouse or keyboard the line's
   quantity; after a removal, the next line's Remove. One request at a time: changes made meanwhile
   wait (the latest per line). A network error, 419 or 5xx posts the form as before.
+- **Feedback (0.6.102):** the answer's `toast` shows as one small status toast with a check
+  (`.commerce-toast.commerce-toast--status`, `role=status`, where the add-to-cart toast shows, centred on
+  phones; in the open mini-cart drawer under its header). A newer change replaces its text and restarts its
+  2.5 s; it never stacks. The changed line's total and totals still fade in once. A plain "updated" is no
+  longer written under the line (not even visually hidden: the toast reads it out once); limits and refusals
+  stay under their line. The drawer's cart API (`PATCH`/`DELETE commerce/api/cart/items/{id}`) answers the
+  same `toast`. Replace it by cancelling `commerce:toast` (its `detail.status` is `true`).
 
 ### Account address popup
 

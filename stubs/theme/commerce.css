@@ -283,6 +283,13 @@
 .commerce-toast--with-action { cursor: pointer; }
 :is(.commerce-toast__cart, .commerce-toast__action)::after { content: ""; position: absolute; inset: 0; }
 .commerce-toast__message { overflow-wrap: anywhere; }
+/* 0.6.102: "Cart updated" / "Item removed" (commerce.js cartStatusToast): a small status toast with a check, at the
+   add-to-cart toast's spot (centred on phones), one at a time, gone after 2.5 s. Nothing to click: it lets clicks through. */
+.commerce-toast--status { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: min(420px, calc(100vw - 32px)); padding: 10px 16px 10px 12px; font-weight: 500; line-height: 1.3; border-radius: var(--commerce-toast-radius, var(--commerce-radius)); pointer-events: none; animation: commerce-toast-in .2s ease-out; }
+.commerce-toast--status .commerce-icon { flex: none; width: 18px; height: 18px; color: currentColor; }
+@media (max-width: 47.99rem) { .commerce-toast.commerce-toast--status { margin-inline: auto; } }
+@keyframes commerce-toast-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .commerce-toast--status { animation: none; } }
 :is(.commerce-toast__cart, .commerce-toast__action) { display: grid; place-items: center; width: 44px; height: 44px; color: var(--commerce-fg); background: #fff; border-radius: var(--commerce-radius); }
 @media (hover: hover) { :is(.commerce-toast__cart, .commerce-toast__action):hover { background: var(--commerce-surface); } }
 :is(.commerce-toast__cart, .commerce-toast__action):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

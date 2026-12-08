@@ -34,8 +34,8 @@ function element(props = {}) {
  * A cart page with one line (#7) and its quantity form; after the swap the region and summary
  * answer with the new elements. `respond` returns the fetch response (or throws).
  */
-function cartPage({ coarse = false, disabled = '', disableAround = false, respond, active = 'input', empty = false, values = null } = {}) {
-    const calls = { scroll: 0, submitted: 0, fetches: [], events: [] };
+function cartPage({ coarse = false, disabled = '', disableAround = false, respond, active = 'input', empty = false, values = null, manualTimers = false, lineMessage = true } = {}) {
+    const calls = { scroll: 0, submitted: 0, fetches: [], events: [], appended: [], timers: [], windowHandlers: {} };
     const cart = element({ outerHTML: '<div data-commerce-cart>old</div>' });
     const region = element({ innerHTML: '<table>old</table>' });
     const line = element();
@@ -65,7 +65,8 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
     const newLine = element({
         getAttribute: (name) => (name === 'data-commerce-cart-line' ? '7' : null),
         querySelector: (selector) => ({
-            '[data-commerce-line-message]:not([hidden])': newMessage,
+            '[data-commerce-line-message]:not([hidden])': lineMessage ? newMessage : null,
+            '[data-commerce-step]:not(:disabled):not([hidden])': newPlus,
             'input[name=quantity]': newInput,
             'form[data-commerce-cart-quantity]': newForm,
             '[data-commerce-step="1"]:not(:disabled):not([hidden])': newPlus,
@@ -124,7 +125,7 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
 
     const handlers = {};
     const location = { hash: '', href: 'https://shop.test/cart' };
-    const body = element({ appendChild() {} });
+    const body = element({ appendChild(child) { calls.appended.push(child); child.parentNode = body; } });
     const document = {
         currentScript: { getAttribute: (name) => (name === 'data-commerce-disable' && disabled ? disabled : null) },
         documentElement: element({ classList: { add() {} } }),
@@ -134,7 +135,12 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
         dispatchEvent: (event) => { calls.events.push(event); return true; },
         querySelector: (selector) => (empty && selector === '[data-commerce-cart]' ? element() : null),
         querySelectorAll: (selector) => (selector === '[data-commerce-cart-count]' ? [counter] : []),
-        createElement: () => element({ classList: { add() {} }, remove() {} }),
+        createElement: () => {
+            const classes = new Set();
+            const made = element({ classList: { add: (...names) => names.forEach((c) => classes.add(c)), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) }, isConnected: true });
+            made.remove = () => { made.isConnected = false; made.removed = (made.removed || 0) + 1; };
+            return made;
+        },
     };
     const window = {
         location,
@@ -142,7 +148,7 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
         scrollTo: () => { calls.scroll++; },
         scrollBy: () => { calls.scroll++; },
         requestAnimationFrame: (fn) => fn(),
-        addEventListener() {},
+        addEventListener: (name, handler) => { (calls.windowHandlers[name] ||= []).push(handler); },
     };
     runInNewContext(theme, {
         document,
@@ -153,15 +159,19 @@ function cartPage({ coarse = false, disabled = '', disableAround = false, respon
         Event: class { constructor(type) { this.type = type; } },
         AbortSignal,
         MutationObserver: class { observe() {} },
-        setTimeout: (fn) => { fn(); return 0; },
-        clearTimeout() {},
+        setTimeout: (fn, ms) => {
+            if (!manualTimers) { fn(); return 0; }
+            calls.timers.push({ fn, ms, cleared: false });
+            return calls.timers.length;
+        },
+        clearTimeout: (id) => { if (manualTimers && calls.timers[id - 1]) calls.timers[id - 1].cleared = true; },
     });
     const submit = () => {
         const event = { target: form, defaultPrevented: false, prevented: false, preventDefault() { this.prevented = true; this.defaultPrevented = true; } };
         (handlers.submit || []).forEach((handler) => handler(event));
         return event;
     };
-    return { calls, cart, region, summary, freshSummary, form, input, newInput, newMessage, newStepper, newPlus, newValues, counter, items, location, submit };
+    return { calls, cart, region, summary, freshSummary, form, input, newInput, newMessage, newStepper, newPlus, newValues, counter, items, location, submit, document };
 }
 
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve)); };
@@ -297,4 +307,101 @@ test('0.6.85: the stepper draws one keyboard focus ring around itself, none on t
     assert.match(css, /prefers-reduced-motion: reduce\) \{ \.commerce-value-changed \{ animation: none; \} \}/);
     // 0.6.87: the wide-screen band outweighs `.commerce-cart__qty .commerce-line-notice { max-width: 220px }` later in the file.
     assert.match(css, /> \.commerce-line-notice:not\(\.commerce-line-notice--quiet\):not\(\[hidden\]\) \{ grid-column: 1 \/ -1;[^}]*max-width: none;/);
+});
+
+// 0.6.102: Henry saw no sign of an update on desktop; a short "Cart updated" status toast says it.
+const runTimers = (page, ms) => page.calls.timers.filter((t) => !t.cleared && !t.ran && (ms === undefined || t.ms === ms)).forEach((t) => { t.ran = true; t.fn(); });
+const withToast = { ...updated, message: 'Your cart was updated.', toast: 'Cart updated', line: { item: 7, message: 'Your cart was updated.', code: 'updated', error: false } };
+
+test('0.6.102: a quantity change shows one "Cart updated" status toast that goes after 2.5 s', async () => {
+    const page = cartPage({ manualTimers: true, respond: () => answer(withToast) });
+    page.submit();
+    await settle();
+    runTimers(page, 50);
+    const toasts = page.calls.appended.filter((el) => el.classList.contains('commerce-toast--status'));
+    assert.equal(toasts.length, 1);
+    const el = toasts[0];
+    assert.equal(el.getAttribute('role'), 'status');
+    assert.equal(el.getAttribute('aria-live'), 'polite');
+    assert.match(el.innerHTML, /commerce-icon--check/);
+    assert.equal(el.textContent, 'Cart updated');
+    assert.equal(el.classList.contains('commerce-toast--error'), false);
+    const drop = page.calls.timers.find((t) => t.ms === 2500 && !t.cleared);
+    assert.ok(drop, 'dismissed after 2.5 s');
+    drop.fn();
+    assert.equal(el.isConnected, false);
+});
+
+test('0.6.102: quick changes reuse the one toast and restart its time (no stacking)', async () => {
+    const page = cartPage({ manualTimers: true, respond: () => answer(withToast) });
+    page.submit();
+    await settle();
+    runTimers(page, 50);
+    page.input.value = '5';
+    page.submit();
+    await settle();
+    runTimers(page, 50);
+    const toasts = page.calls.appended.filter((el) => el.classList.contains('commerce-toast--status'));
+    assert.equal(toasts.length, 1, 'one toast element');
+    const drops = page.calls.timers.filter((t) => t.ms === 2500);
+    assert.equal(drops.length, 2);
+    assert.equal(drops[0].cleared, true, 'the first countdown restarts');
+    assert.equal(drops[1].cleared, false);
+});
+
+test('0.6.102: a removal says "Item removed"; a refusal keeps the error toast, not the status one', async () => {
+    const removed = cartPage({ manualTimers: true, empty: true, respond: () => answer({ message: 'The item was removed.', toast: 'Item removed', lines: null, summary: null, empty: '<div data-commerce-cart>empty</div>', cart: { count: 0 } }) });
+    removed.submit();
+    await settle();
+    runTimers(removed, 50);
+    const toasts = removed.calls.appended.filter((el) => el.classList.contains('commerce-toast--status'));
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].textContent, 'Item removed');
+    assert.equal(removed.calls.appended.length, 1, 'no second (plain) toast with the long message');
+
+    const refused = cartPage({ manualTimers: true, respond: () => answer({ ...updated, message: null, error: 'Gone.', toast: null }, 404) });
+    refused.submit();
+    await settle();
+    assert.equal(refused.calls.appended.some((el) => el.classList.contains('commerce-toast--status')), false);
+    assert.equal(refused.calls.appended[0]?.getAttribute('role'), 'alert');
+});
+
+test('0.6.102: a limit stays under its line: no toast when the answer has none', async () => {
+    const limited = { ...updated, message: 'Only 5 left.', toast: null, line: { item: 7, message: 'Only 5 left.', code: 'insufficient_stock', error: true } };
+    const page = cartPage({ manualTimers: true, respond: () => answer(limited, 422) });
+    page.submit();
+    await settle();
+    assert.equal(page.calls.appended.length, 0);
+});
+
+test('0.6.102: on a touch screen a line with no message gives focus to its − / + button, never the number', async () => {
+    const page = cartPage({ coarse: true, lineMessage: false, respond: () => answer({ ...withToast }) });
+    page.submit();
+    await settle();
+    assert.equal(page.newInput.focused, null);
+    assert.equal(page.newPlus.focused?.preventScroll, true);
+});
+
+test('0.6.102: Shift, Caps Lock or Print Screen on their own (a screenshot shortcut) keep the pointer modality; Tab switches', () => {
+    const page = cartPage({ respond: () => answer(updated) });
+    const attrs = page.document.documentElement.attributes;
+    const down = (key, target = { matches: () => false }) => (page.calls.windowHandlers.keydown || []).forEach((h) => h({ key, target }));
+    const pointer = () => (page.calls.windowHandlers.pointerdown || []).forEach((h) => h({}));
+    pointer();
+    assert.equal(attrs.get('data-commerce-input'), 'pointer');
+    for (const key of ['Shift', 'CapsLock', 'PrintScreen', 'Meta', 'Control', 'Alt']) {
+        down(key);
+        assert.equal(attrs.get('data-commerce-input'), 'pointer', key);
+    }
+    down('Tab');
+    assert.equal(attrs.get('data-commerce-input'), 'keyboard');
+    pointer();
+    down('ArrowDown');
+    assert.equal(attrs.get('data-commerce-input'), 'keyboard', 'moving keys outside fields still switch');
+});
+
+test('0.6.102: the status toast CSS is small, calm and still for reduced motion', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-toast--status \{ display: flex;[^}]*width: fit-content;[^}]*pointer-events: none;/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{ \.commerce-toast--status \{ animation: none; \} \}/);
 });

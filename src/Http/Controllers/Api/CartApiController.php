@@ -79,12 +79,13 @@ class CartApiController
                 'drawer' => $this->drawer($request, $cart, $feedback)]), 422);
         }
 
-        return $this->cart($feedback->message ?? __('commerce::storefront.cart.updated'), $feedback);
+        // 0.6.102: `toast` ("Cart updated") when the quantity is as asked; a line that got fewer says why under it.
+        return $this->cart($feedback->message ?? __('commerce::storefront.cart.updated'), $feedback, toast: $feedback === null ? __('commerce::storefront.cart.toast_updated') : null);
     }
 
     public function remove(int $item, RemoveCartItem $remove): JsonResponse
     {
-        return $this->attempt(fn () => tap(__('commerce::storefront.cart.removed'), fn () => $remove->handle($item)));
+        return $this->attempt(fn () => tap(__('commerce::storefront.cart.removed'), fn () => $remove->handle($item)), toast: __('commerce::storefront.cart.toast_removed'));
     }
 
     public function applyVoucher(Request $request, ApplyVoucher $apply): JsonResponse
@@ -105,7 +106,7 @@ class CartApiController
      * @param  \Closure(): string  $action
      * @param  (\Closure(): ?CartView)|null  $view  the cart the action already calculated
      */
-    protected function attempt(\Closure $action, ?\Closure $view = null): JsonResponse
+    protected function attempt(\Closure $action, ?\Closure $view = null, ?string $toast = null): JsonResponse
     {
         try {
             $message = $action();
@@ -115,14 +116,14 @@ class CartApiController
             return response()->json(array_filter(['message' => $e->getMessage(), 'reason' => $e->reason, 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart)]), 422);
         }
 
-        return $this->cart($message, view: $view !== null ? $view() : null);
+        return $this->cart($message, view: $view !== null ? $view() : null, toast: $toast);
     }
 
-    protected function cart(?string $message = null, ?LineFeedback $line = null, ?CartView $view = null): JsonResponse
+    protected function cart(?string $message = null, ?LineFeedback $line = null, ?CartView $view = null, ?string $toast = null): JsonResponse
     {
         $cart = $view ?? CartView::for($this->carts()->current());
 
-        return response()->json(array_filter(['message' => $message, 'line' => $line?->toArray(), 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart, $line)]))->header('Cache-Control', 'no-store');
+        return response()->json(array_filter(['message' => $message, 'toast' => $toast, 'line' => $line?->toArray(), 'cart' => $cart, 'drawer' => $this->drawer(request(), $cart, $line)]))->header('Cache-Control', 'no-store');
     }
 
     /**
