@@ -12,8 +12,8 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
     const { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Button, Input, Label } = ui;
     const items = shippable(order.items);
     const left = unitsLeft(items);
-    // One line with one unit left: nothing to choose.
-    const canChoose = items.length > 1 || left > 1;
+    // One line left (however many units): nothing to choose, the parcel takes it all.
+    const canChoose = items.length > 1;
     const listId = React.useId();
     const defaults = () => items.map((i) => ({ order_item_id: i.id, quantity: String(i.unfulfilled) }));
     const form = inertia.useForm({
@@ -78,17 +78,18 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
                         <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-x-3">
                             <span id={`${listId}-label`} className="cm:text-sm cm:font-medium">{t('In this parcel')}</span>
                             {canChoose && (
-                                <Button type="button" variant="link" size="sm" className="cm:h-auto cm:p-0" aria-expanded={!form.data.all} aria-controls={listId}
-                                    onClick={() => setAll(!form.data.all)}>
+                                <button type="button" aria-expanded={!form.data.all} aria-controls={listId} onClick={() => setAll(!form.data.all)}
+                                    className="cm:group cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:rounded-sm cm:text-sm cm:font-medium cm:text-primary cm:underline cm:decoration-1 cm:underline-offset-4 cm:hover:decoration-2 cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring cm:focus-visible:ring-offset-2 cm:focus-visible:ring-offset-background">
                                     {form.data.all ? t('Ship only some items') : t('Ship all remaining items')}
-                                </Button>
+                                    <svg aria-hidden="true" viewBox="0 0 24 24" className="cm:size-4 cm:shrink-0 cm:transition-transform cm:group-aria-expanded:rotate-180 cm:motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                                </button>
                             )}
                         </div>
                         {form.data.all && (
                             <div className="cm:flex cm:items-start cm:gap-2 cm:rounded-md cm:border cm:border-border cm:bg-muted/40 cm:p-3 cm:text-sm">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" className="cm:mt-0.5 cm:size-4 cm:shrink-0 cm:text-primary" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                                 {only ? (
-                                    <span className="cm:min-w-0">{only.unfulfilled} × {title(only)}{note(only)}</span>
+                                    <span className="cm:min-w-0">{title(only)} × {only.unfulfilled}{note(only)}</span>
                                 ) : (
                                     <span>{t('Ship all remaining items (:count)', { count: left })}</span>
                                 )}

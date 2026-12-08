@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.109 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Add shipment with one line left shows just that item.** When only one order line is left to ship, however many units ("Aruna Dining Chair · Natural Teak × 11"), the dialog shows that item and no "Ship only some items" choice; saving ships all of it. Two or more lines keep the choice.
+- **"Ship only some items" looks clickable.** The toggle is underlined (offset underline, thicker on hover) with a chevron that turns when the lines are open, and a clear focus ring, in light and dark themes.
+
 ## 0.6.108 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then clear the full-page cache. Nothing to migrate.

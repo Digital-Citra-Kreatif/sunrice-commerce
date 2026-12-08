@@ -266,9 +266,11 @@ parcel defaults to **Ship all remaining items (N)** (id: *Kirim semua barang ter
 left), and the form posts `all: true` with no quantities, so the server works out what's left
 (`OrdersController::storeShipment` → `CreateShipment::handle(..., null, ...)`); quantities sent
 alongside `all` are ignored. **Ship only some items** (*Kirim sebagian barang*, a disclosure
-button with `aria-expanded`/`aria-controls`) opens one row per order line with a quantity
-defaulting to what's left (0 to that; errors show under the row); pressing it again goes back to
-all. An order with one line and one unit left shows just that item, no choice. The Add shipment
+button with `aria-expanded`/`aria-controls`, underlined like a link with a chevron that turns when
+open) opens one row per order line with a quantity defaulting to what's left (0 to that; errors
+show under the row); pressing it again goes back to all. The choice appears only when two or more
+lines are left: with a single line left, however many units, the parcel shows just that item
+("Aruna Dining Chair · Natural Teak × 11") and saving ships all of it. The Add shipment
 button is hidden once nothing is left to ship (and on pickup orders, which use Picked up).
 
 Fulfilment is tracked per order line (`fulfilled_quantity`), so two lines of the same product
