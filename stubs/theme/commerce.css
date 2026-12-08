@@ -1373,25 +1373,66 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-points-use__blocked { margin: 8px 0 0; font-size: 14px; color: var(--commerce-muted); }
 .commerce-points-use__rules { margin: 10px 0 0; padding-inline-start: 18px; font-size: 13px; color: var(--commerce-muted); }
 .commerce-points-use__rules li + li { margin-block-start: 2px; }
-.commerce-points__rules, .commerce-points__expiring { margin: 0 0 8px; padding-inline-start: 18px; }
-.commerce-points__rules li + li, .commerce-points__expiring li + li { margin-block-start: 4px; }
-.commerce-points__how { display: grid; gap: 24px; margin-block: 24px; }
-.commerce-account__page .commerce-points__how h2 { margin: 0 0 8px; font-size: 16px; text-transform: none; letter-spacing: normal; }
-.commerce-points__how p { margin: 0; }
-@media (min-width: 680px) {
-    .commerce-points__how { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* My Account → Points: summary card, recent activity, how points work (two <details> cards), gift card form. */
+.commerce-points { display: grid; gap: 36px; }
+.commerce-account__page .commerce-points h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; text-transform: none; letter-spacing: normal; }
+.commerce-points__summary { padding: clamp(18px, 3vw, 24px); border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); background: var(--commerce-surface); }
+@media (min-width: 900px) { .commerce-points__summary { max-width: 66.667%; } }
+.commerce-points__summary p { margin: 0; }
+.commerce-points__label { font-size: 14px; color: var(--commerce-muted); }
+.commerce-points__balance { margin-block-start: 2px; line-height: 1.15; }
+.commerce-points__balance strong { font-size: clamp(28px, 4vw, 34px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.commerce-points__balance span { margin-inline-start: 2px; font-size: 16px; font-weight: 500; }
+.commerce-points__summary .commerce-points__worth { margin-block-start: 4px; font-size: 15px; }
+.commerce-points__expiry { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--commerce-line); list-style: none; font-size: 14px; color: var(--commerce-muted); }
+.commerce-points__summary .commerce-points__expiry { margin-block-start: 14px; }
+.commerce-points__expiry--soon { color: var(--commerce-warn); font-weight: 500; }
+.commerce-points__expiry li + li { margin-block-start: 2px; }
+.commerce-points__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-block-start: 16px; }
+.commerce-points__how-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.commerce-points__section { scroll-margin-top: calc(var(--commerce-header, 64px) + 16px); }
+.commerce-points__empty { margin: 0; color: var(--commerce-muted); font-size: 14px; }
+.commerce-points__activity { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--commerce-line); }
+.commerce-points__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; border-bottom: 1px solid var(--commerce-line); font-size: 14px; scroll-margin-top: calc(var(--commerce-header, 64px) + 16px); }
+.commerce-points__what { font-weight: 500; overflow-wrap: anywhere; }
+.commerce-points__what a { font-weight: 600; }
+.commerce-points__change { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.commerce-points__change--plus { color: var(--commerce-ok); }
+.commerce-points__meta { font-size: 13px; color: var(--commerce-muted); }
+.commerce-points__more { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: 4px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.commerce-points__how { display: grid; gap: 12px; align-items: start; }
+@media (min-width: 768px) { .commerce-points__how { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+.commerce-points__rules { border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); }
+.commerce-points__rules > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; font-weight: 600; cursor: pointer; list-style: none; }
+.commerce-points__rules > summary::-webkit-details-marker { display: none; }
+.commerce-points__rules > summary::marker { content: ""; }
+.commerce-points__chevron { display: inline-flex; flex: none; transition: transform .18s ease; }
+.commerce-points__chevron svg { width: 18px; height: 18px; }
+.commerce-points__rules[open] .commerce-points__chevron { transform: rotate(180deg); }
+.commerce-points__rules-body { padding: 0 16px 16px; }
+.commerce-points__lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; }
+.commerce-points__lines strong { font-weight: 700; }
+.commerce-points__note { margin: 12px 0 0; font-size: 13px; color: var(--commerce-muted); }
+/* Wide screens: both cards stay open (no toggle) where ::details-content can show a closed <details>. */
+@supports selector(::details-content) {
+    @media (min-width: 768px) {
+        .commerce-points__rules::details-content { content-visibility: visible; block-size: auto; }
+        .commerce-points__rules > summary { cursor: default; pointer-events: none; }
+        .commerce-points__rules .commerce-points__chevron { display: none; }
+    }
 }
-.commerce-points__expires { display: block; color: var(--commerce-muted); font-size: 12px; }
-.commerce-points__summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: center; }
-.commerce-points__card { padding: clamp(18px, 4vw, 28px); border: 1px solid var(--commerce-line); background: var(--commerce-surface); }
-.commerce-points__card p, .commerce-points__notes p { margin: 0; }
-.commerce-points__notes p + p { margin-block-start: 12px; }
-.commerce-points__card .commerce-points__amount { margin-block: 4px 8px; font-size: clamp(30px, 5vw, 48px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-.commerce-points__amount span { font-size: 0.42em; font-weight: 600; }
-.commerce-points__expiry { padding-inline-start: 12px; border-inline-start: 2px solid var(--commerce-fg); }
-@media (min-width: 680px) {
-    .commerce-points__summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
-}
+@media (prefers-reduced-motion: reduce) { .commerce-points__chevron { transition: none; } }
+.commerce-points__gift { max-width: none; padding: clamp(16px, 3vw, 24px); border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); scroll-margin-top: calc(var(--commerce-header, 64px) + 16px); }
+.commerce-account__page .commerce-points__gift h2 { margin-block-end: 4px; }
+.commerce-points__gift-intro { margin: 0 0 16px; font-size: 14px; color: var(--commerce-muted); }
+.commerce-points__gift-done { margin: 0 0 16px; }
+.commerce-points__gift-label { display: block; margin-block-end: 6px; font-size: 13px; font-weight: 600; }
+.commerce-points__gift-row { display: grid; gap: 8px; align-items: start; }
+.commerce-points__gift-field { min-width: 0; }
+.commerce-points__gift-row input { width: 100%; min-width: 0; min-height: 44px; }
+.commerce-points__gift-row .commerce-button { min-height: 44px; }
+@media (min-width: 600px) { .commerce-points__gift-row { grid-template-columns: minmax(0, 28rem) auto; justify-content: start; } }
+.commerce-points__gift .commerce-field__error { display: block; margin-block-start: 6px; }
 .commerce-account__orders { width: 100%; border-collapse: collapse; border-top: 1px solid var(--commerce-fg); font-size: 14px; }
 .commerce-account__orders th, .commerce-account__orders td { text-align: left; padding: 14px 8px; border-bottom: 1px solid var(--commerce-line); }
 .commerce-account__orders th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--commerce-muted); }
@@ -1399,7 +1440,6 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-downloads .commerce-downloads__name { font-weight: 700; overflow-wrap: anywhere; }
 .commerce-downloads .commerce-downloads__action { text-align: end; }
 .commerce-downloads__action small { color: var(--commerce-muted); }
-.commerce-account__orders.commerce-points__history .commerce-num { text-align: end; }
 @media (max-width: 600px) {
     .commerce-account__orders thead { display: none; }
     .commerce-account__orders, .commerce-account__orders tbody, .commerce-account__orders tr, .commerce-account__orders td { display: block; }

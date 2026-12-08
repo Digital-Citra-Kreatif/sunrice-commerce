@@ -105,7 +105,7 @@ it('redeems a code for points once, with its own expiry, in My Account', functio
 
     // Typed loosely: lower case, with spaces.
     $this->post('/account/points/gift-card', ['code' => strtolower(implode(' ', str_split($card->code, 4)))])
-        ->assertRedirect('/account/points')->assertSessionHas('commerce.success');
+        ->assertRedirect('/account/points#gift-card')->assertSessionHas('commerce.gift_card');
     $card->refresh();
     expect([$card->status, $card->redeemed_by])->toBe([GiftCard::REDEEMED, $this->customer->id])
         ->and($this->customer->fresh()->loyalty_points)->toBe(250000);
@@ -120,7 +120,7 @@ it('redeems a code for points once, with its own expiry, in My Account', functio
     app(StoreSettings::class)->saveSection('loyalty', ['earn_percent' => 5, 'expiry_days' => 30, 'gift_card_points_expiry_days' => 365, 'gift_card_valid_days' => 10]);
     $second = app(GiftCards::class)->make(50000);
     expect($second->expires_at?->toDateString())->toBe(now()->addDays(10)->toDateString());
-    $this->post('/account/points/gift-card', ['code' => $second->code])->assertSessionHas('commerce.success');
+    $this->post('/account/points/gift-card', ['code' => $second->code])->assertSessionHas('commerce.gift_card');
     expect(LoyaltyTransaction::query()->where('kind', 'gift_card')->latest('id')->first()->expires_at->toDateString())->toBe(now()->addDays(365)->toDateString());
 
     $this->travel(11)->days();
