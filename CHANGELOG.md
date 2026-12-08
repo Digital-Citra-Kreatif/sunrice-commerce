@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.103 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
+
+### Fixed
+
+- The "Cart updated" toast in the mini-cart drawer sits centred just above the drawer's totals instead of under its header, where it covered the first line's price.
+- The status toast no longer shows as an empty dark pill for a moment before its words (it stays see-through until filled), and a repeat (+ + +) changes its words in place instead of blanking them.
+
 ## 0.6.102 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.

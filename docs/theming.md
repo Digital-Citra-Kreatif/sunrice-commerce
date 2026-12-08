@@ -1071,7 +1071,7 @@ document.addEventListener('commerce:toast', (event) => {
   wait (the latest per line). A network error, 419 or 5xx posts the form as before.
 - **Feedback (0.6.102):** the answer's `toast` shows as one small status toast with a check
   (`.commerce-toast.commerce-toast--status`, `role=status`, where the add-to-cart toast shows, centred on
-  phones; in the open mini-cart drawer under its header). A newer change replaces its text and restarts its
+  phones; in the open mini-cart drawer centred above its totals). A newer change replaces its text and restarts its
   2.5 s; it never stacks. The changed line's total and totals still fade in once. A plain "updated" is no
   longer written under the line (not even visually hidden: the toast reads it out once); limits and refusals
   stay under their line. The drawer's cart API (`PATCH`/`DELETE commerce/api/cart/items/{id}`) answers the

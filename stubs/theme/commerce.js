@@ -877,7 +877,7 @@
 
     // 0.6.102: "Cart updated" / "Item removed" after a change made in place (the cart page's lines, the drawer),
     // from the answer's `toast`. One small status toast with a check, where the add-to-cart toast shows (under the
-    // header, or above the bottom bars with toast_position 'bottom'; in the open drawer, under its header). Only one
+    // header, or above the bottom bars with toast_position 'bottom'; in the open drawer, above its totals). Only one
     // at a time: another change replaces its text and restarts its 2.5 s. role=status reads it out once, so the
     // line has no hidden "updated" text of its own. Limits and refusals stay under their line, not here.
     // A theme replaces it by cancelling `commerce:toast` (detail.status true).
@@ -898,10 +898,18 @@
             el.setAttribute('aria-live', 'polite');
             el.innerHTML = statusCheck + '<span class="commerce-toast__message"></span>';
             if (within) {
-                // In the drawer (a modal dialog, above the page), under its header.
-                el.classList.add('commerce-toast--clear-top', 'commerce-toast--in-drawer');
-                var head = within.querySelector?.('.commerce-drawer__header');
-                el.style?.setProperty?.('--commerce-toast-top', Math.max(16, (head?.getBoundingClientRect?.().bottom || 0) + 8) + 'px');
+                // In the drawer (a modal dialog, above the page): centred in it, just above its totals.
+                el.classList.add('commerce-toast--in-drawer');
+                var panel = within.getBoundingClientRect?.();
+                var foot = within.querySelector?.('[data-commerce-drawer-footer]:not([hidden]), .commerce-drawer__footer:not([hidden])');
+                var footTop = foot?.getBoundingClientRect?.().top;
+                var viewH = window.innerHeight || 0;
+                if (panel && el.style?.setProperty) {
+                    el.style.setProperty('top', 'auto', 'important');
+                    el.style.setProperty('bottom', Math.max(16, (footTop && footTop < viewH ? viewH - footTop : 0) + 12) + 'px', 'important');
+                    el.style.setProperty('left', Math.max(0, panel.left) + 16 + 'px', 'important');
+                    el.style.setProperty('right', Math.max(0, (window.innerWidth || panel.right) - panel.right) + 16 + 'px', 'important');
+                }
             } else {
                 var header = document.querySelector('.commerce-header');
                 var headerBottom = header?.getBoundingClientRect?.().bottom || 0;
@@ -912,9 +920,14 @@
             showToast(el);
         }
         var text = el.querySelector?.('.commerce-toast__message') || el;
-        // Emptied first, so the same words again are read out again.
-        text.textContent = '';
-        setTimeout(function () { text.textContent = message; }, 50);
+        if (!text.textContent) {
+            // A new live region is filled a moment after it is in the page, so it is read out (empty, it is see-through).
+            setTimeout(function () { text.textContent = message; }, 50);
+        } else {
+            // Already showing: the same words again get a different ending (a no-break space on and off) so they are
+            // read out again, without the toast blinking.
+            text.textContent = text.textContent === message ? message + '\u00a0' : message;
+        }
         clearTimeout(statusTimer);
         statusTimer = setTimeout(function () {
             dropToast(el);
