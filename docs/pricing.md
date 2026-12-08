@@ -426,9 +426,10 @@ total answer) and the next Place order buys at the new total. The sale units are
 the sale item's row lock, so the cap and the limit are never exceeded (MySQL race tests in
 `tests/Concurrency/CheckoutRaceTest.php`).
 
-**Toasts.** A bottom toast that would cover the buy row, its quantity line, subtotal or an inline
-error moves to the top edge (`commerce-toast--clear-top`); a refused add shows its reason under the buy
-row (`[data-commerce-add-error]`) instead of a toast.
+**Toasts.** The add toast stays at its one spot; when it would cover the buy row, its quantity line,
+subtotal or an inline error, the page scrolls just enough to lift them above it (since 0.6.105; before,
+the toast moved to the top edge). A refused add shows its reason under the buy row
+(`[data-commerce-add-error]`) instead of a toast.
 
 ### On the storefront
 

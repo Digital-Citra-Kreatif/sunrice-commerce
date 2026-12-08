@@ -276,8 +276,8 @@
 .commerce-toast--bottom:is(.commerce-toast--cart-success, .commerce-toast--collection-success) { top: auto;
     bottom: calc(16px + max(var(--commerce-sticky-space, 0px), var(--commerce-toast-bottom-offset, 0px), env(safe-area-inset-bottom, 0px)) + var(--commerce-toast-stack, 0px)); }
 .commerce-toast--bottom { border-radius: var(--commerce-toast-radius, var(--commerce-radius)); }
-/* 0.6.77: a bottom toast that would cover the buy row or its messages moves to the top (commerce.js keepClear()). */
-.commerce-toast.commerce-toast--clear-top { top: calc(max(var(--commerce-toast-top, 16px), env(safe-area-inset-top)) + var(--commerce-toast-stack, 0px)) !important; bottom: auto !important; border-radius: var(--commerce-toast-radius, var(--commerce-radius)); }
+/* 0.6.105: one toast at a time, a fixed box in <body>, always at its one spot (no jump to the top edge when the
+   buy row is low on the screen: commerce.js scrolls the row clear instead). */
 /* A toast with an action (View cart, View wishlist) opens it when tapped anywhere: the link stretches over the toast
    (it stays the only thing to focus). */
 .commerce-toast--with-action { cursor: pointer; }

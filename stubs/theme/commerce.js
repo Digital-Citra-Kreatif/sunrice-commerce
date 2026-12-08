@@ -754,52 +754,53 @@
         el.className = 'commerce-toast';
         return el;
     }
-    // 0.6.5: toasts showing at once stack instead of covering each other. The newest sits at its edge;
-    // each older one at the same edge moves away by the newer ones' height and a gap (--commerce-toast-stack).
+    // 0.6.105: one toast at a time. A new toast (add-to-cart, wishlist, error or the cart's status toast) replaces
+    // the one showing, so two never overlap (0.6.5 stacked them). Each is a fixed box placed straight in <body>
+    // (in an open modal <dialog> for a form inside one, as the page under it is inert), never inside the form's
+    // own blocks, where a transformed or sticky parent would carry it along.
     var liveToasts = [];
-    function stackToasts() {
-        var offsets = { top: 0, bottom: 0 };
-        liveToasts.slice().reverse().forEach(function (el) {
-            var has = function (name) { return Boolean(el.classList?.contains?.(name)); };
-            var top = has('commerce-toast--cart-success') || has('commerce-toast--collection-success');
-            var edge = (top && !has('commerce-toast--bottom')) || has('commerce-toast--clear-top') ? 'top' : 'bottom';
-            if (offsets[edge]) el.style?.setProperty?.('--commerce-toast-stack', offsets[edge] + 'px');
-            else el.style?.removeProperty?.('--commerce-toast-stack');
-            var height = el.getBoundingClientRect?.().height || 0;
-            if (height) offsets[edge] += height + 8;
-        });
-    }
     function showToast(el) {
-        liveToasts.push(el);
-        stackToasts();
+        liveToasts.slice().forEach(function (other) { if (other !== el) dropToast(other); });
+        if (!liveToasts.includes(el)) liveToasts.push(el);
     }
     function dropToast(el) {
         el.remove();
+        if (actionToast === el) actionToast = null;
+        if (statusToast === el) statusToast = null;
         var index = liveToasts.indexOf(el);
-        if (index < 0) return;
-        liveToasts.splice(index, 1);
-        stackToasts();
+        if (index >= 0) liveToasts.splice(index, 1);
     }
-    // 0.6.77: a toast never covers the buy row and its messages on phones. With `avoid` (the form the toast is
-    // about), a toast at the bottom that would overlap the form's controls, its quantity line, subtotal or inline
-    // error moves to the top edge (commerce-toast--clear-top) instead.
+    function toastHost(form) {
+        var dialog = form?.closest?.('dialog[open]');
+        return dialog && dialog.matches?.(':modal') ? dialog : document.body;
+    }
+    // 0.6.77, 0.6.105: a toast never covers the buy row and its messages on phones. The toast stays where it always
+    // is (at the bottom with toast_position 'bottom'); when it would overlap the form's controls, its quantity line,
+    // subtotal or inline error (`avoid`: the form the toast is about), the page scrolls just enough to lift them
+    // above it, without pushing the form's top under the header. Before 0.6.105 the toast jumped to the top edge
+    // instead, so the same Add to cart showed it at the top or the bottom depending on how far the page was scrolled.
     function keepClear(el, avoid) {
-        if (!avoid || typeof el.getBoundingClientRect !== 'function') return;
+        if (!avoid || typeof el.getBoundingClientRect !== 'function' || typeof window.scrollBy !== 'function') return;
         var root = avoid.closest?.('[data-commerce-product]') || avoid;
         var parts = [avoid].concat(Array.from(root.querySelectorAll?.('[data-commerce-buy-controls], [data-commerce-quantity-limit], [data-commerce-subtotal], [data-commerce-add-error]') || []));
         var box = el.getBoundingClientRect();
         if (!box.height || box.top < (window.innerHeight || 0) / 2) return;
-        var covers = parts.some(function (part) {
-            if (!part || part.hidden || typeof part.getBoundingClientRect !== 'function') return false;
+        var covered = 0;
+        var top = Infinity;
+        parts.forEach(function (part) {
+            if (!part || part.hidden || typeof part.getBoundingClientRect !== 'function') return;
             var r = part.getBoundingClientRect();
-            return r.height > 0 && r.bottom > box.top && r.top < box.bottom;
+            if (r.height <= 0 || r.bottom <= 0 || r.top >= box.bottom) return;
+            top = Math.min(top, r.top);
+            if (r.bottom > box.top - 8) covered = Math.max(covered, r.bottom - (box.top - 8));
         });
-        if (!covers) return;
-        el.classList.add('commerce-toast--clear-top');
+        if (!covered) return;
         var header = document.querySelector('.commerce-header');
-        var headerBottom = header?.getBoundingClientRect?.().bottom || 0;
-        el.style?.setProperty?.('--commerce-toast-top', Math.max(16, headerBottom > 0 ? headerBottom + 12 : 16) + 'px');
-        stackToasts();
+        var headerBottom = Math.max(0, header?.getBoundingClientRect?.().bottom || 0);
+        var by = Math.min(Math.ceil(covered), Math.floor(top - headerBottom - 8));
+        if (by <= 0) return;
+        var still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: by, behavior: still ? 'instant' : 'smooth' });
     }
     function toast(message, isError, form, duration, avoid) {
         // A theme replaces the toast by cancelling this event (detail: message, error, form) and showing its own.
@@ -834,14 +835,13 @@
         if (!action) {
             el.setAttribute('role', isError ? 'alert' : 'status');
             el.textContent = message;
-            document.body.appendChild(el);
+            toastHost(form || avoid).appendChild(el);
             showToast(el);
             keepClear(el, avoid || form);
             setTimeout(function () { dropToast(el); }, duration || 4000);
             return;
         }
 
-        if (actionToast) dropToast(actionToast);
         actionToast = el;
         el.classList.add('commerce-toast--with-action');
         var text = messageSlot || document.createElement('span');
@@ -849,9 +849,7 @@
         text.setAttribute('role', 'status');
         text.textContent = message;
         el.append(text, action.cloneNode(true));
-        var bar = buyBars.get(form);
-        var origin = bar?.contains(document.activeElement) ? bar : form;
-        origin.after(el);
+        toastHost(form).appendChild(el);
         showToast(el);
         keepClear(el, avoid || form);
 
@@ -981,13 +979,14 @@
                 if (button) button.removeAttribute('aria-disabled');
                 if (Number.isInteger(result.json.cart?.count)) updateMiniCart(result.json.cart);
                 // 0.6.77: a refusal shows under the buy row when the form has the place for it (partials.buy-controls:
-                // [data-commerce-add-error]), in place of a toast that could cover it; else a toast that keeps clear of it.
+                // [data-commerce-add-error]), in place of a toast that could cover it; else a toast, with the buy row kept clear of it.
                 var inline = form.querySelector('[data-commerce-add-error]');
                 if (inline) {
                     inline.textContent = result.ok ? '' : result.json.message;
                     inline.hidden = result.ok;
                 }
-                if (!result.ok && inline) announce(result.json.message);
+                // 0.6.105: nothing (an earlier add's toast) covers that inline reason.
+                if (!result.ok && inline) { liveToasts.slice().forEach(dropToast); announce(result.json.message); }
                 else toast(result.json.message, !result.ok, result.ok ? form : null, undefined, form);
             })
             .catch(function () {

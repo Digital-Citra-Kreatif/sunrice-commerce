@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.105 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
+
+### Fixed
+
+- **The add-to-cart toast always shows at the same spot.** On phones it sometimes appeared at the top and sometimes at the bottom: when Add to cart sat in the lower half of the screen, the toast jumped to the top edge so as not to cover the buy row (0.6.77). Now it stays where the store puts it (with `toast_position` `'bottom'`: centred just above the bottom navigation, buy bar or checkout bar on phones, bottom right on wider screens), and when it would cover the buy row, its quantity line, subtotal or an inline error, the page scrolls just enough to lift them above it (instantly with reduced motion). The `commerce-toast--clear-top` class is gone.
+- **One toast at a time, never inside the page's blocks.** Every toast is appended to `<body>` (or to an open modal dialog holding the form) instead of next to the form, so a transformed or sticky parent (a card lifted on hover, a set row, the list view) can't move it. A new toast replaces the one showing, so the add-to-cart, wishlist, error and "Cart updated" toasts never overlap (they used to stack; `--commerce-toast-stack` is no longer set). A refused add that shows its reason under the buy row also removes a toast still showing. `role=status` / `alert` are unchanged.
+
 ## 0.6.104 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.

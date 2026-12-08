@@ -1012,10 +1012,18 @@ document.addEventListener('commerce:toast', (event) => {
   `--commerce-toast-radius` rounds the bottom toast.
   Since 0.6.5 every bottom-anchored toast takes the same offset, errors included (the refusal
   "Only 6 of … left." used to sit at the plain bottom, over the bottom navigation), with either
-  `toast_position`; the offset lives in the `.commerce-toast` rule itself. Toasts showing at once
-  stack instead of covering each other: the newest sits at its edge and `commerce.js` moves each older
-  one at the same edge away by the newer ones' height and 8px (`--commerce-toast-stack`, added to
-  `bottom`, or to `top` for the toasts under the header):
+  `toast_position`; the offset lives in the `.commerce-toast` rule itself.
+- **One spot, one at a time (0.6.105):** every toast is a fixed box appended to `<body>` (to an open
+  modal `<dialog>` when the form is inside one), never next to the form, so a transformed or sticky
+  parent (a card lifted on hover, a sticky buy bar) can't carry it along. A new toast replaces the
+  one showing: add-to-cart, wishlist, errors and the cart's "Cart updated" status toast never overlap
+  (`--commerce-toast-stack` is no longer set). With `toast_position` `'bottom'`, phones show them
+  centred at the bottom, just above the bottom navigation, buy bar or checkout bar; wider screens
+  bottom right. A toast no longer jumps to the top edge when Add to cart is low on the screen (the
+  0.6.77 `commerce-toast--clear-top` class is gone): when the toast would cover the buy row, its
+  quantity line, subtotal or inline error, `commerce.js` scrolls the page just enough to lift them
+  above it (instantly with reduced motion). A refused add shows its reason under the buy row and
+  removes any toast still showing:
 
 ```css
 :root { --commerce-toast-bottom-offset: 64px; --commerce-toast-radius: 14px; } /* the theme's own tab bar */
