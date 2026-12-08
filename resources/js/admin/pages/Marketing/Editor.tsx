@@ -8,6 +8,7 @@ import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unk
 import TargetsField from '../../fields/TargetsField';
 import { formatDateTime, fromLocal } from '../../lib/dates';
 import { MissedNotice } from '../../components/MissedNotice';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { SmartTagsPanel, useFitsViewport, type SmartTagResult } from '../../components/SmartTagsPanel';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
@@ -90,6 +91,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     const [previewOpen, setPreviewOpen] = React.useState(false);
     const [sendOpen, setSendOpen] = React.useState(false);
     const [sendAt, setSendAt] = React.useState('');
+    const [confirm, confirmDialog] = useConfirm();
     const lastText = React.useRef<{ part: TextPart; el: HTMLInputElement } | null>(null);
     const trigger = triggers.find((t) => t.key === data.trigger);
     const canSend = campaign.id !== null && !isDirty;
@@ -150,17 +152,18 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     };
     const sendTest = () => router.post(adminUrl('commerce/marketing/test'), draftPayload(), { preserveScroll: true });
 
-    const applyTemplate = (key: string) => {
+    const applyTemplate = async (key: string) => {
         const template = templates.find((t) => t.key === key);
         if (!template) return;
-        if (isDirty && !window.confirm(t('Replace the audience and texts with this template?'))) return;
+        if (isDirty && !await confirm({ title: t('Replace the audience and texts with this template?'), description: t('What you wrote here is replaced.'), confirmLabel: t('Replace') })) return;
         setData({ ...data, audience: template.audience, content: { ...data.content, ...template.content }, name: data.name || template.label });
     };
 
-    const changeTrigger = (key: string) => {
+    const changeTrigger = async (key: string) => {
         const next = triggers.find((t) => t.key === key);
         if (!next) return;
-        const keepTexts = isDirty && !window.confirm(t('Start from the ":name" texts?', { name: next.label }));
+        // The trigger changes either way; the answer only decides the texts.
+        const keepTexts = isDirty && !await confirm({ title: t('Start from the ":name" texts?', { name: next.label }), description: t('Your texts are replaced with its texts.'), confirmLabel: t('Use its texts'), cancelLabel: t('Keep my texts') });
         setData({ ...data, trigger: key, delay: next.delay.default, content: keepTexts ? data.content : { ...data.content, ...next.content } });
     };
 
@@ -451,7 +454,9 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                         <div className="cm:flex cm:flex-wrap cm:gap-2">
                             <Button type="button" variant="ghost" size="sm" onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/duplicate`))}>{t('Duplicate')}</Button>
                             <Button type="button" variant="ghost" size="sm" className="cm:text-destructive"
-                                onClick={() => window.confirm(t('Delete ":name"? Its results go too.', { name: campaign.name })) && router.delete(adminUrl(`commerce/marketing/${campaign.id}`))}>{t('Delete')}</Button>
+                                onClick={async () => {
+                                    if (await confirm({ title: t('Delete ":name"?', { name: campaign.name }), description: t('Its results go too. This can\'t be undone.'), confirmLabel: t('Delete'), destructive: true })) router.delete(adminUrl(`commerce/marketing/${campaign.id}`));
+                                }}>{t('Delete')}</Button>
                         </div>
                     )}
                 </div>
@@ -489,6 +494,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     {preview && <iframe title={t('Email preview (full size)')} srcDoc={preview.html} sandbox="" className="cm:h-[75vh] cm:w-full cm:rounded-md cm:border cm:bg-white" />}
                 </DialogContent>
             </Dialog>
+            {confirmDialog}
         </div>
     );
 }

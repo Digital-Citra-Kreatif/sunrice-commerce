@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { inertia, t } from '../lib/sunrice';
 import { cellText, PER_PAGE, tableQuery, type TableMeta } from '../lib/table';
+import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, SearchIcon, XIcon } from './Icons';
 
 const { router, Link } = inertia;
@@ -13,7 +14,8 @@ const useTablePreferences = (Ui as unknown as { useTablePreferences: (key: strin
 
 export interface Column { key: string; label: string; sortable?: boolean; type?: string; /** Long text wraps (Column::$wrap). */ wrap?: boolean }
 export interface Filter { key: string; label: string; type: 'select'; options: Array<{ value: string; label: string }> }
-export interface BulkAction { key: string; label: string; variant?: 'destructive'; confirm?: string }
+/** `confirm`: one question ("Delete the selected reviews for good?") or the dialog's words ({ title, description, confirmLabel, destructive }). */
+export interface BulkAction { key: string; label: string; variant?: 'destructive'; confirm?: ConfirmRequest | null }
 export interface Paginator<R> { data: R[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null; per_page: number }
 
 type Row = Record<string, unknown> & { id?: number | string };
@@ -83,8 +85,9 @@ export function DataTable(props: DataTableProps) {
     };
     const setFilter = (key: string, value: string) => visit({ filters: { ...meta.filters, [key]: value === ALL ? '' : value } });
     const sortBy = (column: Column) => visit({ sort: column.key, direction: meta.sort === column.key && meta.direction === 'asc' ? 'desc' : 'asc' });
-    const runBulk = (action: BulkAction) => {
-        if (action.confirm && !window.confirm(action.confirm)) return;
+    const [confirm, confirmDialog] = useConfirm();
+    const runBulk = async (action: BulkAction) => {
+        if (action.confirm && !await confirm(action.confirm, { confirmLabel: action.label, destructive: action.variant === 'destructive' })) return;
         router.post(props.bulkUrl!, { action: action.key, ids: selected }, { preserveScroll: true, onSuccess: () => setSelected([]) });
     };
     const filterSelect = (filter: Filter, className: string) => (
@@ -248,6 +251,7 @@ export function DataTable(props: DataTableProps) {
                     )}
                 </div>
             </Card>
+            {confirmDialog}
         </div>
     );
 }

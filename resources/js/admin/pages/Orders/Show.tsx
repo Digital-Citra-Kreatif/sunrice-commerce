@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { PageHeader } from '../../components/PageHeader';
 import { PaymentConfirmationDialog } from '../../components/PaymentConfirmationDialog';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
 import type { OrderPageProps, PinThumbnail } from './types';
@@ -33,6 +34,8 @@ export default function OrderShow(props: OrderPageProps) {
     const note = inertia.useForm({ message: '', customer: false });
     const paid = inertia.useForm({ reference: '', paid_at: '', account: '' });
     const registry = api.orderPanels();
+    const [confirm, confirmDialog] = useConfirm();
+    const quote = order.type === 'quote';
     const availableTransitions = transitions.filter((item) => item.permission && item.allowed);
 
     const go = (to: string, why?: string) => router.post(adminUrl(`${base}/transition`), { to, reason: why ?? null }, { preserveScroll: true, onFinish: () => setTransition(null) });
@@ -65,7 +68,9 @@ export default function OrderShow(props: OrderPageProps) {
                     )}
                     {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>{t('Mark paid')}</Button>}
                     {can.pickup_ready && <Button variant="outline" onClick={() => router.post(adminUrl(`${base}/pickup-ready`), {}, { preserveScroll: true })}>{t('Mark ready for pickup')}</Button>}
-                    {can.picked_up && <Button variant="outline" onClick={() => { if (window.confirm(t('Mark everything left as picked up by the customer?'))) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true }); }}>{t('Mark picked up')}</Button>}
+                    {can.picked_up && <Button variant="outline" onClick={async () => {
+                        if (await confirm({ title: t('Mark everything left as picked up by the customer?'), confirmLabel: t('Mark picked up') })) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true });
+                    }}>{t('Mark picked up')}</Button>}
                     {can.shipments && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>{t('Add shipment')}</Button>}
                 </>}
                 primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? t('Edit quote') : t('Send a quote')}</Link></Button> : undefined}
@@ -74,9 +79,13 @@ export default function OrderShow(props: OrderPageProps) {
                     ...(can.edit_items ? [{ label: t('Edit items'), href: adminUrl(`${base}/edit`) }] : []),
                     ...(can.refund ? [{ label: t('Refund…'), onSelect: () => setRefunding(true) }] : []),
                     ...(can.send_link ? [{ label: t('Send payment link'), onSelect: () => router.post(adminUrl(`${base}/payment-link`), {}, { preserveScroll: true }) }] : []),
-                    ...(can.delete && !order.trashed ? [{ label: t('Move to trash'), destructive: true, group: t('Delete'), onSelect: () => { if (window.confirm(t('Move this order to the trash?'))) router.delete(adminUrl(base)); } }] : []),
+                    ...(can.delete && !order.trashed ? [{ label: t('Move to trash'), destructive: true, group: t('Delete'), onSelect: async () => {
+                        if (await confirm({ title: quote ? t('Move this quote to the trash?') : t('Move this order to the trash?'), description: t('You can restore it from the trash.'), confirmLabel: t('Move to trash'), destructive: true })) router.delete(adminUrl(base));
+                    } }] : []),
                     ...(can.delete && order.trashed ? [{ label: t('Restore'), group: t('Delete'), onSelect: () => router.post(adminUrl(`${base}/restore`)) }] : []),
-                    ...(can.force_delete ? [{ label: t('Delete for good'), destructive: true, group: t('Delete'), onSelect: () => { if (window.confirm(t('Delete this order for good? This can\'t be undone.'))) router.delete(adminUrl(`${base}/force`)); } }] : []),
+                    ...(can.force_delete ? [{ label: t('Delete for good'), destructive: true, group: t('Delete'), onSelect: async () => {
+                        if (await confirm({ title: quote ? t('Delete quote :number for good?', { number: order.number }) : t('Delete order :number for good?', { number: order.number }), description: t('This can\'t be undone.'), confirmLabel: t('Delete for good'), destructive: true })) router.delete(adminUrl(`${base}/force`));
+                    } }] : []),
                 ]}>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
                     <StatusBadge tone={tone(order.status)}>{order.status_label}</StatusBadge>
@@ -330,6 +339,7 @@ export default function OrderShow(props: OrderPageProps) {
 
             {shipping && <ShipmentDialog order={order} couriers={props.couriers} onClose={() => setShipping(false)} />}
             {refunding && <RefundDialog order={order} onClose={() => setRefunding(false)} />}
+            {confirmDialog}
         </div>
     );
 }

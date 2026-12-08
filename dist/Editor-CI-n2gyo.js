@@ -1,8 +1,9 @@
-import { R as i, t as e, j as n, c as se, b as t, q as Qe, i as ne, d as Ke, u as Ye, a as b, m as Te, P as Ze, F as Z, S as Xe, n as et, r as tt, s as ct, v as re, T as nt } from "./main-CQVYZuJ9.js";
-import { I as j } from "./InputError-D5LEBtcY.js";
-import { g as rt, a as ae, u as at, s as st, M as it, b as lt, d as qe, i as ot } from "./MissedNotice-D7l77qWi.js";
-function mt({ tags: r, onPick: p }) {
-  const { Card: _, CardContent: d, CardHeader: f, CardTitle: x, CardDescription: y } = se, [D, E] = i.useState(null), [I, P] = i.useState(""), u = i.useRef(null);
+import { R as i, t as e, j as n, c as ie, b as t, q as Ye, i as re, d as Ze, u as Xe, a as b, m as qe, P as et, F as Z, S as tt, n as ct, r as nt, s as rt, v as ae, T as at } from "./main-D98rNy4H.js";
+import { I as j } from "./InputError-DSjO6qTo.js";
+import { g as st, a as se, u as it, s as lt, M as ot, b as mt, d as $e, i as dt } from "./MissedNotice-LlxskNt4.js";
+import { u as ut } from "./ConfirmDialog-DgXatX0w.js";
+function ht({ tags: r, onPick: p }) {
+  const { Card: _, CardContent: d, CardHeader: f, CardTitle: x, CardDescription: y } = ie, [D, E] = i.useState(null), [I, P] = i.useState(""), u = i.useRef(null);
   i.useEffect(() => () => {
     u.current && clearTimeout(u.current);
   }, []);
@@ -24,7 +25,7 @@ function mt({ tags: r, onPick: p }) {
       /* @__PURE__ */ t(y, { children: e("Replaced for each customer. Click one to insert it at the cursor, or to copy it for the email text.") })
     ] }),
     /* @__PURE__ */ n(d, { className: "cm:grid cm:gap-4", children: [
-      /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-1", children: rt(r).map(([l, o]) => /* @__PURE__ */ n("section", { "aria-labelledby": `smart-tags-${l}`, className: "cm:grid cm:content-start cm:gap-1", children: [
+      /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-1", children: st(r).map(([l, o]) => /* @__PURE__ */ n("section", { "aria-labelledby": `smart-tags-${l}`, className: "cm:grid cm:content-start cm:gap-1", children: [
         /* @__PURE__ */ t("h3", { id: `smart-tags-${l}`, className: "cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground", children: m[l] ?? l }),
         /* @__PURE__ */ t("ul", { className: "cm:-mx-2 cm:grid", children: o.map(([v, O]) => {
           const H = D?.tag === v ? D.result : null;
@@ -40,7 +41,7 @@ function mt({ tags: r, onPick: p }) {
                 /* @__PURE__ */ t("code", { className: "cm:whitespace-nowrap cm:rounded cm:border cm:bg-muted/60 cm:px-1.5 cm:py-px cm:font-mono cm:text-xs cm:leading-4 cm:text-foreground", children: `{${v}}` }),
                 /* @__PURE__ */ t("span", { className: "cm:text-xs cm:leading-4 cm:text-muted-foreground", children: e(O) }),
                 H && /* @__PURE__ */ n("span", { "aria-hidden": "true", className: "cm:absolute cm:top-1 cm:right-1 cm:inline-flex cm:items-center cm:gap-1 cm:rounded cm:bg-card cm:px-1.5 cm:py-px cm:text-xs cm:leading-4 cm:font-medium cm:whitespace-nowrap cm:text-emerald-700 cm:shadow-sm cm:ring-1 cm:ring-emerald-600/20 cm:dark:text-emerald-400", children: [
-                  /* @__PURE__ */ t(Qe, { className: "cm:size-3.5" }),
+                  /* @__PURE__ */ t(Ye, { className: "cm:size-3.5" }),
                   H === "inserted" ? e("Inserted") : e("Copied")
                 ] })
               ]
@@ -57,7 +58,7 @@ function mt({ tags: r, onPick: p }) {
     ] })
   ] });
 }
-function dt(r, p) {
+function gt(r, p) {
   const [_, d] = i.useState(!1);
   return i.useEffect(() => {
     const f = r.current;
@@ -70,8 +71,8 @@ function dt(r, p) {
     };
   }, [r, p]), _;
 }
-const $e = 80, ut = { active: "ok", paused: "warning", scheduled: "info", draft: "neutral", missed: "warning" };
-function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, triggers: x, templates: y, reachable: D, bodyFields: E, currency: I, timezones: P = [] }) {
+const De = 80, pt = { active: "ok", paused: "warning", scheduled: "info", draft: "neutral", missed: "warning" };
+function Nt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, triggers: x, templates: y, reachable: D, bodyFields: E, currency: I, timezones: P = [] }) {
   const {
     Card: u,
     CardContent: m,
@@ -83,28 +84,28 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
     Label: O,
     Switch: H,
     Tabs: X,
-    TabsList: De,
-    TabsTrigger: Ee,
-    TabsContent: Oe,
+    TabsList: Ee,
+    TabsTrigger: Oe,
+    TabsContent: Re,
     Select: M,
     SelectContent: W,
-    SelectItem: V,
+    SelectItem: L,
     SelectTrigger: B,
-    SelectValue: G,
-    Dialog: ie,
-    DialogContent: le,
-    DialogHeader: oe,
-    DialogTitle: me,
-    DialogDescription: de,
-    DialogFooter: Re
-  } = se, { router: F } = ne, h = r.type === "automation", je = h ? "commerce/marketing/automations" : "commerce/marketing/campaigns", { timezone_label: ue } = Ke();
-  Ye([
+    SelectValue: U,
+    Dialog: le,
+    DialogContent: oe,
+    DialogHeader: me,
+    DialogTitle: de,
+    DialogDescription: ue,
+    DialogFooter: je
+  } = ie, { router: F } = re, h = r.type === "automation", Pe = h ? "commerce/marketing/automations" : "commerce/marketing/campaigns", { timezone_label: he } = Ze();
+  Xe([
     { label: e("Shop"), href: b("commerce") },
     { label: e("Marketing"), href: b("commerce/marketing") },
-    { label: h ? e("Automations") : e("Campaigns"), href: b(je) },
+    { label: h ? e("Automations") : e("Campaigns"), href: b(Pe) },
     { label: r.id ? r.name : e("New") }
   ]);
-  const ee = ne.useForm({
+  const ee = re.useForm({
     name: r.name,
     trigger: r.trigger ?? "",
     delay: r.delay ?? "",
@@ -113,50 +114,50 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
     content: r.content,
     quiet_hours: r.quiet_hours ?? { enabled: !0, start: "21:00", end: "08:00", timezone: P[0] ?? e("UTC") },
     frequency_cap: r.frequency_cap ?? { emails: 3, days: 7 }
-  }), { data: a, setData: w, errors: J, processing: he, isDirty: A } = ee, [R, Pe] = i.useState(_), [T, ge] = i.useState(null), [Fe, pe] = i.useState(!1), [k, ze] = i.useState(null), [fe, ve] = i.useState(!1), [Ie, be] = i.useState(!1), [He, L] = i.useState(!1), [U, xe] = i.useState(""), ye = i.useRef(null), Q = x.find((c) => c.key === a.trigger), we = r.id !== null && !A, Ve = JSON.stringify(a.audience);
+  }), { data: a, setData: w, errors: G, processing: ge, isDirty: V } = ee, [R, Fe] = i.useState(_), [T, pe] = i.useState(null), [ze, fe] = i.useState(!1), [k, Ie] = i.useState(null), [ve, be] = i.useState(!1), [He, xe] = i.useState(!1), [Le, A] = i.useState(!1), [J, ye] = i.useState(""), [te, Ve] = ut(), we = i.useRef(null), Q = x.find((c) => c.key === a.trigger), Ne = r.id !== null && !V, Ae = JSON.stringify(a.audience);
   i.useEffect(() => {
-    if (!ae(a.audience, d)) return;
-    pe(!0);
+    if (!se(a.audience, d)) return;
+    fe(!0);
     const c = setTimeout(() => {
-      Te(b("commerce/marketing/audience"), {
+      qe(b("commerce/marketing/audience"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ audience: a.audience })
-      }).then(ge).catch(() => ge(null)).finally(() => pe(!1));
+      }).then(pe).catch(() => pe(null)).finally(() => fe(!1));
     }, 400);
     return () => clearTimeout(c);
-  }, [Ve]);
-  const K = (c) => w("audience", c), Ne = (c, s) => K({
+  }, [Ae]);
+  const K = (c) => w("audience", c), Se = (c, s) => K({
     ...a.audience,
-    rules: a.audience.rules.map((S, g) => g === c ? s.rule !== void 0 ? { rule: s.rule, value: qe(d[s.rule]) } : { ...S, ...s } : S)
-  }), te = (c, s) => w("content", { ...a.content, [R]: { ...a.content[R], [c]: s } }), Ae = (c) => {
-    const s = ye.current;
+    rules: a.audience.rules.map((S, g) => g === c ? s.rule !== void 0 ? { rule: s.rule, value: $e(d[s.rule]) } : { ...S, ...s } : S)
+  }), ce = (c, s) => w("content", { ...a.content, [R]: { ...a.content[R], [c]: s } }), Me = (c) => {
+    const s = we.current;
     if (s && document.body.contains(s.el)) {
-      const { text: g, cursor: q } = ot(s.el.value, c, s.el.selectionStart, s.el.selectionEnd);
-      return te(s.part, g), requestAnimationFrame(() => {
+      const { text: g, cursor: q } = dt(s.el.value, c, s.el.selectionStart, s.el.selectionEnd);
+      return ce(s.part, g), requestAnimationFrame(() => {
         s.el.focus(), s.el.setSelectionRange(q, q);
       }), Promise.resolve("inserted");
     }
-    const S = () => (re.error(e("Type :tag into the text.", { tag: `{${c}}` })), "failed");
+    const S = () => (ae.error(e("Type :tag into the text.", { tag: `{${c}}` })), "failed");
     return navigator.clipboard ? navigator.clipboard.writeText(`{${c}}`).then(() => "copied", S) : Promise.resolve(S());
-  }, Se = i.useRef(null), Ce = dt(Se, $e), Le = () => {
-    const c = { preserveScroll: !0, onError: () => re.error(e("Check the highlighted fields.")) };
+  }, Ce = i.useRef(null), ke = gt(Ce, De), We = () => {
+    const c = { preserveScroll: !0, onError: () => ae.error(e("Check the highlighted fields.")) };
     r.id ? ee.put(b(`commerce/marketing/${r.id}`), c) : ee.post(b(h ? "commerce/marketing/automations" : "commerce/marketing/campaigns"), c);
-  }, ke = () => ({ content: a.content, audience: a.audience, voucher_code: a.voucher_code, locale: R, trigger: h ? a.trigger : void 0 }), Me = () => {
-    ve(!0), Te(b("commerce/marketing/preview"), {
+  }, _e = () => ({ content: a.content, audience: a.audience, voucher_code: a.voucher_code, locale: R, trigger: h ? a.trigger : void 0 }), Be = () => {
+    be(!0), qe(b("commerce/marketing/preview"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(ke())
-    }).then(ze).catch(() => re.error(e("The preview couldn't be made."))).finally(() => ve(!1));
-  }, We = () => F.post(b("commerce/marketing/test"), ke(), { preserveScroll: !0 }), Be = (c) => {
+      body: JSON.stringify(_e())
+    }).then(Ie).catch(() => ae.error(e("The preview couldn't be made."))).finally(() => be(!1));
+  }, Ue = () => F.post(b("commerce/marketing/test"), _e(), { preserveScroll: !0 }), Ge = async (c) => {
     const s = y.find((S) => S.key === c);
-    s && (A && !window.confirm(e("Replace the audience and texts with this template?")) || w({ ...a, audience: s.audience, content: { ...a.content, ...s.content }, name: a.name || s.label }));
-  }, Ge = (c) => {
+    s && (V && !await te({ title: e("Replace the audience and texts with this template?"), description: e("What you wrote here is replaced."), confirmLabel: e("Replace") }) || w({ ...a, audience: s.audience, content: { ...a.content, ...s.content }, name: a.name || s.label }));
+  }, Je = async (c) => {
     const s = x.find((g) => g.key === c);
     if (!s) return;
-    const S = A && !window.confirm(e('Start from the ":name" texts?', { name: s.label }));
+    const S = V && !await te({ title: e('Start from the ":name" texts?', { name: s.label }), description: e("Your texts are replaced with its texts."), confirmLabel: e("Use its texts"), cancelLabel: e("Keep my texts") });
     w({ ...a, trigger: c, delay: s.delay.default, content: S ? a.content : { ...a.content, ...s.content } });
-  }, _e = a.content[R] ?? { subject: "", preheader: "", body: "", button_label: "", button_url: "" }, Je = Object.values(a.content).map((c) => `${c.subject} ${c.preheader} ${c.body} ${c.button_label} ${c.button_url}`).join(" "), ce = at(Je, Object.keys(f)), N = (c) => J[c], Y = (c, s, S, g) => {
+  }, Te = a.content[R] ?? { subject: "", preheader: "", body: "", button_label: "", button_url: "" }, Qe = Object.values(a.content).map((c) => `${c.subject} ${c.preheader} ${c.body} ${c.button_label} ${c.button_url}`).join(" "), ne = it(Qe, Object.keys(f)), N = (c) => G[c], Y = (c, s, S, g) => {
     const q = `content.${R}.${c}`;
     return /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1.5", children: [
       /* @__PURE__ */ t(O, { htmlFor: q, children: s }),
@@ -164,13 +165,13 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
         v,
         {
           id: q,
-          value: _e[c],
+          value: Te[c],
           placeholder: S,
           "aria-invalid": N(q) ? !0 : void 0,
           onFocus: (z) => {
-            ye.current = { part: c, el: z.target };
+            we.current = { part: c, el: z.target };
           },
-          onChange: (z) => te(c, z.target.value)
+          onChange: (z) => ce(c, z.target.value)
         }
       ),
       g && /* @__PURE__ */ t("p", { className: "cm:text-xs cm:text-muted-foreground", children: g }),
@@ -179,49 +180,49 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
   };
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl", children: [
     /* @__PURE__ */ t(
-      Ze,
+      et,
       {
         title: r.id ? r.name : h ? e("New automation") : e("New campaign"),
         description: h ? e("Sent by itself to each customer the trigger finds, while it is on.") : e("Sent once, to the customers who match the audience and accept marketing."),
         actions: /* @__PURE__ */ n(Z, { children: [
-          r.id && /* @__PURE__ */ t(Xe, { tone: ut[r.status] ?? "neutral", children: st(r.status) }),
+          r.id && /* @__PURE__ */ t(tt, { tone: pt[r.status] ?? "neutral", children: lt(r.status) }),
           r.id && h && /* @__PURE__ */ n("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
             /* @__PURE__ */ t(
               H,
               {
                 checked: r.status === "active",
-                disabled: A,
+                disabled: V,
                 "aria-label": e("Automation on"),
                 onCheckedChange: (c) => F.post(b(`commerce/marketing/${r.id}/status`), { active: c }, { preserveScroll: !0 })
               }
             ),
             r.status === "active" ? e("Switched on") : e("Switched off")
           ] }),
-          r.id && r.sent_count > 0 && /* @__PURE__ */ t(o, { variant: "outline", asChild: !0, children: /* @__PURE__ */ t(ne.Link, { href: b(`commerce/marketing/${r.id}`), children: e("Results") }) }),
-          /* @__PURE__ */ t(o, { variant: "outline", onClick: We, children: e("Send me a test") }),
-          /* @__PURE__ */ t(o, { onClick: Le, disabled: he, children: he ? e("Saving…") : e("Save") }),
-          !h && /* @__PURE__ */ t(o, { variant: "default", disabled: !we, title: we ? void 0 : e("Save first"), onClick: () => L(!0), children: e("Send…") })
+          r.id && r.sent_count > 0 && /* @__PURE__ */ t(o, { variant: "outline", asChild: !0, children: /* @__PURE__ */ t(re.Link, { href: b(`commerce/marketing/${r.id}`), children: e("Results") }) }),
+          /* @__PURE__ */ t(o, { variant: "outline", onClick: Ue, children: e("Send me a test") }),
+          /* @__PURE__ */ t(o, { onClick: We, disabled: ge, children: ge ? e("Saving…") : e("Save") }),
+          !h && /* @__PURE__ */ t(o, { variant: "default", disabled: !Ne, title: Ne ? void 0 : e("Save first"), onClick: () => A(!0), children: e("Send…") })
         ] })
       }
     ),
     r.status === "scheduled" && r.scheduled_at && /* @__PURE__ */ n("div", { role: "status", className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:border-sky-500/30 cm:bg-sky-500/5 cm:px-4 cm:py-3 cm:text-sm", children: [
-      /* @__PURE__ */ t("span", { children: e("Scheduled for :date. Changes you save go out with it.", { date: et(r.scheduled_at) }) }),
+      /* @__PURE__ */ t("span", { children: e("Scheduled for :date. Changes you save go out with it.", { date: ct(r.scheduled_at) }) }),
       /* @__PURE__ */ t(o, { size: "sm", variant: "outline", onClick: () => F.post(b(`commerce/marketing/${r.id}/unschedule`), {}, { preserveScroll: !0 }), children: e("Back to draft") })
     ] }),
     r.status === "missed" && /* @__PURE__ */ t(
-      it,
+      ot,
       {
         id: r.id,
         name: r.name,
         due: r.scheduled_at,
         graceMinutes: r.grace_minutes ?? null,
-        disabled: A,
+        disabled: V,
         onReschedule: () => {
-          xe(""), L(!0);
+          ye(""), A(!0);
         }
       }
     ),
-    J.campaign && /* @__PURE__ */ t("div", { role: "alert", className: "cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-4 cm:py-3 cm:text-sm cm:text-destructive", children: J.campaign }),
+    G.campaign && /* @__PURE__ */ t("div", { role: "alert", className: "cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-4 cm:py-3 cm:text-sm cm:text-destructive", children: G.campaign }),
     /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]", children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
         y.length > 0 && /* @__PURE__ */ n(u, { children: [
@@ -233,7 +234,7 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
             "button",
             {
               type: "button",
-              onClick: () => Be(c.key),
+              onClick: () => Ge(c.key),
               className: "cm:rounded-md cm:border cm:p-3 cm:text-left cm:transition-colors cm:hover:bg-muted",
               children: [
                 /* @__PURE__ */ t("span", { className: "cm:block cm:text-sm cm:font-medium", children: c.label }),
@@ -263,9 +264,9 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
             h && /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2", children: [
               /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1.5", children: [
                 /* @__PURE__ */ t(O, { htmlFor: "trigger", children: e("When") }),
-                /* @__PURE__ */ n(M, { value: a.trigger, onValueChange: Ge, children: [
-                  /* @__PURE__ */ t(B, { id: "trigger", children: /* @__PURE__ */ t(G, { placeholder: e("Choose a trigger") }) }),
-                  /* @__PURE__ */ t(W, { children: x.map((c) => /* @__PURE__ */ t(V, { value: c.key, children: c.label }, c.key)) })
+                /* @__PURE__ */ n(M, { value: a.trigger, onValueChange: Je, children: [
+                  /* @__PURE__ */ t(B, { id: "trigger", children: /* @__PURE__ */ t(U, { placeholder: e("Choose a trigger") }) }),
+                  /* @__PURE__ */ t(W, { children: x.map((c) => /* @__PURE__ */ t(L, { value: c.key, children: c.label }, c.key)) })
                 ] }),
                 Q && /* @__PURE__ */ t("p", { className: "cm:text-xs cm:text-muted-foreground", children: Q.description }),
                 /* @__PURE__ */ t(j, { message: N("trigger") })
@@ -345,8 +346,8 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
                   }
                 ),
                 /* @__PURE__ */ n(M, { value: a.quiet_hours.timezone, onValueChange: (c) => w("quiet_hours", { ...a.quiet_hours, timezone: c }), children: [
-                  /* @__PURE__ */ t(B, { className: "cm:w-48", "aria-label": e("Timezone"), children: /* @__PURE__ */ t(G, {}) }),
-                  /* @__PURE__ */ t(W, { children: Array.from(/* @__PURE__ */ new Set([a.quiet_hours.timezone, ...P])).map((c) => /* @__PURE__ */ t(V, { value: c, children: c.replace("_", " ") }, c)) })
+                  /* @__PURE__ */ t(B, { className: "cm:w-48", "aria-label": e("Timezone"), children: /* @__PURE__ */ t(U, {}) }),
+                  /* @__PURE__ */ t(W, { children: Array.from(/* @__PURE__ */ new Set([a.quiet_hours.timezone, ...P])).map((c) => /* @__PURE__ */ t(L, { value: c, children: c.replace("_", " ") }, c)) })
                 ] })
               ] }),
               /* @__PURE__ */ t("p", { className: "cm:text-xs cm:text-muted-foreground", children: e("Emails due at night wait until the morning.") }),
@@ -395,10 +396,10 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
             a.audience.rules.length > 1 && /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
               e("Match"),
               /* @__PURE__ */ n(M, { value: a.audience.match, onValueChange: (c) => K({ ...a.audience, match: c }), children: [
-                /* @__PURE__ */ t(B, { className: "cm:w-28", "aria-label": e("Match"), children: /* @__PURE__ */ t(G, {}) }),
+                /* @__PURE__ */ t(B, { className: "cm:w-28", "aria-label": e("Match"), children: /* @__PURE__ */ t(U, {}) }),
                 /* @__PURE__ */ n(W, { children: [
-                  /* @__PURE__ */ t(V, { value: "all", children: e("all rules") }),
-                  /* @__PURE__ */ t(V, { value: "any", children: e("any rule") })
+                  /* @__PURE__ */ t(L, { value: "all", children: e("all rules") }),
+                  /* @__PURE__ */ t(L, { value: "any", children: e("any rule") })
                 ] })
               ] })
             ] }),
@@ -406,15 +407,15 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
             a.audience.rules.map((c, s) => {
               const S = d[c.rule];
               return /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-2 cm:rounded-md cm:border cm:p-3 cm:sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] cm:sm:items-start", children: [
-                /* @__PURE__ */ n(M, { value: c.rule, onValueChange: (g) => Ne(s, { rule: g }), children: [
-                  /* @__PURE__ */ t(B, { "aria-label": e("Rule"), children: /* @__PURE__ */ t(G, { placeholder: e("Choose a rule") }) }),
-                  /* @__PURE__ */ t(W, { children: lt(d).map(([g, q]) => /* @__PURE__ */ n(i.Fragment, { children: [
+                /* @__PURE__ */ n(M, { value: c.rule, onValueChange: (g) => Se(s, { rule: g }), children: [
+                  /* @__PURE__ */ t(B, { "aria-label": e("Rule"), children: /* @__PURE__ */ t(U, { placeholder: e("Choose a rule") }) }),
+                  /* @__PURE__ */ t(W, { children: mt(d).map(([g, q]) => /* @__PURE__ */ n(i.Fragment, { children: [
                     /* @__PURE__ */ t("div", { className: "cm:px-2 cm:pt-2 cm:pb-1 cm:text-xs cm:font-medium cm:text-muted-foreground", children: g }),
-                    q.map(([z, Ue]) => /* @__PURE__ */ t(V, { value: z, children: Ue.label }, z))
+                    q.map(([z, Ke]) => /* @__PURE__ */ t(L, { value: z, children: Ke.label }, z))
                   ] }, g)) })
                 ] }),
                 /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1", children: [
-                  /* @__PURE__ */ t(ht, { def: S, value: c.value, currency: I, path: `audience.rules.${s}.value`, onChange: (g) => Ne(s, { value: g }) }),
+                  /* @__PURE__ */ t(ft, { def: S, value: c.value, currency: I, path: `audience.rules.${s}.value`, onChange: (g) => Se(s, { value: g }) }),
                   /* @__PURE__ */ t(j, { message: N(`audience.rules.${s}.value`) ?? N(`audience.rules.${s}.rule`) })
                 ] }),
                 /* @__PURE__ */ t(
@@ -437,17 +438,17 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
                   type: "button",
                   variant: "outline",
                   size: "sm",
-                  onClick: () => K({ ...a.audience, rules: [...a.audience.rules, { rule: "no_order_for_days", value: qe(d.no_order_for_days) }] }),
+                  onClick: () => K({ ...a.audience, rules: [...a.audience.rules, { rule: "no_order_for_days", value: $e(d.no_order_for_days) }] }),
                   children: e("Add rule")
                 }
               ),
-              /* @__PURE__ */ t("p", { className: "cm:text-sm", "aria-live": "polite", children: h && a.audience.rules.length === 0 ? null : ae(a.audience, d) ? Fe || T === null ? /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: e("Counting…") }) : /* @__PURE__ */ n(Z, { children: [
+              /* @__PURE__ */ t("p", { className: "cm:text-sm", "aria-live": "polite", children: h && a.audience.rules.length === 0 ? null : se(a.audience, d) ? ze || T === null ? /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: e("Counting…") }) : /* @__PURE__ */ n(Z, { children: [
                 /* @__PURE__ */ t("strong", { children: T.count.toLocaleString() }),
                 " ",
                 h ? T.count === 1 ? e("customer matches these rules now") : e("customers match these rules now") : T.count === 1 ? e("customer matches") : e("customers match")
               ] }) : /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: e("Fill in the rules to see who matches.") }) })
             ] }),
-            T && T.sample.length > 0 && ae(a.audience, d) && !(h && a.audience.rules.length === 0) && /* @__PURE__ */ t("p", { className: "cm:text-xs cm:text-muted-foreground", children: e("For example: :names", { names: T.sample.map((c) => c.name || c.email).join(", ") }) })
+            T && T.sample.length > 0 && se(a.audience, d) && !(h && a.audience.rules.length === 0) && /* @__PURE__ */ t("p", { className: "cm:text-xs cm:text-muted-foreground", children: e("For example: :names", { names: T.sample.map((c) => c.name || c.email).join(", ") }) })
           ] })
         ] }),
         /* @__PURE__ */ n(u, { children: [
@@ -456,22 +457,22 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
             /* @__PURE__ */ t(l, { children: e("Each customer gets it in their language; empty parts use :language.", { language: p.find((c) => c.code === _)?.name ?? _ }) })
           ] }),
           /* @__PURE__ */ n(m, { className: "cm:grid cm:gap-4", children: [
-            /* @__PURE__ */ n(X, { value: R, onValueChange: Pe, children: [
-              p.length > 1 && /* @__PURE__ */ t(De, { children: p.map((c) => /* @__PURE__ */ n(Ee, { value: c.code, children: [
+            /* @__PURE__ */ n(X, { value: R, onValueChange: Fe, children: [
+              p.length > 1 && /* @__PURE__ */ t(Ee, { children: p.map((c) => /* @__PURE__ */ n(Oe, { value: c.code, children: [
                 c.name,
                 c.code === _ ? " " + e("(main)") : ""
               ] }, c.code)) }),
-              p.map((c) => /* @__PURE__ */ t(Oe, { value: c.code, className: "cm:grid cm:gap-4 cm:pt-2", children: c.code === R && /* @__PURE__ */ n(Z, { children: [
+              p.map((c) => /* @__PURE__ */ t(Re, { value: c.code, className: "cm:grid cm:gap-4 cm:pt-2", children: c.code === R && /* @__PURE__ */ n(Z, { children: [
                 Y("subject", e("Subject"), e("Hi {first_name|there}, something new for you")),
                 Y("preheader", e("Preview text"), e("Shown after the subject in the inbox"), e("Optional. Most inboxes show it next to the subject.")),
                 /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1.5", children: /* @__PURE__ */ t(
-                  tt,
+                  nt,
                   {
                     fields: E,
-                    values: { body: _e.body },
-                    errors: J,
+                    values: { body: Te.body },
+                    errors: G,
                     pathPrefix: `content.${R}`,
-                    onChange: (s) => te("body", String(s.body ?? ""))
+                    onChange: (s) => ce("body", String(s.body ?? ""))
                   }
                 ) }),
                 /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2", children: [
@@ -480,19 +481,19 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
                 ] })
               ] }) }, c.code))
             ] }),
-            ce.length > 0 && /* @__PURE__ */ t("p", { role: "alert", className: "cm:text-sm cm:text-amber-700 cm:dark:text-amber-400", children: e(ce.length === 1 ? "Unknown smart tag: :tags. They will be sent as typed." : "Unknown smart tags: :tags. They will be sent as typed.", { tags: ce.map((c) => `{${c}}`).join(", ") }) })
+            ne.length > 0 && /* @__PURE__ */ t("p", { role: "alert", className: "cm:text-sm cm:text-amber-700 cm:dark:text-amber-400", children: e(ne.length === 1 ? "Unknown smart tag: :tags. They will be sent as typed." : "Unknown smart tags: :tags. They will be sent as typed.", { tags: ne.map((c) => `{${c}}`).join(", ") }) })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ n("div", { ref: Se, "data-editor-side": !0, className: `cm:grid cm:content-start cm:gap-6 cm:lg:self-start${Ce ? " cm:lg:sticky" : ""}`, style: Ce ? { top: $e } : void 0, children: [
-        /* @__PURE__ */ t(mt, { tags: f, onPick: Ae }),
+      /* @__PURE__ */ n("div", { ref: Ce, "data-editor-side": !0, className: `cm:grid cm:content-start cm:gap-6 cm:lg:self-start${ke ? " cm:lg:sticky" : ""}`, style: ke ? { top: De } : void 0, children: [
+        /* @__PURE__ */ t(ht, { tags: f, onPick: Me }),
         /* @__PURE__ */ n(u, { children: [
           /* @__PURE__ */ n($, { children: [
             /* @__PURE__ */ t(C, { children: e("Preview") }),
             /* @__PURE__ */ t(l, { children: k ? e("With the first matching customer (:name), in the language you are editing.", { name: k.to }) : e("With the first matching customer, in the language you are editing.") })
           ] }),
           /* @__PURE__ */ n(m, { className: "cm:grid cm:gap-3", children: [
-            /* @__PURE__ */ t(o, { type: "button", variant: "outline", onClick: Me, disabled: fe, children: fe ? e("Rendering…") : k ? e("Refresh preview") : e("Show preview") }),
+            /* @__PURE__ */ t(o, { type: "button", variant: "outline", onClick: Be, disabled: ve, children: ve ? e("Rendering…") : k ? e("Refresh preview") : e("Show preview") }),
             k && /* @__PURE__ */ n(Z, { children: [
               /* @__PURE__ */ n("p", { className: "cm:text-sm", children: [
                 /* @__PURE__ */ t("span", { className: "cm:text-muted-foreground", children: e("Subject:") }),
@@ -506,11 +507,11 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
                   variant: "link",
                   size: "sm",
                   className: "cm:justify-self-start cm:h-auto cm:p-0 cm:text-xs",
-                  onClick: () => be(!0),
+                  onClick: () => xe(!0),
                   children: e("Open full size")
                 }
               ),
-              /* @__PURE__ */ t(gt, { html: k.html })
+              /* @__PURE__ */ t(vt, { html: k.html })
             ] })
           ] })
         ] }),
@@ -523,17 +524,19 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
               variant: "ghost",
               size: "sm",
               className: "cm:text-destructive",
-              onClick: () => window.confirm(e('Delete ":name"? Its results go too.', { name: r.name })) && F.delete(b(`commerce/marketing/${r.id}`)),
+              onClick: async () => {
+                await te({ title: e('Delete ":name"?', { name: r.name }), description: e("Its results go too. This can't be undone."), confirmLabel: e("Delete"), destructive: !0 }) && F.delete(b(`commerce/marketing/${r.id}`));
+              },
               children: e("Delete")
             }
           )
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ t(ie, { open: He, onOpenChange: L, children: /* @__PURE__ */ n(le, { children: [
-      /* @__PURE__ */ n(oe, { children: [
-        /* @__PURE__ */ t(me, { children: e('Send ":name"', { name: r.name }) }),
-        /* @__PURE__ */ n(de, { children: [
+    /* @__PURE__ */ t(le, { open: Le, onOpenChange: A, children: /* @__PURE__ */ n(oe, { children: [
+      /* @__PURE__ */ n(me, { children: [
+        /* @__PURE__ */ t(de, { children: e('Send ":name"', { name: r.name }) }),
+        /* @__PURE__ */ n(ue, { children: [
           T ? (T.count === 1 ? e(":count customer matches now.", { count: T.count.toLocaleString() }) : e(":count customers match now.", { count: T.count.toLocaleString() })) + " " : "",
           e("The audience is counted again when sending starts; each customer gets it once.")
         ] })
@@ -541,34 +544,35 @@ function bt({ campaign: r, locales: p, mainLocale: _, rules: d, tags: f, trigger
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1.5", children: [
         /* @__PURE__ */ n(O, { htmlFor: "send_at", children: [
           e("Send at (optional)"),
-          ue ? ` · ${ue}` : ""
+          he ? ` · ${he}` : ""
         ] }),
-        /* @__PURE__ */ t(v, { id: "send_at", type: "datetime-local", value: U, onChange: (c) => xe(c.target.value) }),
+        /* @__PURE__ */ t(v, { id: "send_at", type: "datetime-local", value: J, onChange: (c) => ye(c.target.value) }),
         /* @__PURE__ */ t("p", { className: "cm:text-xs cm:text-muted-foreground", children: e("Empty: now. Emails go out in the background, in batches.") }),
         /* @__PURE__ */ t(j, { message: N("at") })
       ] }),
-      /* @__PURE__ */ n(Re, { children: [
-        /* @__PURE__ */ t(o, { variant: "outline", onClick: () => L(!1), children: e("Not yet") }),
-        /* @__PURE__ */ t(o, { onClick: () => F.post(b(`commerce/marketing/${r.id}/send`), U ? { at: ct(U) } : {}, {
+      /* @__PURE__ */ n(je, { children: [
+        /* @__PURE__ */ t(o, { variant: "outline", onClick: () => A(!1), children: e("Not yet") }),
+        /* @__PURE__ */ t(o, { onClick: () => F.post(b(`commerce/marketing/${r.id}/send`), J ? { at: rt(J) } : {}, {
           preserveScroll: !0,
-          onSuccess: () => L(!1)
-        }), children: U ? e("Schedule") : e("Send now") })
+          onSuccess: () => A(!1)
+        }), children: J ? e("Schedule") : e("Send now") })
       ] })
     ] }) }),
-    /* @__PURE__ */ t(ie, { open: Ie, onOpenChange: be, children: /* @__PURE__ */ n(le, { className: "cm:max-w-4xl", children: [
-      /* @__PURE__ */ n(oe, { children: [
-        /* @__PURE__ */ n(me, { children: [
+    /* @__PURE__ */ t(le, { open: He, onOpenChange: xe, children: /* @__PURE__ */ n(oe, { className: "cm:max-w-4xl", children: [
+      /* @__PURE__ */ n(me, { children: [
+        /* @__PURE__ */ n(de, { children: [
           e("Email preview"),
           k ? `: ${k.subject}` : ""
         ] }),
-        /* @__PURE__ */ t(de, { children: k ? e("Rendered for :name.", { name: k.to }) : "" })
+        /* @__PURE__ */ t(ue, { children: k ? e("Rendered for :name.", { name: k.to }) : "" })
       ] }),
       k && /* @__PURE__ */ t("iframe", { title: e("Email preview (full size)"), srcDoc: k.html, sandbox: "", className: "cm:h-[75vh] cm:w-full cm:rounded-md cm:border cm:bg-white" })
-    ] }) })
+    ] }) }),
+    Ve
   ] });
 }
-function ht({ def: r, value: p, currency: _, path: d, onChange: f }) {
-  const { Input: x, Select: y, SelectContent: D, SelectItem: E, SelectTrigger: I, SelectValue: P } = se;
+function ft({ def: r, value: p, currency: _, path: d, onChange: f }) {
+  const { Input: x, Select: y, SelectContent: D, SelectItem: E, SelectTrigger: I, SelectValue: P } = ie;
   if (!r || r.input === "none") return /* @__PURE__ */ t("span", { className: "cm:self-center cm:text-sm cm:text-muted-foreground", children: "—" });
   if (r.input === "select")
     return /* @__PURE__ */ n(y, { value: String(p ?? ""), onValueChange: f, children: [
@@ -577,7 +581,7 @@ function ht({ def: r, value: p, currency: _, path: d, onChange: f }) {
     ] });
   if (r.input === "products" || r.input === "categories") {
     const m = { handle: d, type: "commerce_targets", config: { api: b("commerce/api/targets"), types: r.input === "products" ? ["product"] : ["term"] } }, $ = (Array.isArray(p) ? p : []).map((C) => ({ ...C, type: r.input === "products" ? "product" : "term" }));
-    return /* @__PURE__ */ t(nt, { field: m, value: $, id: d.replace(/\W+/g, "-"), onChange: (C) => f((C ?? []).map((l) => ({ id: l.id, label: l.label }))) });
+    return /* @__PURE__ */ t(at, { field: m, value: $, id: d.replace(/\W+/g, "-"), onChange: (C) => f((C ?? []).map((l) => ({ id: l.id, label: l.label }))) });
   }
   const u = r.input === "days" || r.input === "number" || r.input === "money";
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:gap-2", children: [
@@ -595,7 +599,7 @@ function ht({ def: r, value: p, currency: _, path: d, onChange: f }) {
     r.input === "days" && /* @__PURE__ */ t("span", { className: "cm:text-sm cm:text-muted-foreground", children: e("days") })
   ] });
 }
-function gt({ html: r }) {
+function vt({ html: r }) {
   const d = i.useRef(null), [f, x] = i.useState(0.45);
   return i.useEffect(() => {
     const y = d.current;
@@ -607,5 +611,5 @@ function gt({ html: r }) {
   }, []), /* @__PURE__ */ t("div", { ref: d, "data-email-preview": !0, className: "cm:w-full cm:overflow-hidden cm:rounded-md cm:border cm:bg-white", style: { height: 900 * f }, children: /* @__PURE__ */ t("iframe", { title: e("Email preview"), srcDoc: r, sandbox: "", style: { width: 640, height: 900, border: 0, transform: `scale(${f})`, transformOrigin: "0 0" } }) });
 }
 export {
-  bt as default
+  Nt as default
 };

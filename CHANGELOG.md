@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.110 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **The Shop admin asks in its own dialog, not the browser's popup.** Move to trash, Delete for good, Mark picked up, bulk actions that ask first (move orders to the trash, delete reviews, set products out of stock), Delete and End now on form pages (vouchers, flash sales, shipping zones and methods), deleting a campaign, Stop sending, Send now for a missed campaign and the marketing editor's template questions now open the same dialog as the rest of the admin, in light and dark themes, instead of the browser's "furnishop… says" box. Each names what happens: "Move this order to the trash?" / "You can restore it from the trash." / **Move to trash**; "Delete order ORD-… for good?" / "This can't be undone." / **Delete for good** (red). Cancel, Esc or a second question cancels; the focus goes back to the button (or the ⋮ menu) that asked. English and Indonesian.
+- Developers: a `DataTable` bulk action's `confirm`, a `SchemaForm` page's `deleteConfirm` and its header actions' `confirm` take a question string as before (its first question becomes the title, the rest the description) or the dialog's words: `['title' => …, 'description' => …, 'confirmLabel' => …, 'destructive' => true]`, said in the panel's language like other props. In the admin bundle, `components/ConfirmDialog.tsx`'s `useConfirm()` returns `[confirm, dialog]`; `await confirm({ title, description, confirmLabel, destructive })` resolves true or false.
+
 ## 0.6.109 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

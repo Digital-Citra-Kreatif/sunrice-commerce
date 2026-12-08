@@ -76,7 +76,7 @@ class ReviewsController extends Controller
             ], [
                 ['key' => 'approved', 'label' => 'Approve'],
                 ['key' => 'rejected', 'label' => 'Reject'],
-                ['key' => 'delete', 'label' => 'Delete', 'variant' => 'destructive', 'confirm' => 'Delete the selected reviews for good?'],
+                ['key' => 'delete', 'label' => 'Delete', 'variant' => 'destructive', 'confirm' => ['title' => 'Delete the selected reviews for good?', 'description' => 'This can\'t be undone.']],
             ]),
         ]);
     }
