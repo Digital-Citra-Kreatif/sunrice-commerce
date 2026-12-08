@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.118 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- **Voucher codes list: row actions no longer slide out of view.** Once a code had an order and customer, Switch off and Delete were pushed past the card's right edge at 1440px. They now sit in one ⋮ menu per row (Delete greyed out with the reason for used codes), and Copy is an icon button.
+
 ## 0.6.117 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan migrate` and `php artisan sunrice:assets`.

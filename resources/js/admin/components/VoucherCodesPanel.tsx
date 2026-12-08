@@ -3,6 +3,7 @@ import { tableQuery, type TableMeta } from '../lib/table';
 import { DataTable, type BulkAction, type Column, type Filter, type Paginator } from './DataTable';
 import { StatusBadge } from './StatusBadge';
 import { useConfirm } from './ConfirmDialog';
+import { CopyIcon, MoreVerticalIcon } from './Icons';
 
 export interface VoucherCodeRow {
     id: number;
@@ -52,7 +53,8 @@ const ONLY = ['codes', 'flash', 'errors'];
  * voucher editor can place it where it likes.
  */
 export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
-    const { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input, Label } = ui;
+    const { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input, Label,
+        DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
     const [count, setCount] = React.useState('100');
     const [prefix, setPrefix] = React.useState(codes.prefix ?? '');
     const [busy, setBusy] = React.useState(false);
@@ -108,8 +110,8 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
                 return (
                     <span className="cm:inline-flex cm:items-center cm:gap-1">
                         <code className="cm:font-mono cm:text-sm">{row.code}</code>
-                        <Button type="button" variant="ghost" size="sm" className="cm:h-7 cm:px-2 cm:text-xs" aria-label={t('Copy :code', { code: row.code })}
-                            onClick={() => void copy(row.code)}>{t('Copy')}</Button>
+                        <Button type="button" variant="ghost" size="icon" className="cm:size-7" aria-label={t('Copy :code', { code: row.code })} title={t('Copy')}
+                            onClick={() => void copy(row.code)}><CopyIcon className="cm:size-3.5" /></Button>
                     </span>
                 );
             case 'status':
@@ -130,18 +132,24 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
                     ? <Link href={adminUrl(row.customer.href)} className="cm:underline-offset-4 cm:hover:underline">{row.customer.name}</Link>
                     : row.customer.name;
             case 'actions':
+                // One ⋮ menu keeps the row narrow (the order and customer columns need the room).
                 return (
-                    <span className="cm:flex cm:justify-end cm:gap-1">
-                        <Button type="button" variant="ghost" size="sm" onClick={() => toggle(row)}>{row.disabled ? t('Switch on') : t('Switch off')}</Button>
-                        {row.deletable ? (
-                            <Button type="button" variant="ghost" size="sm" className="cm:text-destructive" onClick={() => void remove(row)}>{t('Delete')}</Button>
-                        ) : (
-                            // A disabled button gets no hover: the reason sits on its wrapper (and in the note under the list).
-                            <span title={t('Used on an order, so it can’t be deleted. Switch it off instead.')} className="cm:inline-flex">
-                                <Button type="button" variant="ghost" size="sm" disabled aria-describedby="voucher-codes-used-note">{t('Delete')}</Button>
-                            </span>
-                        )}
-                    </span>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon" className="cm:size-8" aria-label={t('Actions for :code', { code: row.code })}><MoreVerticalIcon /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="cm:w-64">
+                            <DropdownMenuItem onSelect={() => toggle(row)}>{row.disabled ? t('Switch on') : t('Switch off')}</DropdownMenuItem>
+                            {row.deletable ? (
+                                <DropdownMenuItem variant="destructive" onSelect={() => void remove(row)}>{t('Delete')}</DropdownMenuItem>
+                            ) : (
+                                <DropdownMenuItem disabled className="cm:flex-col cm:items-start cm:gap-0.5">
+                                    <span>{t('Delete')}</span>
+                                    <span className="cm:text-xs cm:text-muted-foreground cm:whitespace-normal">{t('Used on an order, so it can’t be deleted. Switch it off instead.')}</span>
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 );
             default:
                 return undefined;

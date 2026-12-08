@@ -24,3 +24,5 @@ export const ChevronRightIcon = (p: IconProps) => <Icon {...p}><path d="m9 18 6-
 export const XIcon = (p: IconProps) => <Icon {...p}><path d="M18 6 6 18M6 6l12 12" /></Icon>;
 export const PencilIcon = (p: IconProps) => <Icon {...p}><path d="m14 6 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></Icon>;
 export const CheckIcon = (p: IconProps) => <Icon {...p}><path d="M20 6 9 17l-5-5" /></Icon>;
+export const CopyIcon = (p: IconProps) => <Icon {...p}><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></Icon>;
+export const MoreVerticalIcon = (p: IconProps) => <Icon {...p}><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></Icon>;
