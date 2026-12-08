@@ -28,6 +28,18 @@ test('0.6.94: badge, price and struck price stay on one line when they fit', () 
     assert.match(view, /config\('commerce\.storefront\.list_view\.price', 'from'\)/);
 });
 
+test('0.6.101: the price paid is the last item, so it lines up on the right with the other rows', () => {
+    // Markup order is badge, struck price, price; the row keeps it (the generic .commerce-price moves the struck
+    // price after the price, as grid cards and the product page still show it).
+    assert.match(css, /\.commerce-product-row__price \.commerce-price__compare \{ order: 0;/);
+    assert.ok(!/\.commerce-product-row[^{]*\.commerce-price__(amount|tax)[^{]*\{[^}]*order:/.test(css), 'nothing moves the price before the struck price');
+    assert.match(css, /\.commerce-price del, \.commerce-price \[data-commerce-compare\] \{ order: 2;/);
+    // Right-aligned in the price column from 48rem; the countdown stays right-aligned under it.
+    assert.match(css, /\.commerce-product-row__aside \{ grid-column: 2;[^}]*align-items: flex-end; text-align: end;/);
+    assert.match(css, /\.commerce-product-row__price \{ justify-content: flex-end;/);
+    assert.match(view, /commerce-badge--sale[\s\S]*partials\.price/);
+});
+
 test('the description is one line and hover underlines only on hover devices', () => {
     assert.match(css, /\.commerce-product-row__excerpt \{[^}]*white-space: nowrap; text-overflow: ellipsis;/);
     assert.match(css, /@media \(hover: hover\) \{ \.commerce-product-row__title a:hover/);
