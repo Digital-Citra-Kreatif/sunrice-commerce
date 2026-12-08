@@ -150,7 +150,7 @@ class StoreEmail extends Notification implements ShouldQueue
             'store' => ['name' => commerce_store_name(), 'url' => url('/'), 'logo' => self::logoUrl()],
             'brand' => self::brandColor(),
             'body' => app(Templates::class)->bodyView($this->key),
-            // The shared frame (0.6.112): logo, color, footer; the inbox preview line; whether a frame of the site's own
+            // The shared frame (0.6.113): logo, color, footer; the inbox preview line; whether a frame of the site's own
             // (an override of emails/store, Commerce::emailTemplate()) needs the old mail theme (Templates::legacyFrame()).
             'mailFrame' => app(MailFrames::class)->frame($this->lang),
             'preheader' => MailText::plain(MailText::fill(fn (array $values): string => $settings->text($this->key, 'intro', $this->lang, $values), $replace)),

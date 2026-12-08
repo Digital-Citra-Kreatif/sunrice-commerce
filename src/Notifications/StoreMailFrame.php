@@ -16,7 +16,7 @@ use Sunrice\Commerce\Support\StoreTime;
 use Throwable;
 
 /**
- * The store in the frame of every email (0.6.112, Sunrice Account's
+ * The store in the frame of every email (0.6.113, Sunrice Account's
  * `x-sunrice-mail::layout`): store emails, marketing emails and the account
  * emails (sign-in code, password reset, new account…) alike. From Settings →
  * Store → General: the name, the logo (a PNG or JPEG; an SVG can't show in

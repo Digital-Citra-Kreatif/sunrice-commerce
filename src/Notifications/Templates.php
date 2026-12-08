@@ -62,7 +62,7 @@ class Templates
 
     /**
      * Whether the store emails' frame is a site's own (Commerce::emailTemplate(), or a copy of emails/store or
-     * emails/marketing in resources/views/vendor/commerce, made before 0.6.112 with Laravel's x-mail::layout):
+     * emails/marketing in resources/views/vendor/commerce, made before 0.6.113 with Laravel's x-mail::layout):
      * the theme then inlines Laravel's mail theme as before, instead of the shared frame's.
      */
     public function legacyFrame(string $view = 'commerce::emails.store'): bool

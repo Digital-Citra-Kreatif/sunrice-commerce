@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'sent' => ':email email sent',
-    // The frame of every email (Notifications\StoreMailFrame) and the label / value rows of staff emails (0.6.112).
+    // The frame of every email (Notifications\StoreMailFrame) and the label / value rows of staff emails (0.6.113).
     'frame' => [
         'shop' => 'Shop',
     ],
@@ -131,10 +131,10 @@ return [
         'sent_to' => 'Sent to :who.',
         'subject' => 'Your gift card for :number',
         'heading' => 'Your gift card is ready',
-        'intro' => 'Here is the code for the gift card you bought. Give it to someone, or use it yourself.',
+        'intro' => 'Here is a code for each gift card you bought. Give one to someone, or use it yourself.',
         'action' => 'Redeem in My Account',
         'redeem_by' => 'redeem by :date',
-        'how' => 'To use it: sign in (or create an account), open My Account → Points and enter the code. Its value becomes points, and 1 point is worth 1 of our currency at checkout.',
+        'how' => 'To use it: sign in (or create an account), open My Account → Points and enter the code. Its value becomes points, and 1 point is worth :value at checkout.',
     ],
     'gift_card_received' => [
         'subject' => 'A gift card for you from :store',
@@ -235,7 +235,7 @@ return [
     'points_expiring' => [
         'subject' => ':points points expire on :date',
         'heading' => 'Your points expire soon',
-        'intro' => ':points of your points expire on :date. Use them on your next order: 1 point is worth 1 of our currency at checkout.',
+        'intro' => ':points of your points expire on :date. Use them on your next order.',
         'action' => 'See your points',
         'balance' => 'Your balance: **:points points** (worth :value).',
         'why' => 'You get this reminder because you accept news from :store.',

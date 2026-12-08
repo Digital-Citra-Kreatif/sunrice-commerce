@@ -14,6 +14,7 @@ use Sunrice\Commerce\Loyalty\GiftCards;
 use Sunrice\Commerce\Loyalty\Loyalty;
 use Sunrice\Commerce\Loyalty\Models\GiftCard;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
+use Sunrice\Commerce\Loyalty\Wallet;
 use Sunrice\Commerce\Notifications\StoreEmail;
 use Sunrice\Commerce\Orders\Actions\MarkOrderPaid;
 use Sunrice\Commerce\Orders\Actions\RecordRefund;
@@ -127,17 +128,60 @@ it('redeems a code for points once, with its own expiry, in My Account', functio
     $this->from('/account/points')->post('/account/points/gift-card', ['code' => $late->code])->assertSessionHasErrors(['code' => __('commerce::account.points.gift_card.expired')]);
 });
 
-it('disables the codes an order refunded in full bought, unless already redeemed', function () {
+it('disables the codes an order refunded in full bought, and takes back the points of one already redeemed', function () {
     $order = buyGiftCards(2);
     app(MarkOrderPaid::class)->handle($order, Actor::system());
     [$used, $unused] = GiftCard::query()->orderBy('id')->get()->all();
     app(GiftCards::class)->redeem($this->customer, $used->code);
+    expect($this->customer->fresh()->loyalty_points)->toBe(100000);
 
-    // A part refund leaves them; a full one disables what isn't redeemed.
+    // A part refund of an amount leaves them; a full one disables what isn't redeemed and takes the redeemed one back.
     app(RecordRefund::class)->handle($order->fresh(), 50000, [], null, false, Actor::system());
     expect($unused->fresh()->status)->toBe(GiftCard::ACTIVE);
     app(RecordRefund::class)->handle($order->fresh(), $order->fresh()->total - 50000, [], null, false, Actor::system());
-    expect([$used->fresh()->status, $unused->fresh()->status])->toBe([GiftCard::REDEEMED, GiftCard::DISABLED]);
+    expect([$used->fresh()->status, $unused->fresh()->status])->toBe([GiftCard::DISABLED, GiftCard::DISABLED])
+        ->and($this->customer->fresh()->loyalty_points)->toBe(0)
+        ->and(LoyaltyTransaction::query()->where('kind', 'revoke')->sole()->only(['points', 'note']))->toBe(['points' => -100000, 'note' => $used->formatted()]);
+    // Once: hearing the refund again takes nothing more.
+    expect(app(GiftCards::class)->disableFor($order->fresh()))->toBe(0)->and($this->customer->fresh()->loyalty_points)->toBe(0);
+});
+
+it('refunding a gift card line switches off unredeemed codes first, then takes back a redeemed one (as far as the balance allows)', function () {
+    $order = buyGiftCards(2);
+    app(MarkOrderPaid::class)->handle($order, Actor::system());
+    [$used, $unused] = GiftCard::query()->orderBy('id')->get()->all();
+    app(GiftCards::class)->redeem($this->customer, $used->code);
+    $item = $order->items()->sole();
+
+    app(RecordRefund::class)->handle($order->fresh(), 100000, [['order_item_id' => $item->id, 'quantity' => 1]], null, false, Actor::system());
+    expect([$used->fresh()->status, $unused->fresh()->status])->toBe([GiftCard::REDEEMED, GiftCard::DISABLED])
+        ->and($this->customer->fresh()->loyalty_points)->toBe(100000);
+
+    // 60.000 of the redeemed card's points were spent meanwhile: the rest comes back, never below zero.
+    app(Wallet::class)->debit($this->customer, 60000, 'redeem');
+    app(RecordRefund::class)->handle($order->fresh(), 100000, [['order_item_id' => $item->id, 'quantity' => 1]], null, false, Actor::system());
+    expect($used->fresh()->status)->toBe(GiftCard::DISABLED)->and($this->customer->fresh()->loyalty_points)->toBe(0);
+
+    // A taken-back code stays off: staff can't switch it on again.
+    actingAsUserWith(['commerce.gift-cards.manage']);
+    $this->get("/admin/commerce/gift-cards/{$used->id}")->assertInertia(fn ($p) => $p->where('form.fields', fn ($f) => ! collect($f)->contains('handle', 'disabled')));
+    $this->put("/admin/commerce/gift-cards/{$used->id}", ['values' => ['disabled' => false, 'note' => 'x']])->assertRedirect();
+    expect($used->fresh()->status)->toBe(GiftCard::DISABLED);
+});
+
+it('sells no gift card while Loyalty points is off, and still issues the codes of one paid after it was switched off', function () {
+    Notification::fake();
+    $this->withoutMiddleware(ProtectAgainstSpam::class);
+    $order = buyGiftCards(1);
+    app(ToggleFeature::class)->handle('loyalty', false);
+
+    $this->get('/products/mug')->assertOk()->assertDontSee('commerce-add__button', false);
+    $this->post('/cart/items', ['variant' => $this->card->id])->assertSessionHas('commerce.error');
+    expect(CartItem::query()->whereHas('cart', fn ($q) => $q->where('status', 'active'))->where('variant_id', $this->card->id)->exists())->toBeFalse();
+
+    // Placed while it was on, paid after: the customer paid, so the code exists for when the module is back.
+    app(MarkOrderPaid::class)->handle($order, Actor::system());
+    expect(GiftCard::query()->where('order_id', $order->id)->count())->toBe(1);
 });
 
 it('lets staff make, see and disable codes', function () {

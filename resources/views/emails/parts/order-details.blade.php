@@ -1,5 +1,5 @@
 {{--
-    Staff emails about an order (0.6.112): the order at a glance, as label / value rows (x-sunrice-mail::details):
+    Staff emails about an order (0.6.113): the order at a glance, as label / value rows (x-sunrice-mail::details):
     number, customer, when, total, payment (state · method), delivery. $order, $lang; $extra: more rows (label => value).
 --}}
 @php

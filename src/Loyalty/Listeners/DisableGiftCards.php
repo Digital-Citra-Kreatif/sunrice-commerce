@@ -8,7 +8,11 @@ use Sunrice\Commerce\Loyalty\GiftCards;
 use Sunrice\Commerce\Orders\Events\OrderCancelled;
 use Sunrice\Commerce\Orders\Events\OrderRefunded;
 
-/** An order cancelled, or refunded in full: the gift cards it bought that aren't redeemed yet stop working. */
+/**
+ * An order cancelled or refunded: the gift cards it bought for what came back stop working (all of them
+ * for a cancellation or a full refund). A card already redeemed is taken back too: its points come off
+ * the redeemer's wallet (GiftCards::takeBack()), so a refund can't pay out the money and leave the points.
+ */
 class DisableGiftCards
 {
     // Octane: the event dispatcher builds listeners in the worker's long-lived container, so per-request

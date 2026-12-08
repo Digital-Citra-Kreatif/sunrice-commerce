@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'sent' => 'Email :email terkirim',
-    // Bingkai setiap email (Notifications\StoreMailFrame) dan baris label / nilai email staf (0.6.112).
+    // Bingkai setiap email (Notifications\StoreMailFrame) dan baris label / nilai email staf (0.6.113).
     'frame' => [
         'shop' => 'Belanja',
     ],
@@ -131,10 +131,10 @@ return [
         'sent_to' => 'Dikirim ke :who.',
         'subject' => 'Kartu hadiah Anda untuk :number',
         'heading' => 'Kartu hadiah Anda sudah siap',
-        'intro' => 'Berikut kode kartu hadiah yang Anda beli. Berikan kepada seseorang, atau pakai sendiri.',
+        'intro' => 'Berikut kode untuk setiap kartu hadiah yang Anda beli. Berikan kepada seseorang, atau pakai sendiri.',
         'action' => 'Tukarkan di Akun Saya',
         'redeem_by' => 'tukarkan sebelum :date',
-        'how' => 'Cara memakainya: masuk (atau buat akun), buka Akun Saya → Poin, lalu masukkan kodenya. Nilainya menjadi poin, dan 1 poin bernilai 1 rupiah saat checkout.',
+        'how' => 'Cara memakainya: masuk (atau buat akun), buka Akun Saya → Poin, lalu masukkan kodenya. Nilainya menjadi poin, dan 1 poin bernilai :value saat checkout.',
     ],
     'gift_card_received' => [
         'subject' => 'Kartu hadiah untuk Anda dari :store',

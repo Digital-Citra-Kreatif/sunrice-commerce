@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.112 (2026-12-08)
+## 0.6.113 (2026-12-08)
 
 Update with `composer update sunrice/commerce sunrice/account` (needs Sunrice Account 0.3.8). Nothing to migrate or publish. A site with its own copy of `emails/store.blade.php` or `emails/marketing.blade.php` (made for Laravel's `x-mail::layout`) keeps its old look; delete the copy to get the new one.
 
@@ -11,6 +11,21 @@ Update with `composer update sunrice/commerce sunrice/account` (needs Sunrice Ac
 - **Customer emails keep their texts** with the new blocks: payment instructions and a shipment's courier and tracking in a panel, gift card codes in a large monospace panel, the points balance in a panel. The order summary table matches the frame (thin lines, grey labels, bold total).
 - Texts set in Settings → Emails (subject, heading, text per language) and `Commerce::emailTemplate()` bodies keep working. A frame set with `Commerce::emailTemplate($view)` or copied before this release keeps Laravel's mail theme (`Templates::legacyFrame()`).
 - New: `Notifications\StoreMailFrame` (the store in `Account::mail()`'s frame), parts `emails/parts/order-details` and `staff_new_order`, `staff_new_quote`, `staff_paid_after_cancel`, `staff_balance_overdue`; `StoreEmail::SUMMARY_KEYS`; views get `$mailFrame` and `$preheader`; `MailText::plain()`; lang `emails.frame.*`, `emails.labels.*` (en, id).
+
+## 0.6.112 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then clear the full-page cache. Nothing to migrate.
+
+### Fixed
+
+- **Refunding a gift card that was already redeemed takes its points back.** Before, a refund disabled only the codes nobody had redeemed yet, so a buyer could redeem a code, get the order refunded, and keep both the money and the points. Refunding gift card lines (or the whole order) now switches off that many codes, unredeemed ones first; a redeemed one is **taken back**: switched off, and its value comes off the wallet that redeemed it (as far as the balance allows; ledger "Taken back (refund)", the code in the note). A taken-back code can't be switched on again, and its admin page says "Taken back by a refund".
+- **Gift cards aren't for sale while Loyalty points is off.** The product kept its Add to cart button, and a paid order issued no code at all. Now the product shows no buy button and a cart line is refused ("Gift cards can't be bought right now."); a gift card paid after the module was switched off still gets its code.
+- **Gift cards don't count towards "Minimum order to redeem".** A Rp1.000.000 gift card in the cart could lift a small order over the minimum and unlock points (as for earning, they already didn't count towards the earning minimum).
+- **What shoppers are told matches the rules.** My Account → Points now lists the earning **Minimum order** ("Orders earn points from Rp5.000.000 of products.") and the spending **steps** ("Used in steps of 1.000."), as checkout does; "How you earn" is left out when nothing earns. With an earning minimum, the product page says "Earn 86.400 points on orders from Rp5.000.000" instead of promising points a smaller order never gets. "1 point is worth 1 of our currency" reads "1 point is worth Rp1" (the store's money) on the product page, the gift card form and the gift card emails; the buyer's gift card email no longer says "the code" when there are several.
+
+### Docs
+
+- `docs/pricing.md`: the cart/checkout points line for guests (no "Sign in to earn" since 0.6.82), the product page minimum, My Account's lists, gift card refunds and the module switched off; `docs/features.md`: what switching Loyalty points off hides.
 
 ## 0.6.111 (2026-12-08)
 

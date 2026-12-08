@@ -5,7 +5,7 @@
     $orderLines (list<Cart\LineSummary>), $totals (list of [label, note|null, amount, bold]), $awaiting, $format, $quoted.
 --}}
 @php
-    // 0.6.112: the shared frame's palette (thin #ebe9e4 lines, #6b6b6b small text); the classes let dark mode recolor it.
+    // 0.6.113: the shared frame's palette (thin #ebe9e4 lines, #6b6b6b small text); the classes let dark mode recolor it.
     $font = "font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;";
     $th = $font.'padding:0 0 8px;border-bottom:1px solid #ebe9e4;font-size:12px;line-height:16px;font-weight:600;color:#6b6b6b;vertical-align:bottom;';
     $td = $font.'padding:12px 0;border-bottom:1px solid #ebe9e4;vertical-align:top;font-size:15px;line-height:21px;color:#1b1b1b;';
