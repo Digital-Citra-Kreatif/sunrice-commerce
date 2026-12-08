@@ -7,7 +7,7 @@ namespace Sunrice\Commerce\Catalog;
 /**
  * Whether a quantity of a variant can be bought now; otherwise why
  * (not_published, sync_failed, inactive_variant, purchase_mode,
- * price_hidden, feature_off, out_of_stock, qty_rules, flash_sale_limit).
+ * price_hidden, feature_off, gift_card_off, out_of_stock, qty_rules, flash_sale_limit).
  */
 final class Availability
 {

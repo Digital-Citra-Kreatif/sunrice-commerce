@@ -19,9 +19,8 @@ class IssueGiftCards
 
     public function handle(OrderPaid $event): void
     {
-        if (! commerce_feature('loyalty')) {
-            return;
-        }
+        // Issued even when Loyalty points was switched off after the order was placed: the customer paid
+        // for the card, and its code becomes points once the module is back (buying one needs it on).
         $cards = app(GiftCards::class)->issueFor($event->order);
         foreach ($cards as $card) {
             app(GiftCards::class)->send($card);
