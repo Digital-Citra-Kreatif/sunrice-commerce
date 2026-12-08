@@ -1,5 +1,5 @@
-import { R as z, i as G, b as e, c as Y, j as n, t as a, M as ce, a as u, F as P, d as le, u as ie, e as se, P as de, S, n as me } from "./main-BlVzHQtT.js";
-import { P as oe } from "./PaymentConfirmationDialog-Op7k9_gr.js";
+import { R as z, i as G, b as e, c as Y, j as n, t as a, M as ce, a as u, F as P, d as le, u as ie, e as se, P as de, S, n as me } from "./main-l14JxzXR.js";
+import { P as oe } from "./PaymentConfirmationDialog-YdM7ioT_.js";
 function re(l) {
   return l.filter((r) => r.unfulfilled > 0);
 }
@@ -264,7 +264,7 @@ function Ne(l) {
         ] }),
         primary: h.respond_quote ? /* @__PURE__ */ e(m, { asChild: !0, children: /* @__PURE__ */ e(A, { href: u(`${p}/quote`), children: r.status === "quoted" ? a("Edit quote") : a("Send a quote") }) }) : void 0,
         menu: [
-          { label: a("Customer view"), href: r.storefront_url, external: !0 },
+          { label: a("Preview as customer"), href: r.storefront_url, external: !0 },
           ...h.edit_items ? [{ label: a("Edit items"), href: u(`${p}/edit`) }] : [],
           ...h.refund ? [{ label: a("Refund…"), onSelect: () => X(!0) }] : [],
           ...h.send_link ? [{ label: a("Send payment link"), onSelect: () => k.post(u(`${p}/payment-link`), {}, { preserveScroll: !0 }) }] : [],

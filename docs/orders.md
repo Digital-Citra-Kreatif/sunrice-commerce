@@ -202,6 +202,7 @@ Actions, each with its permission:
 | Record a refund | `commerce.orders.refund` | Something paid and not refunded. |
 | Trash, restore, delete for good | `commerce.orders.delete` | See [Trash](#trash). |
 | Price a quote | `commerce.quotes.respond` | Requested or Quoted quotes. |
+| Preview as customer (⋮ menu) | `commerce.orders.view` | Always. Opens the customer's own order page, read-only: see [Staff preview](#staff-preview). |
 
 ## Manual orders
 
@@ -391,6 +392,7 @@ refused for orders that received a payment, so the books stay complete.
   cancellation and quote routes are for the order's account, signed in (`Orders\OrderAccess`).
   The key in the URL names the order; it never opens it by itself. A visitor is sent to sign in
   and comes back; anyone else gets 404. The response uses private, no-store caching.
+- **Staff preview**: see below.
 - **Emails** about an order link to its page in My Account (`/account/orders/{id}`).
 - **My Account** → Orders and Quotes: the signed-in customer's own orders, the same order page,
   "buy again" (adds the lines to the cart) and cancel. An order staff made for an email without
@@ -400,6 +402,33 @@ refused for orders that received a payment, so the books stay complete.
 - **Cancelling**: with `checkout.customer_cancel` on (default), a customer can cancel an order
   that is Pending payment or Failed with nothing paid. `Orders\Actions\CancelOrderByCustomer`
   checks this (`allowed()`) and cancels with an optional reason.
+
+### Staff preview
+
+**Preview as customer** in the admin order page's ⋮ menu opens `/order/{key}` (or `/quote/{key}`)
+as the customer sees it: status, payment instructions, shipments and tracking, items and totals.
+Staff stay signed in to the admin only; they need no shop account and are never signed in as the
+customer (`Orders\StaffPreview`, middleware `Http\Middleware\OrderViewer`).
+
+- **Who**: someone signed in to the admin (same site, same session) with `sunrice.access` and
+  `commerce.orders.view`, the order inside their [admin order scope](extending.md#orders), and the account
+  not locked or signed out everywhere. Staff without the permission get 404. Visitors and other
+  accounts are unchanged: a visitor is sent to sign in, any other account gets 404. An owner who is
+  also signed in to the admin sees their own page, not the preview.
+- **Read-only**: a bar on top says "Staff preview — this is what the customer sees" (id: "Pratinjau
+  staf — ini yang dilihat pelanggan") with a link back to the admin order. No pay, cancel, WhatsApp,
+  quote accept/decline, "I have paid" or gateway buttons, and no download links (a download counts
+  against the customer's). The bar's style also hides any form a theme's own order views add.
+  Every action route (pay, cancel, quote accept/decline, payment confirmation, the pay page) stays
+  the account's (`OrderAccess::find()`), so a staff request there is sent to sign in or gets 404.
+  Only GET/HEAD requests are previews.
+- **Invoice**: the customer's invoice link shows, and works, for staff with `commerce.documents.view`
+  (as in the admin's Documents panel); otherwise it's hidden.
+- **Caching**: the page is `noindex` and `private, no-store`, and the full-page cache never keeps or
+  serves it (`commerce.*` routes, and signed-in staff, are never kept).
+- **Themes**: the bar comes from `partials/messages`; a theme that overrides that partial should
+  keep its `$staffPreview` block. Theme order views receive `$staffPreview` (null for the customer)
+  and the same `$payUrl`/`$canCancel`/`$whatsappUrl` (null/false in a preview).
 
 ## Actors and the timeline
 

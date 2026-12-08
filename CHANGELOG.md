@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.107 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
+
+### Fixed
+
+- **"Customer view" on the admin's order page no longer opens a 404.** The ⋮ menu item, now **Preview as customer** (id: "Pratinjau sebagai pelanggan"), opened `/order/{key}`, which only the order's signed-in account may see, so staff always got "not found". Staff signed in to the admin with `commerce.orders.view` (and the order in their admin order scope) now see the customer's order or quote page read-only: a bar on top says "Staff preview — this is what the customer sees" / "Pratinjau staf — ini yang dilihat pelanggan" with a link back to the order, and there are no pay, cancel, WhatsApp, quote accept/decline, "I have paid", gateway or download buttons. Every action route still belongs to the customer's account, so a preview never acts for them; the invoice opens for staff with `commerce.documents.view`. No customer session is made, the page stays noindex and private/no-store, and the full-page cache never keeps it. Visitors and other accounts see what they did before (sign in, or 404). New: `Orders\StaffPreview`, `OrderAccess::view()`/`previewing()`, middleware `Http\Middleware\OrderViewer`, partial `partials/staff-preview`, `$staffPreview` on the order views, lang keys `storefront.staff_preview.title`/`back`. See [Orders → Staff preview](docs/orders.md#staff-preview).
+
 ## 0.6.106 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

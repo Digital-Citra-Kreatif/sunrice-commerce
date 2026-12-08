@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Sunrice\Commerce\Http\Controllers\Storefront;
+use Sunrice\Commerce\Http\Middleware\OrderViewer;
 use Sunrice\Commerce\Storefront\StoreAccount;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 
@@ -65,14 +66,17 @@ Route::middleware(['commerce.feature:checkout', 'commerce.noindex', StoreAccount
 // Back from a payment gateway, perhaps in another browser (an e-wallet app): the payment is checked for anyone,
 // and the order is shown to its account only (a visitor signs in first and lands on it).
 Route::get(StorefrontRoutes::path('order').'/{key}/payment/return', [Storefront\PayController::class, 'return'])->middleware(['commerce.feature:orders', 'commerce.feature:payments', 'commerce.noindex', 'throttle:commerce-cart'])->name('commerce.order.payment-return'.$suffix);
-// An order's pages are its account's.
-Route::middleware(['commerce.feature:orders', 'commerce.noindex', StoreAccount::middleware()])->group(function () use ($suffix): void {
+// An order's pages are its account's. Staff signed in to the admin may also look at the order and quote pages and
+// the invoice, read-only (Orders\StaffPreview, "Preview as customer"); every action stays the account's.
+Route::middleware(['commerce.feature:orders', 'commerce.noindex', OrderViewer::class])->group(function () use ($suffix): void {
     Route::get(StorefrontRoutes::path('order').'/{key}', [Storefront\OrderController::class, 'show'])->name('commerce.order'.$suffix);
+    Route::get(StorefrontRoutes::path('order').'/{key}/invoice', [Storefront\OrderController::class, 'invoice'])->name('commerce.order.invoice'.$suffix);
+    Route::get(StorefrontRoutes::path('quote').'/{key}', [Storefront\QuoteController::class, 'show'])->name('commerce.quote'.$suffix);
+});
+Route::middleware(['commerce.feature:orders', 'commerce.noindex', StoreAccount::middleware()])->group(function () use ($suffix): void {
     Route::get(StorefrontRoutes::path('order').'/{key}/pay', [Storefront\PayController::class, 'show'])->middleware('commerce.feature:payments')->name('commerce.order.pay'.$suffix);
     Route::post(StorefrontRoutes::path('order').'/{key}/pay', [Storefront\PayController::class, 'pay'])->middleware(['commerce.feature:payments', 'throttle:commerce-checkout'])->name('commerce.order.pay.submit'.$suffix);
-    Route::get(StorefrontRoutes::path('order').'/{key}/invoice', [Storefront\OrderController::class, 'invoice'])->name('commerce.order.invoice'.$suffix);
     Route::post(StorefrontRoutes::path('order').'/{key}/cancel', [Storefront\OrderController::class, 'cancel'])->middleware('throttle:commerce-cart')->name('commerce.order.cancel'.$suffix);
-    Route::get(StorefrontRoutes::path('quote').'/{key}', [Storefront\QuoteController::class, 'show'])->name('commerce.quote'.$suffix);
     Route::post(StorefrontRoutes::path('quote').'/{key}/accept', [Storefront\QuoteController::class, 'accept'])->middleware('throttle:commerce-cart')->name('commerce.quote.accept'.$suffix);
     Route::post(StorefrontRoutes::path('quote').'/{key}/decline', [Storefront\QuoteController::class, 'decline'])->middleware('throttle:commerce-cart')->name('commerce.quote.decline'.$suffix);
 });

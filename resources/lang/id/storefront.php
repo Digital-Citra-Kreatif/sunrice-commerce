@@ -526,6 +526,10 @@ return [
     'quote' => [
         'to_be_quoted' => 'Menunggu penawaran',
     ],
+    'staff_preview' => [
+        'title' => 'Pratinjau staf — ini yang dilihat pelanggan',
+        'back' => 'Kembali ke pesanan',
+    ],
     'errors' => [
         'code' => 'Error :status',
         'home' => 'Beranda',

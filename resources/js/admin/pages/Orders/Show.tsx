@@ -70,7 +70,7 @@ export default function OrderShow(props: OrderPageProps) {
                 </>}
                 primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? t('Edit quote') : t('Send a quote')}</Link></Button> : undefined}
                 menu={[
-                    { label: t('Customer view'), href: order.storefront_url, external: true },
+                    { label: t('Preview as customer'), href: order.storefront_url, external: true },
                     ...(can.edit_items ? [{ label: t('Edit items'), href: adminUrl(`${base}/edit`) }] : []),
                     ...(can.refund ? [{ label: t('Refund…'), onSelect: () => setRefunding(true) }] : []),
                     ...(can.send_link ? [{ label: t('Send payment link'), onSelect: () => router.post(adminUrl(`${base}/payment-link`), {}, { preserveScroll: true }) }] : []),
