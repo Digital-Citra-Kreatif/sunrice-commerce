@@ -11,10 +11,10 @@ use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Catalog\Models\Product;
-use Sunrice\Commerce\Reviews\Models\Review;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductDefaults;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
+use Sunrice\Commerce\Reviews\Models\Review;
 
 /** JSON for the product editor control. */
 class ProductApiController extends Controller
