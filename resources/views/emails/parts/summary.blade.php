@@ -1,28 +1,42 @@
-@php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
-@php($awaiting = $order->awaitsPrices())
-<x-mail::table>
-| {{ __('commerce::documents.item') }} | {{ __('commerce::documents.qty') }} | {{ __('commerce::documents.amount') }} |
-|:--|:-:|--:|
-@foreach ($order->items()->whereNull('parent_id')->with('children')->get() as $item)
-| {{ commerce_mail_text($item->title()) }}@foreach ($item->details() as $detail)<br>{{ commerce_mail_text($detail) }}@endforeach @foreach ($item->children as $child)<br><small>{{ $child->quantity }} × {{ commerce_mail_text($child->title()) }}</small>@endforeach | {{ $item->quantity }} | {{ $awaiting ? __('commerce::storefront.quote.to_be_quoted') : $money->format($item->subtotal) }} |
-@endforeach
-@if ($awaiting)
-| **{{ __('commerce::documents.total') }}** | | **{{ __('commerce::storefront.quote.to_be_quoted') }}** |
+{{--
+    The order summary of order emails: the lines as the cart shows them (Cart\LineSummary via Orders\OrderLines:
+    the name, then the variant, details, flash sale and a set's pieces in small muted lines of their own),
+    then the totals. The HTML part is emails.parts.summary-table, written on one line (a blank line would end
+    Markdown's HTML block); the plain-text part (Notifications\MailPart::isText()) lists the same as text.
+--}}
+@php
+    $money = app(\Sunrice\Commerce\Support\MoneyFormatter::class);
+    $awaiting = $order->awaitsPrices();
+    $orderLines = app(\Sunrice\Commerce\Orders\OrderLines::class)->for($order);
+    $format = fn (int $amount): string => $money->format($amount);
+    $quoted = __('commerce::storefront.quote.to_be_quoted');
+    // [label, small note under it or null, amount, bold]
+    $totals = [];
+    if ($awaiting) {
+        $totals[] = [__('commerce::documents.total'), null, $quoted, true];
+    } else {
+        if ($order->discount_total > 0) {
+            $totals[] = [__('commerce::documents.subtotal'), null, $money->format($order->subtotal), false];
+            $totals[] = [__('commerce::checkout.manual_discount'), null, '-'.$money->format($order->discount_total), false];
+        }
+        if ($order->shipping_method) {
+            $totals[] = [__('commerce::documents.shipping'), filled($order->shipping_method['label'] ?? null) ? (string) $order->shipping_method['label'] : null,
+                (int) $order->shipping_total === 0 ? __('commerce::checkout.free') : $money->format($order->shipping_total), false];
+        }
+        foreach ($order->adjustments()->whereIn('kind', ['fee', 'unique_code'])->get() as $a) {
+            $totals[] = [(string) $a->label, null, $money->format($a->amount), false];
+        }
+        $totals[] = [__('commerce::documents.total'), null, $money->format($order->total), true];
+        if ($order->deposit_total > 0 && $order->balanceDue() > 0) {
+            $totals[] = [__('commerce::payments.paid_so_far'), null, $money->format($order->paid_total), false];
+            $totals[] = [$order->balance_due_at ? __('commerce::payments.balance_due_by', ['date' => commerce_date($order->balance_due_at)]) : __('commerce::payments.balance_later'),
+                null, $money->format($order->balanceDue()), false];
+        }
+    }
+    $summaryData = ['orderLines' => $orderLines, 'totals' => $totals, 'awaiting' => $awaiting, 'format' => $format, 'quoted' => $quoted];
+@endphp
+@if (\Sunrice\Commerce\Notifications\MailPart::isText())
+@include('commerce::emails.parts.summary-text', $summaryData)
 @else
-@if ($order->discount_total > 0)
-| {{ __('commerce::documents.subtotal') }} | | {{ $money->format($order->subtotal) }} |
-| {{ __('commerce::checkout.manual_discount') }} | | -{{ $money->format($order->discount_total) }} |
+{!! preg_replace('/\s*\R\s*/', ' ', trim(view('commerce::emails.parts.summary-table', $summaryData)->render())) !!}
 @endif
-@if ($order->shipping_method)
-| {{ __('commerce::documents.shipping') }} ({{ $order->shipping_method['label'] ?? '' }}) | | {{ (int) $order->shipping_total === 0 ? __('commerce::checkout.free') : $money->format($order->shipping_total) }} |
-@endif
-@foreach ($order->adjustments()->whereIn('kind', ['fee', 'unique_code'])->get() as $a)
-| {{ $a->label }} | | {{ $money->format($a->amount) }} |
-@endforeach
-| **{{ __('commerce::documents.total') }}** | | **{{ $money->format($order->total) }}** |
-@if ($order->deposit_total > 0 && $order->balanceDue() > 0)
-| {{ __('commerce::payments.paid_so_far') }} | | {{ $money->format($order->paid_total) }} |
-| {{ $order->balance_due_at ? __('commerce::payments.balance_due_by', ['date' => commerce_date($order->balance_due_at)]) : __('commerce::payments.balance_later') }} | | {{ $money->format($order->balanceDue()) }} |
-@endif
-@endif
-</x-mail::table>

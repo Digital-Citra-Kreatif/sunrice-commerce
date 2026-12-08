@@ -490,8 +490,10 @@ class CartView implements JsonSerializable
                 'variant_id' => $row['line']->variant->id,
                 'title' => $this->title($row['entry'], $row['line']),
                 'product_title' => (string) ($row['entry']->title ?? $row['entry']->draft_title ?? ''),
-                'variant_title' => $row['line']->variant->title !== '' ? $row['line']->variant->title : null,
+                'variant_title' => LineSummary::variant($row['line']->variant->title),
                 'details' => app(LineDetails::class)->for($row['line']->meta),
+                // 0.6.108: the flash sale pricing the line (the sale badge), as emails and the order page name it.
+                'sale' => LineSummary::sale($row['line']->priceSource),
                 // A bundle's components as chosen (one set), else [].
                 'components' => $this->components($row),
                 'image' => $images[$row['item']->id] ?? null,

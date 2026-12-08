@@ -11,7 +11,9 @@
     $line = $row['line'];
     $url = $cart->lineUrl($row) ?? commerce_url('commerce.cart');
     $productName = (string) ($row['entry']->title ?? $row['entry']->draft_title ?? '');
-    $variantName = $line->variant->title !== '' ? $line->variant->title : null;
+    // 0.6.108: as every line list names it (Cart\LineSummary).
+    $summary = \Sunrice\Commerce\Cart\LineSummary::fromCart($line, $productName);
+    $variantName = $summary->variant;
     $itemName = implode(' · ', array_filter([$productName, $variantName]));
     $min = max(1, $line->variant->minOrderQuantity());
     $lineMax = $cart->lineMax($row);
@@ -23,7 +25,7 @@
     <div class="commerce-drawer__info">
         <a class="commerce-drawer__title" href="{{ $url }}">{{ $productName }}</a>
         @if ($variantName)<span class="commerce-drawer__variant">{{ $variantName }}</span>@endif
-        @foreach (app(\Sunrice\Commerce\Cart\LineDetails::class)->for($line->meta) as $detail)<span class="commerce-drawer__variant">{{ $detail }}</span>@endforeach
+        @foreach ($summary->details as $detail)<span class="commerce-drawer__variant">{{ $detail }}</span>@endforeach
         @include($L::view('partials.line-split'), ['line' => $line, 'modifier' => 'drawer'])
         @include($L::view('partials.cart-line-tier'), ['tier' => $cart->lineTier($row)])
         @include(\Sunrice\Commerce\Storefront\Layout::view('partials.bundle-contents'), ['components' => $cart->components($row), 'modifier' => 'drawer'])

@@ -204,6 +204,29 @@ heading, text, summary and button only. `summary` is the items and totals, inclu
 `quote_ready`, `payment_link`, `order_updated`, `staff_new_order`, `staff_new_quote` and
 `staff_order_cancelled`.
 
+The items table names each line the way the cart does (`Sunrice\Commerce\Cart\LineSummary`, the one
+rule shared by the cart, the drawer, checkout, the order page, emails and documents): the product's name,
+then on lines of their own in small muted text (13px, `#6b6b6b`) the variant as its options read
+("Smoked Teak / 200 cm", never in brackets), the line's details, the flash sale that priced it and,
+for a line the sale's allowance split, the cart's "1 × Rp4.200.000 sale + 1 × Rp5.250.000" (the two
+order items it became are one line again, `Orders\OrderLines`). A set lists its pieces per set
+("1× Senja Sofa · Oatmeal Linen / 2-Seater"). The HTML is `emails.parts.summary-table` (a table with
+inline styles, no flex or grid; ITEM takes the width, QTY is narrow, amounts never wrap); the
+plain-text part is `emails.parts.summary-text`:
+
+```text
+Bumi Reading Armchair
+  Sage Linen
+  Bedroom Flash Sale
+  1 × Rp4.200.000 sale + 1 × Rp5.250.000
+  Qty 2 · Rp9.450.000
+```
+
+To change how a line is named everywhere at once, change it in `LineSummary`; to restyle only the
+email, override `emails/parts/summary-table.blade.php` in `resources/views/vendor/commerce/`. A part of
+your own that lays out HTML can tell the two renders apart with
+`Sunrice\Commerce\Notifications\MailPart::isText()`.
+
 Every view receives:
 
 | Variable | |

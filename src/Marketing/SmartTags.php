@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Marketing;
 
 use Illuminate\Support\Facades\Route;
 use Sunrice\Account\Routing\AccountRoutes;
+use Sunrice\Commerce\Cart\LineSummary;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -130,7 +131,8 @@ class SmartTags
             $product = $variant->product;
             $rows[] = [
                 'title' => ProductBlock::title($product, $locale) ?: (string) $variant->sku,
-                'details' => trim(($variant->title !== '' ? $variant->title.' · ' : '').__('commerce::marketing.quantity', ['count' => $item->quantity], $locale), ' ·'),
+                // The variant as the cart names it (Cart\LineSummary), then the quantity.
+                'details' => implode(' · ', array_filter([LineSummary::variant($variant->title), __('commerce::marketing.quantity', ['count' => $item->quantity], $locale)])),
                 'url' => ProductBlock::url($product, $variant, $locale),
                 'image' => ProductBlock::image($product, $variant, $locale),
                 'price' => $item->unit_price_seen !== null ? $money->format((int) $item->unit_price_seen * $item->quantity) : '',
@@ -155,7 +157,7 @@ class SmartTags
             $url = ProductBlock::url($product, $variant, $locale);
             $rows[] = [
                 'title' => ProductBlock::title($product, $locale) ?: $item->name,
-                'details' => (string) $item->variant_title,
+                'details' => (string) LineSummary::variant($item->variant_title),
                 'url' => $url,
                 'image' => ProductBlock::image($product, $variant, $locale),
                 'action' => $url !== null ? ['label' => __('commerce::marketing.write_review', [], $locale), 'url' => $url.'#reviews'] : null,

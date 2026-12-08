@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.108 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then clear the full-page cache. Nothing to migrate.
+
+### Changed
+
+- Order emails list each item the way the cart does: the product's name, then the variant on its own smaller grey line ("Smoked Teak / 200 cm" instead of "Nusa Fluted Sideboard (Smoked Teak / 200 cm)"), so names no longer wrap into three or four lines on a phone. A flash sale line shows the sale's name, and a line the sale's limit split into a sale and a regular-price part (the same product twice at two prices) is one line again with the cart's "1 × Rp4.200.000 sale + 1 × Rp5.250.000". A set lists its pieces per set. The plain-text part lists the same. Applies to every email with the order summary (order received, payment received, completed, cancelled, quotes, payment link, order changed, staff new order/cancelled, balance reminders).
+- Invoices, packing slips, quotations, the order page and the checkout summary also put the variant on its own line instead of in brackets; the order page names the flash sale too.
+- One rule for naming a line everywhere: `Cart\LineSummary` (name, variant, details, sale, split, a set's pieces), used by the cart, drawer, checkout, order page, emails, documents and the abandoned-cart/review product blocks; `Orders\OrderLines` joins a split line's two order items for emails. `Notifications\MailPart::isText()` tells a mail part whether it renders the plain-text part.
+
 ## 0.6.107 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
