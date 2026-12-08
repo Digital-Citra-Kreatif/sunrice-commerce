@@ -4,6 +4,27 @@ declare(strict_types=1);
 
 return [
     'sent' => 'Email :email terkirim',
+    // Bingkai setiap email (Notifications\StoreMailFrame) dan baris label / nilai email staf (0.6.113).
+    'frame' => [
+        'shop' => 'Belanja',
+    ],
+    'labels' => [
+        'order' => 'Pesanan',
+        'quote' => 'Penawaran harga',
+        'customer' => 'Pelanggan',
+        'total' => 'Total',
+        'payment' => 'Pembayaran',
+        'delivery' => 'Pengiriman',
+        'placed' => 'Dibuat',
+        'product' => 'Produk',
+        'sku' => 'SKU',
+        'stock' => 'Stok',
+        'reason' => 'Alasan',
+        'return' => 'Pengembalian',
+        'code' => 'Kode',
+        'value' => 'Nilai',
+        'pickup' => 'Ambil sendiri',
+    ],
     'order_received' => [
         'subject' => 'Pesanan :number Anda di :store',
         'heading' => 'Terima kasih atas pesanan Anda',
@@ -147,7 +168,7 @@ return [
         'subject' => 'Pesanan baru :number',
         'heading' => 'Pesanan baru',
         'intro' => ':name membuat pesanan :number.',
-        'action' => 'Buka pesanan',
+        'action' => 'Lihat pesanan',
     ],
     'staff_payment_confirmation' => [
         'subject' => 'Pembayaran perlu diperiksa: :number',
@@ -159,7 +180,7 @@ return [
         'subject' => 'Pesanan :number dibatalkan',
         'heading' => 'Pesanan dibatalkan',
         'intro' => 'Pesanan :number dibatalkan.',
-        'action' => 'Buka pesanan',
+        'action' => 'Lihat pesanan',
     ],
     'staff_new_quote' => [
         'subject' => 'Permintaan penawaran baru :number',
@@ -183,7 +204,7 @@ return [
         'subject' => 'Pembayaran diterima untuk pesanan batal :number',
         'heading' => 'Pembayaran untuk pesanan yang dibatalkan',
         'intro' => 'Pembayaran untuk pesanan :number masuk setelah pesanan dibatalkan. Kembalikan dana pelanggan atau aktifkan kembali pesanan.',
-        'action' => 'Buka pesanan',
+        'action' => 'Lihat pesanan',
     ],
     'balance_reminder' => [
         'subject' => 'Pelunasan pesanan :number',
@@ -195,7 +216,7 @@ return [
         'subject' => 'Pelunasan :number lewat jatuh tempo',
         'heading' => 'Pelunasan lewat jatuh tempo',
         'intro' => 'Pelunasan :balance untuk pesanan :number jatuh tempo :due_date dan belum dibayar.',
-        'action' => 'Buka pesanan',
+        'action' => 'Lihat pesanan',
     ],
     'staff_campaign_missed' => [
         'subject' => 'Kampanye tidak terkirim: :campaign',

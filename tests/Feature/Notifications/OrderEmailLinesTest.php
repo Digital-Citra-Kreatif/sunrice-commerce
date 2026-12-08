@@ -57,7 +57,7 @@ function linesOrder(): Order
 it('puts the variant on its own small line under the name in order emails, never in brackets', function () {
     $html = emailText((string) (new StoreEmail('order_received', linesOrder(), lang: 'en'))->toMail(null)->render());
 
-    expect($html)->toMatch('~<div class="commerce-mail-lines__name"[^>]*>Nusa Fluted Sideboard</div>\s*<div class="commerce-mail-lines__note" style="(?=[^"]*font-size: ?13px)(?=[^"]*color: ?#6b6b6b)[^"]*">Smoked Teak / 200 cm</div>~')
+    expect($html)->toMatch('~<div class="commerce-mail-lines__name"[^>]*>Nusa Fluted Sideboard</div>\s*<div class="commerce-mail-lines__note[^"]*" style="(?=[^"]*font-size: ?13px)(?=[^"]*color: ?#6b6b6b)[^"]*">Smoked Teak / 200 cm</div>~')
         ->not->toContain('(Smoked Teak / 200 cm)')
         ->not->toContain('(Sage Linen)')
         // No layout an email client can't render.
@@ -81,7 +81,7 @@ it('shows a line a flash sale split as one line, labelled like the cart', functi
 it('lists a set\'s pieces per set under its name', function () {
     $html = emailText((string) (new StoreEmail('order_received', linesOrder(), lang: 'en'))->toMail(null)->render());
 
-    expect($html)->toMatch('~>Senja Living Set</div>\s*<div class="commerce-mail-lines__piece"[^>]*>1× Senja Sofa · Oatmeal Linen / 2-Seater</div>\s*<div class="commerce-mail-lines__piece"[^>]*>1× Lembah Coffee Table · Travertine</div>~');
+    expect($html)->toMatch('~>Senja Living Set</div>\s*<div class="commerce-mail-lines__piece[^"]*"[^>]*>1× Senja Sofa · Oatmeal Linen / 2-Seater</div>\s*<div class="commerce-mail-lines__piece[^"]*"[^>]*>1× Lembah Coffee Table · Travertine</div>~');
 });
 
 it('writes the same lines in the plain-text part', function () {

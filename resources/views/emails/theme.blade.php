@@ -1,7 +1,13 @@
 {{--
-    The CSS store emails are inlined with: the app's mail theme plus the store's color
-    (Settings → Store → General → Brand color) on buttons, headings and links. $brand (hex or null).
+    The CSS store emails are inlined with. The shared frame (0.6.113, x-sunrice-mail::layout) uses Sunrice Account's
+    theme: its card, button and blocks carry their own styles, and the store's brand color (Settings → Store →
+    General → Brand color) comes through $mailFrame. A frame of the site's own ($legacyFrame: an override of
+    emails/store or emails/marketing made for Laravel's x-mail::layout) keeps the old look: the app's mail theme
+    plus the store's color on buttons, headings and links. $brand (hex or null).
 --}}
+@if (! ($legacyFrame ?? false))
+@include('account::mail.theme')
+@else
 @include('mail::themes.'.config('mail.markdown.theme', 'default'))
 /* The store look: near-black text, square buttons, thin lines, small uppercase headings (same as the storefront theme). */
 body, .wrapper, .body { background-color: #f4f4f4; }
@@ -23,4 +29,5 @@ a { color: #1b1b1b; }
 h1, h2, h3, a { color: {{ $brand }}; }
 .button-primary, .button-blue { background-color: {{ $brand }}; border-bottom: 8px solid {{ $brand }}; border-left: 18px solid {{ $brand }}; border-right: 18px solid {{ $brand }}; border-top: 8px solid {{ $brand }}; color: #ffffff; }
 .header a { color: {{ $brand }}; }
+@endif
 @endif

@@ -353,7 +353,7 @@ it('puts the preview text first, and sends a text part and one-click unsubscribe
 
     $body = substr($message['html'], (int) strpos($message['html'], '<body'));
     expect(strip_tags(substr($body, 0, (int) strpos($body, 'Diskon akhir tahun') + 20)))->toContain('Diskon akhir tahun')
-        ->and(strpos($body, 'Diskon akhir tahun'))->toBeLessThan((int) strpos($body, 'class="header"'))
+        ->and(strpos($body, 'Diskon akhir tahun'))->toBeLessThan((int) strpos($body, 'class="sm-card"'))
         ->and($message['text'])->toContain('promo (https://shop.test/a)')->toContain('Belanja: '.url('/sale'))->toContain('/mail/u/'.str_repeat('a', 40));
 
     $mail = new MarketingMail('Halo', $message['html'], $message['text'], $message['unsubscribe_url']);

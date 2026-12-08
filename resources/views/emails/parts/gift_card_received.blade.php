@@ -6,12 +6,12 @@
 @endif
 
 @if (filled($card->message))
-<x-mail::panel>
+<x-sunrice-mail::panel>
 “{{ commerce_mail_text($card->message) }}”
-</x-mail::panel>
+</x-sunrice-mail::panel>
 @endif
 
-**{{ __('commerce::emails.gift_card_received.code') }}: {{ $card->formatted() }}**@if ($card->expires_at) ({{ __('commerce::emails.gift_card_issued.redeem_by', ['date' => commerce_date($card->expires_at)]) }})@endif
+<x-sunrice-mail::code :label="__('commerce::emails.gift_card_received.code')" :note="$card->expires_at ? __('commerce::emails.gift_card_issued.redeem_by', ['date' => commerce_date($card->expires_at)]) : null">{{ $card->formatted() }}</x-sunrice-mail::code>
 
 {{ __('commerce::emails.gift_card_issued.how', ['value' => $money->format(1)]) }}
 @endif

@@ -11,6 +11,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Sunrice\Account\Mail\MailFrames;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -38,6 +39,10 @@ use Throwable;
 class StoreEmail extends Notification implements ShouldQueue
 {
     use Queueable, SerializesModels;
+
+    /** The emails that end with the order summary (items and totals). */
+    public const SUMMARY_KEYS = ['order_received', 'payment_received', 'order_completed', 'order_cancelled', 'quote_received', 'quote_ready', 'payment_link', 'order_updated',
+        'staff_new_order', 'staff_new_quote', 'staff_order_cancelled', 'staff_paid_after_cancel', 'balance_reminder', 'staff_balance_overdue'];
 
     /** @param  array<string, mixed>  $context */
     public function __construct(
@@ -145,6 +150,11 @@ class StoreEmail extends Notification implements ShouldQueue
             'store' => ['name' => commerce_store_name(), 'url' => url('/'), 'logo' => self::logoUrl()],
             'brand' => self::brandColor(),
             'body' => app(Templates::class)->bodyView($this->key),
+            // The shared frame (0.6.113): logo, color, footer; the inbox preview line; whether a frame of the site's own
+            // (an override of emails/store, Commerce::emailTemplate()) needs the old mail theme (Templates::legacyFrame()).
+            'mailFrame' => app(MailFrames::class)->frame($this->lang),
+            'preheader' => MailText::plain(MailText::fill(fn (array $values): string => $settings->text($this->key, 'intro', $this->lang, $values), $replace)),
+            'legacyFrame' => app(Templates::class)->legacyFrame(),
         ];
     }
 
