@@ -273,25 +273,25 @@ function vr(e) {
     t.registerPageLoader(r, c);
 }
 const Cr = {
-  "Commerce/Confirmations/Index": () => import("./Index-DVYTAynH.js"),
-  "Commerce/Customers/Show": () => import("./Show-BKAjMuDl.js"),
-  "Commerce/Dashboard": () => import("./Dashboard-B_tn4t26.js"),
-  "Commerce/Inventory/Index": () => import("./Index-Vu5dX_gF.js"),
-  "Commerce/Loyalty/Show": () => import("./Show-C5iKP2sr.js"),
-  "Commerce/Marketing/Editor": () => import("./Editor-DfvwR7OI.js"),
-  "Commerce/Marketing/Report": () => import("./Report-COKkkKal.js"),
-  "Commerce/Orders/Editor": () => import("./Editor-aDdSNBbE.js"),
-  "Commerce/Orders/Show": () => import("./Show-xSXhz7PR.js"),
-  "Commerce/Products/Index": () => import("./Index-Bisuv54n.js"),
-  "Commerce/Products/Import": () => import("./Import-CT9tcyIK.js"),
-  "Commerce/Reports/Show": () => import("./Show-Bzol6RHz.js"),
-  "Commerce/Settings/Section": () => import("./Section-Dn39QuXk.js"),
-  "Commerce/Settings/Emails": () => import("./Emails-DIYhlYbM.js"),
-  "Commerce/Settings/Features": () => import("./Features-D1f9Mp_I.js"),
-  "Commerce/Settings/Payments": () => import("./Payments-B_3iQv7I.js"),
-  "Commerce/Settings/Shipping": () => import("./Shipping-CP52eS0k.js"),
-  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-aeFFFfMg.js"),
-  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-_yj18Jb2.js")
+  "Commerce/Confirmations/Index": () => import("./Index-5ScClpMm.js"),
+  "Commerce/Customers/Show": () => import("./Show-8qMYdhyE.js"),
+  "Commerce/Dashboard": () => import("./Dashboard-C7m7GI8L.js"),
+  "Commerce/Inventory/Index": () => import("./Index-_hI03-nE.js"),
+  "Commerce/Loyalty/Show": () => import("./Show-BKsLduG-.js"),
+  "Commerce/Marketing/Editor": () => import("./Editor-DIB0GGd7.js"),
+  "Commerce/Marketing/Report": () => import("./Report-CHyEzwAW.js"),
+  "Commerce/Orders/Editor": () => import("./Editor-W_I3QVn-.js"),
+  "Commerce/Orders/Show": () => import("./Show-C3FC-w3C.js"),
+  "Commerce/Products/Index": () => import("./Index-DHbBpxpk.js"),
+  "Commerce/Products/Import": () => import("./Import-0ODB2q02.js"),
+  "Commerce/Reports/Show": () => import("./Show-CYPKt-pW.js"),
+  "Commerce/Settings/Section": () => import("./Section-CdmQEutp.js"),
+  "Commerce/Settings/Emails": () => import("./Emails-4_rbOhOX.js"),
+  "Commerce/Settings/Features": () => import("./Features-BTh5qJNA.js"),
+  "Commerce/Settings/Payments": () => import("./Payments-ChNGezV5.js"),
+  "Commerce/Settings/Shipping": () => import("./Shipping-BCl2_V-T.js"),
+  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-Bf9Yelt9.js"),
+  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-B6WQrLpx.js")
 };
 function Sr() {
   vr(Cr);
@@ -869,7 +869,7 @@ function Re({ field: e, value: t, onChange: r, id: c }) {
     ] })
   ] });
 }
-const Hr = _.lazy(() => import("./ProductEditor-DlxPzX0t.js")), Vr = (e) => _.createElement(_.Suspense, { fallback: null }, _.createElement(Hr, e)), Ur = {
+const Hr = _.lazy(() => import("./ProductEditor-Ca7B65qu.js")), Vr = (e) => _.createElement(_.Suspense, { fallback: null }, _.createElement(Hr, e)), Ur = {
   commerce_money: De,
   commerce_datetime_range: Pe,
   commerce_region: Fe,
@@ -959,7 +959,7 @@ function Qr({ id: e, title: t, summary: r, actions: c, collapsible: s = !1, clas
     )
   ] });
 }
-const Xr = _.lazy(() => import("./ChartImpl-b7-y3YCJ.js"));
+const Xr = _.lazy(() => import("./ChartImpl-CLaGv3Zh.js"));
 function Jr(e) {
   const t = /* @__PURE__ */ n("div", { className: "cm:animate-pulse cm:rounded-md cm:bg-muted", style: { height: e.height ?? 260 } });
   return /* @__PURE__ */ n(_.Suspense, { fallback: t, children: /* @__PURE__ */ n(Xr, { ...e }) });
@@ -1463,48 +1463,48 @@ mc();
 Br();
 Sr();
 export {
-  Nc as $,
+  $c as $,
   Qr as A,
   ic as B,
   Gr as C,
   ae as D,
   Yr as E,
   Ne as F,
-  gc as G,
-  fc as H,
-  hc as I,
-  bc as J,
+  oe as G,
+  St as H,
+  gc as I,
+  fc as J,
   ec as K,
-  yc as L,
+  hc as L,
   Ae as M,
-  xc as N,
-  Ge as O,
+  bc as N,
+  yc as O,
   Oe as P,
-  vc as Q,
+  xc as Q,
   _ as R,
   lc as S,
   Re as T,
   Ce as U,
-  Cc as V,
-  fr as W,
+  Ge as V,
+  vc as W,
   Er as X,
-  Tc as Y,
-  $c as Z,
-  pc as _,
+  Cc as Y,
+  fr as Z,
+  Tc as _,
   Z as a,
-  kc as a0,
-  dt as a1,
-  mt as a2,
-  _r as a3,
-  it as a4,
-  xt as a5,
-  at as a6,
-  st as a7,
-  Dt as a8,
-  _t as a9,
-  oe as aa,
-  yt as ab,
-  St as ac,
+  pc as a0,
+  Nc as a1,
+  kc as a2,
+  dt as a3,
+  mt as a4,
+  _r as a5,
+  it as a6,
+  xt as a7,
+  at as a8,
+  st as a9,
+  Dt as aa,
+  _t as ab,
+  yt as ac,
   kt as ad,
   $t as ae,
   pt as af,
