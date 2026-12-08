@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.104 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
+
+### Fixed
+
+- The drawer's "Cart updated" toast is placed inside the drawer (just above its totals) rather than measured against the screen, so a change made while the drawer is still sliding in no longer squeezes it into a narrow column at the edge.
+
 ## 0.6.103 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
