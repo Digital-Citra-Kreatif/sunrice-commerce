@@ -1,5 +1,5 @@
 {{--
-    The CSS store emails are inlined with. The shared frame (0.6.110, x-sunrice-mail::layout) uses Sunrice Account's
+    The CSS store emails are inlined with. The shared frame (0.6.112, x-sunrice-mail::layout) uses Sunrice Account's
     theme: its card, button and blocks carry their own styles, and the store's brand color (Settings → Store →
     General → Brand color) comes through $mailFrame. A frame of the site's own ($legacyFrame: an override of
     emails/store or emails/marketing made for Laravel's x-mail::layout) keeps the old look: the app's mail theme

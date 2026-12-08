@@ -307,7 +307,7 @@ order include `emails/parts/order-details` (pass `extra` for more rows).
 
 A frame of your own (`Commerce::emailTemplate('emails.store-frame')`, or a copy of
 `emails/store.blade.php` made for Laravel's `<x-mail::layout>`) keeps Laravel's mail theme with the
-brand color (`Templates::legacyFrame()`), as before 0.6.110. To restyle a component for every
+brand color (`Templates::legacyFrame()`), as before 0.6.112. To restyle a component for every
 email, copy it from the account package to `resources/views/vendor/account/mail/components/`.
 
 Keep subjects and opening texts in Settings → Store → Emails where you can: the owner can then edit

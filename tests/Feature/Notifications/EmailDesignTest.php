@@ -20,7 +20,7 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use Workbench\App\Models\User;
 
 /*
- * The shared email design (0.6.110): store, staff, marketing and account emails in one frame (Sunrice Account's
+ * The shared email design (0.6.112): store, staff, marketing and account emails in one frame (Sunrice Account's
  * x-sunrice-mail::layout) with the store's logo, brand color, address and contacts. SUNRICE_MAIL_DUMP=<dir>
  * writes each rendered email there, for screenshots.
  */

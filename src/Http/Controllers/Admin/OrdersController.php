@@ -900,7 +900,7 @@ class OrdersController extends Controller
             $actions[] = ['key' => 'packing_slips', 'label' => 'Print packing slips'];
         }
         if ($request->user()->can('commerce.orders.delete')) {
-            $actions[] = ['key' => 'trash', 'label' => 'Move to trash', 'variant' => 'destructive', 'confirm' => 'Move the selected orders to the trash?'];
+            $actions[] = ['key' => 'trash', 'label' => 'Move to trash', 'variant' => 'destructive', 'confirm' => ['title' => 'Move the selected orders to the trash?', 'description' => 'You can restore them from the trash.']];
         }
 
         return $actions;

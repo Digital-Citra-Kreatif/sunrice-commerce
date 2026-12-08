@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.110 (2026-12-08)
+## 0.6.112 (2026-12-08)
 
 Update with `composer update sunrice/commerce sunrice/account` (needs Sunrice Account 0.3.8). Nothing to migrate or publish. A site with its own copy of `emails/store.blade.php` or `emails/marketing.blade.php` (made for Laravel's `x-mail::layout`) keeps its old look; delete the copy to get the new one.
 
@@ -11,6 +11,24 @@ Update with `composer update sunrice/commerce sunrice/account` (needs Sunrice Ac
 - **Customer emails keep their texts** with the new blocks: payment instructions and a shipment's courier and tracking in a panel, gift card codes in a large monospace panel, the points balance in a panel. The order summary table matches the frame (thin lines, grey labels, bold total).
 - Texts set in Settings → Emails (subject, heading, text per language) and `Commerce::emailTemplate()` bodies keep working. A frame set with `Commerce::emailTemplate($view)` or copied before this release keeps Laravel's mail theme (`Templates::legacyFrame()`).
 - New: `Notifications\StoreMailFrame` (the store in `Account::mail()`'s frame), parts `emails/parts/order-details` and `staff_new_order`, `staff_new_quote`, `staff_paid_after_cancel`, `staff_balance_overdue`; `StoreEmail::SUMMARY_KEYS`; views get `$mailFrame` and `$preheader`; `MailText::plain()`; lang `emails.frame.*`, `emails.labels.*` (en, id).
+
+## 0.6.111 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **A calmer, roomier order page.** `/order/{key}` (also the thank-you page and the staff preview) now uses the store's standard container, so its edges line up with the header like cart and checkout; it was a narrow centred column. A compact header: a small status icon inline with "Order ORD-…", one muted line with the date and "We sent the details to …", the thank-you line only on the first view after checkout, and quiet actions on the right (Buy again for finished orders, Download invoice, Cancel; none of the customer's actions in a staff preview). Under it a step tracker (Placed → Paid → Preparing → Shipped → Delivered; pickup: … → Ready for pickup → Picked up) with couriers and tracking links, replacing the Status/Payment/Shipping/Date list; cancelled and refunded orders show their status and who cancelled. The items read like the cart: photos, the variant on its own line, and a flash sale line split by the sale's limit shown once with "1 × … sale + 1 × …". From 1024px the totals (with Paid and Balance due for deposits) and one Payment card (method, state, paid date) sit in a sticky aside as wide as checkout's summary; phones get them right after the items. One Delivery card holds the address, delivery option and pin; the billing address shows only when it differs ("Billing address: same as delivery"). Pay and payment confirmation pages start at the container's edge instead of being centred.
+- New: `Orders\OrderProgress`, views `order.progress`, `order.summary`, `order.details`, `order.actions`, `order.thanks`, `partials.order-lines`, `partials.order-totals` (`partials.order-items` now includes it), page data `$lines`, `$thumbnails`, `$progress`, `$justPlaced`, `$buyAgainUrl`, `CheckoutController::JUST_PLACED`, lang `checkout.order.progress.*` and friends (en + id). `order.sidebar` still ships but the order page no longer includes it: a theme overriding `order` or `order.sidebar` keeps its old layout until it drops the override. See [Orders → The customer's side](docs/orders.md#the-customers-side).
+
+## 0.6.110 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **The Shop admin asks in its own dialog, not the browser's popup.** Move to trash, Delete for good, Mark picked up, bulk actions that ask first (move orders to the trash, delete reviews, set products out of stock), Delete and End now on form pages (vouchers, flash sales, shipping zones and methods), deleting a campaign, Stop sending, Send now for a missed campaign and the marketing editor's template questions now open the same dialog as the rest of the admin, in light and dark themes, instead of the browser's "furnishop… says" box. Each names what happens: "Move this order to the trash?" / "You can restore it from the trash." / **Move to trash**; "Delete order ORD-… for good?" / "This can't be undone." / **Delete for good** (red). Cancel, Esc or a second question cancels; the focus goes back to the button (or the ⋮ menu) that asked. English and Indonesian.
+- Developers: a `DataTable` bulk action's `confirm`, a `SchemaForm` page's `deleteConfirm` and its header actions' `confirm` take a question string as before (its first question becomes the title, the rest the description) or the dialog's words: `['title' => …, 'description' => …, 'confirmLabel' => …, 'destructive' => true]`, said in the panel's language like other props. In the admin bundle, `components/ConfirmDialog.tsx`'s `useConfirm()` returns `[confirm, dialog]`; `await confirm({ title, description, confirmLabel, destructive })` resolves true or false.
 
 ## 0.6.109 (2026-12-08)
 

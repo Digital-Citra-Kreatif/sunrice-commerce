@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'sent' => ':email email sent',
-    // The frame of every email (Notifications\StoreMailFrame) and the label / value rows of staff emails (0.6.110).
+    // The frame of every email (Notifications\StoreMailFrame) and the label / value rows of staff emails (0.6.112).
     'frame' => [
         'shop' => 'Shop',
     ],

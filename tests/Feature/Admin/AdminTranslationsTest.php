@@ -279,6 +279,9 @@ it('shows the Shop admin in Indonesian to a user whose panel language is Indones
         }
         expect($response->viewData('page')['props']['report']['label'])->not->toBe(['stock' => 'Stock', 'promotions' => 'Promotions', 'customers' => 'Customers'][$report]);
     }
+    // A bulk action's confirm dialog words (title + description) are said too.
+    $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('bulkActions', fn ($actions) => collect($actions)->firstWhere('key', 'trash')['confirm'] === ['title' => 'Pindahkan pesanan terpilih ke sampah?', 'description' => 'Anda bisa memulihkannya dari sampah.']));
     // The admin bundle reads the same lines (window.sunriceTranslations).
     expect(PanelLocale::dictionary('id'))->toHaveKey('Flash sales', 'Flash sale');
 

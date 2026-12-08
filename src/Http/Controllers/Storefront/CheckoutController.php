@@ -55,6 +55,9 @@ use Sunrice\Commerce\Tracking\Tracker;
  */
 class CheckoutController
 {
+    /** Flashed with the placed order's key: the order page then thanks the shopper once (0.6.111). */
+    public const JUST_PLACED = 'commerce.just_placed';
+
     // Per request (the router keeps controller instances).
     protected function carts(): CartManager
     {
@@ -101,7 +104,7 @@ class CheckoutController
                     $this->carts()->forget();
                 }
 
-                return redirect($placed->url());
+                return redirect($placed->url())->with(self::JUST_PLACED, $placed->order_key);
             }
         } elseif ($key !== null) {
             $request->session()->forget(ResolveCheckoutSession::SESSION_KEY);
@@ -154,7 +157,7 @@ class CheckoutController
             if ($placed !== null) {
                 $this->carts()->forget();
 
-                return redirect($placed->url());
+                return redirect($placed->url())->with(self::JUST_PLACED, $placed->order_key);
             }
 
             return redirect(StorefrontRoutes::url('commerce.cart'));
@@ -211,7 +214,7 @@ class CheckoutController
             $this->carts()->forget();
         }
 
-        return redirect($placed->response->url)->with('commerce.success', $placed->response->message);
+        return redirect($placed->response->url)->with('commerce.success', $placed->response->message)->with(self::JUST_PLACED, $placed->order->order_key);
     }
 
     /** JSON: save what was entered and return the rates, payment methods and totals. */

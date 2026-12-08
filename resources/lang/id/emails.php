@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'sent' => 'Email :email terkirim',
-    // Bingkai setiap email (Notifications\StoreMailFrame) dan baris label / nilai email staf (0.6.110).
+    // Bingkai setiap email (Notifications\StoreMailFrame) dan baris label / nilai email staf (0.6.112).
     'frame' => [
         'shop' => 'Belanja',
     ],
