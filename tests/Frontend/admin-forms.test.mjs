@@ -10,7 +10,7 @@ const load = async (path) => {
 
     return import(`data:text/javascript,${encodeURIComponent(code)}`);
 };
-const { tableQuery, cellText } = await load('table.ts');
+const { tableQuery, cellText, searchChange, SEARCH_DEBOUNCE_MS } = await load('table.ts');
 const { optionsOf, errorsUnder, numberValue, isShown, selectValue, fromSelect, toSelect, summaryValues, words } = await load('fields.ts');
 const { toLocal, fromLocal, formatDateTime, formatDate, setStoreTimeZone } = await load('dates.ts');
 
@@ -21,6 +21,31 @@ test('writes a list\'s query as TableQuery reads it', () => {
     assert.deepEqual(tableQuery(meta, { direction: 'desc', page: 3 }), { search: 'mug', filters: { kind: 'code' }, sort: '-code', per_page: 25, page: 3 });
     // A new search or filter starts at the first page.
     assert.deepEqual(tableQuery({ ...meta, search: null, sort: null, filters: {} }, { page: 1 }), { per_page: 25 });
+});
+
+test('clears a list\'s search at once when its box is emptied, and waits while typing', () => {
+    // The box's ×, Esc or deleting the text: the full list comes back without waiting.
+    assert.equal(searchChange('', 'senja'), 'now');
+    assert.equal(searchChange('   ', 'senja'), 'now');
+    // Typing searches after a pause; the same words don't search again.
+    assert.equal(searchChange('senj', 'senja'), 'later');
+    assert.equal(searchChange('senja', null), 'later');
+    assert.equal(searchChange(' senja ', 'senja'), 'none');
+    assert.equal(searchChange('', null), 'none');
+    assert.ok(SEARCH_DEBOUNCE_MS > 0 && SEARCH_DEBOUNCE_MS <= 600);
+    // The cleared search leaves the URL and the list starts at page 1, keeping its filters.
+    assert.deepEqual(tableQuery(meta, { search: '' }), { filters: { kind: 'code' }, sort: 'code', per_page: 25 });
+});
+
+test('wires the list search box: its own ×, Esc and emptying clear the search; chips remove their filter', () => {
+    const source = readFileSync(new URL('../../resources/js/admin/components/DataTable.tsx', import.meta.url), 'utf8');
+    assert.match(source, /onChange=\{\(e: React\.ChangeEvent<HTMLInputElement>\) => changeSearch\(e\.target\.value\)\}/);
+    assert.match(source, /e\.key === 'Escape'[^\n]*changeSearch\(''\)/);
+    assert.match(source, /aria-label=\{t\('Clear search'\)\}\s*onClick=\{\(\) => \{ changeSearch\(''\)/);
+    assert.match(source, /onClick=\{\(\) => setFilter\(filter\.key, ''\)\}/);
+    // One ×: the browser's own search cancel button is hidden.
+    const css = readFileSync(new URL('../../resources/js/admin/admin.css', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-table-search__input::-webkit-search-cancel-button/);
 });
 
 test('shows empty cells as a dash and booleans as words', () => {
