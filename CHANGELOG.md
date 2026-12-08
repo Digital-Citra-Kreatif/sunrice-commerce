@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.NEXT (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Fixed
+
+- **The × in an admin list's search box clears the search.** On every Shop list (Orders, Customers, Products, Reviews, Vouchers, Gift cards, Loyalty, Marketing…) the × inside the search box, Esc, or deleting the text shows the full list again at once: the search leaves the address, the list goes back to page 1 and keeps its other filters. Typing searches by itself after a short pause (Enter still searches at once). The box has one × of its own instead of the browser's.
+
+### Added
+
+- **Reviews: find reviews by product.** Shop → Reviews' search also matches the product's title, a variant's SKU or name ("Search reviews or products"). `?product=<id>` opens the list for one product, shown as a removable chip "Product: Senja Sofa ×"; Clear removes it. The product editor links to it as **Reviews (n)** when the product has reviews.
+- Admin lists can show a filter set by a link as a removable chip (`type: 'chip'` filters); `TableQuery::like()` builds an escaped `%term%` pattern for `searchUsing()` closures.
+
 ## 0.6.109 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

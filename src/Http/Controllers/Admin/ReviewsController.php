@@ -33,8 +33,23 @@ class ReviewsController extends Controller
     public function index(Request $request): Response
     {
         $this->guard();
+        // ?product=12 (the product editor's "Reviews" link) is the product filter.
+        if ($request->filled('product') && ! $request->filled('filters.product')) {
+            $request->query->set('filters', [...(array) $request->query('filters', []), 'product' => (string) $request->query('product')]);
+        }
         $table = TableQuery::for(Review::query())
-            ->searchable(['name', 'email', 'title', 'body'])
+            // The review and its writer, or the product: its title in any language, a variant's SKU or name.
+            ->searchUsing(function (Builder $q, string $term): void {
+                $like = TableQuery::like($term);
+                $q->where(fn (Builder $w) => $w->whereLike('name', $like)->orWhereLike('email', $like)
+                    ->orWhereLike('title', $like)->orWhereLike('body', $like)
+                    ->orWhereIn('product_id', fn ($s) => $s->from('commerce_products as p')->select('p.id')
+                        ->join('sunrice_entry_translations as t', 't.entry_id', '=', 'p.entry_id')
+                        ->where(fn ($t) => $t->whereLike('t.title', $like)->orWhereLike('t.draft_title', $like)))
+                    ->orWhereIn('product_id', fn ($s) => $s->from('commerce_variants')->select('product_id')
+                        ->where(fn ($v) => $v->whereLike('sku', $like)->orWhereLike('title', $like))));
+            })
+            ->filter('product', fn (Builder $q, string $v) => $q->where('product_id', (int) $v))
             ->filter('status', fn (Builder $q, string $v) => $q->where('status', $v))
             ->filter('rating', fn (Builder $q, string $v) => $q->where('rating', (int) $v))
             ->filter('verified', fn (Builder $q, string $v) => $v === 'yes' ? $q->whereNotNull('order_id') : $q->whereNull('order_id'))
@@ -44,11 +59,18 @@ class ReviewsController extends Controller
         // The products' names: two queries for the page.
         $entryIds = Product::query()->whereIn('id', $reviews->pluck('product_id')->unique())->pluck('entry_id', 'id');
         $titles = EntryTranslation::query()->where('locale', Locales::default())->whereIn('entry_id', $entryIds->values())->pluck('title', 'entry_id');
+        // The product filter shows as a removable chip with the product's name.
+        $productId = (int) ($table->meta()['filters']['product'] ?? 0);
+        $productFilter = $productId === 0 ? [] : [[
+            'key' => 'product', 'label' => 'Product', 'type' => 'chip',
+            'options' => [['value' => (string) $productId, 'label' => $this->productTitle($productId) ?? __('Product #:id', ['id' => $productId])]],
+        ]];
 
         return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Reviews',
             'description' => 'Product reviews from customers. They show on the product page once approved.',
             'createUrl' => 'commerce/reviews/create',
+            'searchPlaceholder' => 'Search reviews or products',
             'bulkUrl' => route('sunrice.admin.commerce.reviews.bulk', [], false),
             ...$this->tableProps('commerce-reviews', $table, [
                 new Column('review', 'Review'),
@@ -70,6 +92,7 @@ class ReviewsController extends Controller
                 },
                 'created_at' => StoreTime::date($r->created_at, 'j M Y') ?: null,
             ] : []), [
+                ...$productFilter,
                 ['key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $k, string $l) => ['value' => $k, 'label' => $l], array_keys(self::STATUS_LABELS), self::STATUS_LABELS)],
                 ['key' => 'rating', 'label' => 'Rating', 'type' => 'select', 'options' => array_map(fn (int $r) => ['value' => (string) $r, 'label' => str_repeat('★', $r)], [5, 4, 3, 2, 1])],
                 ['key' => 'verified', 'label' => 'Purchase', 'type' => 'select', 'options' => [['value' => 'yes', 'label' => 'Verified'], ['value' => 'no', 'label' => 'Not verified']]],
@@ -137,8 +160,7 @@ class ReviewsController extends Controller
     public function edit(Review $review): Response
     {
         $this->guard();
-        $product = $review->product()->first();
-        $title = $product === null ? null : EntryTranslation::query()->where('entry_id', $product->entry_id)->where('locale', Locales::default())->value('title');
+        $title = $this->productTitle($review->product_id);
 
         return $this->page('Commerce/Shared/SchemaForm', [
             'title' => __('Review by :name', ['name' => $review->name]),
@@ -172,6 +194,15 @@ class ReviewsController extends Controller
         $delete->handle([$review]);
 
         return redirect()->route('sunrice.admin.commerce.reviews')->with('success', 'Review deleted.');
+    }
+
+    /** The product's title in the store's main language, or null when it has none. */
+    private function productTitle(int $productId): ?string
+    {
+        $entryId = Product::query()->whereKey($productId)->value('entry_id');
+        $title = $entryId === null ? null : EntryTranslation::query()->where('entry_id', $entryId)->where('locale', Locales::default())->value('title');
+
+        return is_string($title) && $title !== '' ? $title : null;
     }
 
     /** @return list<array<string, mixed>> */

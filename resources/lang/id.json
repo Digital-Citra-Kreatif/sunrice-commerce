@@ -2163,5 +2163,9 @@
     "Only :count left to ship.": "Sisa yang perlu dikirim hanya :count.",
     "Enter a whole number.": "Masukkan bilangan bulat.",
     "Flash sale price": "Harga flash sale",
-    "Regular price": "Harga normal"
+    "Regular price": "Harga normal",
+    "Clear search": "Hapus pencarian",
+    "Remove filter :filter": "Hapus filter :filter",
+    "Search reviews or products": "Cari ulasan atau produk",
+    "Reviews (:count)": "Ulasan (:count)"
 }
