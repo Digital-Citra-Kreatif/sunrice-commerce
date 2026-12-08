@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.101 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate.
+
+### Changed
+
+- **List view: the price a shopper pays is the right-most item on sale rows, so it lines up with the other rows' prices.** A sale row now reads "-24% ~~Rp5.250.000~~ Rp3.952.500" (badge, struck price, price) instead of ending on the struck price; the flash-sale countdown stays right-aligned under it. This is the markup order, so screen readers read it in the same order as before. Phones show the same order; when the three don't fit beside the photo the price moves to the next line whole. Grid cards and the product page are unchanged (`.commerce-product-row__price .commerce-price__compare` is now `order: 0`, was `order: 1`).
+
 ## 0.6.100 (2026-12-08)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to republish.

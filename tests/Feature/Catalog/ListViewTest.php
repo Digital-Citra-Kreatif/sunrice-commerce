@@ -122,6 +122,12 @@ it('renders a calm row in the list view and keeps the grid unchanged', function 
         // The sale badge sits beside the price (the right column from 48rem), never on its own line.
         ->and($lamp->querySelector('.commerce-product-row__aside .commerce-product-row__price .commerce-badge--sale')->textContent)->toBe('-25%')
         ->and($lamp->querySelector('.commerce-product-row__price .commerce-price__compare'))->not->toBeNull()
+        // 0.6.101: badge, struck price, then the price paid, last (on screen and for screen readers), so it lines
+        // up on the right with the other rows' prices.
+        ->and(array_map(fn ($el) => $el->getAttribute('class'), iterator_to_array($lamp->querySelectorAll('.commerce-product-row__price :is(.commerce-badge, .commerce-price__compare, .commerce-price__amount)'))))
+        ->toBe(['commerce-badge commerce-badge--sale', 'commerce-price__compare', 'commerce-price__amount'])
+        ->and(trim($lamp->querySelector('.commerce-product-row__price .commerce-price__compare')->textContent))->toBe(app(MoneyFormatter::class)->format(1200000))
+        ->and(trim($lamp->querySelector('.commerce-product-row__price .commerce-price__amount')->textContent))->toBe(app(MoneyFormatter::class)->format(900000))
         ->and($lamp->querySelectorAll('.commerce-product-row .commerce-badge')->length)->toBe(1)
         ->and($lamp->querySelector('form[data-commerce-add] button.commerce-product-row__action')->textContent)->toContain(__('commerce::storefront.cta.cart'))
         ->and($lamp->querySelector('form[data-commerce-add] button .commerce-icon--plus'))->not->toBeNull();

@@ -605,9 +605,11 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-product-row__aside { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; color: var(--commerce-fg); }
 .commerce-product-row__price { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 15px; }
 .commerce-product-row__price .commerce-badge { margin: 0; }
-/* Badge, price and the struck price flow as one line, as on grid cards: "-24% Rp3.952.500 Rp5.250.000". */
+/* Badge, struck price and price flow as one line in markup (and reading) order: "-24% Rp5.250.000 Rp3.952.500", so
+   the price a shopper pays is the last item and lines up on the right with the other rows' prices (0.6.101; grid cards
+   and the product page keep the struck price after the price). */
 .commerce-product-row__price .commerce-price { display: contents; }
-.commerce-product-row__price .commerce-price__compare { order: 1; font-size: .85em; font-weight: 400; color: var(--commerce-muted); }
+.commerce-product-row__price .commerce-price__compare { order: 0; font-size: .85em; font-weight: 400; color: var(--commerce-muted); }
 .commerce-product-row__price :is(.commerce-price__amount, .commerce-price__compare) { white-space: nowrap; }
 .commerce-product-row__aside .commerce-card__flash { margin: 0; font-size: 12px; }
 /* The action sits left under the text (Add to cart / Choose options / View). 0.6.97: a quiet text link with a small
