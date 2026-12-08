@@ -161,7 +161,7 @@ now off still shows its saved instructions.
 | `flash_sales` | Sale prices stop applying; `/flash-sale` and sale pages answer 404; `<x-commerce::flash-sale>` renders nothing. Shop → Flash sales is hidden. |
 | `vouchers` | The voucher endpoints answer 404, codes already on a cart are reported as not found, and automatic discounts stop. Shop → Vouchers is hidden. |
 | `accounts` | The store's My Account pages (orders, quotes, downloads, points, addresses) answer 404, and the store treats every visitor as signed out. Checkout and Loyalty points become inactive, because every order belongs to an account. `<x-commerce::bottom-nav>` drops Account. The Accounts plugin's own sign-in and profile pages are not the store's to switch off. |
-| `loyalty` | Orders stop earning, checkout stops offering payment with points, My Account → Points and Shop → Loyalty points answer 404; balances are kept. |
+| `loyalty` | Orders stop earning, checkout stops offering payment with points, gift card products can't be bought, My Account → Points and the admin's Loyalty points, Loyalty rules, Gift cards and Settings → Loyalty answer 404; balances and codes are kept. |
 | `wishlist` | Wishlist pages answer 404, `<x-commerce::wishlist-button>` renders nothing and `<x-commerce::bottom-nav>` drops Saved. |
 | `compare` | Compare pages answer 404 and `<x-commerce::compare-button>` renders nothing. |
 | `marketing` | Shop → Marketing is hidden and its pages answer 404; scheduled campaigns and automations wait. Tracking and unsubscribe links in emails already sent keep working. |

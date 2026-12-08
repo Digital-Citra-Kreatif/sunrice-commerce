@@ -100,8 +100,8 @@ class GiftCardsController extends Controller
     {
         $this->guard();
         $giftCard->load('redeemer', 'order');
-        // A redeemed code can't be switched off: its points are the customer's.
-        $switchable = $giftCard->status !== GiftCard::REDEEMED;
+        // A redeemed code can't be switched off (its points are the customer's), nor one taken back by a refund back on.
+        $switchable = $giftCard->status !== GiftCard::REDEEMED && $giftCard->redeemed_at === null;
 
         return $this->page('Commerce/Shared/SchemaForm', [
             'title' => $giftCard->formatted(),
@@ -112,6 +112,7 @@ class GiftCardsController extends Controller
                     'recipient' => $giftCard->recipient_name ? "{$giftCard->recipient_name} ({$giftCard->recipient_email})" : $giftCard->recipient_email,
                     'date' => StoreTime::format($giftCard->sent_at, 'j M Y, H:i'),
                 ]) : null,
+                $giftCard->redeemed_at !== null && $giftCard->status === GiftCard::DISABLED ? __('Taken back by a refund') : null,
                 $giftCard->redeemed_at !== null ? ($giftCard->redeemer
                     ? __('Redeemed :date by :customer', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y'), 'customer' => $giftCard->redeemer->email ?? $giftCard->redeemer->name])
                     : __('Redeemed :date', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y')])) : null,
@@ -128,8 +129,8 @@ class GiftCardsController extends Controller
         $this->guard();
         $values = SchemaForm::make($this->editFields(true, true))->validate((array) $request->input('values', []));
         $changes = ['note' => $values['note'] ?? null];
-        // A redeemed card stays redeemed: its points are the customer's.
-        if ($giftCard->status !== GiftCard::REDEEMED) {
+        // A redeemed card stays redeemed (its points are the customer's); one taken back by a refund stays off.
+        if ($giftCard->status !== GiftCard::REDEEMED && $giftCard->redeemed_at === null) {
             $changes['status'] = ($values['disabled'] ?? false) ? GiftCard::DISABLED : GiftCard::ACTIVE;
         }
         $giftCard->forceFill($changes)->save();

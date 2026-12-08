@@ -861,7 +861,7 @@ the points pay what is left within the **spending rules** (Settings → Loyalty 
 | Minimum points to redeem | `redeem_min_points` | A smaller balance can't be used yet; less can't be used at once (a smaller amount typed becomes the minimum) |
 | Maximum points per order | `redeem_max_points` | An absolute cap |
 | Maximum share of the order (%) | `redeem_max_percent` | Of the order total before points (with shipping and tax); two decimals |
-| Minimum order to redeem | `redeem_min_order` | The products after discounts, without included tax |
+| Minimum order to redeem | `redeem_min_order` | The products after discounts, without included tax; gift cards don't count |
 | Not for sale items | `redeem_exclude_sale` | Lines on sale (a flash sale, or a unit price below the compare-at price) and their tax are paid otherwise; shipping can still be |
 | Use points in steps of | `redeem_step` | E.g. 1.000: whole thousands, rounded down |
 
@@ -906,16 +906,19 @@ customer → Add or take points).
 - **Product page:** "Earn 1.095 points" under the price (`partials.points-earn`, pattern
   `points-earn`): what one unit of the chosen variant earns at its price for this visitor (guests: the
   rules for every customer; signed-in: their roles), without included tax (the store address's
-  rates), up to the order maximum. `commerce.js` follows the variant and the quantity. Hidden for gift
+  rates), up to the order maximum. With a **Minimum order** for earning it reads "Earn 86.400 points
+  on orders from Rp5.000.000", since a smaller order earns nothing. `commerce.js` follows the variant and the quantity. Hidden for gift
   cards, hidden prices and products that earn nothing. Off: **Show "Earn N points" on product pages**
   (`loyalty.show_on_product`) or `commerce.storefront.points_earn` = `false`.
-- **Cart and checkout:** "You'll earn 54.000 points with this order." under the totals (guests: "Sign
-  in to earn …" with a sign-in link), from the same calculation that completion uses.
+- **Cart and checkout:** "You'll earn 54.000 points with this order." under the totals, for guests too
+  (checkout signs them in; no "sign in to earn" prompt since 0.6.82), from the same calculation that
+  completion uses. Nothing is said when the order earns nothing (e.g. below **Minimum order**).
 - **Checkout:** the Loyalty points section described [above](#spending-points).
 - **My Account → Points:** the balance and its value, **Expiring soon** (points expiring in the next 30
-  days, or the reminder's days when longer, by date), **How you earn** (the default rate, the rules
-  running now or starting within 30 days for the customer's roles, the bonuses), **How you spend**
-  (the spending rules), redeeming a gift card and the history (each line with its order and, for
+  days, or the reminder's days when longer, by date), **How you earn** (the default rate with the
+  order maximum, the rules running now or starting within 30 days for the customer's roles, the order
+  minimum, the bonuses; left out when nothing earns), **How you spend** (every spending rule, steps
+  included, as checkout lists them), redeeming a gift card and the history (each line with its order and, for
   points still there, when they expire).
 - **Emails** (Settings → Emails): **Points earned** (`points_earned`, transactional: after a completed
   order earns points, with the balance) and **Points expiring soon** (`points_expiring`, see below).
@@ -991,8 +994,17 @@ reward purchases keeps **Points earned (%)** at 0 and uses points only as a wall
   after its discounts (sale prices, pricing rules, vouchers), shared between its units. A card
   bought at 20% off is worth 80% of its price, so a discount can't be turned into points; a line
   discounted to nothing issues no code. The customer gets the **Gift card codes** email (`gift_card_issued`) with a link to My Account →
-  Points. Buying a gift card earns no points. An order refunded in full (or cancelled) disables its
-  codes not redeemed yet.
+  Points. Buying a gift card earns no points and doesn't count towards the minimums for earning or
+  spending points.
+- **Refunds.** Refunding gift card lines (or the whole order, or cancelling it) switches off as many
+  of its codes, the ones not redeemed yet first. A code already redeemed is **taken back**: it is
+  switched off and its value comes off the wallet that redeemed it (ledger kind `revoke`, the code in
+  the note; `GiftCards::takeBack()`), as far as the balance allows, so a refund can't pay out the
+  money and leave the points. Points already spent stay spent: check the code's page (Redeemed by)
+  before refunding. A taken-back code can't be switched on again.
+- **With the module off** a gift card product can't be bought (no buy button; a cart line is refused,
+  `gift_card_off`). A gift card paid after the module was switched off still gets its codes (redeemable
+  once it is back on).
 - **Sending it to someone.** A gift card's product form has optional **Recipient's name**, **email**
   and **Message** (up to 300 characters; `gift_card[name|email|message]`). They become the cart
   line's meta `gift_card` (`Loyalty\GiftCardRecipient`), so cards for two people are two lines, and

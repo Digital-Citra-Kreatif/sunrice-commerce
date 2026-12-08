@@ -155,6 +155,10 @@ class Catalog
         if (! $this->features->active('cart')) {
             return new Availability('feature_off');
         }
+        // A gift card becomes loyalty points: with the module off it would be paid for and never issued.
+        if ($product->gift_card && ! $this->features->active('loyalty')) {
+            return new Availability('gift_card_off');
+        }
         $mode = $this->defaults->purchaseMode($product->entry_id, $product->purchase_mode, (array) $product->external_links)['type'];
         if ($mode !== 'cart') {
             return new Availability('purchase_mode');

@@ -418,6 +418,7 @@ return [
         'price_on_request' => ':Product has no price yet: ask us for a quote.',
         'price_hidden' => 'Sign in to buy this product.',
         'feature_off' => 'The cart is closed.',
+        'gift_card_off' => "Gift cards can't be bought right now.",
         'out_of_stock' => ':product is out of stock.',
         'stock_changed' => 'Product stock has changed. Please check the quantities in your cart or order.',
         'not_enough_stock' => 'Only :count of :product left.',
@@ -560,7 +561,8 @@ return [
     ],
     'points' => [
         'earn' => 'Earn :points points',
-        'earn_note' => 'Loyalty points for members: 1 point is worth 1 of our currency on a next order.',
+        'earn_min' => 'Earn :points points on orders from :amount',
+        'earn_note' => 'Loyalty points for members: 1 point is worth :value on a next order.',
         'order' => 'You’ll earn :points points with this order.',
     ],
 ];

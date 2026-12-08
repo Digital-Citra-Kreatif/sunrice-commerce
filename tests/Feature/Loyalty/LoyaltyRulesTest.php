@@ -433,3 +433,32 @@ it('lets staff manage earning rules in the admin, and validates them', function 
     actingAsUserWith(['commerce.customers.view'], 'nope@example.com');
     $this->get('/admin/commerce/loyalty/rules')->assertForbidden();
 });
+
+it('leaves gift cards out of the minimum order to redeem points', function () {
+    loyaltySettings(['redeem_min_order' => 200000]);
+    app(Wallet::class)->credit($this->customer, 50000, 'adjust');
+    publishProduct(['gift_card' => true, 'variants' => [['id' => 'card', 'sku' => 'CARD', 'price' => 200000]]], title: 'Card');
+    $card = Variant::query()->where('sku', 'CARD')->firstOrFail();
+    // 50.000 of products and a 200.000 gift card: the gift card doesn't lift the order over the minimum.
+    cartWith([[$this->mug, 1], [$card, 1]]);
+    $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()
+        ->assertJsonPath('totals.points.amount', 0)
+        ->assertJsonPath('points_html', fn (string $html) => str_contains($html, e(idText('commerce::checkout.points.blocked_min_order', ['amount' => 'Rp200.000']))));
+});
+
+it('tells shoppers every rule that decides their points: the earning minimum, the steps, nothing about earning when nothing earns', function () {
+    loyaltySettings(['min_subtotal' => 500000, 'max_points' => 30000, 'redeem_step' => 1000]);
+    $this->get('/account/points')->assertOk()
+        ->assertSee(idText('commerce::account.points.min_order', ['amount' => 'Rp500.000']))
+        ->assertSee(idText('commerce::account.points.max', ['max' => '30.000']))
+        ->assertSee(idText('commerce::checkout.points.step', ['points' => '1.000']))
+        ->assertSee(idText('commerce::account.points.gift_card.intro', ['value' => 'Rp1']));
+    // The product page says a smaller order earns nothing.
+    $this->get('/products/vase')->assertOk()->assertSee(explode(':points', idText('commerce::storefront.points.earn_min', ['amount' => 'Rp500.000']))[1]);
+
+    // No rate, no rule, no bonus: no "How you earn" at all (points only as a wallet, e.g. gift cards).
+    loyaltySettings(['earn_percent' => 0, 'min_subtotal' => 500000, 'bonus_signup' => 0]);
+    $this->get('/account/points')->assertOk()->assertDontSee(idText('commerce::account.points.earn_title'))
+        ->assertDontSee(idText('commerce::account.points.min_order', ['amount' => 'Rp500.000']))
+        ->assertSee(idText('commerce::account.points.spend_title'));
+});

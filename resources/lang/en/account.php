@@ -127,6 +127,7 @@ return [
         'title' => 'Points',
         'how' => 'You earn :percent% of what you spend on products, in points, when an order is completed. Spend them at checkout.',
         'max' => 'Up to :max points per order.',
+        'min_order' => 'Orders earn points from :amount of products.',
         'expiring' => ':points points expire on :date.',
         'none' => 'No points yet.',
         'date' => 'Date',
@@ -134,7 +135,7 @@ return [
         'points' => 'Points',
         'gift_card' => [
             'title' => 'Redeem a gift card',
-            'intro' => 'Enter the code: its value becomes points (1 point is worth 1 of our currency at checkout).',
+            'intro' => 'Enter the code: its value becomes points, spent at checkout like your other points (1 point is worth :value).',
             'code' => 'Gift card code',
             'submit' => 'Redeem',
             'redeemed' => 'Gift card redeemed: :points points (:value) added.',
