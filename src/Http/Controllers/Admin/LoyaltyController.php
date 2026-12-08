@@ -21,7 +21,8 @@ use Sunrice\Commerce\Support\Staff;
 /** Shop → Customers → Loyalty points: customers' balances and history; staff add or take points. */
 class LoyaltyController extends Controller
 {
-    private const HISTORY_TYPES = [
+    /** Ledger kinds as staff read them (also the customer page's points card). */
+    public const HISTORY_TYPES = [
         'earn' => 'Earned',
         'redeem' => 'Redeemed',
         'release' => 'Returned',

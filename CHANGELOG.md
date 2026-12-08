@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.115 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Security
+
+- **A customer's page could give the Super admin role.** The super admin role has no permission of its own (the panel lets it through everything), so the "no admin access" check let it into the customer page's role list, and saving gave it. The page now offers customer roles only: never the super admin role, a role that opens the admin, or a staff role (`CustomersController::givableRoles()`), and a request for any other role is refused with "That role can't be given from a customer's page." instead of being dropped silently.
+
+### Changed
+
+- **Admin customer page, redesigned like the order page.** Header with back button, email (mail link) and phone (WhatsApp link) with copy buttons, badges (registered, email verified, customer roles, marketing, deletion requested) and a ⋮ menu; compact figures (orders, total spent, average order, last order, points); the 10 latest orders as a table like the Orders list with **View all orders**; loyalty points (balance, expiring soon, latest movements, adjust link); addresses with default labels and map pin links; cart and wishlist; a Profile and a Customer roles card saved with the primary Save button (unsaved changes are guarded); and an Account card with verified date, created, last sign-in and sign-in methods. Cards fold, remembered per staff member. Remove personal data asks in the panel's dialog.
+- **Orders list: filter by customer** (`?filters[customer]={id}`), shown in the toolbar while on.
+- **Last sign-in** is noted on the customer record at each site sign-in (`Customers\Listeners\RecordLastSignIn`, `meta.last_sign_in`).
 ## 0.6.114 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

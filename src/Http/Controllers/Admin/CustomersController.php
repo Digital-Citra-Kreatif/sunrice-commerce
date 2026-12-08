@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Http\Controllers\Admin;
 
+use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
@@ -17,25 +20,37 @@ use Sunrice\Account\Auth\Actions\SendPasswordResetLink;
 use Sunrice\Account\Auth\Actions\SignInWithGoogle;
 use Sunrice\Account\Auth\Actions\VerifyEmail;
 use Sunrice\Account\Profiles\Actions\AnonymizeAccount;
+use Sunrice\Account\Profiles\Models\Profile;
 use Sunrice\Account\Settings\AccountSettings;
+use Sunrice\Admin\Actions\Permissions\SyncPermissions;
+use Sunrice\Admin\Preferences\Preferences;
 use Sunrice\Admin\Users\PermissionRank;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
+use Sunrice\Commerce\Analytics\ProductTitles;
+use Sunrice\Commerce\Cart\Models\Cart;
+use Sunrice\Commerce\Cart\Models\CartItem;
+use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
 use Sunrice\Commerce\Customers\Actions\AnonymizeCustomer;
 use Sunrice\Commerce\Customers\Actions\UpdateCustomer;
+use Sunrice\Commerce\Customers\Listeners\RecordLastSignIn;
+use Sunrice\Commerce\Customers\Models\Address as CustomerAddress;
 use Sunrice\Commerce\Customers\Models\Customer;
+use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
 use Sunrice\Commerce\Orders\AdminOrderScopes;
 use Sunrice\Commerce\Orders\Models\Order;
-use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\Address;
 use Sunrice\Commerce\Support\CsvExport;
+use Sunrice\Commerce\Support\MapPin;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\Staff;
 use Sunrice\Commerce\Support\StoreTime;
+use Sunrice\Commerce\Wishlist\Wishlist;
+use Sunrice\Commerce\Wishlist\WishlistItem;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Shop → Customers: everyone who registered or ordered. */
@@ -184,60 +199,191 @@ class CustomersController extends Controller
         ];
     }
 
+    /** The preference that keeps which customer-page cards a staff member folded (AdminCard, lib/cards.ts). */
+    public const CARDS = 'commerce.cards.customers';
+
+    /** Orders listed on the customer page; "View all orders" opens the rest in Orders. */
+    public const ORDERS_SHOWN = 10;
+
+    /** Points movements listed on the customer page; the rest are under Loyalty points. */
+    public const POINTS_SHOWN = 5;
+
     public function show(Request $request, Customer $customer, MoneyFormatter $money): Response
     {
         $this->authorize('commerce.customers.view');
+        $staff = $request->user();
         $user = $customer->user();
-        $customerRoles = app(AccountSettings::class)->roles();
+        $givable = self::givableRoles($staff);
+        $roles = $user !== null && method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : [];
+        $average = $customer->orders_count > 0 ? intdiv($customer->total_spent, $customer->orders_count) : null;
 
         return $this->page('Commerce/Customers/Show', [
             'customer' => [
                 'id' => $customer->id, 'name' => $customer->name, 'email' => $customer->email, 'phone' => $customer->phone, 'note' => $customer->note,
-                'accepts_marketing' => $customer->accepts_marketing, 'locale' => $customer->locale,
-                'orders_count' => $customer->orders_count, 'total_spent' => $money->format($customer->total_spent),
-                'first_order_at' => $customer->first_order_at?->toIso8601String(), 'last_order_at' => $customer->last_order_at?->toIso8601String(),
+                'accepts_marketing' => $customer->accepts_marketing, 'marketing_consent_at' => $customer->marketing_consent_at?->toIso8601String(), 'locale' => $customer->locale,
                 'created_at' => $customer->created_at?->toIso8601String(),
                 'deletion_requested_at' => $customer->deletion_requested_at?->toIso8601String(),
                 'anonymized' => $customer->anonymized_at !== null,
-                'addresses' => $customer->addresses()->get()->map(fn ($a) => ['id' => $a->id, 'label' => $a->label, 'text' => Address::fromArray($a->toAddress())->format(),
-                    'default_shipping' => $a->default_shipping, 'default_billing' => $a->default_billing])->all(),
+                'addresses' => $customer->addresses()->orderByDesc('default_shipping')->orderByDesc('default_billing')->orderBy('id')->get()->map(fn (CustomerAddress $a) => [
+                    'id' => $a->id, 'label' => $a->label, 'text' => Address::fromArray($a->toAddress())->format(),
+                    'default_shipping' => $a->default_shipping, 'default_billing' => $a->default_billing,
+                    'pin_url' => $a->latitude !== null && $a->longitude !== null ? MapPin::googleMapsUrl((string) $a->latitude, (string) $a->longitude) : null,
+                ])->all(),
             ],
-            'account' => $user === null ? null : [
-                'email_verified' => $user->getAttribute('email_verified_at') !== null,
-                'roles' => method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : [],
-                'google' => DB::table(SignInWithGoogle::TABLE)->where('user_id', $user->getAuthIdentifier())->value('email'),
+            'stats' => [
+                'orders' => $customer->orders_count,
+                'spent' => $money->format($customer->total_spent),
+                'average' => $average !== null ? $money->format($average) : null,
+                'first_order_at' => $customer->first_order_at?->toIso8601String(),
+                'last_order_at' => $customer->last_order_at?->toIso8601String(),
             ],
-            'roleOptions' => $roleOptions = array_values(array_unique([...$customerRoles, ...self::givableRoles($request->user())])),
-            'roleLabels' => collect($roleOptions)->mapWithKeys(fn (string $r) => [$r => PickerOptions::roleName($r)])->all(),
-            'orders' => app(AdminOrderScopes::class)->apply(Order::query())->where('customer_id', $customer->id)->latest('placed_at')->limit(20)->get()
-                ->map(fn ($o) => ['id' => $o->id, 'number' => $o->displayNumber(), 'date' => $o->placed_at?->toIso8601String(),
-                    'status' => OrderStatus::label($o->status), 'total' => $money->format($o->total), 'href' => "commerce/orders/{$o->id}"])->all(),
+            'account' => $user === null ? null : $this->account($user, $customer, $roles, $givable),
+            // Only roles a customer may have and this staff member may give: never admin roles (see givableRoles()).
+            'roleOptions' => $givable,
+            'roleLabels' => collect([...$givable, ...$roles])->unique()->mapWithKeys(fn (string $r) => [$r => PickerOptions::roleName($r)])->all(),
+            'orders' => $this->orders($customer, $staff, $money),
+            'loyalty' => $this->loyalty($customer, $staff, $money),
+            'saved' => $this->saved($customer),
+            'collapsed' => app(Preferences::class)->get($staff, self::CARDS),
             'can' => [
-                'edit' => $request->user()->can('commerce.customers.edit'),
-                'delete' => $request->user()->can('commerce.customers.delete'),
+                'edit' => $staff->can('commerce.customers.edit'),
+                'delete' => $staff->can('commerce.customers.delete'),
             ],
         ]);
+    }
+
+    /**
+     * The account card: verified, created, last sign-in and how they can sign in.
+     *
+     * @param  array<int, string>  $roles
+     * @param  array<int, string>  $givable
+     * @return array<string, mixed>
+     */
+    protected function account(Model&Authenticatable $user, Customer $customer, array $roles, array $givable): array
+    {
+        $verifiedAt = $user->getAttribute('email_verified_at');
+        $createdAt = $user->getAttribute('created_at');
+        $profile = Profile::query()->where('user_id', $user->getAuthIdentifier())->first(['password_set']);
+        $last = $customer->meta[RecordLastSignIn::META] ?? null;
+
+        return [
+            'email_verified' => $verifiedAt !== null,
+            'email_verified_at' => $verifiedAt instanceof \DateTimeInterface ? Carbon::instance($verifiedAt)->toIso8601String() : null,
+            'created_at' => $createdAt instanceof \DateTimeInterface ? Carbon::instance($createdAt)->toIso8601String() : null,
+            'roles' => $roles,
+            // Roles this page doesn't give or take (admin roles, or above this staff member): shown, never edited here.
+            'other_roles' => array_values(array_diff($roles, $givable)),
+            'google' => DB::table(SignInWithGoogle::TABLE)->where('user_id', $user->getAuthIdentifier())->value('email'),
+            'password' => $profile === null ? true : (bool) $profile->password_set,
+            'code' => app(AccountSettings::class)->loginCode,
+            'last_sign_in' => is_array($last) && is_string($last['at'] ?? null) ? ['at' => $last['at'], 'method' => is_string($last['method'] ?? null) ? $last['method'] : null] : null,
+        ];
+    }
+
+    /**
+     * The newest orders as the Orders list draws them, when this staff member may see orders.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total: int, url: string}|null
+     */
+    protected function orders(Customer $customer, mixed $staff, MoneyFormatter $money): ?array
+    {
+        if (! commerce_feature('orders') || ! $staff instanceof Authorizable || ! $staff->can('commerce.orders.view')) {
+            return null;
+        }
+        $query = app(AdminOrderScopes::class)->apply(Order::query()->where('type', '!=', ResolveCheckoutSession::TYPE))->where('customer_id', $customer->id);
+        $orders = (clone $query)->with('customer')
+            ->withSum(['items as items_quantity' => fn (Builder $q) => $q->whereNull('parent_id')], 'quantity')
+            ->latest('placed_at')->latest('id')->limit(self::ORDERS_SHOWN)->get();
+        $list = app(OrdersController::class);
+
+        return [
+            // The day is enough here (the list's time made the card's table too wide).
+            'rows' => $orders->map(fn (Order $o) => [...$list->row($o, $money), 'date' => StoreTime::date($o->placed_at, 'j M Y')])->all(),
+            'total' => $orders->count() < self::ORDERS_SHOWN ? $orders->count() : (clone $query)->count(),
+            'url' => 'commerce/orders?'.http_build_query(['filters' => ['customer' => $customer->id]]),
+        ];
+    }
+
+    /**
+     * Points: balance, what expires soon and the last movements, when loyalty is on and this staff member manages it.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function loyalty(Customer $customer, mixed $staff, MoneyFormatter $money): ?array
+    {
+        if (! commerce_feature('loyalty') || ! $staff instanceof Authorizable || ! $staff->can('commerce.loyalty.manage')) {
+            return null;
+        }
+        $days = max(1, (int) app(StoreSettings::class)->get('loyalty.expiry_reminder_days', 14));
+        $expiring = LoyaltyTransaction::query()->where('customer_id', $customer->id)->where('remaining', '>', 0)
+            ->whereNotNull('expires_at')->where('expires_at', '>', now())->where('expires_at', '<=', now()->addDays($days))
+            ->selectRaw('SUM(remaining) AS points, MIN(expires_at) AS first_at')->first();
+        $expiringPoints = (int) ($expiring?->getAttribute('points') ?? 0);
+        $firstAt = $expiring?->getAttribute('first_at');
+
+        return [
+            'balance' => $customer->loyalty_points,
+            'value' => $money->format($customer->loyalty_points),
+            'expiring' => $expiringPoints > 0 && $firstAt !== null ? ['points' => $expiringPoints, 'date' => Carbon::parse($firstAt)->toIso8601String()] : null,
+            'recent' => LoyaltyTransaction::query()->where('customer_id', $customer->id)->latest('id')->limit(self::POINTS_SHOWN)->get()
+                ->map(fn (LoyaltyTransaction $t) => [
+                    'id' => $t->id, 'created_at' => $t->created_at?->toIso8601String(), 'points' => $t->points, 'note' => $t->note,
+                    'kind' => __(LoyaltyController::HISTORY_TYPES[$t->kind] ?? ucfirst($t->kind)),
+                ])->all(),
+            'url' => "commerce/loyalty/{$customer->id}",
+        ];
+    }
+
+    /**
+     * What's in their bag now and what they saved, newest first.
+     *
+     * @return array{cart: array{lines: array<int, array{title: string, quantity: int}>, quantity: int, updated_at: string|null}|null, wishlist: array<int, array{title: string, href: string|null}>, wishlist_count: int}
+     */
+    protected function saved(Customer $customer): array
+    {
+        $cart = Cart::query()->where('customer_id', $customer->id)->where('status', 'active')->latest('last_activity_at')->latest('id')
+            ->with(['items' => fn ($q) => $q->with('variant:id,product_id')])->first();
+        $wishlistItems = WishlistItem::query()->whereIn('wishlist_id', Wishlist::query()->where('customer_id', $customer->id)->select('id'))
+            ->latest('created_at')->latest('id')->limit(6)->get(['id', 'product_id']);
+        $wishlistCount = $wishlistItems->count() < 6 ? $wishlistItems->count()
+            : WishlistItem::query()->whereIn('wishlist_id', Wishlist::query()->where('customer_id', $customer->id)->select('id'))->count();
+        $titles = ProductTitles::for([
+            ...($cart?->items->map(fn (CartItem $i) => (int) $i->variant->product_id)->filter()->all() ?? []),
+            ...$wishlistItems->pluck('product_id')->map(fn (mixed $id) => (int) $id)->all(),
+        ]);
+        $lines = $cart?->items->map(fn (CartItem $i) => ['title' => $titles[(int) $i->variant->product_id]['title'] ?? __('Removed product'), 'quantity' => $i->quantity])->values()->all() ?? [];
+
+        return [
+            'cart' => $lines === [] ? null : [
+                'lines' => $lines,
+                'quantity' => (int) array_sum(array_column($lines, 'quantity')),
+                'updated_at' => $cart->last_activity_at?->toIso8601String(),
+            ],
+            'wishlist' => $wishlistItems->map(fn (WishlistItem $i) => $titles[(int) $i->product_id] ?? ['title' => __('Removed product'), 'href' => null])->values()->all(),
+            'wishlist_count' => $wishlistCount,
+        ];
     }
 
     public function update(Request $request, Customer $customer, UpdateCustomer $update): RedirectResponse
     {
         $this->authorize('commerce.customers.edit');
+        $user = $customer->user();
+        $givable = self::givableRoles($request->user());
+        $current = $user !== null && method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : [];
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
             'note' => ['nullable', 'string', 'max:5000'],
             'accepts_marketing' => ['boolean'],
             'roles' => ['array'],
-            'roles.*' => ['string', Rule::exists('roles', 'name')],
-        ]);
+            // A role this page can't give (an admin role, or one above yours) is refused, not quietly dropped;
+            // roles the account already has may be sent back unchanged.
+            'roles.*' => ['string', Rule::in([...$givable, ...$current])],
+        ], ['roles.*.in' => __('That role can\'t be given from a customer\'s page.')]);
         $update->handle($customer, $data);
-        $user = $customer->user();
         if ($user !== null && array_key_exists('roles', $data) && method_exists($user, 'syncRoles')) {
-            // Only roles without admin access, and with less access than yours, are given or taken
-            // away here; the others the account has are kept.
-            $givable = self::givableRoles($request->user());
+            // Only customer roles this staff member may give are given or taken away here; the others the account has are kept.
             $allowed = array_values(array_intersect((array) $data['roles'], $givable));
-            $current = $user->getRoleNames()->all();
             $kept = array_values(array_diff($current, $givable));
             $next = array_values(array_unique([...$kept, ...$allowed]));
             $sortedCurrent = $current;
@@ -255,15 +401,24 @@ class CustomersController extends Controller
     }
 
     /**
-     * Roles staff may give customers here: no admin access, and (with
-     * Sunrice's PermissionRank) less access than their own.
+     * Roles staff may give customers here: customer roles only. Never the
+     * super admin role (it opens the admin with no permission of its own,
+     * so a permission check alone lets it through), never a role that opens
+     * the admin or a staff role (AccountSettings::staffRoles()), and (with
+     * Sunrice's PermissionRank) only roles below the staff member's own.
      *
      * @return array<int, string>
      */
-    protected static function givableRoles(mixed $staff): array
+    public static function givableRoles(mixed $staff): array
     {
-        return Role::query()->with('permissions')->whereDoesntHave('permissions', fn ($q) => $q->where('name', 'sunrice.access'))->get()
-            ->filter(fn (Role $role) => $staff instanceof Model && app(PermissionRank::class)->canManageRole($staff, $role))
+        if (! $staff instanceof Model) {
+            return [];
+        }
+        $staffRoles = [SyncPermissions::superAdminRole(), ...array_keys(AccountSettings::staffRoles())];
+
+        return Role::query()->with('permissions')->whereNotIn('name', $staffRoles)
+            ->whereDoesntHave('permissions', fn ($q) => $q->where('name', 'sunrice.access'))->orderBy('name')->get()
+            ->filter(fn (Role $role) => app(PermissionRank::class)->canManageRole($staff, $role))
             ->pluck('name')->values()->all();
     }
 

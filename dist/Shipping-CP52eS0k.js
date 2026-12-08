@@ -1,8 +1,8 @@
-import { i as o, j as c, z, b as e, c as A, t, a, E, S as v } from "./main-BvQXxWqS.js";
-function $({ sections: x, zones: m, types: N, couriers: y, couriersUrl: b, moveUrl: k }) {
-  const { Card: h, CardContent: u, CardHeader: p, CardTitle: g, Button: s, Select: w, SelectContent: C, SelectItem: S, SelectTrigger: j, SelectValue: M } = A, { Link: n } = o, d = (i, l, r) => o.router.post(a(k), { kind: i, id: l, direction: r }, { preserveScroll: !0 });
+import { i as o, j as c, B as A, b as e, c as E, t, a, E as _, S as v } from "./main-DrLT4sIq.js";
+function B({ sections: x, zones: m, types: N, couriers: y, couriersUrl: b, moveUrl: k }) {
+  const { Card: h, CardContent: u, CardHeader: p, CardTitle: g, Button: s, Select: w, SelectContent: C, SelectItem: S, SelectTrigger: j, SelectValue: M } = E, { Link: n } = o, d = (i, l, r) => o.router.post(a(k), { kind: i, id: l, direction: r }, { preserveScroll: !0 });
   return /* @__PURE__ */ c(
-    z,
+    A,
     {
       sections: x,
       current: "shipping",
@@ -10,7 +10,7 @@ function $({ sections: x, zones: m, types: N, couriers: y, couriersUrl: b, moveU
       description: t("Zones are checked in order and the first one matching the address gives its methods. Pickup methods are offered everywhere."),
       children: [
         /* @__PURE__ */ e("div", { className: "cm:flex cm:justify-end", children: /* @__PURE__ */ e(s, { asChild: !0, children: /* @__PURE__ */ e(n, { href: a("commerce/settings/shipping/zones/create"), children: t("Add zone") }) }) }),
-        m.length === 0 && /* @__PURE__ */ e(E, { title: t("No shipping zones yet"), description: t("Without a zone, checkout offers no shipping. Add one for your country or provinces.") }),
+        m.length === 0 && /* @__PURE__ */ e(_, { title: t("No shipping zones yet"), description: t("Without a zone, checkout offers no shipping. Add one for your country or provinces.") }),
         m.map((i, l) => /* @__PURE__ */ c(h, { children: [
           /* @__PURE__ */ c(p, { className: "cm:flex cm:flex-row cm:items-start cm:justify-between cm:gap-4", children: [
             /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
@@ -73,5 +73,5 @@ function $({ sections: x, zones: m, types: N, couriers: y, couriersUrl: b, moveU
   );
 }
 export {
-  $ as default
+  B as default
 };

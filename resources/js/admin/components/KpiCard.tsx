@@ -27,14 +27,14 @@ export function KpiCardSkeleton({ className }: { className?: string }) {
 }
 
 /** A figure with its change against the comparison period. */
-export function KpiCard({ kpi, className }: { kpi: Kpi; className?: string }) {
+export function KpiCard({ kpi, className, compact = false }: { kpi: Kpi; className?: string; /** A smaller figure on phones and tighter padding (customer page's row of five). */ compact?: boolean }) {
     const { Card, CardContent } = ui;
     const { Link } = inertia;
     const change = kpi.change ?? null;
     const body = (
-        <CardContent className="cm:grid cm:gap-1 cm:pt-6">
+        <CardContent className={cn('cm:grid cm:gap-1', compact ? 'cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5' : 'cm:pt-6')}>
             <span className="cm:text-sm cm:text-muted-foreground">{kpi.label}</span>
-            <span className="cm:text-2xl cm:font-semibold cm:tabular-nums">{kpi.value}</span>
+            <span className={cn('cm:font-semibold cm:tabular-nums', compact ? 'cm:text-lg cm:sm:text-2xl cm:break-words' : 'cm:text-2xl')}>{kpi.value}</span>
             {change !== null && (
                 <span
                     className={cn('cm:text-xs cm:font-medium', change > 0 ? 'cm:text-emerald-600' : change < 0 ? 'cm:text-red-600' : 'cm:text-muted-foreground')}
@@ -48,5 +48,5 @@ export function KpiCard({ kpi, className }: { kpi: Kpi; className?: string }) {
         </CardContent>
     );
 
-    return <Card className={className}>{kpi.href ? <Link href={adminUrl(kpi.href)} className="cm:block">{body}</Link> : body}</Card>;
+    return <Card className={cn(compact && 'cm:py-0 cm:pb-4 cm:sm:pb-5 cm:gap-0', className)}>{kpi.href ? <Link href={adminUrl(kpi.href)} className="cm:block">{body}</Link> : body}</Card>;
 }
