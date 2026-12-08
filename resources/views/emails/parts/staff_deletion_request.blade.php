@@ -1,3 +1,7 @@
+{{-- To staff: a customer asked to be deleted. --}}
 @if ($customer)
-{{ commerce_mail_text($customer->name) }} · {{ commerce_mail_text($customer->email) }}
+<x-sunrice-mail::details :rows="[
+    __('commerce::emails.labels.customer', [], $lang) => $customer->name,
+    'Email' => $customer->email,
+]" />
 @endif

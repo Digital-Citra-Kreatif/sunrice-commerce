@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.110 (2026-12-08)
+
+Update with `composer update sunrice/commerce sunrice/account` (needs Sunrice Account 0.3.8). Nothing to migrate or publish. A site with its own copy of `emails/store.blade.php` or `emails/marketing.blade.php` (made for Laravel's `x-mail::layout`) keeps its old look; delete the copy to get the new one.
+
+### Changed
+
+- **A proper email design for every email.** Store, staff, marketing and account emails (sign-in code, password reset, new account…) now share one frame, Sunrice Account's `<x-sunrice-mail::layout>`. Before, they used Laravel's stock layout: a narrow card that sat right of centre in Gmail's wide view, the store name as bold text, plain paragraphs, a store-name signature and "© 2026 Store." alone. Now there is a light background and a centred 600px white card (fluid on phones, a fixed table for Outlook). The card has a thin bar in the brand color, the store logo (Settings → Store → General → Logo; else the name), the heading and text, and a 44px button in the brand color. The footer reads "© 2026 Store · address" with the contacts (WhatsApp, phone if it's another number, email) and Shop / My account links. Each email also gets a hidden preview line, light/dark mode and a clean plain-text part. Unsubscribe links show only in marketing emails and promotional store emails (points expiring), in the footer. See [Emails → Design](docs/emails.md#design).
+- **Staff emails show the facts at a glance.** New order, new quote, order cancelled, paid after cancel and balance overdue list Order, Customer, Placed, Total, Payment (state · method) and Delivery as label / value rows, then **View order** (was "Open the order"; id "Lihat pesanan"), then the items. A payment confirmation adds the sender and amount; stock emails list Product, SKU and In stock; return requests the return, customer and order. New account (Sunrice Account) lists name, email, when and how, with **View customer** opening the customer's page here.
+- **Customer emails keep their texts** with the new blocks: payment instructions and a shipment's courier and tracking in a panel, gift card codes in a large monospace panel, the points balance in a panel. The order summary table matches the frame (thin lines, grey labels, bold total).
+- Texts set in Settings → Emails (subject, heading, text per language) and `Commerce::emailTemplate()` bodies keep working. A frame set with `Commerce::emailTemplate($view)` or copied before this release keeps Laravel's mail theme (`Templates::legacyFrame()`).
+- New: `Notifications\StoreMailFrame` (the store in `Account::mail()`'s frame), parts `emails/parts/order-details` and `staff_new_order`, `staff_new_quote`, `staff_paid_after_cancel`, `staff_balance_overdue`; `StoreEmail::SUMMARY_KEYS`; views get `$mailFrame` and `$preheader`; `MailText::plain()`; lang `emails.frame.*`, `emails.labels.*` (en, id).
+
 ## 0.6.109 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.

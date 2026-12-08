@@ -14,6 +14,7 @@ and text changed per language, without touching code.
 - [Languages](#languages)
 - [Delivery](#delivery)
 - [Customizing templates](#customizing-templates)
+- [Design](#design)
 - [Adding an email](#adding-an-email)
 
 ## The emails
@@ -188,14 +189,16 @@ Store emails are Laravel notifications:
 Configure a real mailer in `.env` (`MAIL_MAILER`, `MAIL_HOST`…). With the `log` mailer, or without a
 running queue worker, the dashboard's health card warns.
 
-The message is a markdown mail, `commerce::emails.store`:
+The message is a markdown mail, `commerce::emails.store`, in the shared frame (see [Design](#design)):
 
 ```blade
+<x-sunrice-mail::layout :frame="$mailFrame" :lang="$lang" :preheader="$preheader">
 # {{ $heading }}
 {{ $intro }}
 @includeIf('commerce::emails.parts.'.$key)     {{-- the email's own part --}}
+<x-sunrice-mail::button :url="$action['url']">…</x-sunrice-mail::button>
 @include('commerce::emails.parts.summary')       {{-- the order summary, for order emails --}}
-<x-mail::button :url="$action['url']">…</x-mail::button>
+</x-sunrice-mail::layout>
 ```
 
 The parts live in `resources/views/emails/parts/{key}.blade.php`; emails without a part show the
@@ -237,7 +240,8 @@ Every view receives:
 | `$heading`, `$intro` | The texts from settings or the defaults |
 | `$action` | `['label' => …, 'url' => …]` or null |
 | `$replace` | The placeholder values |
-| `$store` | `['name' => …, 'url' => …]` |
+| `$store` | `['name' => …, 'url' => …, 'logo' => …]` |
+| `$mailFrame`, `$preheader` | The frame (`Sunrice\Account\Mail\MailFrame`: logo, color, footer) and the inbox preview line (the text) |
 
 ## Customizing templates
 
@@ -271,12 +275,40 @@ A store email's body view gets the frame's variables (`$order`, `$customer`, `$c
 `php artisan vendor:publish --tag=commerce-views` copies all of commerce's views at once. Prefer
 copying only the files you change, so the others keep getting updates.
 
-The header shows the store logo (Settings → Store → General → Logo), or the store name without
-one; the footer shows the store name. **Brand color** in the same section (a hex color such as
-`#b45309`) colors buttons, headings and links. The rest of the look comes from Laravel's mail theme
-(`mail.markdown.theme`): commerce's theme view `emails/theme.blade.php` includes it and adds the
-brand color. Publish Laravel's theme with `php artisan vendor:publish --tag=laravel-mail` and edit
-`resources/views/vendor/mail` to change it further.
+## Design
+
+Every email the store sends (store, staff and marketing emails, and the account package's sign-in
+code, password reset, verification and new-account emails) uses one frame, Sunrice Account's
+`<x-sunrice-mail::layout>` ([account docs](https://github.com/Digital-Citra-Kreatif/sunrice-account/blob/main/docs/index.md#the-email-frame)):
+
+- A light background with a centred white card, 600px wide on a computer and the full width on a
+  phone (Outlook gets a fixed 600px table). A thin bar in the brand color runs along its top.
+- The header is the store logo (Settings → Store → General → **Logo**; a PNG or JPEG, shown at
+  most 48px tall and 240px wide, so upload it at twice that size), or the store name without
+  one. An SVG can't show in email: the name shows instead.
+- **Brand color** (same section) colors the top bar, the buttons and links. Without it they are
+  near-black ink. On a light color the button text turns dark.
+- The heading, the text, then the email's blocks: label / value rows for staff (`details`), a
+  code in a large monospace panel (gift cards), a tinted panel (how to pay, a shipment, points),
+  the button (44px, full width on phones), then the order summary.
+- The footer: "© 2026 Store · address" (the store address on one line), the contacts (WhatsApp,
+  the phone when it's another number, the email), and **Shop** and **My account** links. Marketing
+  emails and promotional store emails (points expiring) add why the person gets it and an
+  **Unsubscribe** link; other emails have none.
+- A hidden preview line (the email's text) shows after the subject in the inbox. Dark mode
+  (`prefers-color-scheme`, Apple Mail and others) darkens the page and keeps the logo on a white
+  pad. Every email has a plain-text part with the same content ("View order: https://…").
+
+`Notifications\StoreMailFrame` gives the frame the store's details (`Account::mail()->extend()`)
+and sends staff emails about a new account to the customer's page. The components
+(`x-sunrice-mail::button`, `::code`, `::details`, `::panel`, `::divider`, `::muted`) work in a
+part of your own; put each on a line of its own followed by a blank line. Staff emails about an
+order include `emails/parts/order-details` (pass `extra` for more rows).
+
+A frame of your own (`Commerce::emailTemplate('emails.store-frame')`, or a copy of
+`emails/store.blade.php` made for Laravel's `<x-mail::layout>`) keeps Laravel's mail theme with the
+brand color (`Templates::legacyFrame()`), as before 0.6.110. To restyle a component for every
+email, copy it from the account package to `resources/views/vendor/account/mail/components/`.
 
 Keep subjects and opening texts in Settings → Store → Emails where you can: the owner can then edit
 them per language without a deploy.

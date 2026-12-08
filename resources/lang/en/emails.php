@@ -4,6 +4,27 @@ declare(strict_types=1);
 
 return [
     'sent' => ':email email sent',
+    // The frame of every email (Notifications\StoreMailFrame) and the label / value rows of staff emails (0.6.110).
+    'frame' => [
+        'shop' => 'Shop',
+    ],
+    'labels' => [
+        'order' => 'Order',
+        'quote' => 'Quote',
+        'customer' => 'Customer',
+        'total' => 'Total',
+        'payment' => 'Payment',
+        'delivery' => 'Delivery',
+        'placed' => 'Placed',
+        'product' => 'Product',
+        'sku' => 'SKU',
+        'stock' => 'In stock',
+        'reason' => 'Reason',
+        'return' => 'Return',
+        'code' => 'Code',
+        'value' => 'Value',
+        'pickup' => 'Pickup',
+    ],
     'order_received' => [
         'subject' => 'Your order :number at :store',
         'heading' => 'Thank you for your order',
@@ -147,7 +168,7 @@ return [
         'subject' => 'New order :number',
         'heading' => 'New order',
         'intro' => ':name placed order :number.',
-        'action' => 'Open the order',
+        'action' => 'View order',
     ],
     'staff_payment_confirmation' => [
         'subject' => 'Payment to verify for :number',
@@ -159,7 +180,7 @@ return [
         'subject' => 'Order :number was cancelled',
         'heading' => 'Order cancelled',
         'intro' => 'Order :number was cancelled.',
-        'action' => 'Open the order',
+        'action' => 'View order',
     ],
     'staff_new_quote' => [
         'subject' => 'New quote request :number',
@@ -183,7 +204,7 @@ return [
         'subject' => 'Payment received for cancelled order :number',
         'heading' => 'Payment for a cancelled order',
         'intro' => 'A payment arrived for order :number after it was cancelled. Refund the customer or reinstate the order.',
-        'action' => 'Open the order',
+        'action' => 'View order',
     ],
     'balance_reminder' => [
         'subject' => 'Balance due for :number',
@@ -195,7 +216,7 @@ return [
         'subject' => 'Balance overdue for :number',
         'heading' => 'Balance overdue',
         'intro' => 'The balance of :balance for order :number was due by :due_date and is not paid.',
-        'action' => 'Open the order',
+        'action' => 'View order',
     ],
     'staff_campaign_missed' => [
         'subject' => 'Campaign not sent: :campaign',

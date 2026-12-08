@@ -29,6 +29,12 @@ final class MailText
         return new HtmlString(strtr(e(is_scalar($value) || $value instanceof \Stringable ? (string) $value : ''), self::MAP));
     }
 
+    /** An escaped text (escape(), fill()) back to plain text: an email's preview line, which is printed escaped once more. */
+    public static function plain(HtmlString|string $html): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    }
+
     /**
      * A text with `:name` / `{name}` placeholders (an email's heading or
      * intro from Settings → Emails): the text as written, each value escaped.

@@ -29,6 +29,7 @@ use Sunrice\Account\Events\ProfileUpdated;
 use Sunrice\Account\Events\Registered;
 use Sunrice\Account\Events\SignedIn;
 use Sunrice\Account\Events\Verified;
+use Sunrice\Account\Mail\MailFrames;
 use Sunrice\Cms\Content;
 use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Events\EntryDeleted;
@@ -216,6 +217,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->registerCart();
         $this->registerCustomers();
         $this->registerOrders();
+        // Every email's frame (store, marketing and account emails): the store's logo, color, address and contacts.
+        $this->callAfterResolving(MailFrames::class, fn (MailFrames $frames) => Notifications\StoreMailFrame::register($frames));
         $this->registerMarketing();
         Event::listen(JobProcessing::class, function (): void {
             $this->app->forgetScopedInstances();

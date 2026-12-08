@@ -7,6 +7,7 @@ namespace Sunrice\Commerce\Marketing;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Sunrice\Account\Mail\MailFrames;
 use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Customers\Models\Customer;
@@ -83,6 +84,8 @@ class MessageBuilder
             'button' => $button,
             'unsubscribe_url' => $unsubscribe,
             'lang' => $locale,
+            'mailFrame' => app(MailFrames::class)->frame($locale),
+            'legacyFrame' => $templates->legacyFrame('commerce::emails.marketing'),
         ];
         $html = (string) app(Markdown::class)->theme($templates->themeView())->render('commerce::emails.marketing', $data);
         if ($track && $token !== '') {

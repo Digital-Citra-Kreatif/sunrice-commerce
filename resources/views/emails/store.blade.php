@@ -1,43 +1,29 @@
 {{--
-    Every store email. $key, $heading, $intro, $action, $order, $store (name, url, logo: image URL or null),
-    $body (the email's body view: commerce::emails.parts.{key} or one set with Commerce::emailTemplate()).
-    The colors come from emails/theme.blade.php.
+    Every store email, in the shared frame (x-sunrice-mail::layout from Sunrice Account; the store's logo, brand
+    color, address and contacts come from Notifications\StoreMailFrame): the heading, the opening text, the email's
+    own part (commerce::emails.parts.{key} or one set with Commerce::emailTemplate(): details, a code, a panel…),
+    the button, then the order summary for order emails. No signature line: the frame shows the store.
+    $key, $heading, $intro, $action, $order, $store, $mailFrame, $preheader, $body, $context, $lang.
 --}}
-@php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
-<x-mail::layout>
-<x-slot:header>
-<x-mail::header :url="$store['url']">
-@if ($store['logo'] ?? null)
-<img src="{{ $store['logo'] }}" alt="{{ $store['name'] }}" height="44" style="display: inline-block; height: 44px; width: auto; max-width: 100%; border: 0;">
-@else
-{{ $store['name'] }}
-@endif
-</x-mail::header>
-</x-slot:header>
-
+<x-sunrice-mail::layout :frame="$mailFrame ?? null" :lang="$lang" :preheader="$preheader ?? ''" :unsubscribe="$context['unsubscribe_url'] ?? null">
 # {{ $heading }}
 
 @if ((string) $intro !== '')
 {{ $intro }}
-@endif
 
+@endif
 @includeIf($body ?? 'commerce::emails.parts.'.$key)
 
-@if ($order && in_array($key, ['order_received', 'payment_received', 'order_completed', 'order_cancelled', 'quote_received', 'quote_ready', 'payment_link', 'order_updated', 'staff_new_order', 'staff_new_quote', 'staff_order_cancelled', 'staff_paid_after_cancel', 'balance_reminder', 'staff_balance_overdue'], true))
-@include('commerce::emails.parts.summary')
-@endif
-
 @if ($action)
-<x-mail::button :url="$action['url']">
-{{ $action['label'] }}
-</x-mail::button>
+<x-sunrice-mail::button :url="$action['url']" :frame="$mailFrame ?? null">{{ $action['label'] }}</x-sunrice-mail::button>
+
 @endif
+@if ($order && in_array($key, \Sunrice\Commerce\Notifications\StoreEmail::SUMMARY_KEYS, true))
+@include('commerce::emails.parts.summary')
 
-{{ $store['name'] }}
-
-<x-slot:footer>
-<x-mail::footer>
-© {{ date('Y') }} {{ $store['name'] }}
-</x-mail::footer>
-</x-slot:footer>
-</x-mail::layout>
+@endif
+@php($why = 'commerce::emails.'.$key.'.why')
+@if (! empty($context['unsubscribe_url']) && __($why, [], $lang) !== $why)
+<x-slot:note>{{ __($why, ['store' => $store['name']], $lang) }}</x-slot:note>
+@endif
+</x-sunrice-mail::layout>
