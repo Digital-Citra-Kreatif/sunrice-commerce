@@ -212,7 +212,7 @@ it('takes back what refunded lines earned, a share for an amount, everything (an
     $refund->handle($order->fresh(), $order->fresh()->paid_total - $order->fresh()->refunded_total, [], null, false, Actor::system());
     expect($order->fresh()->status)->toBe(OrderStatus::REFUNDED)
         ->and($this->customer->fresh()->loyalty_points)->toBe(0)
-        ->and(LoyaltyTransaction::query()->where('kind', 'revoke')->sum('points'))->toBe(-129000);
+        ->and((int) LoyaltyTransaction::query()->where('kind', 'revoke')->sum('points'))->toBe(-129000);
 });
 
 it('takes back a capped line\'s share of the cap', function () {
@@ -420,7 +420,8 @@ it('lets staff manage earning rules in the admin, and validates them', function 
     $this->post('/admin/commerce/loyalty/rules', ['values' => ['name' => 'Sofas earn 5%', 'active' => true, 'type' => 'rate', 'percent' => 5, 'audience' => 'everyone',
         'targets' => categoryTarget($this->sofas)]])->assertRedirect();
     $rule = LoyaltyRule::query()->sole();
-    expect($rule->percent)->toBe(500)->and($rule->targets)->toBe([['type' => 'term', 'id' => $this->sofas->id]]);
+    // toEqual: MySQL's JSON type stores an object's keys in its own order.
+    expect($rule->percent)->toBe(500)->and($rule->targets)->toEqual([['type' => 'term', 'id' => $this->sofas->id]]);
 
     $this->get('/admin/commerce/loyalty/rules')->assertInertia(fn ($p) => $p->where('rows.data.0.earns', '5%')->where('rows.data.0.status', 'Active'));
     $this->put("/admin/commerce/loyalty/rules/{$rule->id}", ['values' => ['name' => 'Double', 'active' => true, 'type' => 'multiplier', 'multiplier' => 2, 'audience' => 'everyone']])

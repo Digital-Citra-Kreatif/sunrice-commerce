@@ -60,7 +60,8 @@ it('saves spend tiers and shows the single-use codes panel', function () {
         'tiers' => [['min_subtotal' => 20000000, 'percent' => 10], ['min_subtotal' => 10000000, 'percent' => 5]],
     ]])->assertSessionHasNoErrors();
     $voucher = Voucher::query()->sole();
-    expect($voucher->tiers)->toBe([['min_subtotal' => 10000000, 'value' => 500], ['min_subtotal' => 20000000, 'value' => 1000]])
+    // toEqual: MySQL's JSON type stores an object's keys in its own order.
+    expect($voucher->tiers)->toEqual([['min_subtotal' => 10000000, 'value' => 500], ['min_subtotal' => 20000000, 'value' => 1000]])
         ->and($voucher->value)->toBe(500);
 
     $this->get("/admin/commerce/vouchers/{$voucher->id}/edit")->assertOk()->assertInertia(fn ($p) => $p

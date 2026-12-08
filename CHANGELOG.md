@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.100 (2026-12-08)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to republish.
+
+### Fixed
+
+- **MySQL 8 and PostgreSQL: the product page no longer fails (500) for a shopper with a cart.** The "already in your cart" count (`ProductView::inCart()`, since 0.6.5) grouped the cart's lines by variant while the `items()` relation still sorted them by id, which MySQL 8's `ONLY_FULL_GROUP_BY` and PostgreSQL reject. MariaDB and SQLite accept it, so stores on those were not affected.
+- **MySQL 8 and PostgreSQL: deleting a flash sale no longer fails (500).** Its product ids were read with `DISTINCT` while `items()` sorted by position (since 0.6.43).
+- CI's MySQL and PostgreSQL test jobs pass again: tests no longer expect a `SUM()` to come back as an integer (MySQL and PostgreSQL return it as a string), JSON columns to keep their keys' order (MySQL's JSON type reorders them), or a failed insert to leave PostgreSQL's transaction usable (it now runs in a savepoint).
+
+### Changed
+
+- GitHub Actions on Node 24: `actions/checkout` v6.1.0, `actions/setup-node` v6.5.0, `actions/upload-artifact` v6.0.0 (pinned by commit, as before).
+
 ## 0.6.99 (2026-12-07)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate. A theme copy of `partials.voucher-offers` still works (its Use buttons post to the unchanged voucher routes) but loses its `.commerce-voucher-offer*` styles; copy the new one.
