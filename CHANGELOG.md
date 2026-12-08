@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.114 (2026-12-08)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate.
+
+### Changed
+
+- **Admin order page: calmer Items card.** Each line reads like the cart: a small photo when the product has one, the name, then the variant, details (a gift card's recipient and message, a personalisation) and a set's pieces each on their own small grey line, then `SKU · price` as the smallest line. The line total leads the right column with "1 × Rp500.000" muted under it (side by side on phones), rows have 16px padding with dividers, and the two lines of a flash split carry the same "Flash sale price" / "Regular price" label as Add shipment. Totals are a right-aligned two-column grid with a rule above **Total**; Paid and Refunded are muted.
+- **Admin order page: fold any card.** Items, Payments, Shipments, Refunds, Downloads, Timeline, Customer, Addresses, From the customer, Details and extension panels (Biteship…) fold from their header (chevron; `aria-expanded`/`aria-controls`; keyboard; no animation with reduced motion). A folded card keeps a short summary beside its title ("Items · 2 items · Rp1.000.815", "Payments · Paid"). Each staff member's choice is kept on the server (Sunrice Admin preferences, key `commerce.cards.orders`) and the page opens already folded, with no jump; everything starts open. Indonesian: "Ciutkan" / "Bentangkan".
+- New shared admin components `AdminCard` (props `id`, `title`, `summary`, `actions`, `collapsible`) and `CardFolds` (`window.SunriceCommerce.components`), see [Admin JavaScript](docs/extending.md#admin-javascript). The order page passes `collapsed` and each line's `image`.
+
 ## 0.6.113 (2026-12-08)
 
 Update with `composer update sunrice/commerce sunrice/account` (needs Sunrice Account 0.3.8). Nothing to migrate or publish. A site with its own copy of `emails/store.blade.php` or `emails/marketing.blade.php` (made for Laravel's `x-mail::layout`) keeps its old look; delete the copy to get the new one.

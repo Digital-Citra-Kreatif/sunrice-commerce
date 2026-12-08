@@ -50,6 +50,7 @@ use Sunrice\Commerce\Orders\Models\Shipment;
 use Sunrice\Commerce\Orders\OrderPanels;
 use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Orders\OrderStatus;
+use Sunrice\Commerce\Orders\OrderThumbnails;
 use Sunrice\Commerce\Orders\Timeline;
 use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentManager;
@@ -68,6 +69,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class OrdersController extends Controller
 {
     public const TABLE = 'commerce-orders';
+
+    /** The preference that keeps which order-page cards a staff member folded (AdminCard, lib/cards.ts). */
+    public const CARDS = 'commerce.cards.orders';
 
     public function index(Request $request, MoneyFormatter $money): Response
     {
@@ -392,6 +396,8 @@ class OrdersController extends Controller
         $canVerify = commerce_feature('manual_payments') && $user->can('commerce.payments.verify');
         $statuses = $order->isQuote() ? OrderStatus::QUOTE_STATUSES : OrderStatus::ORDER_STATUSES;
         $f = fn (int $amount) => $money->format($amount);
+        // Small photos of the lines, as My Account and the cart show them.
+        $thumbnails = app(OrderThumbnails::class)->for([$order]);
 
         return $this->page('Commerce/Orders/Show', [
             'order' => [
@@ -435,6 +441,7 @@ class OrdersController extends Controller
                     'components' => $i->children->map(fn (OrderItem $c) => ['name' => $c->title(), 'sku' => $c->sku, 'quantity' => $c->quantity,
                         'piece' => $c->name.($c->variant_title ? ' · '.$c->variant_title : '')])->values()->all(),
                     'twin_label' => $this->twinLabel($i, $order->items->whereNull('parent_id')),
+                    'image' => $thumbnails[$i->id] ?? null,
                 ])->all(),
                 'totals' => [
                     'subtotal' => $f($order->subtotal), 'discount' => $order->discount_total > 0 ? $f($order->discount_total) : null,
@@ -488,6 +495,8 @@ class OrdersController extends Controller
             'couriers' => collect($couriers->all())->filter(fn ($c, $key) => $c['active'] || $order->shipments->contains('courier', $key))
                 ->map(fn ($c, $key) => ['key' => $key, 'name' => $c['name']])->values()->all(),
             'panels' => app(OrderPanels::class)->for($order, $user),
+            // The cards this staff member folded on order pages (the panel's per-user preferences), so the page opens as they left it.
+            'collapsed' => self::collapsedCards(app(Preferences::class)->get($user, self::CARDS)),
             'can' => [
                 'edit' => $user->can('commerce.orders.edit'),
                 'cancel' => $user->can('commerce.orders.cancel'),
@@ -933,6 +942,22 @@ class OrdersController extends Controller
         }
 
         return $details !== '' ? $details : null;
+    }
+
+    /**
+     * A saved list of folded cards as card ids (as lib/cards.ts parseCollapsed()); anything else is none.
+     *
+     * @return list<string>
+     */
+    public static function collapsedCards(mixed $saved): array
+    {
+        if (! is_array($saved)) {
+            return [];
+        }
+        $ids = array_values(array_unique(array_filter($saved, fn (mixed $id): bool => is_string($id) && preg_match('/^[A-Za-z0-9._-]{1,60}$/', $id) === 1)));
+        sort($ids);
+
+        return $ids;
     }
 
     /** @return array{type: string, label: string|null} */
