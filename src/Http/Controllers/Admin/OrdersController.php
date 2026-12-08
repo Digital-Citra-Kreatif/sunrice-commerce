@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -431,7 +432,9 @@ class OrdersController extends Controller
                     'price_source' => $this->priceSource($i), 'subtotal' => $f($i->subtotal),
                     'discount' => $i->discount_total > 0 ? $f($i->discount_total) : null, 'total' => $f($i->total),
                     'product_href' => $i->entry_id !== null ? "cms/collections/products/entries/{$i->entry_id}" : null,
-                    'components' => $i->children->map(fn (OrderItem $c) => ['name' => $c->title(), 'sku' => $c->sku, 'quantity' => $c->quantity])->values()->all(),
+                    'components' => $i->children->map(fn (OrderItem $c) => ['name' => $c->title(), 'sku' => $c->sku, 'quantity' => $c->quantity,
+                        'piece' => $c->name.($c->variant_title ? ' · '.$c->variant_title : '')])->values()->all(),
+                    'twin_label' => $this->twinLabel($i, $order->items->whereNull('parent_id')),
                 ])->all(),
                 'totals' => [
                     'subtotal' => $f($order->subtotal), 'discount' => $order->discount_total > 0 ? $f($order->discount_total) : null,
@@ -611,9 +614,12 @@ class OrdersController extends Controller
         $data = $request->validate([
             'courier' => ['nullable', 'string', 'max:40'], 'courier_name' => ['nullable', 'string', 'max:120', 'required_without:courier'],
             'service' => ['nullable', 'string', 'max:60'], 'tracking_number' => ['nullable', 'string', 'max:120'], 'cost' => ['nullable', 'integer', 'min:0'],
+            'all' => ['sometimes', 'boolean'],
+        ] + ($request->boolean('all') ? [] : [
             'items' => ['required', 'array', 'max:500'], 'items.*.order_item_id' => ['required', 'integer'], 'items.*.quantity' => ['required', 'integer', 'min:0'],
-        ]);
-        $create->handle($order, $data, $data['items'], Actor::admin($request->user()));
+        ]));
+        // "Ship all remaining items": the server counts what's left (CreateShipment, under the lock).
+        $create->handle($order, $data, $request->boolean('all') ? null : $data['items'], Actor::admin($request->user()));
 
         return back()->with('success', 'Shipment added.');
     }
@@ -898,6 +904,35 @@ class OrdersController extends Controller
         }
 
         return $actions;
+    }
+
+    /**
+     * Tells apart lines of the same product and variant ("Flash sale price" / "Regular price" when a
+     * flash allowance split the units, else the line's own details); null for a line with no twin.
+     * Sets with different pieces are told apart by their pieces, so they get no label from here.
+     *
+     * @param  Collection<int, OrderItem>  $lines  the order's top-level lines
+     */
+    protected function twinLabel(OrderItem $item, Collection $lines): ?string
+    {
+        $twins = $lines->filter(fn (OrderItem $l) => $l->id !== $item->id && $l->name === $item->name && (string) $l->variant_title === (string) $item->variant_title);
+        if ($twins->isEmpty()) {
+            return null;
+        }
+        $details = implode(', ', $item->details());
+        if ($details !== '' && $twins->every(fn (OrderItem $l) => implode(', ', $l->details()) !== $details)) {
+            return $details;
+        }
+        $type = (string) (((array) $item->price_source)['type'] ?? 'base');
+        if ($twins->every(fn (OrderItem $l) => (string) (((array) $l->price_source)['type'] ?? 'base') !== $type)) {
+            return match ($type) {
+                'flash_sale' => __('Flash sale price'),
+                'base' => __('Regular price'),
+                default => $this->priceSource($item)['label'],
+            };
+        }
+
+        return $details !== '' ? $details : null;
     }
 
     /** @return array{type: string, label: string|null} */

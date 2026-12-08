@@ -6,7 +6,6 @@ namespace Sunrice\Commerce\Orders\Actions;
 
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Models\Order;
-use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Orders\Models\Shipment;
 use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Support\DomainException;
@@ -33,11 +32,8 @@ class MarkPickedUp
         if (! $this->allowed($order)) {
             throw new DomainException('Only paid pickup orders that are not picked up yet can be marked picked up.');
         }
-        $items = $order->items()->whereNull('parent_id')->where('requires_shipping', true)->get()
-            ->filter(fn (OrderItem $item) => $item->unfulfilled() > 0)
-            ->map(fn (OrderItem $item) => ['order_item_id' => $item->id, 'quantity' => $item->unfulfilled()])
-            ->values()->all();
 
-        return $this->shipments->handle($order, ['courier_name' => (string) ($order->meta('pickup.name') ?: __('commerce::checkout.order.pickup'))], $items, $actor);
+        // Everything left, counted by CreateShipment under the order lock.
+        return $this->shipments->handle($order, ['courier_name' => (string) ($order->meta('pickup.name') ?: __('commerce::checkout.order.pickup'))], null, $actor);
     }
 }

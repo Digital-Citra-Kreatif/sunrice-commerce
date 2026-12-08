@@ -257,6 +257,26 @@ hold and have something to ship:
 
 - a courier preset (or a free-text courier name), service, tracking number and cost;
 - the items and quantities in it, at most what's left to ship (partial shipments are fine).
+  Pass `null` as the items to ship everything left: the action counts each line's
+  `unfulfilled()` (bought − refunded − already shipped) itself, under the order lock.
+
+**Admin "Add shipment" dialog.** A normal parcel needs only courier, service and tracking: the
+parcel defaults to **Ship all remaining items (N)** (id: *Kirim semua barang tersisa (N)*; N = units
+left), and the form posts `all: true` with no quantities, so the server works out what's left
+(`OrdersController::storeShipment` → `CreateShipment::handle(..., null, ...)`); quantities sent
+alongside `all` are ignored. **Ship only some items** (*Kirim sebagian barang*, a disclosure
+button with `aria-expanded`/`aria-controls`) opens one row per order line with a quantity
+defaulting to what's left (0 to that; errors show under the row); pressing it again goes back to
+all. An order with one line and one unit left shows just that item, no choice. The Add shipment
+button is hidden once nothing is left to ship (and on pickup orders, which use Picked up).
+
+Fulfilment is tracked per order line (`fulfilled_quantity`), so two lines of the same product
+and variant stay two rows. They come from checkout, for example a flash sale's per-customer
+allowance: the first units at the sale price, the rest at the regular price, each its own line.
+The order page sends a `twin_label` for such lines ("Flash sale price" / "Regular price", or the
+line's own details when those differ), and set lines list their pieces under the name
+(`components[].piece`, "Senja Sofa · Oatmeal Linen / 3-Seater, Lembah Coffee Table · Travertine";
+a count when a set holds several of one piece), so packers know what goes in the box.
 
 The tracking URL comes from the courier preset. The fulfilment status follows, the timeline gets a
 customer-visible line, and `ShipmentCreated` emails "order shipped" with the tracking link.

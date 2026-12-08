@@ -34,6 +34,7 @@ export interface InertiaForm<T extends Record<string, unknown>> {
     patch: (url: string, options?: Record<string, unknown>) => void;
     delete: (url: string, options?: Record<string, unknown>) => void;
     reset: (...fields: string[]) => void;
+    clearErrors: (...fields: string[]) => void;
     transform: (callback: (data: T) => Record<string, unknown>) => void;
 }
 

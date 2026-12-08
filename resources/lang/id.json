@@ -2156,5 +2156,12 @@
     "Map pin": "Pin peta",
     "Delivery pin": "Pin pengiriman",
     "Apply the best listed voucher automatically": "Terapkan voucher toko terbaik otomatis",
-    "In the cart and at checkout, the vouchers shown to shoppers that save them the most are applied for them. Shoppers can remove one. Private codes never apply by themselves.": "Di keranjang dan checkout, voucher yang ditampilkan ke pembeli dan paling hemat untuk mereka langsung dipakai. Pembeli bisa melepasnya. Kode privat tidak pernah dipakai otomatis."
+    "In the cart and at checkout, the vouchers shown to shoppers that save them the most are applied for them. Shoppers can remove one. Private codes never apply by themselves.": "Di keranjang dan checkout, voucher yang ditampilkan ke pembeli dan paling hemat untuk mereka langsung dipakai. Pembeli bisa melepasnya. Kode privat tidak pernah dipakai otomatis.",
+    "Ship all remaining items (:count)": "Kirim semua barang tersisa (:count)",
+    "Ship all remaining items": "Kirim semua barang tersisa",
+    "Ship only some items": "Kirim sebagian barang",
+    "Only :count left to ship.": "Sisa yang perlu dikirim hanya :count.",
+    "Enter a whole number.": "Masukkan bilangan bulat.",
+    "Flash sale price": "Harga flash sale",
+    "Regular price": "Harga normal"
 }
