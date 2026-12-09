@@ -305,3 +305,25 @@ it('refuses an online store order without any payment method', function () {
     $this->get('/checkout')->assertSee('Tidak ada metode pembayaran');
     $this->post('/checkout', [...checkoutInput(), 'action' => 'place'])->assertSessionHasErrors(['payment_method']);
 });
+
+it('opens the links inside the terms dialog in a new tab without touching the stored page', function () {
+    cartWith([[$this->mug, 1]]);
+    Blueprint::query()->create(['handle' => 'legal', 'title' => 'Legal', 'fields' => [
+        ['handle' => 'body', 'type' => 'rich_text', 'label' => 'Body'],
+    ]]);
+    $pages = Collection::query()->create(['handle' => 'legal', 'title' => 'Legal', 'blueprint' => 'legal', 'route' => '/legal/{slug}']);
+    $terms = app(CreateEntry::class)->handle($pages, [
+        'title' => 'Store terms', 'slug' => 'terms',
+        'data' => ['body' => '<p><a href="mailto:hello@example.test">mail</a> <a href="https://example.test/returns">returns</a></p>'],
+    ]);
+    app(PublishEntry::class)->handle($terms->fresh());
+    app(StoreSettings::class)->saveSection('checkout', ['terms_page' => $terms->entry_id]);
+
+    $document = HTMLDocument::createFromString($this->get('/checkout')->assertOk()->getContent(), LIBXML_NOERROR);
+    $links = $document->querySelectorAll('#checkout-terms-dialog .commerce-prose a');
+
+    expect($links->length)->toBe(2)
+        ->and($links[0]->getAttribute('target'))->toBeNull()
+        ->and($links[1]->getAttribute('target'))->toBe('_blank')
+        ->and($links[1]->getAttribute('rel'))->toBe('noopener');
+});

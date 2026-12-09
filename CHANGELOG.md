@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.124 (2026-12-09)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate.
+
+### Changed
+
+- **Links in the checkout terms popup open in a new tab** (`target="_blank" rel="noopener"` plus a visually hidden "(opens in a new tab)" / "(terbuka di tab baru)"), added at render time by `Support\DialogLinks::newTab()`: following one no longer leaves the checkout. `mailto:`, `tel:` and `#anchor` links stay as they are; the stored page is untouched. New lang key `storefront.dialog.new_tab`.
+- **A sold-out line now says it was removed**: "Teduh Bed (Natural Teak / Queen) is out of stock and was removed from your cart." / "… habis dan sudah dihapus dari keranjang Anda." (cart page, drawer and checkout, from the one calculation notice). A line that is only lowered keeps "Only N of X left." New lang key `storefront.availability.out_of_stock_removed`.
+
 ## 0.6.123 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle).

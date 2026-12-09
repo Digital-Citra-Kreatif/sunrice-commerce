@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'dialog' => ['close' => 'Close'],
+    'dialog' => ['close' => 'Close', 'new_tab' => 'opens in a new tab'],
     'money' => ['decimal' => '.', 'thousand' => 'K', 'million' => 'M', 'billion' => 'B'],
     'vouchers' => [
         'title' => 'Store vouchers',
@@ -418,6 +418,7 @@ return [
         'feature_off' => 'The cart is closed.',
         'gift_card_off' => "Gift cards can't be bought right now.",
         'out_of_stock' => ':product is out of stock.',
+        'out_of_stock_removed' => ':product is out of stock and was removed from your cart.',
         'stock_changed' => 'Product stock has changed. Please check the quantities in your cart or order.',
         'not_enough_stock' => 'Only :count of :product left.',
         'digital_quantity_limit' => 'Only one unit of :product per order.',
