@@ -1,5 +1,5 @@
 {{--
-    Where a delivery order goes (0.6.128, after the summary of order received, payment received, order changed and
+    Where a delivery order goes (0.6.129, after the summary of order received, payment received, order changed and
     payment link): the name and address, the delivery option and its estimate, as label / value rows. Pickup orders
     and orders without an address show nothing (their part says where to collect). $order, $lang.
 --}}

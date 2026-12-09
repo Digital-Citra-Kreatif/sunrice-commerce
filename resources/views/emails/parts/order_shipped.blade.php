@@ -1,5 +1,5 @@
 {{--
-    Order shipped (0.6.128): the courier, service and tracking number, the delivery estimate and the address in label /
+    Order shipped (0.6.129): the courier, service and tracking number, the delivery estimate and the address in label /
     value rows, then what to do at delivery. The button tracks the parcel when the courier has a tracking link.
 --}}
 @php($shipment = $context['shipment'] ?? null)

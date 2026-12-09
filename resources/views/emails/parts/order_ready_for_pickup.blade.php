@@ -1,5 +1,5 @@
 {{--
-    Ready for pickup (MarkReadyForPickup, 0.6.128): where to collect the order, the location's instructions (hours…),
+    Ready for pickup (MarkReadyForPickup, 0.6.129): where to collect the order, the location's instructions (hours…),
     and what to bring.
 --}}
 @if ($order?->isPickup())

@@ -33,7 +33,7 @@ class EmailSettings
 
     /**
      * A text (subject, heading, intro, preheader, action) in a language: the stored one, else the default translation.
-     * $states pick a closer default where the email has one, the first found wins (0.6.128: `order_received.to_pay.subject`
+     * $states pick a closer default where the email has one, the first found wins (0.6.129: `order_received.to_pay.subject`
      * for an order still to be paid by transfer, `paid_pickup` before `paid`); a text the store saved wins in every state.
      *
      * @param  array<string, string|int>  $replace

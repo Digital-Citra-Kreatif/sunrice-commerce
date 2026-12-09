@@ -1,6 +1,6 @@
 {{--
     Every store email, in the shared frame (x-sunrice-mail::layout from Sunrice Account; the store's logo, brand
-    color, address and contacts come from Notifications\StoreMailFrame). In order (0.6.128): the heading, "Hi Budi,"
+    color, address and contacts come from Notifications\StoreMailFrame). In order (0.6.129): the heading, "Hi Budi,"
     (customer emails), the one-sentence opening, the email's own part (commerce::emails.parts.{key} or one set with
     Commerce::emailTemplate(): the context and what happens next), the button and a quieter second link, the order
     summary for order emails, where it goes (emails.parts.delivery), then "Questions? Reply…" (customer emails).

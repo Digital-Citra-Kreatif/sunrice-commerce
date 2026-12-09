@@ -18,7 +18,7 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\StockAlerts\Models\StockAlert;
 
 /*
- * The words of the store emails (0.6.128): a specific subject, a preview line that adds the next fact, "Hi Rina,",
+ * The words of the store emails (0.6.129): a specific subject, a preview line that adds the next fact, "Hi Rina,",
  * the context from the order or product (hidden without data), what happens next with the button, and how to reach
  * the store; staff stock emails say what used the stock, the other options and what shoppers see.
  */

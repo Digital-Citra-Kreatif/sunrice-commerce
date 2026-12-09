@@ -1,5 +1,5 @@
 {{--
-    Order received (0.6.128): what happens next. To pay by transfer: the amount and deadline, the accounts, the
+    Order received (0.6.129): what happens next. To pay by transfer: the amount and deadline, the accounts, the
     unique code and "I have paid", in a panel; a gateway payment: the amount and deadline (the button pays). Paid:
     "We'll email you when it ships" (pickup: when it's ready to collect). $payment (StoreEmail::pendingPayment()), $states.
 --}}

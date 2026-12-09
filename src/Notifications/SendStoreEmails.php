@@ -85,7 +85,7 @@ class SendStoreEmails
         $events->listen(OrderFailed::class, fn (OrderFailed $e) => app(Notifier::class)->send('payment_failed', $e->order));
         $events->listen(PaymentLinkRequested::class, fn (PaymentLinkRequested $e) => app(Notifier::class)->send('payment_link', $e->order));
         $events->listen(DownloadsGranted::class, fn (DownloadsGranted $e) => app(Notifier::class)->send('downloads_ready', $e->order, ['grants' => $e->grants]));
-        // The stock movement that crossed the line (0.6.128): the email names the order or the staff change behind it.
+        // The stock movement that crossed the line (0.6.129): the email names the order or the staff change behind it.
         $events->listen(StockLow::class, fn (StockLow $e) => app(Notifier::class)->send('staff_low_stock', $e->variant, self::stockContext($e->variant->id, $e->after)));
         $events->listen(StockOut::class, fn (StockOut $e) => app(Notifier::class)->send('staff_out_of_stock', $e->variant, self::stockContext($e->variant->id, $e->after)));
     }

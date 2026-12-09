@@ -82,7 +82,7 @@ Emails about an order have a button: the order page for customers (the pay page 
 
 ## What each email says
 
-Every email follows one shape (0.6.128):
+Every email follows one shape (0.6.129):
 
 1. **Subject**: the key fact ("Your order ORD-… : please pay Rp5.805.335", "Sold out: Aruna Dining
    Chair · Natural Teak").

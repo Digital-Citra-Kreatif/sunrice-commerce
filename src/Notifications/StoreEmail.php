@@ -46,7 +46,7 @@ class StoreEmail extends Notification implements ShouldQueue
     public const SUMMARY_KEYS = ['order_received', 'payment_received', 'order_completed', 'order_cancelled', 'quote_received', 'quote_ready', 'payment_link', 'order_updated',
         'staff_new_order', 'staff_new_quote', 'staff_order_cancelled', 'staff_paid_after_cancel', 'balance_reminder', 'staff_balance_overdue'];
 
-    /** The customer emails that end with where the order goes (0.6.128, emails.parts.delivery: the address, the method, the estimate). */
+    /** The customer emails that end with where the order goes (0.6.129, emails.parts.delivery: the address, the method, the estimate). */
     public const DELIVERY_KEYS = ['order_received', 'payment_received', 'order_updated', 'payment_link'];
 
     /** @param  array<string, mixed>  $context */
@@ -134,7 +134,7 @@ class StoreEmail extends Notification implements ShouldQueue
             'number' => $this->order?->displayNumber() ?? '',
             'name' => $this->order->customer_name ?? $this->customer?->realName() ?? '',
             'first_name' => $this->firstName() ?? '',
-            'product' => (string) ($this->context['product'] ?? $stock?->title ?? ''),
+            'product' => (string) ($this->context['product'] ?? $stock->title ?? ''),
             // A flash sale reminder (0.6.43): the sale and when it ends.
             'sale' => $this->context['sale'] ?? '',
             'ends' => $this->context['ends'] ?? '',
@@ -148,7 +148,7 @@ class StoreEmail extends Notification implements ShouldQueue
             // A campaign that was not sent (0.6.69): its name and when it was due.
             'campaign' => $this->context['campaign'] ?? '',
             'due' => $this->context['due'] ?? '',
-            // 0.6.128: the facts the texts can name.
+            // 0.6.129: the facts the texts can name.
             'total' => $this->order !== null && ! $this->order->awaitsPrices() ? $money->format($this->order->total) : '',
             'amount' => $payment !== null ? $money->format((int) ($instructions['amount'] ?? $payment->amount)) : '',
             'deadline' => $payment?->expires_at !== null ? commerce_time($payment->expires_at, 'j F Y, H:i', locale: $this->lang) : '',
@@ -189,17 +189,17 @@ class StoreEmail extends Notification implements ShouldQueue
             'store' => ['name' => commerce_store_name(), 'url' => url('/'), 'logo' => self::logoUrl()],
             'brand' => self::brandColor(),
             'body' => app(Templates::class)->bodyView($this->key),
-            // The shared frame (0.6.113): logo, color, footer; the inbox preview line (0.6.128: its own text, adding the
+            // The shared frame (0.6.113): logo, color, footer; the inbox preview line (0.6.129: its own text, adding the
             // next fact; else the opening line); whether a frame of the site's own (an override of emails/store,
             // Commerce::emailTemplate()) needs the old mail theme (Templates::legacyFrame()).
             'mailFrame' => app(MailFrames::class)->frame($this->lang),
-            'preheader' => MailText::plain($preheader !== '' ? $preheader : $intro),
+            'preheader' => MailText::plain((string) $preheader !== '' ? $preheader : $intro),
             'legacyFrame' => app(Templates::class)->legacyFrame(),
         ];
     }
 
     /**
-     * Which version of the default texts fits (0.6.128), closest first: an order still to be paid by transfer
+     * Which version of the default texts fits (0.6.129), closest first: an order still to be paid by transfer
      * (`to_pay`), paid (`paid`, `paid_pickup`), a shipment with a tracking link (`tracked`), a gift card with its
      * sender's name (`from`), a sold-out variant shoppers can still order (`backorder`)…
      *
@@ -368,7 +368,7 @@ class StoreEmail extends Notification implements ShouldQueue
     }
 
     /**
-     * A second, quieter link under the button (0.6.128): the order page when the button tracks the parcel or opens
+     * A second, quieter link under the button (0.6.129): the order page when the button tracks the parcel or opens
      * the gateway, the product on the store for stock emails.
      *
      * @param  array<string, string>  $replace

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Email toko (Notifications\StoreEmail, docs/emails.md). Lihat lang/en/emails.php untuk susunannya: subject, heading,
- * intro (kalimat pembuka), preheader (teks pratinjau di kotak masuk), action (tombol), dan teks per keadaan (0.6.128).
+ * intro (kalimat pembuka), preheader (teks pratinjau di kotak masuk), action (tombol), dan teks per keadaan (0.6.129).
  */
 return [
     'sent' => 'Email :email terkirim',
