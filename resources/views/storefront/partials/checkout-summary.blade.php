@@ -47,4 +47,18 @@
 @if (config('commerce.storefront.free_shipping_progress.checkout', false))
     <x-commerce::free-shipping-progress :cart="$cart" />
 @endif
+{{-- 0.6.128: points in use are a removable tag, like an applied voucher (same chip). The x switches "Use points" off: commerce.js
+     unticks the switch and refreshes; without JS the button posts action=remove_points. The "Paid with points" total line stays, as vouchers keep theirs. --}}
+@php($pointsUsed = (int) ($state->data['loyalty']['used'] ?? 0))
+@php($pointsAdjustment = $state->adjustmentsOfType('points')[0] ?? null)
+@if ($pointsUsed > 0 && $pointsAdjustment !== null)
+    <ul class="commerce-summary-vouchers__codes commerce-summary__points" aria-label="{{ __('commerce::checkout.points.chip_list') }}" data-commerce-points-chip>
+        <li class="commerce-voucher-chip">
+            <span class="commerce-voucher-chip__code">{{ __('commerce::checkout.points.chip_label') }}</span>
+            <span class="commerce-voucher-chip__amount">· {{ __('commerce::checkout.points.chip_points', ['points' => number_format($pointsUsed, 0, ',', '.')]) }} -{{ $money->format($pointsAdjustment->amount) }}</span>
+            <button type="submit" name="action" value="remove_points" class="commerce-voucher-chip__remove" data-commerce-points-remove
+                aria-label="{{ __('commerce::checkout.points.chip_remove') }}">@include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'close'])</button>
+        </li>
+    </ul>
+@endif
 @include(\Sunrice\Commerce\Storefront\Layout::view('partials.totals'), ['state' => $state, 'atCheckout' => true])

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.128 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
+
+### Changed
+
+- **Checkout: points in use show as a removable tag in the order summary, like an applied voucher.** The tag reads "Points · 12.000 pts -Rp12.000 ×" and uses the voucher chip's markup and styles. The × does what switching "Use points" off does (the switch turns off and the totals refresh); without JavaScript it posts `action=remove_points`. The "Paid with points" line in the totals stays, as vouchers keep theirs. New lang keys `checkout.points.chip_list`, `chip_label`, `chip_points`, `chip_remove` (en + id).
+
+## 0.6.127 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
+
+### Fixed
+
+- **Admin lists: the "Clear" button no longer drops to a second line next to a filter tag.** On the Reviews list at 1440 px, with "Product: Senja Sofa ×" showing, "Clear" wrapped under the filters. The search box now shrinks a little to make room (it still grows to its usual width when there's space) and wraps gracefully only when the row is really full.
+
 ## 0.6.126 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Re-publish the theme assets (`commerce.js`) if you publish them. Nothing to migrate.

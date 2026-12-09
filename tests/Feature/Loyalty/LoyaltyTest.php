@@ -301,3 +301,25 @@ it('earns on the bulk price, and a refund takes back its share of what was earne
     app(RecordRefund::class)->handle($order, 90000, [], null, false, Actor::system());
     expect($this->customer->fresh()->loyalty_points)->toBe(9000 - intdiv(9000 * 90000, 190000));
 });
+
+it('shows points in use as a removable tag in the checkout summary, and the tag removes them without JS', function () {
+    app(Wallet::class)->credit($this->customer, 200000, 'adjust');
+    cartWith([[$this->mug, 2]]);
+    $input = checkoutInput();
+    unset($input['payment_method']);
+
+    $this->post('/checkout', [...$input, 'action' => 'update_points', 'use_points' => '0'])->assertRedirect('/checkout#checkout-points');
+    $off = (string) $this->postJson('/checkout/refresh', [...$input, 'use_points' => '0'])->assertOk()->json('summary');
+    expect($off)->not->toContain('data-commerce-points-chip');
+
+    $on = (string) $this->postJson('/checkout/refresh', [...$input, 'use_points' => '1'])->assertOk()->json('summary');
+    expect($on)->toContain('data-commerce-points-chip')->toContain('commerce-voucher-chip__remove')
+        ->toContain('aria-label="'.__('commerce::checkout.points.chip_remove').'"')->toContain('value="remove_points"')
+        // the "Paid with points" total line stays, like vouchers keep theirs
+        ->toContain(__('commerce::storefront.cart.points_used'));
+
+    $this->post('/checkout', [...$input, 'action' => 'update_points', 'use_points' => '1'])->assertRedirect('/checkout#checkout-points');
+    expect($this->get('/checkout')->assertOk()->getContent())->toContain('data-commerce-points-chip');
+    $this->post('/checkout', [...$input, 'action' => 'remove_points', 'use_points' => '1'])->assertRedirect('/checkout#checkout-points');
+    expect($this->get('/checkout')->assertOk()->getContent())->not->toContain('data-commerce-points-chip');
+});
