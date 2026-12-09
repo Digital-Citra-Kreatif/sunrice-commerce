@@ -132,3 +132,22 @@ it('returns to the address book after a delete, not to the regions API the form 
         ->assertRedirect('/account/addresses')
         ->assertSessionHas('commerce.success');
 });
+
+it('asks with the store dialog before declining a quote or deleting an address, never the browser confirm', function () {
+    $root = dirname(__DIR__, 3).'/resources/views/storefront';
+
+    foreach (['order/confirmation', 'account/address-card'] as $view) {
+        $source = file_get_contents("{$root}/{$view}.blade.php");
+        expect($source)->not->toContain('confirm(')
+            ->and($source)->toContain('data-commerce-confirm')
+            ->and($source)->toContain('partials.confirm-dialog');
+    }
+
+    $dialog = file_get_contents("{$root}/partials/confirm-dialog.blade.php");
+    expect($dialog)->toContain('<dialog')->toContain('data-commerce-confirm-cancel')->toContain('type="submit"');
+
+    foreach (['en' => ['Decline this quote?', 'Decline quote', 'Delete this address?', 'Delete address'], 'id' => ['Tolak penawaran ini?', 'Tolak penawaran', 'Hapus alamat ini?', 'Hapus alamat']] as $locale => $lines) {
+        app()->setLocale($locale);
+        expect([__('commerce::checkout.quote.decline_confirm'), __('commerce::checkout.quote.decline_button'), __('commerce::account.addresses.delete_confirm'), __('commerce::account.addresses.delete_button')])->toBe($lines);
+    }
+});

@@ -23,8 +23,9 @@
                 <div class="commerce-order__quote-actions">
                     <form method="POST" action="{{ commerce_url('commerce.quote.accept', ['key' => $order->order_key]) }}">@csrf
                         <button type="submit" class="commerce-button commerce-button--primary">{{ __('commerce::checkout.quote.accept') }}</button></form>
-                    <form method="POST" action="{{ commerce_url('commerce.quote.decline', ['key' => $order->order_key]) }}" onsubmit="return confirm(@js(__('commerce::checkout.quote.decline_confirm')))">@csrf
-                        <button type="submit" class="commerce-link commerce-link--action">{{ __('commerce::checkout.quote.decline') }}</button></form>
+                    <form method="POST" action="{{ commerce_url('commerce.quote.decline', ['key' => $order->order_key]) }}" data-commerce-confirm>@csrf
+                        <button type="submit" class="commerce-link commerce-link--action" data-commerce-confirm-open aria-haspopup="dialog">{{ __('commerce::checkout.quote.decline') }}</button>
+                        @include($L::view('partials.confirm-dialog'), ['id' => 'decline', 'title' => __('commerce::checkout.quote.decline_confirm'), 'text' => __('commerce::checkout.quote.decline_text'), 'confirm' => __('commerce::checkout.quote.decline_button')])</form>
                 </div>
             @endif
         @elseif ($order->isQuote() && $order->status === $S::REQUESTED)

@@ -1209,6 +1209,28 @@
         dismissOnBackdrop(dialog);
     });
 
+    // Forms that ask before something final (partials.confirm-dialog): the trigger opens the form's own <dialog>, only its
+    // confirm button submits. Delegated, so a list swapped in place (My Account's addresses) keeps working. Without
+    // JavaScript the trigger submits directly.
+    document.addEventListener('click', function (event) {
+        var target = typeof event.target?.closest === 'function' ? event.target : null;
+        var form = target?.closest('form[data-commerce-confirm]');
+        var dialog = form?.querySelector('[data-commerce-confirm-dialog]');
+        if (!form || typeof dialog?.showModal !== 'function') return;
+        var opener = target.closest('[data-commerce-confirm-open]');
+        if (opener && form.contains(opener)) {
+            event.preventDefault();
+            if (!dialog.open) dialog.showModal();
+            if (!dialog.dataset.commerceConfirmBound) {
+                dialog.dataset.commerceConfirmBound = '1';
+                dialog.addEventListener('close', function () { opener.focus({ preventScroll: true }); });
+                dismissOnBackdrop(dialog);
+            }
+        } else if (target.closest('[data-commerce-confirm-cancel]')) {
+            dialog.close();
+        }
+    });
+
     // Fills address inputs named prefix[key] (shipping_address[…], address[…]) from an address, region codes with their names.
     function fillAddressFields(address, fields, draftFields = fields) {
         fields.forEach(function (input) {
