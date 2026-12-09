@@ -80,7 +80,8 @@ final class StockFacts
 
         $sold = null;
         if ($pace) {
-            $sold = (int) -StockMovement::query()->where('variant_id', $variant->id)->where('reason', 'order')
+            // Net of what cancelled orders gave back in the same days, so a cancelled order isn't a sale.
+            $sold = (int) -StockMovement::query()->where('variant_id', $variant->id)->whereIn('reason', ['order', 'cancel'])
                 ->where('created_at', '>=', Carbon::now()->subDays(7))->sum('delta');
         }
 
