@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.131 (2026-12-09)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Fixed
+
+- **Low-stock email: "Sold in the last 7 days" no longer counts cancelled orders.** It summed every order that took stock; it now subtracts what cancelled orders gave back in the same days (on staging it read 41 for a chair mostly bought by cancelled test orders).
+- **Order emails' "Delivering to" rows don't repeat the delivery option** the summary above already shows: the address and the estimate only.
+
 ## 0.6.130 (2026-12-09)
 
 Update with `composer update sunrice/commerce sunrice/account` (Sunrice Account 0.3.10 greets account emails by first name too). Nothing to migrate or publish. Texts a store saved in Settings → Emails keep winning.

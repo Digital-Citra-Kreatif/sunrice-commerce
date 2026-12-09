@@ -11,9 +11,12 @@ use Sunrice\Commerce\Checkout\Actions\PlaceOrder;
 use Sunrice\Commerce\Checkout\CheckoutData;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
+use Sunrice\Commerce\Notifications\StockFacts;
 use Sunrice\Commerce\Notifications\StoreEmail;
+use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\Shipment;
+use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\StockAlerts\Models\StockAlert;
 
@@ -197,4 +200,13 @@ it('gives staff the low-stock threshold and the last week\'s sales', function ()
         ->toContain('Low-stock alert at')
         ->toContain('Sold in the last 7 days')
         ->toContain('Shoppers now see "Only 5 left" on the product page.');
+});
+
+it('doesn\'t count a cancelled order as a sale in the last week\'s pace', function () {
+    app(AdjustStock::class)->handle($this->mug, 20, true);
+    copyOrder($this->mug, 2, ['name' => 'Rina']);
+    $cancelled = copyOrder($this->mug, 3, ['name' => 'Rina']);
+    app(OrderStateMachine::class)->transition($cancelled, 'cancelled', Actor::admin());
+
+    expect(StockFacts::for($this->mug->fresh(), [], 'en', pace: true)->soldLastWeek)->toBe(2);
 });
