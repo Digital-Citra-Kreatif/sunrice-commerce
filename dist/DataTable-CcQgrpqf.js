@@ -1,6 +1,6 @@
-import { H, I as O, J as re, j as n, b as c, L as Pe, U as ze, t as a, X as V, N as Ae, O as Ee, Q as Re, V as je, W as Be, i as Le, Y as Me, Z as Ue, _ as Fe, $ as He } from "./main-JPjA6Wul.js";
+import { H, I as O, J as re, j as n, b as c, L as Pe, U as ze, t as a, X as V, N as Ae, O as Ee, Q as Re, V as je, W as Be, i as Le, Y as Me, Z as Ue, _ as Fe, $ as He } from "./main-D8K-VCRd.js";
 import { d as Oe } from "./orderBadges-D7bCVwSq.js";
-import { u as Ve } from "./ConfirmDialog-B7mskv2w.js";
+import { u as Ve } from "./ConfirmDialog-DX0k0l_k.js";
 const le = (t) => globalThis.Sunrice?.t?.(t) ?? t, se = [10, 25, 50, 100, 200];
 function $e(t, h = {}) {
   const r = { ...t, ...h }, g = {};
@@ -42,10 +42,10 @@ function Ze(t) {
     Popover: be,
     PopoverTrigger: pe,
     PopoverContent: ve
-  } = Ye, { meta: l, rows: i } = t, [y, z] = H(l.search ?? ""), [b, k] = H([]), W = t.visibleColumns !== void 0 && t.tableKey !== void 0, [N, ye] = H(t.visibleColumns), ke = qe(t.tableKey ?? "commerce-table", W ? { columns: t.visibleColumns } : null), Ne = (e, s) => {
-    const o = t.columns.map((m) => m.key).filter((m) => m === e ? s : (N ?? []).includes(m));
+  } = Ye, { meta: l, rows: i } = t, [y, z] = H(l.search ?? ""), [b, k] = H([]), W = t.visibleColumns !== void 0 && t.tableKey !== void 0, [x, ye] = H(t.visibleColumns), ke = qe(t.tableKey ?? "commerce-table", W ? { columns: t.visibleColumns } : null), xe = (e, s) => {
+    const o = t.columns.map((m) => m.key).filter((m) => m === e ? s : (x ?? []).includes(m));
     o.length !== 0 && (ye(o), ke.setColumns(o));
-  }, x = N ? t.columns.filter((e) => N.includes(e.key)) : t.columns, xe = x.filter((e) => e.type === "badge" && t.mobileBadgeColumns?.includes(e.key)), C = (t.bulkActions ?? []).length > 0 && t.bulkUrl !== void 0, A = i.data.map((e) => e.id).filter((e) => e !== void 0), E = t.filters ?? [], Z = E.filter((e) => e.type !== "chip"), Ce = Z.slice(0, ie), R = Z.slice(ie), j = (e) => (l.filters?.[e] ?? "") !== "", ee = R.filter((e) => j(e.key)).length, we = E.filter((e) => e.type === "chip" && j(e.key)), B = E.some((e) => j(e.key)) || !!l.search, L = O(l);
+  }, N = x ? t.columns.filter((e) => x.includes(e.key)) : t.columns, Ne = N.filter((e) => e.type === "badge" && t.mobileBadgeColumns?.includes(e.key)), C = (t.bulkActions ?? []).length > 0 && t.bulkUrl !== void 0, A = i.data.map((e) => e.id).filter((e) => e !== void 0), E = t.filters ?? [], Z = E.filter((e) => e.type !== "chip"), Ce = Z.slice(0, ie), R = Z.slice(ie), j = (e) => (l.filters?.[e] ?? "") !== "", ee = R.filter((e) => j(e.key)).length, we = E.filter((e) => e.type === "chip" && j(e.key)), B = E.some((e) => j(e.key)) || !!l.search, L = O(l);
   L.current = l;
   const d = (e) => {
     k([]), K.get(window.location.pathname, $e(L.current, e), { preserveState: !0, preserveScroll: !0, replace: !0, ...t.only ? { only: t.only } : {} });
@@ -69,13 +69,13 @@ function Ze(t) {
       /* @__PURE__ */ c(P, { value: Q, children: a(":filter: all", { filter: e.label }) }),
       e.options.filter((o) => o.value !== "").map((o) => /* @__PURE__ */ c(P, { value: o.value, children: o.label }, o.value))
     ] })
-  ] }, e.key), De = x.length + (C ? 1 : 0);
+  ] }, e.key), De = N.length + (C ? 1 : 0);
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-4", children: [
     /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2", children: [
       /* @__PURE__ */ n(
         "form",
         {
-          className: "commerce-table-search cm:relative cm:w-full cm:max-w-xs",
+          className: "commerce-table-search cm:relative cm:w-full cm:max-w-xs cm:sm:w-auto cm:sm:flex-[1_1_12rem]",
           role: "search",
           onSubmit: (e) => {
             e.preventDefault(), S(), d({ search: y.trim() });
@@ -160,9 +160,9 @@ function Ze(t) {
           t.columns.map((e) => /* @__PURE__ */ c(
             fe,
             {
-              checked: (N ?? []).includes(e.key),
+              checked: (x ?? []).includes(e.key),
               onSelect: (s) => s.preventDefault(),
-              onCheckedChange: (s) => Ne(e.key, s),
+              onCheckedChange: (s) => xe(e.key, s),
               children: e.label
             },
             e.key
@@ -185,7 +185,7 @@ function Ze(t) {
               onCheckedChange: (e) => k(e ? A : [])
             }
           ) }),
-          x.map((e) => /* @__PURE__ */ c(X, { "aria-sort": l.sort === e.key ? l.direction === "asc" ? "ascending" : "descending" : void 0, children: e.sortable ? /* @__PURE__ */ n(
+          N.map((e) => /* @__PURE__ */ c(X, { "aria-sort": l.sort === e.key ? l.direction === "asc" ? "ascending" : "descending" : void 0, children: e.sortable ? /* @__PURE__ */ n(
             "button",
             {
               type: "button",
@@ -222,12 +222,12 @@ function Ze(t) {
                       onCheckedChange: (u) => k((v) => u ? [...v, m] : v.filter((_) => _ !== m))
                     }
                   ) }),
-                  x.map((u, v) => {
+                  N.map((u, v) => {
                     const _ = t.renderCell?.(e, u), ne = _ === void 0 ? $(e[u.key]) : _;
                     return /* @__PURE__ */ n(D, { className: u.wrap ? "cm:min-w-44 cm:max-w-72 cm:whitespace-normal" : "cm:whitespace-nowrap", children: [
                       o && v === 0 ? /* @__PURE__ */ c(Xe, { href: o, className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: ne }) : ne,
                       v === 0 && (() => {
-                        const ae = Oe(xe.filter((f) => f.key !== u.key && e[f.key] != null), (f) => $(e[f.key]));
+                        const ae = Oe(Ne.filter((f) => f.key !== u.key && e[f.key] != null), (f) => $(e[f.key]));
                         return ae.length > 0 && /* @__PURE__ */ c("div", { "aria-hidden": "true", "data-mobile-badges": !0, className: "cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden", children: ae.map((f) => /* @__PURE__ */ c(Me, { children: t.renderCell?.(e, f) ?? $(e[f.key]) }, f.key)) });
                       })()
                     ] }, u.key);

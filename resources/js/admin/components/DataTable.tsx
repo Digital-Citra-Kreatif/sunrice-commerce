@@ -131,7 +131,7 @@ export function DataTable(props: DataTableProps) {
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-4">
             <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
-                <form className="commerce-table-search cm:relative cm:w-full cm:max-w-xs" role="search"
+                <form className="commerce-table-search cm:relative cm:w-full cm:max-w-xs cm:sm:w-auto cm:sm:flex-[1_1_12rem]" role="search"
                     onSubmit={(e: React.FormEvent) => { e.preventDefault(); stopTyping(); visit({ search: search.trim() }); }}>
                     <SearchIcon className="cm:pointer-events-none cm:absolute cm:top-1/2 cm:left-2.5 cm:size-4 cm:-translate-y-1/2 cm:text-muted-foreground" />
                     <Input ref={searchInput} type="search" className="commerce-table-search__input cm:pl-9 cm:pr-9" value={search} aria-label={t('Search')}

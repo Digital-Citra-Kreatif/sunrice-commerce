@@ -1,4 +1,4 @@
-import { R as r, t as f, b as s, c as k, j as d } from "./main-JPjA6Wul.js";
+import { R as r, t as f, b as s, c as k, j as d } from "./main-D8K-VCRd.js";
 function E(t, e = {}) {
   if (typeof t != "string")
     return { ...e, ...t, title: t.title || e.title || "" };
