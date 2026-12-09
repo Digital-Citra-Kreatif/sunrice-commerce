@@ -200,7 +200,8 @@ it('lets staff see and adjust points, never below zero, and forgets them on anon
     $this->put("/admin/commerce/loyalty/{$this->customer->id}", ['values' => ['points' => 2500, 'note' => 'Sorry for the delay']])->assertSessionHasNoErrors();
     $this->put("/admin/commerce/loyalty/{$this->customer->id}", ['values' => ['points' => -5000]])->assertSessionHasErrors('values.points');
     expect($this->customer->fresh()->loyalty_points)->toBe(2500);
-    $this->get('/admin/commerce/loyalty')->assertOk()->assertInertia(fn ($p) => $p->where('rows.data.0.email', 'rina@example.com')->where('rows.data.0.loyalty_points', '2.500'));
+    $this->get('/admin/commerce/loyalty')->assertRedirect('/admin/commerce/loyalty/earning');
+    $this->get('/admin/commerce/loyalty/customers')->assertOk()->assertInertia(fn ($p) => $p->where('customers.rows.data.0.email', 'rina@example.com')->where('customers.rows.data.0.loyalty_points', '2.500'));
     $this->get("/admin/commerce/loyalty/{$this->customer->id}")->assertOk();
 
     app(AnonymizeCustomer::class)->handle($this->customer->fresh());

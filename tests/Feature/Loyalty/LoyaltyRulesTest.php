@@ -478,7 +478,8 @@ it('shows how points are earned and spent, what expires soon and each movement o
 
 it('lets staff manage earning rules in the admin, and validates them', function () {
     actingAsUserWith(['commerce.loyalty.manage'], 'rules@example.com');
-    $this->get('/admin/commerce/loyalty/rules')->assertOk()->assertInertia(fn ($p) => $p->component('Commerce/Shared/ResourceIndex')->where('title', 'Loyalty rules'));
+    $this->get('/admin/commerce/loyalty/rules')->assertRedirect('/admin/commerce/loyalty/earning');
+    $this->get('/admin/commerce/loyalty/earning')->assertOk()->assertInertia(fn ($p) => $p->component('Commerce/Loyalty/Section')->where('form', null));
     $this->get('/admin/commerce/loyalty/rules/create')->assertOk()->assertInertia(fn ($p) => $p->component('Commerce/Shared/SchemaForm'));
 
     $this->post('/admin/commerce/loyalty/rules', ['values' => ['name' => 'Sofas', 'active' => true, 'type' => 'rate', 'percent' => 120, 'audience' => 'everyone']])
@@ -492,11 +493,11 @@ it('lets staff manage earning rules in the admin, and validates them', function 
     // toEqual: MySQL's JSON type stores an object's keys in its own order.
     expect($rule->percent)->toBe(500)->and($rule->targets)->toEqual([['type' => 'term', 'id' => $this->sofas->id]]);
 
-    $this->get('/admin/commerce/loyalty/rules')->assertInertia(fn ($p) => $p->where('rows.data.0.earns', '5%')->where('rows.data.0.status', 'Active'));
+    $this->get('/admin/commerce/loyalty/earning')->assertInertia(fn ($p) => $p->where('rules.rows.data.0.earns', '5%')->where('rules.rows.data.0.summary', '5% on Sofas, always')->where('rules.rows.data.0.status', 'Active'));
     $this->put("/admin/commerce/loyalty/rules/{$rule->id}", ['values' => ['name' => 'Double', 'active' => true, 'type' => 'multiplier', 'multiplier' => 2, 'audience' => 'everyone']])
         ->assertSessionHasNoErrors();
     expect($rule->fresh())->type->toBe('multiplier')->multiplier->toBe(200)->percent->toBe(0);
-    $this->delete("/admin/commerce/loyalty/rules/{$rule->id}")->assertRedirect('/admin/commerce/loyalty/rules');
+    $this->delete("/admin/commerce/loyalty/rules/{$rule->id}")->assertRedirect('/admin/commerce/loyalty/earning');
     expect(LoyaltyRule::query()->count())->toBe(0);
 
     actingAsUserWith(['commerce.customers.view'], 'nope@example.com');
@@ -633,4 +634,111 @@ it('answers a gift card code in the gift card box: errors under the field, succe
     $this->get('/account/points')->assertOk()
         ->assertSeeInOrder(['id="gift-card"', idText('commerce::account.points.gift_card.redeemed', ['points' => '50.000', 'value' => 'Rp50.000']), 'name="code"'], false)
         ->assertDontSee('commerce-message--success" role="status">'.e(idText('commerce::account.points.gift_card.redeemed', ['points' => '50.000', 'value' => 'Rp50.000'])).'</p>'."\n".'        ', false);
+});
+
+describe('Shop → Loyalty (tabs)', function () {
+    it('shows each tab to the staff with its permission', function () {
+        actingAsUserWith(['commerce.settings.loyalty'], 'settings@example.com');
+        $this->get('/admin/commerce/loyalty/earning')->assertOk()->assertInertia(fn ($p) => $p->component('Commerce/Loyalty/Section')
+            ->where('tabs', fn ($t) => collect($t)->pluck('key')->all() === ['earning', 'spending', 'bonuses', 'expiry', 'gift-cards'])
+            ->where('form.fields', fn ($f) => collect($f)->pluck('handle')->all() === ['earn_percent', 'min_subtotal', 'max_points', 'include', 'exclude'])
+            ->where('form.action', '/admin/commerce/loyalty/settings/earning')->where('rules', null)->where('check.url', 'commerce/loyalty/check'));
+        $this->get('/admin/commerce/loyalty/spending')->assertInertia(fn ($p) => $p->where('form.fields', fn ($f) => collect($f)->pluck('handle')->all()
+            === ['redeem_min_points', 'redeem_max_points', 'redeem_max_percent', 'redeem_min_order', 'redeem_step', 'redeem_exclude_sale']));
+        $this->get('/admin/commerce/loyalty/bonuses')->assertInertia(fn ($p) => $p->where('form.fields', fn ($f) => collect($f)->pluck('handle')->all()
+            === ['bonus_signup', 'bonus_first_order', 'bonus_review', 'bonus_review_verified']));
+        $this->get('/admin/commerce/loyalty/expiry')->assertInertia(fn ($p) => $p->where('form.fields', fn ($f) => collect($f)->pluck('handle')->all()
+            === ['expiry_days', 'expiry_reminder_days', 'show_on_product'])->missing('emails'));
+        $this->get('/admin/commerce/loyalty/gift-cards')->assertInertia(fn ($p) => $p->where('giftCards', null)
+            ->where('form.fields', fn ($f) => collect($f)->pluck('handle')->all() === ['gift_card_valid_days', 'gift_card_points_expiry_days']));
+        $this->get('/admin/commerce/loyalty/customers')->assertForbidden();
+
+        actingAsUserWith(['commerce.loyalty.manage'], 'manager@example.com');
+        $this->get('/admin/commerce/loyalty/earning')->assertInertia(fn ($p) => $p->where('form', null)->has('rules.rows')
+            ->where('tabs', fn ($t) => collect($t)->pluck('key')->all() === ['earning', 'customers']));
+        $this->get('/admin/commerce/loyalty/spending')->assertForbidden();
+        $this->put('/admin/commerce/loyalty/settings/spending', ['values' => ['redeem_step' => 1000]])->assertForbidden();
+
+        actingAsUserWith(['commerce.gift-cards.manage'], 'cards@example.com');
+        $this->get('/admin/commerce/loyalty')->assertRedirect('/admin/commerce/loyalty/gift-cards');
+        $this->get('/admin/commerce/loyalty/earning')->assertForbidden();
+
+        actingAsUserWith(['commerce.settings.loyalty', 'commerce.settings.emails'], 'emails@example.com');
+        $this->get('/admin/commerce/loyalty/expiry')->assertInertia(fn ($p) => $p->where('emails', fn ($e) => collect($e)->pluck('href')->all()
+            === ['commerce/settings/emails/points_earned', 'commerce/settings/emails/points_expiring']));
+        $this->get('/admin/commerce/loyalty/nope')->assertNotFound();
+    });
+
+    it('sends the old pages to their tab, and leaves loyalty out of the settings menu', function () {
+        actingAsUserWith(['commerce.settings.loyalty', 'commerce.settings.general', 'commerce.loyalty.manage', 'commerce.gift-cards.manage'], 'all@example.com');
+        $this->get('/admin/commerce/settings/loyalty')->assertRedirect('/admin/commerce/loyalty/earning');
+        $this->get('/admin/commerce/loyalty')->assertRedirect('/admin/commerce/loyalty/earning');
+        $this->get('/admin/commerce/loyalty/rules')->assertRedirect('/admin/commerce/loyalty/earning');
+        $this->get('/admin/commerce/gift-cards')->assertRedirect('/admin/commerce/loyalty/gift-cards');
+        $this->get('/admin/commerce/settings/general')->assertInertia(fn ($p) => $p->where('sections', fn ($s) => ! collect($s)->contains('key', 'loyalty')));
+        $this->get('/admin/commerce')->assertInertia(function ($p) {
+            $items = collect($p->toArray()['props']['navigation'])->flatMap(fn ($g) => $g['items']);
+            expect($items->firstWhere('key', 'commerce-loyalty'))->label->toBe('Loyalty')->url->toEndWith('commerce/loyalty')
+                ->and($items->pluck('key'))->not->toContain('commerce-loyalty-rules')
+                ->and(collect($items->firstWhere('key', 'commerce-promotions')['children'] ?? [])->pluck('key'))->not->toContain('commerce-gift-cards');
+        });
+    });
+
+    it('saves a tab into the same loyalty settings, leaving the others as stored', function () {
+        loyaltySettings(['redeem_step' => 1000, 'bonus_signup' => 5000, 'expiry_days' => 365, 'gift_card_valid_days' => 30]);
+        $before = app(StoreSettings::class)->section('loyalty');
+        actingAsUserWith(['commerce.settings.loyalty'], 'settings@example.com');
+
+        $this->put('/admin/commerce/loyalty/settings/spending', ['values' => ['redeem_step' => 500, 'redeem_max_percent' => 30, 'earn_percent' => 9]])
+            ->assertSessionHasNoErrors()->assertSessionHas('success', 'Settings saved.');
+        app(StoreSettings::class)->flush();
+        $after = app(StoreSettings::class)->section('loyalty');
+        expect($after['redeem_step'])->toBe(500)->and((float) $after['redeem_max_percent'])->toBe(30.0)
+            ->and($after['earn_percent'])->toBe($before['earn_percent'])->and($after['bonus_signup'])->toBe(5000)
+            ->and($after['expiry_days'])->toBe(365)->and($after['gift_card_valid_days'])->toBe(30);
+
+        $this->put('/admin/commerce/loyalty/settings/earning', ['values' => ['earn_percent' => 120]])->assertSessionHasErrors('values.earn_percent');
+        $this->put('/admin/commerce/loyalty/settings/earning', ['values' => ['earn_percent' => 3, 'min_subtotal' => 100000]])->assertSessionHasNoErrors();
+        $this->put('/admin/commerce/loyalty/settings/bonuses', ['values' => ['bonus_signup' => 7000, 'bonus_review_verified' => true]])->assertSessionHasNoErrors();
+        $this->put('/admin/commerce/loyalty/settings/expiry', ['values' => ['expiry_days' => 90, 'expiry_reminder_days' => 7, 'show_on_product' => false]])->assertSessionHasNoErrors();
+        $this->put('/admin/commerce/loyalty/settings/gift-cards', ['values' => ['gift_card_valid_days' => 60, 'gift_card_points_expiry_days' => 0]])->assertSessionHasNoErrors();
+        $this->put('/admin/commerce/loyalty/settings/customers', ['values' => []])->assertNotFound();
+        app(StoreSettings::class)->flush();
+        expect(app(StoreSettings::class)->section('loyalty'))->toMatchArray([
+            'earn_percent' => 3, 'min_subtotal' => 100000, 'redeem_step' => 500, 'bonus_signup' => 7000, 'expiry_days' => 90,
+            'expiry_reminder_days' => 7, 'show_on_product' => false, 'gift_card_valid_days' => 60, 'gift_card_points_expiry_days' => 0,
+        ]);
+        // The old Settings → Loyalty save still takes the whole section.
+        $this->put('/admin/commerce/settings/loyalty', ['values' => [...app(StoreSettings::class)->section('loyalty'), 'redeem_step' => 2000]])->assertSessionHasNoErrors();
+    });
+
+    it('explains what a product earns and why', function () {
+        loyaltyRule(['name' => 'Sofas', 'percent' => 5, 'priority' => 10, 'targets' => categoryTarget($this->sofas)]);
+        Role::findOrCreate('vip', 'account');
+        loyaltyRule(['name' => 'VIP double', 'type' => 'multiplier', 'multiplier' => 2, 'audience' => 'roles', 'roles' => ['vip']]);
+        actingAsUserWith(['commerce.loyalty.manage'], 'rules@example.com');
+
+        $this->getJson('/admin/commerce/loyalty/check?q=Sofa')->assertOk()
+            ->assertJsonPath('data.0.label', 'Sofa')->assertJsonPath('data.0.rate', '5%')->assertJsonPath('data.0.points', '50.000')
+            ->assertJsonPath('data.0.reason', 'Rule: Sofas (instead of the 2% default)');
+        $this->getJson('/admin/commerce/loyalty/check?q=VASE')->assertJsonPath('data.0.rate', '2%')->assertJsonPath('data.0.points', '2.000')
+            ->assertJsonPath('data.0.reason', 'The default rate.');
+        $this->getJson('/admin/commerce/loyalty/check?q=Vase&role=vip')->assertJsonPath('data.0.rate', '4%')
+            ->assertJsonPath('data.0.reason', 'The default rate. ×2 from the rule VIP double.');
+        $this->getJson('/admin/commerce/loyalty/check?q=')->assertExactJson(['data' => []]);
+
+        actingAsUserWith(['commerce.customers.view'], 'nope@example.com');
+        $this->getJson('/admin/commerce/loyalty/check?q=Sofa')->assertForbidden();
+    });
+
+    it('is gone with the loyalty module off', function () {
+        actingAsUserWith(['commerce.settings.loyalty', 'commerce.loyalty.manage', 'commerce.gift-cards.manage'], 'all@example.com');
+        app(ToggleFeature::class)->handle('loyalty', false);
+        foreach (['/admin/commerce/loyalty', '/admin/commerce/loyalty/earning', '/admin/commerce/loyalty/gift-cards', '/admin/commerce/loyalty/rules',
+            '/admin/commerce/settings/loyalty', '/admin/commerce/gift-cards', '/admin/commerce/loyalty/check?q=Sofa'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+        $this->put('/admin/commerce/loyalty/settings/spending', ['values' => ['redeem_step' => 1]])->assertNotFound();
+        $this->get('/admin/commerce')->assertInertia(fn ($p) => $p->where('navigation', fn ($nav) => ! collect($nav)->flatMap(fn ($g) => $g['items'])->contains('key', 'commerce-loyalty')));
+    });
 });

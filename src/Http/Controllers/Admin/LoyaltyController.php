@@ -18,7 +18,7 @@ use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\Staff;
 
-/** Shop → Customers → Loyalty points: customers' balances and history; staff add or take points. */
+/** Shop → Loyalty → Customers: customers' balances and history; staff add or take points. */
 class LoyaltyController extends Controller
 {
     /** Ledger kinds as staff read them (also the customer page's points card). */
@@ -34,9 +34,23 @@ class LoyaltyController extends Controller
         'expire' => 'Expired',
     ];
 
-    public function index(Request $request): Response
+    /** GET commerce/loyalty: on to the first Loyalty tab this user may open (Earning for most). */
+    public function index(Request $request): RedirectResponse
     {
-        $this->guard();
+        $this->authorizeFeature('loyalty');
+        $tab = array_key_first(LoyaltySectionController::tabs($request->user()));
+        abort_if($tab === null, 403);
+
+        return redirect()->route('sunrice.admin.commerce.loyalty.tab', $tab);
+    }
+
+    /**
+     * Customers' balances on Loyalty → Customers (DataTable props).
+     *
+     * @return array<string, mixed>
+     */
+    public function table(Request $request): array
+    {
         $table = TableQuery::for(Customer::query()->whereNotNull('user_id'))->searchable(['name', 'email'])
             ->filter('balance', fn ($q, $v) => $v === 'yes' ? $q->where('loyalty_points', '>', 0) : $q)
             ->sortable(['name', 'loyalty_points'])->apply($request);
@@ -45,20 +59,15 @@ class LoyaltyController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return $this->page('Commerce/Shared/ResourceIndex', [
-            'title' => 'Loyalty points',
-            'description' => 'What customers have to spend. How they earn and spend: Settings → Loyalty and Loyalty rules.',
-            'createUrl' => null,
-            ...$this->tableProps('commerce-loyalty', $table, [
-                new Column('name', 'Customer', sortable: true),
-                new Column('email', 'Email'),
-                new Column('loyalty_points', 'Points', sortable: true),
-            ], $rows->through(fn (Model $c) => $c instanceof Customer ? [
-                'id' => $c->id, 'href' => "commerce/loyalty/{$c->id}", 'name' => $c->name ?: $c->email, 'email' => $c->email,
-                'loyalty_points' => number_format($c->loyalty_points, 0, ',', '.'),
-            ] : []), [
-                ['key' => 'balance', 'label' => 'Balance', 'type' => 'select', 'options' => [['value' => 'yes', 'label' => 'With points']]],
-            ]),
+        return $this->tableProps('commerce-loyalty', $table, [
+            new Column('name', 'Customer', sortable: true),
+            new Column('email', 'Email'),
+            new Column('loyalty_points', 'Points', sortable: true),
+        ], $rows->through(fn (Model $c) => $c instanceof Customer ? [
+            'id' => $c->id, 'href' => "commerce/loyalty/{$c->id}", 'name' => $c->name ?: $c->email, 'email' => $c->email,
+            'loyalty_points' => number_format($c->loyalty_points, 0, ',', '.'),
+        ] : []), [
+            ['key' => 'balance', 'label' => 'Balance', 'type' => 'select', 'options' => [['value' => 'yes', 'label' => 'With points']]],
         ]);
     }
 
@@ -151,7 +160,7 @@ class LoyaltyController extends Controller
         return redirect()->route('sunrice.admin.commerce.loyalty.edit', $customer)->with('success', 'Points saved.');
     }
 
-    protected function guard(): void
+    public function guard(): void
     {
         $this->authorizeFeature('loyalty');
         $this->authorize('commerce.loyalty.manage');

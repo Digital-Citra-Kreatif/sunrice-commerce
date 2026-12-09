@@ -69,7 +69,12 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::patch('vouchers/{voucher}/codes/{code}', [Admin\VouchersController::class, 'updateCode'])->whereNumber('code')->name('vouchers.codes.update');
         Route::delete('vouchers/{voucher}/codes/{code}', [Admin\VouchersController::class, 'destroyCode'])->whereNumber('code')->name('vouchers.codes.destroy');
 
+        // Shop → Loyalty (0.6.129): one page per tab; the older pages' URLs lead to their tab.
         Route::get('loyalty', [Admin\LoyaltyController::class, 'index'])->name('loyalty');
+        Route::get('loyalty/check', [Admin\LoyaltySectionController::class, 'check'])->name('loyalty.check');
+        Route::put('loyalty/settings/{tab}', [Admin\LoyaltySectionController::class, 'update'])->name('loyalty.settings');
+        Route::get('loyalty/{tab}', [Admin\LoyaltySectionController::class, 'show'])
+            ->whereIn('tab', array_keys(Admin\LoyaltySectionController::TABS))->name('loyalty.tab');
         Route::get('loyalty/{customer}', [Admin\LoyaltyController::class, 'edit'])->whereNumber('customer')->name('loyalty.edit');
         Route::put('loyalty/{customer}', [Admin\LoyaltyController::class, 'update'])->whereNumber('customer')->name('loyalty.update');
         Route::get('loyalty/rules', [Admin\LoyaltyRulesController::class, 'index'])->name('loyalty.rules');
@@ -196,6 +201,7 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::get('settings/shipping/methods/{method}/edit', [Admin\ShippingController::class, 'editMethod'])->name('settings.shipping.methods.edit');
         Route::put('settings/shipping/methods/{method}', [Admin\ShippingController::class, 'updateMethod'])->name('settings.shipping.methods.update');
         Route::delete('settings/shipping/methods/{method}', [Admin\ShippingController::class, 'destroyMethod'])->name('settings.shipping.methods.destroy');
+        Route::get('settings/loyalty', [Admin\SettingsController::class, 'loyalty'])->name('settings.loyalty');
         Route::get('settings/{section}', [Admin\SettingsController::class, 'show'])->name('settings.show');
         Route::put('settings/{section}', [Admin\SettingsController::class, 'update'])->name('settings.update');
     });

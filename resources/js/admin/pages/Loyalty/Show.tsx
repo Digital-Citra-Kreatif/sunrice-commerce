@@ -30,14 +30,14 @@ export default function LoyaltyShow({ title, description, balance, form, history
 }) {
     const { Button } = ui;
     const { Link } = inertia;
-    const back = adminUrl('commerce/loyalty');
+    const back = adminUrl('commerce/loyalty/customers');
     const [saving, setSaving] = React.useState(false);
     useCommerceShared();
-    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Loyalty points'), href: back }, { label: title }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Loyalty'), href: adminUrl('commerce/loyalty') }, { label: t('Customers'), href: back }, { label: title }]);
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title={title} description={description} back={{ href: back, label: t('Back to loyalty points') }} />
+            <PageHeader title={title} description={description} back={{ href: back, label: t('Back to customers\' points') }} />
             <section className="cm:grid cm:gap-3" aria-labelledby="adjust-points-title">
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-3">
                     <h2 className="cm:text-lg cm:font-semibold" id="adjust-points-title">{t('Adjust points')}</h2>

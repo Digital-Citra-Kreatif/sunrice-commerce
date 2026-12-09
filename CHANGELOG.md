@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.129 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle). Nothing to migrate.
+
+### Changed
+
+- **Loyalty is one admin section with tabs: Shop → Loyalty.** It was spread over Settings → Loyalty, Customers → Loyalty rules, Customers → Loyalty points and Promotions → Gift cards. The tabs: **Earning** (the default rate card, the earning rules below it as exceptions, each in plain words such as "5% on Sofas, always", and **Check a product**: type a product, optionally pick a customer role, and see what it earns today at its regular price and which setting or rule decides it), **Spending**, **Bonuses**, **Expiry & display** (with links to the Points earned / Points expiring emails), **Customers** (balances, history, add or take points) and **Gift cards** (the codes, with the gift card settings under them). Each settings tab saves only its own settings, with the usual unsaved-changes warning.
+- Same settings keys (`loyalty.*`), rule model and actions, and permissions: the settings tabs need `commerce.settings.loyalty`, rules and customers `commerce.loyalty.manage`, the codes `commerce.gift-cards.manage`; a tab without its permission is hidden. With the module off the entry is hidden and every page answers 404, as before.
+- **Old addresses lead to their tab:** `settings/loyalty` and `loyalty/rules` → Earning, `loyalty` → the first tab the user may open, `gift-cards` → Gift cards. Loyalty left the Store settings menu and Gift cards left the Promotions menu; the sidebar has one **Loyalty** entry after Customers.
+- `SaveStoreSettings::handle()` takes an optional list of field handles (`$only`) to validate and save part of a section, leaving its other stored values as they are. `ProductPoints::net()` is public. New routes `sunrice.admin.commerce.loyalty.tab`, `.loyalty.settings`, `.loyalty.check`, `.settings.loyalty`; page `Commerce/Loyalty/Section`. Docs: [pricing.md → Where staff set it up](docs/pricing.md#where-staff-set-it-up).
 ## 0.6.128 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
