@@ -1,37 +1,38 @@
-import { H, I as O, J as ae, j as n, b as c, L as De, U as Pe, t as a, X as V, N as ze, O as Ae, Q as Ee, V as Re, W as je, i as Le, Y as Be, Z as Me, _ as Ue, $ as Fe } from "./main-24zn3vuh.js";
-import { u as He } from "./ConfirmDialog-BHfnGg1t.js";
-const le = (t) => globalThis.Sunrice?.t?.(t) ?? t, re = [10, 25, 50, 100, 200];
-function Oe(t, h = {}) {
-  const l = { ...t, ...h }, g = {};
-  l.search && (g.search = l.search);
-  const p = Object.fromEntries(Object.entries(l.filters ?? {}).filter(([, T]) => T !== ""));
-  return Object.keys(p).length > 0 && (g.filters = p), l.sort && (g.sort = (l.direction === "desc" ? "-" : "") + l.sort), l.perPage && (g.per_page = l.perPage), h.page && h.page > 1 && (g.page = h.page), g;
+import { H, I as O, J as re, j as n, b as c, L as Pe, U as ze, t as a, X as V, N as Ae, O as Ee, Q as Re, V as je, W as Be, i as Le, Y as Me, Z as Ue, _ as Fe, $ as He } from "./main-C1TKZkro.js";
+import { d as Oe } from "./orderBadges-D7bCVwSq.js";
+import { u as Ve } from "./ConfirmDialog-BADi_HVL.js";
+const le = (t) => globalThis.Sunrice?.t?.(t) ?? t, se = [10, 25, 50, 100, 200];
+function $e(t, h = {}) {
+  const r = { ...t, ...h }, g = {};
+  r.search && (g.search = r.search);
+  const p = Object.fromEntries(Object.entries(r.filters ?? {}).filter(([, T]) => T !== ""));
+  return Object.keys(p).length > 0 && (g.filters = p), r.sort && (g.sort = (r.direction === "desc" ? "-" : "") + r.sort), r.perPage && (g.per_page = r.perPage), h.page && h.page > 1 && (g.page = h.page), g;
 }
-const Ve = 400;
-function $e(t, h) {
-  const l = t.trim();
-  return l === (h ?? "").trim() ? "none" : l === "" ? "now" : "later";
+const Ke = 400;
+function Qe(t, h) {
+  const r = t.trim();
+  return r === (h ?? "").trim() ? "none" : r === "" ? "now" : "later";
 }
-function se(t) {
+function $(t) {
   return t == null || t === "" ? "—" : typeof t == "boolean" ? le(t ? "Yes" : "No") : String(t);
 }
-const { router: $, Link: Ke } = Le, Qe = Pe, Xe = Fe, K = "__all", ie = 3;
-function Ge(t) {
+const { router: K, Link: Xe } = Le, Ye = ze, qe = He, Q = "__all", ie = 3;
+function Ze(t) {
   const {
     Input: h,
-    Button: l,
+    Button: r,
     Card: g,
     Checkbox: p,
     Table: T,
     TableHeader: oe,
     TableBody: me,
     TableRow: I,
-    TableHead: Q,
+    TableHead: X,
     TableCell: D,
-    Select: X,
-    SelectTrigger: Y,
-    SelectValue: q,
-    SelectContent: G,
+    Select: Y,
+    SelectTrigger: q,
+    SelectValue: G,
+    SelectContent: J,
     SelectItem: P,
     DropdownMenu: de,
     DropdownMenuTrigger: ue,
@@ -41,34 +42,34 @@ function Ge(t) {
     Popover: be,
     PopoverTrigger: pe,
     PopoverContent: ve
-  } = Qe, { meta: r, rows: i } = t, [y, z] = H(r.search ?? ""), [b, k] = H([]), J = t.visibleColumns !== void 0 && t.tableKey !== void 0, [N, ye] = H(t.visibleColumns), ke = Xe(t.tableKey ?? "commerce-table", J ? { columns: t.visibleColumns } : null), Ne = (e, s) => {
+  } = Ye, { meta: l, rows: i } = t, [y, z] = H(l.search ?? ""), [b, k] = H([]), W = t.visibleColumns !== void 0 && t.tableKey !== void 0, [N, ye] = H(t.visibleColumns), ke = qe(t.tableKey ?? "commerce-table", W ? { columns: t.visibleColumns } : null), Ne = (e, s) => {
     const o = t.columns.map((m) => m.key).filter((m) => m === e ? s : (N ?? []).includes(m));
     o.length !== 0 && (ye(o), ke.setColumns(o));
-  }, x = N ? t.columns.filter((e) => N.includes(e.key)) : t.columns, W = x.filter((e) => e.type === "badge" && t.mobileBadgeColumns?.includes(e.key)), C = (t.bulkActions ?? []).length > 0 && t.bulkUrl !== void 0, A = i.data.map((e) => e.id).filter((e) => e !== void 0), E = t.filters ?? [], Z = E.filter((e) => e.type !== "chip"), xe = Z.slice(0, ie), R = Z.slice(ie), j = (e) => (r.filters?.[e] ?? "") !== "", ee = R.filter((e) => j(e.key)).length, Ce = E.filter((e) => e.type === "chip" && j(e.key)), L = E.some((e) => j(e.key)) || !!r.search, B = O(r);
-  B.current = r;
-  const u = (e) => {
-    k([]), $.get(window.location.pathname, Oe(B.current, e), { preserveState: !0, preserveScroll: !0, replace: !0, ...t.only ? { only: t.only } : {} });
+  }, x = N ? t.columns.filter((e) => N.includes(e.key)) : t.columns, xe = x.filter((e) => e.type === "badge" && t.mobileBadgeColumns?.includes(e.key)), C = (t.bulkActions ?? []).length > 0 && t.bulkUrl !== void 0, A = i.data.map((e) => e.id).filter((e) => e !== void 0), E = t.filters ?? [], Z = E.filter((e) => e.type !== "chip"), Ce = Z.slice(0, ie), R = Z.slice(ie), j = (e) => (l.filters?.[e] ?? "") !== "", ee = R.filter((e) => j(e.key)).length, we = E.filter((e) => e.type === "chip" && j(e.key)), B = E.some((e) => j(e.key)) || !!l.search, L = O(l);
+  L.current = l;
+  const d = (e) => {
+    k([]), K.get(window.location.pathname, $e(L.current, e), { preserveState: !0, preserveScroll: !0, replace: !0, ...t.only ? { only: t.only } : {} });
   }, M = O(null), w = O(void 0), S = () => {
     clearTimeout(w.current), w.current = void 0;
   };
-  ae(() => S, []), ae(() => {
-    document.activeElement !== M.current && z(r.search ?? "");
-  }, [r.search]);
+  re(() => S, []), re(() => {
+    document.activeElement !== M.current && z(l.search ?? "");
+  }, [l.search]);
   const U = (e) => {
     z(e), S();
-    const s = $e(e, B.current.search);
-    s === "now" && u({ search: "" }), s === "later" && (w.current = setTimeout(() => {
-      w.current = void 0, u({ search: e.trim() });
-    }, Ve));
-  }, ce = (e, s) => u({ filters: { ...r.filters, [e]: s === K ? "" : s } }), we = (e) => u({ sort: e.key, direction: r.sort === e.key && r.direction === "asc" ? "desc" : "asc" }), [Se, _e] = He(), Te = async (e) => {
-    e.confirm && !await Se(e.confirm, { confirmLabel: e.label, destructive: e.variant === "destructive" }) || $.post(t.bulkUrl, { action: e.key, ids: b }, { preserveScroll: !0, onSuccess: () => k([]) });
-  }, te = (e, s) => /* @__PURE__ */ n(X, { value: r.filters?.[e.key] || K, onValueChange: (o) => ce(e.key, o), children: [
-    /* @__PURE__ */ c(Y, { className: s, "aria-label": e.label, children: /* @__PURE__ */ c(q, {}) }),
-    /* @__PURE__ */ n(G, { children: [
-      /* @__PURE__ */ c(P, { value: K, children: a(":filter: all", { filter: e.label }) }),
+    const s = Qe(e, L.current.search);
+    s === "now" && d({ search: "" }), s === "later" && (w.current = setTimeout(() => {
+      w.current = void 0, d({ search: e.trim() });
+    }, Ke));
+  }, ce = (e, s) => d({ filters: { ...l.filters, [e]: s === Q ? "" : s } }), Se = (e) => d({ sort: e.key, direction: l.sort === e.key && l.direction === "asc" ? "desc" : "asc" }), [_e, Te] = Ve(), Ie = async (e) => {
+    e.confirm && !await _e(e.confirm, { confirmLabel: e.label, destructive: e.variant === "destructive" }) || K.post(t.bulkUrl, { action: e.key, ids: b }, { preserveScroll: !0, onSuccess: () => k([]) });
+  }, te = (e, s) => /* @__PURE__ */ n(Y, { value: l.filters?.[e.key] || Q, onValueChange: (o) => ce(e.key, o), children: [
+    /* @__PURE__ */ c(q, { className: s, "aria-label": e.label, children: /* @__PURE__ */ c(G, {}) }),
+    /* @__PURE__ */ n(J, { children: [
+      /* @__PURE__ */ c(P, { value: Q, children: a(":filter: all", { filter: e.label }) }),
       e.options.filter((o) => o.value !== "").map((o) => /* @__PURE__ */ c(P, { value: o.value, children: o.label }, o.value))
     ] })
-  ] }, e.key), Ie = x.length + (C ? 1 : 0);
+  ] }, e.key), De = x.length + (C ? 1 : 0);
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-4", children: [
     /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2", children: [
       /* @__PURE__ */ n(
@@ -77,10 +78,10 @@ function Ge(t) {
           className: "commerce-table-search cm:relative cm:w-full cm:max-w-xs",
           role: "search",
           onSubmit: (e) => {
-            e.preventDefault(), S(), u({ search: y.trim() });
+            e.preventDefault(), S(), d({ search: y.trim() });
           },
           children: [
-            /* @__PURE__ */ c(De, { className: "cm:pointer-events-none cm:absolute cm:top-1/2 cm:left-2.5 cm:size-4 cm:-translate-y-1/2 cm:text-muted-foreground" }),
+            /* @__PURE__ */ c(Pe, { className: "cm:pointer-events-none cm:absolute cm:top-1/2 cm:left-2.5 cm:size-4 cm:-translate-y-1/2 cm:text-muted-foreground" }),
             /* @__PURE__ */ c(
               h,
               {
@@ -111,11 +112,11 @@ function Ge(t) {
           ]
         }
       ),
-      Ce.map((e) => /* @__PURE__ */ n("span", { className: "commerce-table-chip cm:inline-flex cm:h-9 cm:items-center cm:gap-1 cm:rounded-md cm:border cm:bg-muted/60 cm:pr-1 cm:pl-3 cm:text-sm", children: [
+      we.map((e) => /* @__PURE__ */ n("span", { className: "commerce-table-chip cm:inline-flex cm:h-9 cm:items-center cm:gap-1 cm:rounded-md cm:border cm:bg-muted/60 cm:pr-1 cm:pl-3 cm:text-sm", children: [
         /* @__PURE__ */ n("span", { className: "cm:max-w-56 cm:truncate", children: [
           e.label,
           ": ",
-          e.options.find((s) => s.value === r.filters?.[e.key])?.label ?? r.filters?.[e.key]
+          e.options.find((s) => s.value === l.filters?.[e.key])?.label ?? l.filters?.[e.key]
         ] }),
         /* @__PURE__ */ c(
           "button",
@@ -128,10 +129,10 @@ function Ge(t) {
           }
         )
       ] }, e.key)),
-      xe.map((e) => te(e, "cm:w-40")),
+      Ce.map((e) => te(e, "cm:w-40")),
       R.length > 0 && /* @__PURE__ */ n(be, { children: [
-        /* @__PURE__ */ c(pe, { asChild: !0, children: /* @__PURE__ */ n(l, { variant: "outline", children: [
-          /* @__PURE__ */ c(ze, {}),
+        /* @__PURE__ */ c(pe, { asChild: !0, children: /* @__PURE__ */ n(r, { variant: "outline", children: [
+          /* @__PURE__ */ c(Ae, {}),
           " ",
           a("More filters"),
           ee > 0 ? ` (${ee})` : ""
@@ -141,16 +142,16 @@ function Ge(t) {
           te(e, "cm:w-full")
         ] }, e.key)) })
       ] }),
-      L && /* @__PURE__ */ n(l, { variant: "ghost", onClick: () => {
-        S(), z(""), u({ search: "", filters: {} });
+      B && /* @__PURE__ */ n(r, { variant: "ghost", onClick: () => {
+        S(), z(""), d({ search: "", filters: {} });
       }, children: [
         /* @__PURE__ */ c(V, {}),
         " ",
         a("Clear")
       ] }),
-      J && /* @__PURE__ */ n(de, { children: [
-        /* @__PURE__ */ c(ue, { asChild: !0, children: /* @__PURE__ */ n(l, { variant: "outline", className: "cm:ml-auto", children: [
-          /* @__PURE__ */ c(Ae, {}),
+      W && /* @__PURE__ */ n(de, { children: [
+        /* @__PURE__ */ c(ue, { asChild: !0, children: /* @__PURE__ */ n(r, { variant: "outline", className: "cm:ml-auto", children: [
+          /* @__PURE__ */ c(Ee, {}),
           " ",
           a("Columns")
         ] }) }),
@@ -171,12 +172,12 @@ function Ge(t) {
     ] }),
     C && b.length > 0 && /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm", role: "region", "aria-label": a("Bulk actions"), children: [
       /* @__PURE__ */ c("span", { className: "cm:text-muted-foreground", children: a(":count selected", { count: b.length }) }),
-      t.bulkActions.map((e) => /* @__PURE__ */ c(l, { type: "button", size: "sm", variant: e.variant === "destructive" ? "destructive" : "outline", onClick: () => Te(e), children: e.label }, e.key))
+      t.bulkActions.map((e) => /* @__PURE__ */ c(r, { type: "button", size: "sm", variant: e.variant === "destructive" ? "destructive" : "outline", onClick: () => Ie(e), children: e.label }, e.key))
     ] }),
     /* @__PURE__ */ n(g, { className: "cm:gap-0 cm:overflow-hidden cm:py-0", children: [
       /* @__PURE__ */ c("div", { className: "cm:overflow-x-auto", children: /* @__PURE__ */ n(T, { children: [
         /* @__PURE__ */ c(oe, { className: "cm:bg-muted/60", children: /* @__PURE__ */ n(I, { className: "cm:hover:bg-transparent", children: [
-          C && /* @__PURE__ */ c(Q, { className: "cm:w-8", children: /* @__PURE__ */ c(
+          C && /* @__PURE__ */ c(X, { className: "cm:w-8", children: /* @__PURE__ */ c(
             p,
             {
               "aria-label": a("Select all rows"),
@@ -184,33 +185,33 @@ function Ge(t) {
               onCheckedChange: (e) => k(e ? A : [])
             }
           ) }),
-          x.map((e) => /* @__PURE__ */ c(Q, { "aria-sort": r.sort === e.key ? r.direction === "asc" ? "ascending" : "descending" : void 0, children: e.sortable ? /* @__PURE__ */ n(
+          x.map((e) => /* @__PURE__ */ c(X, { "aria-sort": l.sort === e.key ? l.direction === "asc" ? "ascending" : "descending" : void 0, children: e.sortable ? /* @__PURE__ */ n(
             "button",
             {
               type: "button",
-              onClick: () => we(e),
+              onClick: () => Se(e),
               className: "cm:-ml-2 cm:inline-flex cm:h-8 cm:items-center cm:gap-1 cm:rounded-md cm:px-2 cm:hover:bg-accent cm:hover:text-accent-foreground",
               children: [
                 e.label,
-                r.sort === e.key ? r.direction === "asc" ? /* @__PURE__ */ c(Ee, { className: "cm:size-3" }) : /* @__PURE__ */ c(Re, { className: "cm:size-3" }) : /* @__PURE__ */ c(je, { className: "cm:size-3 cm:opacity-40" })
+                l.sort === e.key ? l.direction === "asc" ? /* @__PURE__ */ c(Re, { className: "cm:size-3" }) : /* @__PURE__ */ c(je, { className: "cm:size-3" }) : /* @__PURE__ */ c(Be, { className: "cm:size-3 cm:opacity-40" })
               ]
             }
           ) : e.label }, e.key))
         ] }) }),
         /* @__PURE__ */ n(me, { children: [
-          i.data.length === 0 && /* @__PURE__ */ c(I, { className: "cm:hover:bg-transparent", children: /* @__PURE__ */ n(D, { colSpan: Ie, className: "cm:h-24 cm:text-center cm:text-muted-foreground", children: [
-            L ? a("Nothing matches.") : a("Nothing here yet."),
-            !L && t.emptyAction && /* @__PURE__ */ c("div", { className: "cm:mt-3", children: t.emptyAction })
+          i.data.length === 0 && /* @__PURE__ */ c(I, { className: "cm:hover:bg-transparent", children: /* @__PURE__ */ n(D, { colSpan: De, className: "cm:h-24 cm:text-center cm:text-muted-foreground", children: [
+            B ? a("Nothing matches.") : a("Nothing here yet."),
+            !B && t.emptyAction && /* @__PURE__ */ c("div", { className: "cm:mt-3", children: t.emptyAction })
           ] }) }),
           i.data.map((e, s) => {
-            const o = t.rowHref?.(e) ?? null, m = e.id, F = t.onRowClick ? () => t.onRowClick(e) : o ? () => $.visit(o) : void 0;
+            const o = t.rowHref?.(e) ?? null, m = e.id, F = t.onRowClick ? () => t.onRowClick(e) : o ? () => K.visit(o) : void 0;
             return /* @__PURE__ */ n(
               I,
               {
                 "data-state": m !== void 0 && b.includes(m) ? "selected" : void 0,
                 className: [F ? "cm:cursor-pointer" : "", t.rowClassName?.(e) ?? ""].join(" ").trim() || void 0,
-                onClick: F ? (d) => {
-                  d.target.closest('a, button, input, label, [role="checkbox"]') || F();
+                onClick: F ? (u) => {
+                  u.target.closest('a, button, input, label, [role="checkbox"]') || F();
                 } : void 0,
                 children: [
                   C && /* @__PURE__ */ c(D, { children: m !== void 0 && /* @__PURE__ */ c(
@@ -218,15 +219,18 @@ function Ge(t) {
                     {
                       "aria-label": a("Select row"),
                       checked: b.includes(m),
-                      onCheckedChange: (d) => k((v) => d ? [...v, m] : v.filter((_) => _ !== m))
+                      onCheckedChange: (u) => k((v) => u ? [...v, m] : v.filter((_) => _ !== m))
                     }
                   ) }),
-                  x.map((d, v) => {
-                    const _ = t.renderCell?.(e, d), ne = _ === void 0 ? se(e[d.key]) : _;
-                    return /* @__PURE__ */ n(D, { className: d.wrap ? "cm:min-w-44 cm:max-w-72 cm:whitespace-normal" : "cm:whitespace-nowrap", children: [
-                      o && v === 0 ? /* @__PURE__ */ c(Ke, { href: o, className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: ne }) : ne,
-                      v === 0 && W.some((f) => f.key !== d.key && e[f.key] != null) && /* @__PURE__ */ c("div", { "aria-hidden": "true", "data-mobile-badges": !0, className: "cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden", children: W.map((f) => f.key !== d.key && e[f.key] != null && /* @__PURE__ */ c(Be, { children: t.renderCell?.(e, f) ?? se(e[f.key]) }, f.key)) })
-                    ] }, d.key);
+                  x.map((u, v) => {
+                    const _ = t.renderCell?.(e, u), ne = _ === void 0 ? $(e[u.key]) : _;
+                    return /* @__PURE__ */ n(D, { className: u.wrap ? "cm:min-w-44 cm:max-w-72 cm:whitespace-normal" : "cm:whitespace-nowrap", children: [
+                      o && v === 0 ? /* @__PURE__ */ c(Xe, { href: o, className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: ne }) : ne,
+                      v === 0 && (() => {
+                        const ae = Oe(xe.filter((f) => f.key !== u.key && e[f.key] != null), (f) => $(e[f.key]));
+                        return ae.length > 0 && /* @__PURE__ */ c("div", { "aria-hidden": "true", "data-mobile-badges": !0, className: "cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden", children: ae.map((f) => /* @__PURE__ */ c(Me, { children: t.renderCell?.(e, f) ?? $(e[f.key]) }, f.key)) });
+                      })()
+                    ] }, u.key);
                   })
                 ]
               },
@@ -238,15 +242,15 @@ function Ge(t) {
       /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-4 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground", children: [
         /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:gap-4", children: [
           /* @__PURE__ */ c("span", { children: i.total === 0 ? a("No rows") : a(":from–:to of :total", { from: i.from, to: i.to, total: i.total }) }),
-          i.total > re[0] && /* @__PURE__ */ n(X, { value: String(r.perPage), onValueChange: (e) => u({ perPage: Number(e) }), children: [
-            /* @__PURE__ */ c(Y, { className: "cm:h-8 cm:w-auto", "aria-label": a("Rows per page"), children: /* @__PURE__ */ c(q, {}) }),
-            /* @__PURE__ */ c(G, { children: re.map((e) => /* @__PURE__ */ c(P, { value: String(e), children: a(":count per page", { count: e }) }, e)) })
+          i.total > se[0] && /* @__PURE__ */ n(Y, { value: String(l.perPage), onValueChange: (e) => d({ perPage: Number(e) }), children: [
+            /* @__PURE__ */ c(q, { className: "cm:h-8 cm:w-auto", "aria-label": a("Rows per page"), children: /* @__PURE__ */ c(G, {}) }),
+            /* @__PURE__ */ c(J, { children: se.map((e) => /* @__PURE__ */ c(P, { value: String(e), children: a(":count per page", { count: e }) }, e)) })
           ] })
         ] }),
         i.last_page > 1 && /* @__PURE__ */ n("div", { className: "cm:flex cm:items-center cm:gap-2", children: [
           /* @__PURE__ */ c("span", { children: a("Page :page of :pages", { page: i.current_page, pages: i.last_page }) }),
           /* @__PURE__ */ c(
-            l,
+            r,
             {
               type: "button",
               variant: "outline",
@@ -254,12 +258,12 @@ function Ge(t) {
               className: "cm:size-8",
               "aria-label": a("Previous page"),
               disabled: i.current_page <= 1,
-              onClick: () => u({ page: i.current_page - 1 }),
-              children: /* @__PURE__ */ c(Me, {})
+              onClick: () => d({ page: i.current_page - 1 }),
+              children: /* @__PURE__ */ c(Ue, {})
             }
           ),
           /* @__PURE__ */ c(
-            l,
+            r,
             {
               type: "button",
               variant: "outline",
@@ -267,17 +271,17 @@ function Ge(t) {
               className: "cm:size-8",
               "aria-label": a("Next page"),
               disabled: i.current_page >= i.last_page,
-              onClick: () => u({ page: i.current_page + 1 }),
-              children: /* @__PURE__ */ c(Ue, {})
+              onClick: () => d({ page: i.current_page + 1 }),
+              children: /* @__PURE__ */ c(Fe, {})
             }
           )
         ] })
       ] })
     ] }),
-    _e
+    Te
   ] });
 }
 export {
-  Ge as D,
-  Oe as t
+  Ze as D,
+  $e as t
 };

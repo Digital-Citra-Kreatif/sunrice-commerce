@@ -273,25 +273,25 @@ function Cc(e) {
     t.registerPageLoader(c, r);
 }
 const Sc = {
-  "Commerce/Confirmations/Index": () => import("./Index-DSNa5ZsU.js"),
-  "Commerce/Customers/Show": () => import("./Show-BVkzUp-Y.js"),
-  "Commerce/Dashboard": () => import("./Dashboard-DYIoUNMo.js"),
-  "Commerce/Inventory/Index": () => import("./Index-aYmAwoOZ.js"),
-  "Commerce/Loyalty/Show": () => import("./Show-_XTNYjaJ.js"),
-  "Commerce/Marketing/Editor": () => import("./Editor-Ba5ZUOp_.js"),
-  "Commerce/Marketing/Report": () => import("./Report-CUjuWrTr.js"),
-  "Commerce/Orders/Editor": () => import("./Editor-Bhy5pyu5.js"),
-  "Commerce/Orders/Show": () => import("./Show-a1m7VdNN.js"),
-  "Commerce/Products/Index": () => import("./Index-CITVwWiy.js"),
-  "Commerce/Products/Import": () => import("./Import-D9sjbr7K.js"),
-  "Commerce/Reports/Show": () => import("./Show-uwdG4jQ_.js"),
-  "Commerce/Settings/Section": () => import("./Section-B1rjc0kK.js"),
-  "Commerce/Settings/Emails": () => import("./Emails-C2DvfD4I.js"),
-  "Commerce/Settings/Features": () => import("./Features-B08mHVRW.js"),
-  "Commerce/Settings/Payments": () => import("./Payments-B3n6lCwW.js"),
-  "Commerce/Settings/Shipping": () => import("./Shipping-09DbwMC0.js"),
-  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-DQZae3Xy.js"),
-  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-DXD6iq7L.js")
+  "Commerce/Confirmations/Index": () => import("./Index-CdgslzdQ.js"),
+  "Commerce/Customers/Show": () => import("./Show-D6v9HI_a.js"),
+  "Commerce/Dashboard": () => import("./Dashboard-CMkJlPSn.js"),
+  "Commerce/Inventory/Index": () => import("./Index-DAeIAN8A.js"),
+  "Commerce/Loyalty/Show": () => import("./Show-DdVNIDqh.js"),
+  "Commerce/Marketing/Editor": () => import("./Editor-BFCExVSi.js"),
+  "Commerce/Marketing/Report": () => import("./Report-BdqTJOCo.js"),
+  "Commerce/Orders/Editor": () => import("./Editor-CcKKMaxT.js"),
+  "Commerce/Orders/Show": () => import("./Show-FWWio_Xi.js"),
+  "Commerce/Products/Index": () => import("./Index-DLfZHlub.js"),
+  "Commerce/Products/Import": () => import("./Import-CjHdpzdY.js"),
+  "Commerce/Reports/Show": () => import("./Show-CvzPWyOS.js"),
+  "Commerce/Settings/Section": () => import("./Section-0gHUNASJ.js"),
+  "Commerce/Settings/Emails": () => import("./Emails-BL5AQ099.js"),
+  "Commerce/Settings/Features": () => import("./Features-DR8wENg-.js"),
+  "Commerce/Settings/Payments": () => import("./Payments-DaDDcxi3.js"),
+  "Commerce/Settings/Shipping": () => import("./Shipping-DUXhF7Bc.js"),
+  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-BdXSZiRe.js"),
+  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-CpP6x9EO.js")
 };
 function wc() {
   Cc(Sc);
@@ -876,7 +876,7 @@ function je({ field: e, value: t, onChange: c, id: r }) {
     ] })
   ] });
 }
-const Hc = E.lazy(() => import("./ProductEditor-Bq69Hs8s.js")), Vc = (e) => E.createElement(E.Suspense, { fallback: null }, E.createElement(Hc, e)), Uc = {
+const Hc = E.lazy(() => import("./ProductEditor-Dkpb5xM7.js")), Vc = (e) => E.createElement(E.Suspense, { fallback: null }, E.createElement(Hc, e)), Uc = {
   commerce_money: De,
   commerce_datetime_range: Ie,
   commerce_region: Re,
@@ -947,7 +947,7 @@ function Qc({ id: e, title: t, summary: c, actions: r, collapsible: o = !1, clas
             /* @__PURE__ */ n("span", { className: "cm:shrink-0", children: t }),
             !x && c ? /* @__PURE__ */ u(Te, { children: [
               /* @__PURE__ */ n("span", { "aria-hidden": "true", className: "cm:font-normal cm:text-muted-foreground", children: "·" }),
-              /* @__PURE__ */ n("span", { className: "cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:text-muted-foreground", children: c })
+              /* @__PURE__ */ n("span", { className: "cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground", children: c })
             ] }) : null
           ]
         }
@@ -966,7 +966,7 @@ function Qc({ id: e, title: t, summary: c, actions: r, collapsible: o = !1, clas
     )
   ] });
 }
-const Xc = E.lazy(() => import("./ChartImpl-CZrtcgUJ.js"));
+const Xc = E.lazy(() => import("./ChartImpl-B2EgC6_s.js"));
 function Jc(e) {
   const t = /* @__PURE__ */ n("div", { className: "cm:animate-pulse cm:rounded-md cm:bg-muted", style: { height: e.height ?? 260 } });
   return /* @__PURE__ */ n(E.Suspense, { fallback: t, children: /* @__PURE__ */ n(Xc, { ...e }) });
