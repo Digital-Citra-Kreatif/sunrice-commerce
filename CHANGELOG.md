@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.122 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate; redemption rules and amounts are unchanged.
 
