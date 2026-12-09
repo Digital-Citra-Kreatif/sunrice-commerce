@@ -1,6 +1,6 @@
-import { d as L, u as M, a as b, t as i, i as O, R as N, q as j, j as c, b as a, P as V, c as G, M as F, y as K, F as $ } from "./main-D8K-VCRd.js";
+import { d as L, u as M, a as b, t as i, i as O, R as N, q as j, j as c, b as a, P as V, c as G, M as F, z as K, F as $ } from "./main-DuIfG-AK.js";
 function X({ mode: l, order: o, paymentMethods: C, canOverride: _, canMarkPaid: I = !1, variantsUrl: J, previewUrl: Q, submitUrl: q }) {
-  const { Card: u, CardContent: g, CardHeader: v, CardTitle: f, Button: T, Input: r, Label: d, Checkbox: S, Textarea: U } = G;
+  const { Card: u, CardContent: g, CardHeader: v, CardTitle: f, Button: T, Input: r, Label: d, Checkbox: S, Textarea: z } = G;
   L(), M([
     { label: i("Shop"), href: b("commerce") },
     { label: i("Orders"), href: b("commerce/orders") },
@@ -46,7 +46,7 @@ function X({ mode: l, order: o, paymentMethods: C, canOverride: _, canMarkPaid: 
     }, 300);
     return () => clearTimeout(e);
   }, [JSON.stringify([t.data.lines, t.data.shipping, t.data.discount, t.data.shipping_address])]);
-  const z = (e) => {
+  const U = (e) => {
     const n = t.data.lines.findIndex((s) => s.variant_id === e.id && !s.item_id);
     t.setData("lines", n >= 0 ? t.data.lines.map((s, h) => h === n ? { ...s, quantity: s.quantity + 1 } : s) : [...t.data.lines, { variant_id: e.id, label: e.label, sku: e.sku, quantity: 1, price: e.price, unit_price: null }]), E(""), y([]);
   }, R = (e, n) => t.setData("lines", t.data.lines.map((s, h) => h === e ? { ...s, ...n } : s)), A = (e) => {
@@ -70,7 +70,7 @@ function X({ mode: l, order: o, paymentMethods: C, canOverride: _, canMarkPaid: 
           /* @__PURE__ */ c(g, { className: "cm:grid cm:gap-3", children: [
             /* @__PURE__ */ c("div", { className: "cm:relative", children: [
               /* @__PURE__ */ a(r, { placeholder: i("Search products by name or SKU…"), value: x, onChange: (e) => E(e.target.value), "aria-label": i("Search products") }),
-              P.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: P.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => z(e), children: /* @__PURE__ */ c("span", { children: [
+              P.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: P.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => U(e), children: /* @__PURE__ */ c("span", { children: [
                 e.label,
                 e.sku ? /* @__PURE__ */ c("span", { className: "cm:text-muted-foreground", children: [
                   " · ",
@@ -223,7 +223,7 @@ function X({ mode: l, order: o, paymentMethods: C, canOverride: _, canMarkPaid: 
             ] }),
             /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-1", children: [
               /* @__PURE__ */ a(d, { htmlFor: "m-note", children: i("Internal note") }),
-              /* @__PURE__ */ a(U, { id: "m-note", value: t.data.note, onChange: (e) => t.setData("note", e.target.value) })
+              /* @__PURE__ */ a(z, { id: "m-note", value: t.data.note, onChange: (e) => t.setData("note", e.target.value) })
             ] })
           ] })
         ] }),
