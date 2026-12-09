@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.135 (2026-12-09)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Fixed
+
+- **The order summary table in emails follows the email's language.** An Indonesian order email used to keep the table in English (Item, Qty, Amount, Subtotal, Discount, Shipping, Free, Unique code, Total, "Paid so far", "Balance due"). The HTML and plain-text summary now use the mail's own language, not the app's: Produk, Jml, Jumlah, Subtotal, Diskon, Ongkos kirim, Gratis, Kode unik, Total. The unique-code line is translated when the email is built, so older orders get it too. Shipping method names are the store's own text and stay as saved.
+
 ## 0.6.134 (2026-12-09)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate. Themes that copy `commerce.css` get the new `.commerce-line-notice__action` rules on republish.

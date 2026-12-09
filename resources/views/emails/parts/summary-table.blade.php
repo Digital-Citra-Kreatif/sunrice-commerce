@@ -19,9 +19,9 @@
 <div class="table sm-summary" style="margin:8px 0 16px;">
 <table class="commerce-mail-lines" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
 <thead><tr>
-<th class="sm-muted" align="left" style="{{ $th }}text-align:left;">{{ __('commerce::documents.item') }}</th>
-<th class="sm-muted" align="center" width="44" style="{{ $th }}width:44px;text-align:center;padding-left:8px;padding-right:8px;">{{ __('commerce::documents.qty') }}</th>
-<th class="sm-muted" align="right" style="{{ $th }}text-align:right;white-space:nowrap;">{{ __('commerce::documents.amount') }}</th>
+<th class="sm-muted" align="left" style="{{ $th }}text-align:left;">{{ __('commerce::emails.labels.product', [], $lang) }}</th>
+<th class="sm-muted" align="center" width="44" style="{{ $th }}width:44px;text-align:center;padding-left:8px;padding-right:8px;">{{ __('commerce::documents.qty', [], $lang) }}</th>
+<th class="sm-muted" align="right" style="{{ $th }}text-align:right;white-space:nowrap;">{{ __('commerce::documents.amount', [], $lang) }}</th>
 </tr></thead>
 <tbody>
 @foreach ($orderLines as $line)

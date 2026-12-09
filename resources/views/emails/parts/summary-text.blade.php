@@ -10,7 +10,7 @@
 @foreach ($line->pieces as $piece)
   {{ \Sunrice\Commerce\Cart\LineSummary::pieceText($piece) }}
 @endforeach
-  {{ __('commerce::documents.qty') }} {{ $line->quantity }} · {{ $awaiting ? $quoted : $format($line->subtotal) }}
+  {{ __('commerce::documents.qty', [], $lang) }} {{ $line->quantity }} · {{ $awaiting ? $quoted : $format($line->subtotal) }}
 
 @endforeach
 @foreach ($totals as [$label, $note, $amount, $bold])
