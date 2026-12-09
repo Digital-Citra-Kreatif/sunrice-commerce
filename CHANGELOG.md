@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.123 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle).
+
+### Fixed
+
+- **Admin order page: folded card summaries show the thousands dots again.** The amounts were always formatted ("Rp26.665.374"), but the summary inherited the card title's tight tracking, and at 13px the dots vanished between the digits ("Rp26665374"). The summary now uses normal tracking and tabular figures (`AdminCard`, so every page using folded cards gets it). Counts in the summaries ("1.200 items", shipments, events) are grouped in the panel's language.
+- **Admin order page header: no more "Refunded · Refunded · Shipped".** A badge that only repeats the one before it is left out (`lib/orderBadges.ts`): a fully refunded order shows "Refunded · Shipped"; paid + processing, unpaid + pending, awaiting confirmation, partially refunded and cancelled orders keep a badge per state. Each badge says its kind as a tooltip and to screen readers ("Payment: Paid").
+- **Order list on phones:** the badges under the order number drop a repeat the same way ("Refunded · Shipped"); the desktop columns (Status / Payment / Shipping) are unchanged.
 ## 0.6.122 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate; redemption rules and amounts are unchanged.
