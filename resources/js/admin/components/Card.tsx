@@ -35,7 +35,10 @@ export interface AdminCardProps {
     /** The card's id on its page: names the folded state and the body's element id. */
     id: string;
     title: React.ReactNode;
-    /** A short line shown next to the title while the card is folded ("2 items · Rp1.000.815"). */
+    /**
+     * A short line shown next to the title while the card is folded ("2 items · Rp1.000.815"). Set in
+     * normal tracking: the title's tight tracking hid the thousands dots at 13px ("Rp26665374").
+     */
     summary?: React.ReactNode;
     /** Buttons at the header's end (Edit…), outside the fold toggle. */
     actions?: React.ReactNode;
@@ -78,7 +81,7 @@ export function AdminCard({ id, title, summary, actions, collapsible = false, cl
                                 <path d="m6 9 6 6 6-6" />
                             </svg>
                             <span className="cm:shrink-0">{title}</span>
-                            {!open && summary ? <><span aria-hidden="true" className="cm:font-normal cm:text-muted-foreground">·</span><span className="cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:text-muted-foreground">{summary}</span></> : null}
+                            {!open && summary ? <><span aria-hidden="true" className="cm:font-normal cm:text-muted-foreground">·</span><span className="cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground">{summary}</span></> : null}
                         </button>
                     ) : title}
                 </CardTitle>

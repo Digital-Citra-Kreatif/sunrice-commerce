@@ -9,6 +9,7 @@ import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
 import type { OrderItemRow, OrderPageProps, PinThumbnail } from './types';
 import { formatDateTime } from '../../lib/dates';
+import { orderBadges } from '../../lib/orderBadges';
 
 // In the store's zone with its name ("6 Dec 2026, 19:41 WIB"), not the device's.
 const dateTime = (iso: string | null) => formatDateTime(iso);
@@ -18,6 +19,8 @@ const tone = (status: string) => ({
     pending: 'warning', requested: 'warning', on_hold: 'warning', unpaid: 'warning', unfulfilled: 'warning',
     cancelled: 'error', failed: 'error', refunded: 'error', declined: 'error', expired: 'error',
 }[status] ?? 'neutral');
+// Counts in the folded cards' summaries, grouped as the panel's language writes them ("1.200 items").
+const count = (n: number) => new Intl.NumberFormat(panelLocale()).format(n);
 
 export default function OrderShow(props: OrderPageProps) {
     const { order, transitions, can, panels } = props;
@@ -91,16 +94,23 @@ export default function OrderShow(props: OrderPageProps) {
                     } }] : []),
                 ]}>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
-                    <StatusBadge tone={tone(order.status)}>{order.status_label}</StatusBadge>
-                    {order.type === 'order' && <StatusBadge tone={tone(order.payment_status)}>{order.payment_label}</StatusBadge>}
-                    {order.type === 'order' && order.fulfillment_status !== 'not_required' && <StatusBadge tone={tone(order.fulfillment_status)}>{order.fulfillment_label}</StatusBadge>}
+                    {/* One badge per distinct state: a refunded order whose payment is refunded too says it once. */}
+                    {orderBadges(order).map((badge) => {
+                        const kind = { status: t('Status'), payment: t('Payment'), fulfillment: t('Shipping') }[badge.kind];
+                        return (
+                            <span key={badge.kind} title={`${kind}: ${badge.label}`} data-badge={badge.kind} className="cm:inline-flex">
+                                <span className="cm:sr-only">{kind}: </span>
+                                <StatusBadge tone={tone(badge.status)}>{badge.label}</StatusBadge>
+                            </span>
+                        );
+                    })}
                 </div>
             </PageHeader>
 
             <CardFolds page="orders" initial={props.collapsed}>
             <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]">
                 <div className="cm:grid cm:content-start cm:gap-6">
-                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: units })} · ${order.totals.total}`} contentClassName="cm:grid cm:gap-5">
+                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: count(units) })} · ${order.totals.total}`} contentClassName="cm:grid cm:gap-5">
                         <ul className="cm:divide-y cm:divide-border">
                             {order.items.map((item) => <ItemRow key={item.id} item={item} withPhotos={withPhotos} shipped={order.fulfillment_status !== 'not_required'} />)}
                         </ul>
@@ -140,7 +150,7 @@ export default function OrderShow(props: OrderPageProps) {
                     )}
 
                     {order.shipments.length > 0 && (
-                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: order.shipments.length })} · ${order.fulfillment_label}`} contentClassName="cm:grid cm:gap-2 cm:text-sm">
+                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: count(order.shipments.length) })} · ${order.fulfillment_label}`} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.shipments.map((s) => (
                                     <div key={s.id} className="cm:grid cm:gap-1 cm:rounded-md cm:border cm:p-3">
                                         <div className="cm:flex cm:items-center cm:justify-between">
@@ -206,7 +216,7 @@ export default function OrderShow(props: OrderPageProps) {
                         ) : null;
                     })}
 
-                    <AdminCard id="timeline" collapsible title={t('Timeline')} summary={order.timeline.length === 1 ? t('1 event') : t(':count events', { count: order.timeline.length })} contentClassName="cm:grid cm:gap-4">
+                    <AdminCard id="timeline" collapsible title={t('Timeline')} summary={order.timeline.length === 1 ? t('1 event') : t(':count events', { count: count(order.timeline.length) })} contentClassName="cm:grid cm:gap-4">
                             {can.edit && (
                                 <form className="cm:grid cm:gap-2" onSubmit={(e) => { e.preventDefault(); note.post(adminUrl(`${base}/notes`), { preserveScroll: true, onSuccess: () => note.reset() }); }}>
                                     <Label htmlFor="o-note" className="cm:sr-only">{t('Note')}</Label>

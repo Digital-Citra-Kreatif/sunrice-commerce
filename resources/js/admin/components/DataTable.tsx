@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { inertia, t } from '../lib/sunrice';
 import { cellText, PER_PAGE, SEARCH_DEBOUNCE_MS, searchChange, tableQuery, type TableMeta } from '../lib/table';
+import { distinctBadges } from '../lib/orderBadges';
 import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, SearchIcon, XIcon } from './Icons';
 
@@ -261,13 +262,15 @@ export function DataTable(props: DataTableProps) {
                                             return (
                                                 <TableCell key={column.key} className={column.wrap ? 'cm:min-w-44 cm:max-w-72 cm:whitespace-normal' : 'cm:whitespace-nowrap'}>
                                                     {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
-                                                    {i === 0 && mobileBadges.some((badge) => badge.key !== column.key && row[badge.key] != null) && (
-                                                        <div aria-hidden="true" data-mobile-badges className="cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden">
-                                                            {mobileBadges.map((badge) => badge.key !== column.key && row[badge.key] != null && (
-                                                                <React.Fragment key={badge.key}>{props.renderCell?.(row, badge) ?? cellText(row[badge.key])}</React.Fragment>
-                                                            ))}
-                                                        </div>
-                                                    )}
+                                                    {i === 0 && (() => {
+                                                        // Without column headers, a badge that repeats one before it ("Refunded", "Refunded") says nothing new.
+                                                        const badges = distinctBadges(mobileBadges.filter((badge) => badge.key !== column.key && row[badge.key] != null), (badge) => cellText(row[badge.key]));
+                                                        return badges.length > 0 && (
+                                                            <div aria-hidden="true" data-mobile-badges className="cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden">
+                                                                {badges.map((badge) => <React.Fragment key={badge.key}>{props.renderCell?.(row, badge) ?? cellText(row[badge.key])}</React.Fragment>)}
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </TableCell>
                                             );
                                         })}
