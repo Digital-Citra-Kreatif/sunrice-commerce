@@ -144,7 +144,7 @@ return [
         'earn_rule' => ':rate on :name',
         'rule_until' => 'until :date',
         'rule_from' => 'from :date',
-        'bonus_signup' => ':points when you create an account',
+        'bonus_signup' => ':points when you confirm your email',
         'bonus_first_order' => ':points on your first order',
         'bonus_review' => ':points per approved review of something you bought',
         'bonus_review_any' => ':points per approved review',

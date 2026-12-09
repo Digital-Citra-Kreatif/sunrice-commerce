@@ -474,8 +474,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         app()->make(Cart\LineDetails::class)->register(fn (array $meta): array => Loyalty\GiftCardRecipient::describe($meta));
         Event::listen([Orders\Events\OrderCancelled::class, Orders\Events\OrderRefunded::class], Loyalty\Listeners\DisableGiftCards::class);
         Event::listen(Payments\Events\PaymentRecorded::class, Loyalty\Listeners\RevokePoints::class);
-        // Bonus points: a new account, an approved review (Settings → Loyalty → Bonus points).
-        Event::listen(Registered::class, fn (Registered $event) => app()->make(Loyalty\Bonuses::class)->signup($event->user));
+        // Bonus points: a new account once its email is verified, an approved review (Settings → Loyalty → Bonus points).
+        Event::listen([Registered::class, Verified::class], fn (Registered|Verified $event) => app()->make(Loyalty\Bonuses::class)->signup($event->user));
         Reviews\Models\Review::saved(function (Reviews\Models\Review $review): void {
             if ($review->status === 'approved' && ($review->wasRecentlyCreated || $review->wasChanged('status'))) {
                 app()->make(Loyalty\Bonuses::class)->review($review);

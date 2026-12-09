@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.133 (2026-12-09)
+
+Update with `composer update sunrice/commerce` (needs Sunrice Account ≥ 0.3.11). Nothing to migrate or publish.
+
+- **The sign-up bonus arrives when the email is verified, not at registration.** Points credited to
+  an account that hadn't confirmed its email couldn't be spent yet. Now `bonus_signup` is credited on
+  Account's `Verified` (the link, a sign-in code, Google, a password reset link, staff marking it
+  verified); accounts verified as they are made (sign-in code, Google) get it once. Still once per
+  customer ever (ledger reference `signup`): customers who already got it at registration keep it
+  and aren't credited again. On a store that doesn't ask new accounts to verify their email, it is
+  still credited at registration. Copy: My Account → Points "+10.000 points when you confirm your
+  email" (id: "saat Anda mengonfirmasi email"); Shop → Loyalty → Bonuses help text.
 ## 0.6.132 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (the admin bundle changed). Nothing to migrate.
