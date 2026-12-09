@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.125 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle).
+
+### Fixed
+
+- **No false "Leave site?" warning right after creating an item.** After saving a new voucher, flash sale, loyalty rule or any other form-based item, the page moved on to the edit screen but kept the create form's starting values, so the browser thought there were unsaved changes. The form now starts fresh for each page (`SchemaForm` keyed by method and address); real edits still trigger the warning.
+- **Loyalty rule form:** the Active switch sits in its own row, like on the voucher form, instead of beside the Name.
+
 ## 0.6.124 (2026-12-09)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate.

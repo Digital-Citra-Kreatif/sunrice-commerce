@@ -1,4 +1,4 @@
-import { i as p, R as g, j as n, B as T, b as t, c as q, S as r, t as i, F as H } from "./main-C1TKZkro.js";
+import { i as p, R as g, j as n, B as T, b as t, c as q, S as r, t as i, F as H } from "./main-JPjA6Wul.js";
 function R({ sections: f, mode: a, groups: b, updateUrl: y }) {
   const { Card: v, CardContent: x, CardHeader: k, CardTitle: w, Switch: C, Button: d, Dialog: S, DialogContent: N, DialogDescription: j, DialogFooter: D, DialogHeader: F, DialogTitle: _ } = q, { errors: o } = p.usePage().props, [l, s] = g.useState(null), [B, m] = g.useState(null), h = (c, e) => {
     m(c.key), p.router.put(y.replace("__key__", c.key), { on: e }, { preserveScroll: !0, onFinish: () => m(null) });

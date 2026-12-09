@@ -37,7 +37,7 @@ class SaveLoyaltyRule
         return [
             ['handle' => 'name', 'section' => 'Rule', 'width' => 50, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'config' => ['max' => 120],
                 'instructions' => 'For you, e.g. "Sofas earn 5%" or "Double points weekend".'],
-            ['handle' => 'active', 'section' => 'Rule', 'width' => 50, 'type' => 'toggle', 'label' => 'Active'],
+            ['handle' => 'active', 'section' => 'Rule', 'type' => 'toggle', 'label' => 'Active'],
             ['handle' => 'type', 'section' => 'Rule', 'width' => 50, 'type' => 'select', 'label' => 'Kind', 'config' => ['options' => [
                 ['value' => 'rate', 'label' => 'Earn a percentage (replaces the default rate)'], ['value' => 'multiplier', 'label' => 'Multiply what is earned (e.g. double points)'],
             ]]],

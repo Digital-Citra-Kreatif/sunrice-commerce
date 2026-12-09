@@ -1,6 +1,6 @@
-import { R as g, i as D, t as r, j as a, c as P, b as e, a as o, D as Q, S as L, G as Y, g as M, d as J, u as X, P as Z, F as T, r as ee } from "./main-C1TKZkro.js";
-import { D as te, t as re } from "./DataTable-ocBhqhgo.js";
-import { u as I } from "./ConfirmDialog-BADi_HVL.js";
+import { R as g, i as D, t as r, j as a, c as P, b as e, a as o, D as Q, S as L, G as Y, g as M, d as J, u as X, P as Z, F as T, r as ee } from "./main-JPjA6Wul.js";
+import { D as te, t as re } from "./DataTable-DrfTdq2u.js";
+import { u as I } from "./ConfirmDialog-B7mskv2w.js";
 const ce = ["codes", "flash", "errors"];
 function ae({ codes: c }) {
   const {
@@ -16,8 +16,8 @@ function ae({ codes: c }) {
     DropdownMenuTrigger: f,
     DropdownMenuContent: S,
     DropdownMenuItem: p
-  } = P, [b, k] = g.useState("100"), [u, n] = g.useState(c.prefix ?? ""), [U, z] = g.useState(!1), [B, V] = I(), { router: N, Link: $ } = D, w = c.total - c.used, A = (t) => {
-    t.preventDefault(), z(!0), N.post(o(c.generateUrl), { count: Number(b), prefix: u }, { preserveScroll: !0, onFinish: () => z(!1) });
+  } = P, [b, k] = g.useState("100"), [u, n] = g.useState(c.prefix ?? ""), [U, $] = g.useState(!1), [z, V] = I(), { router: N, Link: B } = D, w = c.total - c.used, A = (t) => {
+    t.preventDefault(), $(!0), N.post(o(c.generateUrl), { count: Number(b), prefix: u }, { preserveScroll: !0, onFinish: () => $(!1) });
   }, G = () => {
     const t = new URLSearchParams(), v = re(c.meta);
     typeof v.search == "string" && t.set("search", v.search);
@@ -31,9 +31,9 @@ function ae({ codes: c }) {
       M.error(r("Couldn’t copy. Select the code and copy it by hand."));
     }
   }, R = (t) => N.patch(o(`${c.codeUrl}/${t.id}`), { disabled: !t.disabled }, { preserveScroll: !0, preserveState: !0 }), q = async (t) => {
-    await B({ title: r("Delete code :code?", { code: t.code }), description: r("It stops working and leaves this list."), confirmLabel: r("Delete"), destructive: !0 }) && N.delete(o(`${c.codeUrl}/${t.id}`), { preserveScroll: !0, preserveState: !0 });
+    await z({ title: r("Delete code :code?", { code: t.code }), description: r("It stops working and leaves this list."), confirmLabel: r("Delete"), destructive: !0 }) && N.delete(o(`${c.codeUrl}/${t.id}`), { preserveScroll: !0, preserveState: !0 });
   }, E = async () => {
-    await B({
+    await z({
       title: r("Delete all :count unused codes?", { count: w }),
       description: r("Nobody can use them any more. Used codes stay: they belong to their orders."),
       confirmLabel: r("Delete :count codes", { count: w }),
@@ -70,9 +70,9 @@ function ae({ codes: c }) {
           t.disabled && t.status_key !== "disabled" && /* @__PURE__ */ e(L, { tone: "neutral", children: r("Switched off") })
         ] });
       case "order":
-        return t.order ? t.order.href ? /* @__PURE__ */ e($, { href: o(t.order.href), className: "cm:font-medium cm:underline cm:underline-offset-4", children: t.order.number }) : t.order.number : "—";
+        return t.order ? t.order.href ? /* @__PURE__ */ e(B, { href: o(t.order.href), className: "cm:font-medium cm:underline cm:underline-offset-4", children: t.order.number }) : t.order.number : "—";
       case "customer":
-        return t.customer?.name ? t.customer.href ? /* @__PURE__ */ e($, { href: o(t.customer.href), className: "cm:underline-offset-4 cm:hover:underline", children: t.customer.name }) : t.customer.name : "—";
+        return t.customer?.name ? t.customer.href ? /* @__PURE__ */ e(B, { href: o(t.customer.href), className: "cm:underline-offset-4 cm:hover:underline", children: t.customer.name }) : t.customer.name : "—";
       case "actions":
         return /* @__PURE__ */ a(C, { children: [
           /* @__PURE__ */ e(f, { asChild: !0, children: /* @__PURE__ */ e(l, { type: "button", variant: "ghost", size: "icon", className: "cm:size-8", "aria-label": r("Actions for :code", { code: t.code }), children: /* @__PURE__ */ e(Q, {}) }) }),
@@ -188,7 +188,7 @@ function de({ title: c, description: d, copy: s, status: i, form: m, breadcrumbs
         primary: /* @__PURE__ */ e(f, { type: "submit", form: F, disabled: S, children: m.submitLabel })
       }
     ),
-    /* @__PURE__ */ e(ee, { form: m, id: F, onProcessing: p, storageKey: `commerce:form:${m.action.replace(/\/\d+/g, "")}` }),
+    /* @__PURE__ */ e(ee, { form: m, id: F, onProcessing: p, storageKey: `commerce:form:${m.action.replace(/\/\d+/g, "")}` }, `${m.method}:${m.action}`),
     h ? /* @__PURE__ */ e(ae, { codes: h }) : null,
     k
   ] });
