@@ -249,7 +249,7 @@ class LoyaltySectionController extends Controller
         }
         // The Earning tab lists the rules under the default rate: its line needn't point elsewhere.
         if (isset($fields['earn_percent'])) {
-            $fields['earn_percent']['instructions'] = 'Of each completed order\'s products, after discounts (not shipping or tax). 1 point is worth 1 of your currency. 0: none.';
+            $fields['earn_percent']['instructions'] = __('Of each completed order\'s products, after discounts (not shipping or tax). 1 point = :price. 0: none.', ['price' => app(MoneyFormatter::class)->format(1)]);
         }
         $ordered = array_values(array_filter(array_map(fn (string $h): ?array => $fields[$h] ?? null, array_keys($cards))));
 

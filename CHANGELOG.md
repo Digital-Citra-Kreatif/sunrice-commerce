@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.132 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (the admin bundle changed). Nothing to migrate.
+
+### Changed
+
+- **Loyalty → Earning help reads "1 point = Rp1"** (the store's own currency format) instead of "1 point is worth 1 of your currency", here and on the Settings → Loyalty fields.
+- **Admin order page: the separators in a folded card's summary are evenly spaced** ("Items · 4 items · Rp26.665.374").
+- **Admin order list on phones hides the bare "Not required" shipping badge**, as the order page already does.
+- **Commerce forms' field help (vouchers, flash sales, loyalty, settings) matches the CMS:** 13px, line-height 1.4, 4px under the input.
+- **Admin customer page: "excl. cancelled" under Orders and Total spent**, shown only when the customer has a cancelled order.
+
 ## 0.6.131 (2026-12-09)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.

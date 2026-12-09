@@ -19,7 +19,7 @@ interface Props {
         locale: string | null; created_at: string | null; deletion_requested_at: string | null; anonymized: boolean;
         addresses: Array<{ id: number; label: string | null; text: string; default_shipping: boolean; default_billing: boolean; pin_url: string | null }>;
     };
-    stats: { orders: number; spent: string; average: string | null; first_order_at: string | null; last_order_at: string | null };
+    stats: { orders: number; has_cancelled?: boolean; spent: string; average: string | null; first_order_at: string | null; last_order_at: string | null };
     account: {
         email_verified: boolean; email_verified_at: string | null; created_at: string | null; roles: string[]; other_roles: string[];
         google: string | null; password: boolean; code: boolean; last_sign_in: { at: string; method: string | null } | null;
@@ -106,8 +106,8 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
             </PageHeader>
 
             <div className={`cm:grid cm:grid-cols-2 cm:gap-4 cm:sm:grid-cols-3 ${loyalty ? 'cm:xl:grid-cols-5' : 'cm:xl:grid-cols-4'}`} data-customer-stats>
-                <KpiCard compact kpi={{ key: 'orders', label: t('Orders'), value: points(stats.orders) }} />
-                <KpiCard compact kpi={{ key: 'spent', label: t('Total spent'), value: stats.spent }} />
+                <KpiCard compact kpi={{ key: 'orders', label: t('Orders'), value: points(stats.orders), hint: stats.has_cancelled ? t('excl. cancelled') : undefined }} />
+                <KpiCard compact kpi={{ key: 'spent', label: t('Total spent'), value: stats.spent, hint: stats.has_cancelled ? t('excl. cancelled') : undefined }} />
                 <KpiCard compact kpi={{ key: 'average', label: t('Average order'), value: stats.average ?? '—' }} />
                 <KpiCard compact kpi={{ key: 'last', label: t('Last order'), value: stats.last_order_at ? relativeDays(stats.last_order_at, { timeZone: storeTimeZone(), locale: panelLocale() }) : '—', hint: stats.last_order_at ? formatDate(stats.last_order_at) : undefined }} />
                 {loyalty && <KpiCard compact kpi={{ key: 'points', label: t('Points'), value: points(loyalty.balance), hint: loyalty.value, href: loyalty.url }} />}

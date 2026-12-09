@@ -8,7 +8,7 @@ function te(e, t = ee) {
   return c ? `-${d}` : d;
 }
 const We = new Intl.NumberFormat(typeof document < "u" && document.documentElement.lang !== "" ? document.documentElement.lang : void 0, { notation: "compact", maximumFractionDigits: 2 });
-function dr(e, t = ee) {
+function ur(e, t = ee) {
   const c = Math.abs(e) / 10 ** t.decimals;
   if (c < 1e3)
     return te(e, t);
@@ -239,7 +239,7 @@ const Ht = l.Badge, Vt = l.Button, Ut = l.Card, Bt = l.CardContent, Wt = l.CardD
   Head: Ft,
   usePage: zt,
   useForm: Ot
-}, ur = O.toast, vc = Se;
+}, pr = O.toast, vc = Se;
 function g(e, t) {
   const c = typeof window < "u" && typeof window.Sunrice?.t == "function" ? window.Sunrice.t(e, t) : null;
   if (typeof c == "string")
@@ -273,26 +273,26 @@ function Cc(e) {
     t.registerPageLoader(c, r);
 }
 const Sc = {
-  "Commerce/Confirmations/Index": () => import("./Index-DKpRi-uu.js"),
-  "Commerce/Customers/Show": () => import("./Show-Bcxb4Hfq.js"),
-  "Commerce/Dashboard": () => import("./Dashboard-DKr8GDJr.js"),
-  "Commerce/Inventory/Index": () => import("./Index-BYzJ2ogQ.js"),
-  "Commerce/Loyalty/Section": () => import("./Section-C6Qp-5Ha.js"),
-  "Commerce/Loyalty/Show": () => import("./Show-jUmUZAZX.js"),
-  "Commerce/Marketing/Editor": () => import("./Editor-C_vrNybI.js"),
-  "Commerce/Marketing/Report": () => import("./Report-DPMvY_Ud.js"),
-  "Commerce/Orders/Editor": () => import("./Editor-fF2sWqnP.js"),
-  "Commerce/Orders/Show": () => import("./Show-rikhrUMl.js"),
-  "Commerce/Products/Index": () => import("./Index-B3ZpHCq-.js"),
-  "Commerce/Products/Import": () => import("./Import-UE_Kl3DU.js"),
-  "Commerce/Reports/Show": () => import("./Show-5KI4BZgr.js"),
-  "Commerce/Settings/Section": () => import("./Section-DY21Gncd.js"),
-  "Commerce/Settings/Emails": () => import("./Emails-C60lDZIr.js"),
-  "Commerce/Settings/Features": () => import("./Features-ntm6aDnv.js"),
-  "Commerce/Settings/Payments": () => import("./Payments-Cp4ZbwIr.js"),
-  "Commerce/Settings/Shipping": () => import("./Shipping--F8STEN1.js"),
-  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-jP1hT5GG.js"),
-  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-CnSoTtNM.js")
+  "Commerce/Confirmations/Index": () => import("./Index-HBYRE-K-.js"),
+  "Commerce/Customers/Show": () => import("./Show-CL3wW4MA.js"),
+  "Commerce/Dashboard": () => import("./Dashboard-BTm3v3Vw.js"),
+  "Commerce/Inventory/Index": () => import("./Index-dVICzuj6.js"),
+  "Commerce/Loyalty/Section": () => import("./Section-6Nc-WUOA.js"),
+  "Commerce/Loyalty/Show": () => import("./Show-DObCRBal.js"),
+  "Commerce/Marketing/Editor": () => import("./Editor-BleQ7LL3.js"),
+  "Commerce/Marketing/Report": () => import("./Report-CH_znJRY.js"),
+  "Commerce/Orders/Editor": () => import("./Editor-DviTLDiU.js"),
+  "Commerce/Orders/Show": () => import("./Show-BPyrP8cI.js"),
+  "Commerce/Products/Index": () => import("./Index-BKQq27FM.js"),
+  "Commerce/Products/Import": () => import("./Import-D8AH5t1Q.js"),
+  "Commerce/Reports/Show": () => import("./Show-DzaDIXgX.js"),
+  "Commerce/Settings/Section": () => import("./Section-BX1NyLa0.js"),
+  "Commerce/Settings/Emails": () => import("./Emails-Bib5N-C8.js"),
+  "Commerce/Settings/Features": () => import("./Features-DU-pjusG.js"),
+  "Commerce/Settings/Payments": () => import("./Payments-Fyg_o5Mn.js"),
+  "Commerce/Settings/Shipping": () => import("./Shipping-vIr7nrxm.js"),
+  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-DJ7YgnPZ.js"),
+  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-3xOHWc9d.js")
 };
 function wc() {
   Cc(Sc);
@@ -322,7 +322,7 @@ function le(e) {
     return { value: String(r.value), label: String(r.label ?? r.value), ...o ? { hint: o } : {} };
   }) : [];
 }
-function pr(e) {
+function hr(e) {
   return /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(e) ? e.charAt(0).toUpperCase() + e.slice(1).replace(/[-_]/g, " ") : e;
 }
 function Nc(e, t) {
@@ -397,16 +397,16 @@ function z({ className: e, children: t }) {
     }
   );
 }
-const hr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
+const gr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
   /* @__PURE__ */ n("circle", { cx: "11", cy: "11", r: "8" }),
   /* @__PURE__ */ n("path", { d: "m21 21-4.3-4.3" })
-] }), gr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
+] }), fr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
   /* @__PURE__ */ n("rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }),
   /* @__PURE__ */ n("path", { d: "M9 3v18M15 3v18" })
-] }), fr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M22 3H2l8 9.46V19l4 2v-8.54L22 3z" }) }), br = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m5 12 7-7 7 7M12 19V5" }) }), yr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M12 5v14M19 12l-7 7-7-7" }) }), xr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" }) }), vr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m15 18-6-6 6-6" }) }), Cr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m9 18 6-6-6-6" }) }), Ec = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M18 6 6 18M6 6l12 12" }) }), Sr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m14 6 4 4M4 20l4-.8L20 7l-4-4L4 15z" }) }), wr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M20 6 9 17l-5-5" }) }), Nr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
+] }), br = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M22 3H2l8 9.46V19l4 2v-8.54L22 3z" }) }), yr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m5 12 7-7 7 7M12 19V5" }) }), xr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M12 5v14M19 12l-7 7-7-7" }) }), vr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" }) }), Cr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m15 18-6-6 6-6" }) }), Sr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m9 18 6-6-6-6" }) }), Ec = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M18 6 6 18M6 6l12 12" }) }), wr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "m14 6 4 4M4 20l4-.8L20 7l-4-4L4 15z" }) }), Nr = (e) => /* @__PURE__ */ n(z, { ...e, children: /* @__PURE__ */ n("path", { d: "M20 6 9 17l-5-5" }) }), kr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
   /* @__PURE__ */ n("rect", { width: "14", height: "14", x: "8", y: "8", rx: "2" }),
   /* @__PURE__ */ n("path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" })
-] }), kr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
+] }), Tr = (e) => /* @__PURE__ */ u(z, { ...e, children: [
   /* @__PURE__ */ n("circle", { cx: "12", cy: "5", r: "1" }),
   /* @__PURE__ */ n("circle", { cx: "12", cy: "12", r: "1" }),
   /* @__PURE__ */ n("circle", { cx: "12", cy: "19", r: "1" })
@@ -488,11 +488,11 @@ function Pc(e) {
     dimension: e?.dimension === "cm" || e?.dimension === "m" || e?.dimension === "mm" ? e.dimension : G.dimension
   };
 }
-const Tr = () => G.weight, $r = () => G.dimension;
-function _r(e, t) {
+const $r = () => G.weight, _r = () => G.dimension;
+function Er(e, t) {
   return e === null ? "" : String(Number((e / Le[t]).toFixed(6)));
 }
-function Er(e, t) {
+function Mr(e, t) {
   const c = e.trim().replace(",", ".");
   if (c === "") return null;
   const r = Number(c);
@@ -538,13 +538,13 @@ function Pe(e, t, c, r = V.timeZone, o = V.label) {
   }
   return c && o ? `${s} ${o}` : s;
 }
-function Mr(e, t, c) {
+function Lr(e, t, c) {
   return Pe(e, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }, !0, V.timeZone, V.label);
 }
-function Lr(e, t, c = { dateStyle: "medium" }) {
+function Pr(e, t, c = { dateStyle: "medium" }) {
   return Pe(e, c, !1, V.timeZone);
 }
-function Pr() {
+function Ir() {
   return V.timeZone;
 }
 function de() {
@@ -877,7 +877,7 @@ function je({ field: e, value: t, onChange: c, id: r }) {
     ] })
   ] });
 }
-const Hc = E.lazy(() => import("./ProductEditor-DWqYfTzf.js")), Vc = (e) => E.createElement(E.Suspense, { fallback: null }, E.createElement(Hc, e)), Uc = {
+const Hc = E.lazy(() => import("./ProductEditor-UbUbz4yc.js")), Vc = (e) => E.createElement(E.Suspense, { fallback: null }, E.createElement(Hc, e)), Uc = {
   commerce_money: De,
   commerce_datetime_range: Ie,
   commerce_region: Re,
@@ -915,7 +915,10 @@ function Gc({ page: e, initial: t, children: c }) {
   }), [r, s]);
   return /* @__PURE__ */ n(Oe.Provider, { value: p, children: c });
 }
-function Qc({ id: e, title: t, summary: c, actions: r, collapsible: o = !1, className: i, contentClassName: s, children: p }) {
+function Qc(e) {
+  return e.split(" · ").flatMap((t, c) => c === 0 ? [t] : [/* @__PURE__ */ n("span", { "aria-hidden": "true", className: "cm:mx-2", children: "·" }, c), t]);
+}
+function Xc({ id: e, title: t, summary: c, actions: r, collapsible: o = !1, className: i, contentClassName: s, children: p }) {
   const { Card: m, CardHeader: d, CardTitle: h, CardContent: k } = O, S = E.useContext(Oe), [f, b] = E.useState(!0), x = !o || (S ? S.isOpen(e) : f), M = () => S ? S.toggle(e) : b((L) => !L), C = `card-${e}`;
   return /* @__PURE__ */ u(m, { className: i, style: { rowGap: 0 }, "data-card": e, "data-state": x ? "open" : "closed", children: [
     /* @__PURE__ */ u(d, { className: "cm:flex cm:flex-row cm:items-center cm:justify-between cm:gap-3", children: [
@@ -948,7 +951,7 @@ function Qc({ id: e, title: t, summary: c, actions: r, collapsible: o = !1, clas
             /* @__PURE__ */ n("span", { className: "cm:shrink-0", children: t }),
             !x && c ? /* @__PURE__ */ u(Te, { children: [
               /* @__PURE__ */ n("span", { "aria-hidden": "true", className: "cm:font-normal cm:text-muted-foreground", children: "·" }),
-              /* @__PURE__ */ n("span", { className: "cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground", children: c })
+              /* @__PURE__ */ n("span", { className: "cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground", children: typeof c == "string" ? Qc(c) : c })
             ] }) : null
           ]
         }
@@ -967,19 +970,19 @@ function Qc({ id: e, title: t, summary: c, actions: r, collapsible: o = !1, clas
     )
   ] });
 }
-const Xc = E.lazy(() => import("./ChartImpl-Cax6ZpxX.js"));
-function Jc(e) {
+const Jc = E.lazy(() => import("./ChartImpl-DG5OJoMg.js"));
+function Yc(e) {
   const t = /* @__PURE__ */ n("div", { className: "cm:animate-pulse cm:rounded-md cm:bg-muted", style: { height: e.height ?? 260 } });
-  return /* @__PURE__ */ n(E.Suspense, { fallback: t, children: /* @__PURE__ */ n(Xc, { ...e }) });
+  return /* @__PURE__ */ n(E.Suspense, { fallback: t, children: /* @__PURE__ */ n(Jc, { ...e }) });
 }
-function Yc({ title: e, description: t, action: c }) {
+function er({ title: e, description: t, action: c }) {
   return /* @__PURE__ */ u("div", { className: "cm:flex cm:flex-col cm:items-center cm:gap-2 cm:rounded-lg cm:border cm:border-dashed cm:px-6 cm:py-10 cm:text-center", children: [
     /* @__PURE__ */ n("p", { className: "cm:font-medium", children: e }),
     t && /* @__PURE__ */ n("p", { className: "cm:max-w-md cm:text-sm cm:text-muted-foreground", children: t }),
     c && /* @__PURE__ */ n("div", { className: "cm:mt-2", children: c })
   ] });
 }
-function Ir({ className: e }) {
+function Ar({ className: e }) {
   const { Card: t, CardContent: c } = O;
   return /* @__PURE__ */ n(t, { "aria-hidden": "true", className: e, children: /* @__PURE__ */ u(c, { className: "cm:grid cm:gap-1 cm:pt-6", children: [
     /* @__PURE__ */ n("span", { className: "cm:my-0.5 cm:h-4 cm:w-24 cm:animate-pulse cm:rounded cm:bg-muted" }),
@@ -987,7 +990,7 @@ function Ir({ className: e }) {
     /* @__PURE__ */ n("span", { className: "cm:h-4" })
   ] }) });
 }
-function er({ kpi: e, className: t, compact: c = !1 }) {
+function tr({ kpi: e, className: t, compact: c = !1 }) {
   const { Card: r, CardContent: o } = O, { Link: i } = Q, s = e.change ?? null, p = /* @__PURE__ */ u(o, { className: H("cm:grid cm:gap-1", c ? "cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5" : "cm:pt-6"), children: [
     /* @__PURE__ */ n("span", { className: "cm:text-sm cm:text-muted-foreground", children: e.label }),
     /* @__PURE__ */ n("span", { className: H("cm:font-semibold cm:tabular-nums", c ? "cm:text-lg cm:sm:text-2xl cm:break-words" : "cm:text-2xl"), children: e.value }),
@@ -1019,13 +1022,13 @@ function ze({ title: e, description: t, actions: c, primary: r, menu: o, back: i
     /* @__PURE__ */ n(m, { title: e, description: t, actions: c, primary: r, menu: o?.length ? o : void 0, back: i, children: s })
   ] });
 }
-function tr(e, t, c, r) {
+function nr(e, t, c, r) {
   const o = e.slice(0, c), i = e.slice(r), s = o !== "" && !/\s$/.test(o) ? " " : "", p = i !== "" && !/^[\s.,!?;:)]/.test(i) ? " " : "", m = `${s}${t}${p}`;
   return { text: o + m + i, caret: o.length + m.length };
 }
-function nr({ id: e, value: t, onChange: c, tokens: r, multiline: o, invalid: i, describedBy: s, maxLength: p }) {
+function cr({ id: e, value: t, onChange: c, tokens: r, multiline: o, invalid: i, describedBy: s, maxLength: p }) {
   const { Input: m, Textarea: d } = O, h = E.useRef(null), k = (f) => {
-    const b = h.current, x = b?.selectionStart ?? t.length, M = b?.selectionEnd ?? t.length, C = tr(t, f, x, M);
+    const b = h.current, x = b?.selectionStart ?? t.length, M = b?.selectionEnd ?? t.length, C = nr(t, f, x, M);
     c(C.text), requestAnimationFrame(() => {
       b?.focus(), b?.setSelectionRange(C.caret, C.caret);
     });
@@ -1071,7 +1074,7 @@ function nr({ id: e, value: t, onChange: c, tokens: r, multiline: o, invalid: i,
     ] })
   ] });
 }
-const K = we, cr = {
+const K = we, rr = {
   // eslint-disable-line @typescript-eslint/no-explicit-any
   commerce_money: De,
   commerce_datetime_range: Ie,
@@ -1096,7 +1099,7 @@ function ce({ fields: e, values: t, onChange: c, errors: r = {}, pathPrefix: o =
     // starts at the top of its row like the field beside it (two toggles side by side line up).
     h.type === "toggle" && (h.width ?? 100) < 100 && !h.instructions && "cm:md:self-end cm:md:pb-2.5"
   ), children: /* @__PURE__ */ n(
-    rr,
+    sr,
     {
       field: h,
       value: t?.[h.handle],
@@ -1108,7 +1111,7 @@ function ce({ fields: e, values: t, onChange: c, errors: r = {}, pathPrefix: o =
     }
   ) }, h.handle)) });
 }
-function rr({ field: e, value: t, onChange: c, path: r, errors: o, hideLabel: i = !1, scope: s = {} }) {
+function sr({ field: e, value: t, onChange: c, path: r, errors: o, hideLabel: i = !1, scope: s = {} }) {
   const { Label: p } = K, m = r.replace(/[^A-Za-z0-9_-]+/g, "-"), d = o[r], h = e.instructions ? `${m}-help` : void 0, k = [h, d ? `${m}-error` : void 0].filter(Boolean).join(" ") || void 0, S = e.label ?? e.handle, f = e.type === "toggle";
   if (e.type === "group" || e.type === "commerce_region")
     return /* @__PURE__ */ u("div", { role: "group", "aria-labelledby": i ? void 0 : `${m}-label`, "aria-label": i ? S : void 0, className: "cm:grid cm:gap-4", "data-field": e.handle, children: [
@@ -1117,10 +1120,10 @@ function rr({ field: e, value: t, onChange: c, path: r, errors: o, hideLabel: i 
           /* @__PURE__ */ n("h3", { id: `${m}-label`, className: "cm:text-sm cm:font-medium cm:text-foreground", children: S }),
           /* @__PURE__ */ n("div", { "aria-hidden": "true", className: "cm:h-px cm:flex-1 cm:bg-border" })
         ] }),
-        h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-sm cm:text-muted-foreground", children: e.instructions })
+        h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions })
       ] }),
       /* @__PURE__ */ n(ye, { field: e, value: t, onChange: c, id: m, path: r, errors: o, describedBy: k, label: S, scope: s }),
-      i && h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-sm cm:text-muted-foreground", children: e.instructions }),
+      i && h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions }),
       d && /* @__PURE__ */ n("p", { id: `${m}-error`, className: "cm:text-sm cm:text-destructive", children: d })
     ] });
   if (f) {
@@ -1129,7 +1132,7 @@ function rr({ field: e, value: t, onChange: c, path: r, errors: o, hideLabel: i 
       /* @__PURE__ */ n(x, { id: m, className: "cm:mt-0.5 cm:shrink-0", checked: t === !0, "aria-describedby": k, "aria-invalid": d !== void 0, onCheckedChange: (M) => c(M) }),
       /* @__PURE__ */ u("div", { className: "cm:grid cm:min-w-0 cm:gap-1", children: [
         /* @__PURE__ */ n(p, { htmlFor: m, id: `${m}-label`, className: "cm:leading-5", children: S }),
-        h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-sm cm:text-muted-foreground", children: e.instructions }),
+        h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions }),
         d && /* @__PURE__ */ n("p", { id: `${m}-error`, className: "cm:text-sm cm:text-destructive", children: d })
       ] })
     ] });
@@ -1141,17 +1144,17 @@ function rr({ field: e, value: t, onChange: c, path: r, errors: o, hideLabel: i 
       e.required && /* @__PURE__ */ n("span", { className: "cm:text-destructive", children: " *" })
     ] }),
     /* @__PURE__ */ n(ye, { field: e, value: t, onChange: c, id: m, path: r, errors: o, describedBy: k, label: S, scope: s }),
-    h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-sm cm:text-muted-foreground", children: e.instructions }),
+    h && /* @__PURE__ */ n("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground cm:-mt-0.5", children: e.instructions }),
     d && /* @__PURE__ */ n("p", { id: `${m}-error`, className: "cm:text-sm cm:text-destructive", children: d })
   ] });
 }
 function ye({ field: e, value: t, onChange: c, id: r, path: o, errors: i, describedBy: s, label: p, scope: m = {} }) {
-  const { Input: d, Textarea: h, Switch: k, MediaPickerInput: S, RichTextEditor: f, Checkbox: b, Select: x, SelectTrigger: M, SelectValue: C, SelectContent: L, SelectItem: N } = K, a = i[o] !== void 0, y = e.config ?? {}, $ = cr[e.type];
+  const { Input: d, Textarea: h, Switch: k, MediaPickerInput: S, RichTextEditor: f, Checkbox: b, Select: x, SelectTrigger: M, SelectValue: C, SelectContent: L, SelectItem: N } = K, a = i[o] !== void 0, y = e.config ?? {}, $ = rr[e.type];
   if ($)
     return /* @__PURE__ */ n($, { field: e, value: t, onChange: c, errors: Nc(i, o), id: r, describedBy: s });
   if (Array.isArray(y.tokens) && y.tokens.length > 0 && (e.type === "text" || e.type === "textarea"))
     return /* @__PURE__ */ n(
-      nr,
+      cr,
       {
         id: r,
         value: typeof t == "string" ? t : "",
@@ -1278,9 +1281,9 @@ function ye({ field: e, value: t, onChange: c, id: r, path: o, errors: i, descri
         }
       );
     case "group":
-      return y.per_language === !0 ? /* @__PURE__ */ n(or, { field: e, value: t, onChange: c, path: o, errors: i }) : /* @__PURE__ */ n(ce, { fields: e.fields ?? [], values: t ?? {}, errors: i, pathPrefix: o, scope: m, onChange: (_) => c(_) });
+      return y.per_language === !0 ? /* @__PURE__ */ n(ar, { field: e, value: t, onChange: c, path: o, errors: i }) : /* @__PURE__ */ n(ce, { fields: e.fields ?? [], values: t ?? {}, errors: i, pathPrefix: o, scope: m, onChange: (_) => c(_) });
     case "repeater":
-      return /* @__PURE__ */ n(sr, { field: e, value: t, onChange: c, path: o, errors: i, label: p, scope: m });
+      return /* @__PURE__ */ n(or, { field: e, value: t, onChange: c, path: o, errors: i, label: p, scope: m });
     default:
       return /* @__PURE__ */ n(
         d,
@@ -1297,7 +1300,7 @@ function ye({ field: e, value: t, onChange: c, id: r, path: o, errors: i, descri
   }
 }
 const He = (e) => Object.values(e ?? {}).some((t) => t != null && t !== "" && t !== !1 && !(Array.isArray(t) && t.length === 0) && !(typeof t == "object" && !Array.isArray(t) && !He(t)));
-function sr({ field: e, value: t, onChange: c, path: r, errors: o, label: i, scope: s = {} }) {
+function or({ field: e, value: t, onChange: c, path: r, errors: o, label: i, scope: s = {} }) {
   const { Button: p } = K, m = Array.isArray(t) ? t : [], d = se([]), h = se(0);
   for (; d.current.length < m.length; ) d.current.push(h.current++);
   d.current.length = m.length;
@@ -1384,7 +1387,7 @@ function sr({ field: e, value: t, onChange: c, path: r, errors: o, label: i, sco
     ) })
   ] });
 }
-function or({ field: e, value: t, onChange: c, path: r, errors: o }) {
+function ar({ field: e, value: t, onChange: c, path: r, errors: o }) {
   const { LanguageTabs: i } = K, s = t ?? {}, p = e.fields ?? [], m = String(e.config?.main ?? p[0]?.handle ?? ""), d = (f) => Object.keys(o).some((b) => b === `${r}.${f}` || b.startsWith(`${r}.${f}.`)), [h, k] = ie(() => p.find((f) => d(f.handle))?.handle ?? m), S = (f) => s[f] === null || s[f] === void 0 || s[f] === "";
   return /* @__PURE__ */ n(
     i,
@@ -1416,7 +1419,7 @@ function or({ field: e, value: t, onChange: c, path: r, errors: o }) {
     }
   );
 }
-function ar({ form: e, id: t, storageKey: c, footer: r, onProcessing: o }) {
+function ir({ form: e, id: t, storageKey: c, footer: r, onProcessing: o }) {
   const { Button: i, Card: s, CardContent: p, CollapsibleCard: m, CollapsibleCardGroup: d, useUnsavedChanges: h } = O, k = O.cardSummary, { data: S, setData: f, errors: b, processing: x, isDirty: M, ...C } = Q.useForm({ values: e.values }), L = E.useRef(!1), N = () => {
     L.current || (L.current = !0, C[e.method](e.action, { preserveScroll: !0, onFinish: () => {
       L.current = !1;
@@ -1472,7 +1475,7 @@ function Ve({ items: e, current: t, label: c = g("Sections") }) {
     o.key
   )) });
 }
-function ir({ sections: e, current: t, title: c, description: r, primary: o, parent: i, children: s }) {
+function lr({ sections: e, current: t, title: c, description: r, primary: o, parent: i, children: s }) {
   de();
   const p = i ? { label: i.label, href: Z(i.href) } : void 0;
   return vc([{ label: g("Shop") }, { label: g("Store settings"), href: Z("commerce/settings") }, ...p ? [p] : [], { label: c }]), /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[12rem_minmax(0,1fr)] cm:lg:items-start", children: [
@@ -1491,51 +1494,51 @@ const xe = {
   info: "cm:bg-sky-500/10 cm:text-sky-700 cm:dark:text-sky-400",
   neutral: "cm:bg-muted cm:text-muted-foreground"
 };
-function lr({ tone: e = "neutral", children: t }) {
+function mr({ tone: e = "neutral", children: t }) {
   return /* @__PURE__ */ n("span", { className: H("cm:inline-flex cm:items-center cm:rounded-full cm:px-2 cm:py-0.5 cm:text-xs cm:font-medium", xe[e] ?? xe.neutral), children: t });
 }
-function mr() {
-  Object.assign(Y.components, { AdminCard: Qc, CardFolds: Gc, Chart: Jc, EmptyState: Yc, KpiCard: er, MoneyInput: Ae, PageHeader: ze, SchemaFormView: ar, SectionNav: Ve, SettingsLayout: ir, StatusBadge: lr });
+function dr() {
+  Object.assign(Y.components, { AdminCard: Xc, CardFolds: Gc, Chart: Yc, EmptyState: er, KpiCard: tr, MoneyInput: Ae, PageHeader: ze, SchemaFormView: ir, SectionNav: Ve, SettingsLayout: lr, StatusBadge: mr });
 }
 qe();
-mr();
+dr();
 Bc();
 wc();
 export {
   bc as $,
-  Qc as A,
-  ir as B,
+  Xc as A,
+  lr as B,
   Gc as C,
-  kr as D,
-  Yc as E,
+  Tr as D,
+  er as E,
   Te as F,
-  Nr as G,
+  kr as G,
   ie as H,
   se as I,
   wt as J,
-  er as K,
-  hr as L,
+  tr as K,
+  gr as L,
   Ae as M,
-  fr as N,
-  gr as O,
+  br as N,
+  fr as O,
   ze as P,
-  br as Q,
+  yr as Q,
   E as R,
-  lr as S,
+  mr as S,
   je as T,
   we as U,
-  yr as V,
-  xr as W,
+  xr as V,
+  vr as W,
   Ec as X,
   Qe as Y,
-  vr as Z,
-  Cr as _,
+  Cr as Z,
+  Sr as _,
   Z as a,
-  _r as a0,
-  Er as a1,
-  pr as a2,
-  Tr as a3,
-  $r as a4,
+  Er as a0,
+  Mr as a1,
+  hr as a2,
+  $r as a3,
+  _r as a4,
   ut as a5,
   dt as a6,
   _c as a7,
@@ -1555,25 +1558,25 @@ export {
   n as b,
   O as c,
   de as d,
-  Mr as e,
-  Lr as f,
-  ur as g,
+  Lr as e,
+  Pr as f,
+  pr as g,
   Y as h,
   Q as i,
   u as j,
-  Ir as k,
-  Jc as l,
+  Ar as k,
+  Yc as l,
   te as m,
-  dr as n,
-  Sr as o,
+  ur as n,
+  wr as o,
   ke as p,
   ne as q,
-  ar as r,
-  Pr as s,
+  ir as r,
+  Ir as s,
   g as t,
   vc as u,
   H as v,
-  wr as w,
+  Nr as w,
   ce as x,
   ge as y,
   Re as z

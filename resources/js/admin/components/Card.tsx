@@ -31,6 +31,11 @@ export function CardFolds({ page, initial, children }: { page: string; initial?:
     return <FoldsContext.Provider value={folds}>{children}</FoldsContext.Provider>;
 }
 
+/** A summary's own " · " separators get the same 8px either side as the one after the title. */
+function summaryParts(summary: string): React.ReactNode {
+    return summary.split(' · ').flatMap((part, i) => i === 0 ? [part] : [<span key={i} aria-hidden="true" className="cm:mx-2">·</span>, part]);
+}
+
 export interface AdminCardProps {
     /** The card's id on its page: names the folded state and the body's element id. */
     id: string;
@@ -81,7 +86,7 @@ export function AdminCard({ id, title, summary, actions, collapsible = false, cl
                                 <path d="m6 9 6 6 6-6" />
                             </svg>
                             <span className="cm:shrink-0">{title}</span>
-                            {!open && summary ? <><span aria-hidden="true" className="cm:font-normal cm:text-muted-foreground">·</span><span className="cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground">{summary}</span></> : null}
+                            {!open && summary ? <><span aria-hidden="true" className="cm:font-normal cm:text-muted-foreground">·</span><span className="cm:min-w-0 cm:truncate cm:text-[13px] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground">{typeof summary === 'string' ? summaryParts(summary) : summary}</span></> : null}
                         </button>
                     ) : title}
                 </CardTitle>

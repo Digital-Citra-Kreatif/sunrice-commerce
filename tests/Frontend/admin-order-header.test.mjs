@@ -69,5 +69,7 @@ test('folded card summaries show money as the store formats it', () => {
 
 test('the folded summary drops the title\'s tight tracking, so thousands dots stay visible', () => {
     const card = source('components/Card.tsx');
-    assert.match(card, /cm:text-\[13px\] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground">\{summary\}/);
+    assert.match(card, /cm:text-\[13px\] cm:font-normal cm:tracking-normal cm:tabular-nums cm:text-muted-foreground">\{typeof summary === 'string' \? summaryParts\(summary\) : summary\}/);
+    // Inner separators sit 8px either side, like the one after the title (gap-2).
+    assert.match(card, /<span key=\{i\} aria-hidden="true" className="cm:mx-2">·<\/span>/);
 });
