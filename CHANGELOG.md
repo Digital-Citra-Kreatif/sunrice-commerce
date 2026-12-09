@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.127 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.
+
+### Fixed
+
+- **Admin lists: the "Clear" button no longer drops to a second line next to a filter tag.** On the Reviews list at 1440 px, with "Product: Senja Sofa ×" showing, "Clear" wrapped under the filters. The search box now shrinks a little to make room (it still grows to its usual width when there's space) and wraps gracefully only when the row is really full.
+
 ## 0.6.126 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Re-publish the theme assets (`commerce.js`) if you publish them. Nothing to migrate.
