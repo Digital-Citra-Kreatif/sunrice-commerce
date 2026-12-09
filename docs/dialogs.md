@@ -72,6 +72,8 @@ card stops 24px from the screen's edges and its body scrolls.
 | Remove from cart | `cart.remove-dialog` | `commerce-cart__remove-dialog` | Bottom sheet |
 | Cancel order | `partials.order-cancel` | `commerce-cart__remove-dialog` | Bottom sheet |
 
+The terms body arrives with its links already set to open in a new tab (`Support\DialogLinks::newTab()`, 0.6.124): use it for any other legal text you show in a popup.
+
 The photo lightbox is not a popup in this sense: it has its own dark full-screen design.
 
 ## Long text in a popup

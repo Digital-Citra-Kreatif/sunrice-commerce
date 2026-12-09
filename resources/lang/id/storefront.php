@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'dialog' => ['close' => 'Tutup'],
+    'dialog' => ['close' => 'Tutup', 'new_tab' => 'terbuka di tab baru'],
     'money' => ['decimal' => ',', 'thousand' => 'RB', 'million' => 'JT', 'billion' => 'M'],
     'vouchers' => [
         'title' => 'Voucher Toko',
@@ -413,6 +413,7 @@ return [
         'feature_off' => 'Keranjang sedang ditutup.',
         'gift_card_off' => 'Kartu hadiah belum bisa dibeli saat ini.',
         'out_of_stock' => 'Stok :product habis.',
+        'out_of_stock_removed' => ':product habis dan sudah dihapus dari keranjang Anda.',
         'stock_changed' => 'Stok produk berubah. Periksa kembali jumlah di keranjang atau pesanan Anda.',
         'not_enough_stock' => 'Stok :product tinggal :count.',
         'digital_quantity_limit' => 'Hanya satu unit :product per pesanan.',

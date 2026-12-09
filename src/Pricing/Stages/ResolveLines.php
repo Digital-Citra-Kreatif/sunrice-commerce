@@ -69,7 +69,11 @@ class ResolveLines implements CalculationStage
                     $line->quantity = (int) $availability->details['available'];
                     $state->notice($availability->reason === 'flash_sale_limit' ? 'flash_sale_limit' : 'quantity_reduced', $availability->message($title), $key);
                 } else {
-                    $state->notice($availability->reason ?? 'unavailable', $availability->message($title), $key);
+                    // Sold out: say the line is gone from the cart, not just that it is out of stock.
+                    $message = $availability->reason === 'out_of_stock' && ($availability->details['available'] ?? 0) <= 0
+                        ? __('commerce::storefront.availability.out_of_stock_removed', ['product' => $title])
+                        : $availability->message($title);
+                    $state->notice($availability->reason ?? 'unavailable', $message, $key);
                     unset($state->lines[$key]);
 
                     continue;

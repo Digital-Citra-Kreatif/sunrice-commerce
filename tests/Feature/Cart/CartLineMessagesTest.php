@@ -98,7 +98,7 @@ it('lists lines that had to go above the lines, by name, not at the top of the p
     $document = cartLineDocument($this->get('/cart')->assertOk()->getContent());
     $removed = $document->querySelector('.commerce-cart__items [data-commerce-removed-lines]');
 
-    expect($removed?->textContent)->toContain('Mug (Large)')
+    expect($removed?->textContent)->toContain('Mug (Large)')->toContain('habis dan sudah dihapus dari keranjang Anda')
         ->and($document->querySelector('.commerce-cart > .commerce-notice'))->toBeNull()
         ->and($document->querySelectorAll('[data-commerce-cart-line]')->length)->toBe(1);
 
@@ -113,4 +113,17 @@ it('shows a new price under its line', function () {
 
     $message = cartLineDocument($this->get('/cart')->getContent())->getElementById('cart-line-'.$item->id.'-message');
     expect($message?->textContent)->toContain('Rp50.000')->toContain('Rp60.000');
+});
+
+it('says a sold-out line was removed, but only lowers (not removes) a line that still has some stock', function () {
+    app()->setLocale('en');
+    expect(__('commerce::storefront.availability.out_of_stock_removed', ['product' => 'Mug (Large)']))
+        ->toBe('Mug (Large) is out of stock and was removed from your cart.');
+
+    $this->kaos->update(['track_stock' => true, 'stock_quantity' => 2, 'backorders' => 'no']);
+    $cart = cartWith([[$this->mug, 1], [$this->kaos, 3]]);
+    $document = cartLineDocument($this->get('/cart')->assertOk()->getContent());
+
+    expect($document->querySelector('[data-commerce-removed-lines]'))->toBeNull()
+        ->and($document->getElementById('cart-line-'.$cart->items()->where('variant_id', $this->kaos->id)->value('id').'-message')?->textContent)->not->toContain('removed');
 });

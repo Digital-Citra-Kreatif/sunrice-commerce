@@ -45,6 +45,7 @@ use Sunrice\Commerce\Shipping\Models\ShippingMethod;
 use Sunrice\Commerce\Shipping\Types\LocalPickup;
 use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
+use Sunrice\Commerce\Support\DialogLinks;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Tracking\Tracker;
 
@@ -130,7 +131,7 @@ class CheckoutController
         $terms = TermsPage::entry();
         $values = $terms?->values() ?? [];
         $intro = is_string($values['intro'] ?? null) ? $values['intro'] : '';
-        $body = is_string($values['body'] ?? null) ? HtmlSanitizer::sanitize($values['body']) : '';
+        $body = is_string($values['body'] ?? null) ? DialogLinks::newTab(HtmlSanitizer::sanitize($values['body'])) : '';
 
         return view(Layout::view('checkout'), [
             ...$this->viewData($cart, $data, $view),
