@@ -35,6 +35,7 @@ use Sunrice\Commerce\Promotions\Vouchers\VoucherOffer;
 use Sunrice\Commerce\Promotions\Vouchers\VoucherOffers;
 use Sunrice\Commerce\Shipping\FreeShippingGoal;
 use Sunrice\Commerce\Shipping\FreeShippingProgress;
+use Sunrice\Commerce\StockAlerts\CartRestock;
 use Sunrice\Commerce\Storefront\Patterns;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Taxes\TaxDisplay;
@@ -409,7 +410,9 @@ class CartView implements JsonSerializable
      * Notices about lines no longer listed (the product was unpublished or sold out), each naming the
      * product; they show above the lines.
      *
-     * @return array<int, array{code: string, message: string}>
+     * 0.6.129: a sold-out line may carry `action` (StockAlerts\CartRestock): "Notify me when it's back".
+     *
+     * @return array<int, array{code: string, message: string, action?: array<string, mixed>}>
      */
     public function removedLineNotices(): array
     {
@@ -422,7 +425,9 @@ class CartView implements JsonSerializable
             // "This product is no longer available." names nothing: say which.
             $variant = $items->get($notice['line'])?->variant;
             $title = $variant !== null ? LineTitle::of($variant) : '';
-            $notices[] = ['code' => $notice['code'], 'message' => $title !== '' && ! str_contains($notice['message'], $title) ? $title.': '.$notice['message'] : $notice['message']];
+            $row = ['code' => $notice['code'], 'message' => $title !== '' && ! str_contains($notice['message'], $title) ? $title.': '.$notice['message'] : $notice['message']];
+            $action = $notice['code'] === 'out_of_stock' && $variant !== null ? app(CartRestock::class)->for($variant) : null;
+            $notices[] = $action !== null ? $row + ['action' => $action + ['title' => $title]] : $row;
         }
 
         return $notices;

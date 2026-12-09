@@ -10,7 +10,7 @@
 @php($soldOut = commerce_feature('stock_alerts') ? $product->product->variants->filter(fn ($v) => app(\Sunrice\Commerce\StockAlerts\Restock::class)->soldOut($v->setRelation('product', $product->product)))->values() : collect())
 @if ($soldOut->isNotEmpty() && \Illuminate\Support\Facades\Route::has('commerce.stock-alerts.store'))
     @php($customer = app(\Sunrice\Commerce\Customers\CurrentCustomer::class)->get())
-    <form @class(['commerce-stock-alert', 'commerce-stock-alert--embedded' => $embedded]) method="POST" action="{{ commerce_url('commerce.stock-alerts.store') }}" data-commerce-stock-alert @if (! $soldOut->contains('id', $selected)) hidden @endif>
+    <form @class(['commerce-stock-alert', 'commerce-stock-alert--embedded' => $embedded]) method="POST" id="commerce-stock-alert" action="{{ commerce_url('commerce.stock-alerts.store') }}" data-commerce-stock-alert @if (! $soldOut->contains('id', $selected)) hidden @endif>
         @csrf <x-honeypot />
         @unless ($embedded)
             <p class="commerce-stock-alert__title">{{ __('commerce::storefront.stock_alert.title') }}</p>

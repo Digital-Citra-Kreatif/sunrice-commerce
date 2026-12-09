@@ -336,6 +336,9 @@ return [
         'submit' => 'Email me when it\'s back',
         'saved' => 'Done: we\'ll email you once when it can be ordered again.',
         'available' => 'This one can be ordered now.',
+        'notify' => 'Notify me when it\'s back',
+        'notify_named' => 'Notify me when :product is back',
+        'subscribed' => 'We\'ll email you when it\'s back.',
     ],
     'reviews' => [
         'buyer' => 'Buyer',
