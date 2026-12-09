@@ -61,7 +61,7 @@ export default function SchemaForm({ title, description, copy, status, form, bre
                     </>
                 ) : undefined}
                 primary={<Button type="submit" form={FORM_ID} disabled={saving}>{form.submitLabel}</Button>} />
-            <SchemaFormView form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:form:${form.action.replace(/\/\d+/g, "")}`} />
+            <SchemaFormView key={`${form.method}:${form.action}`} form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:form:${form.action.replace(/\/\d+/g, "")}`} />
             {codes ? <VoucherCodesPanel codes={codes} /> : null}
             {confirmDialog}
         </div>

@@ -202,3 +202,9 @@ test('shows admin times in the store\'s zone with its name, not the device\'s (0
     assert.equal(toLocal('2026-12-13T15:00:00Z', 'Asia/Jakarta'), '2026-12-13T22:00');
     setStoreTimeZone();
 });
+
+test('SchemaForm page remounts the form per method and action (no false unsaved warning after create)', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const src = await readFile(new URL('../../resources/js/admin/pages/Shared/SchemaForm.tsx', import.meta.url), 'utf8');
+    assert.match(src, /<SchemaFormView key=\{`\$\{form\.method\}:\$\{form\.action\}`\}/);
+});
