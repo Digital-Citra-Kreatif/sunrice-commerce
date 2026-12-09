@@ -41,6 +41,7 @@ use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
 use Sunrice\Commerce\Orders\AdminOrderScopes;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\Address;
@@ -232,6 +233,8 @@ class CustomersController extends Controller
             ],
             'stats' => [
                 'orders' => $customer->orders_count,
+                // The two figures leave cancelled orders out; the page says so only when there are some.
+                'has_cancelled' => Order::query()->where('customer_id', $customer->id)->where('type', 'order')->where('status', OrderStatus::CANCELLED)->exists(),
                 'spent' => $money->format($customer->total_spent),
                 'average' => $average !== null ? $money->format($average) : null,
                 'first_order_at' => $customer->first_order_at?->toIso8601String(),

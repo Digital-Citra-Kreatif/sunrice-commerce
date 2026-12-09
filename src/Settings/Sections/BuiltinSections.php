@@ -19,6 +19,7 @@ use Sunrice\Commerce\Settings\SettingsRegistry;
 use Sunrice\Commerce\Settings\SettingsSection;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\Coordinates;
+use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\NumberFormat;
 use Sunrice\Commerce\Tracking\TrackingSettings;
 
@@ -299,16 +300,22 @@ final class BuiltinSections
         ];
     }
 
+    /** What one loyalty point is worth, in the store currency. */
+    protected static function point(): string
+    {
+        return app(MoneyFormatter::class)->format(1);
+    }
+
     /** @return array<int, array<string, mixed>> */
     protected static function loyalty(): array
     {
         return [
-            ['section' => 'Earning', 'handle' => 'earn_percent', 'type' => 'number', 'label' => 'Points earned (%)', 'instructions' => 'The default rate: of each completed order\'s products, after discounts (not shipping or tax). 1 point is worth 1 of your currency. 0: none. Earning rules (Loyalty → Earning) can give some products, dates or customer roles another rate.',
+            ['section' => 'Earning', 'handle' => 'earn_percent', 'type' => 'number', 'label' => 'Points earned (%)', 'instructions' => __('The default rate: of each completed order\'s products, after discounts (not shipping or tax). 1 point = :price. 0: none. Earning rules (Loyalty → Earning) can give some products, dates or customer roles another rate.', ['price' => self::point()]),
                 'config' => ['min' => 0, 'max' => 100, 'step' => 0.01], 'validation' => ['numeric', 'decimal:0,2', 'min:0', 'max:100']],
             ['section' => 'Earning', 'handle' => 'include', 'type' => 'commerce_targets', 'label' => 'Only for', 'instructions' => 'Products, variants, categories or brands that earn the default rate. Empty: every product.'],
             ['section' => 'Earning', 'handle' => 'exclude', 'type' => 'commerce_targets', 'label' => 'Except'],
             ['section' => 'Earning', 'handle' => 'min_subtotal', 'type' => 'commerce_money', 'label' => 'Minimum order', 'instructions' => 'Products after discounts. Empty: any order.'],
-            ['section' => 'Earning', 'handle' => 'max_points', 'type' => 'commerce_money', 'label' => 'Maximum points per order', 'instructions' => 'The most one order earns (1 point is worth 1 of your currency). Empty: no limit.'],
+            ['section' => 'Earning', 'handle' => 'max_points', 'type' => 'commerce_money', 'label' => 'Maximum points per order', 'instructions' => __('The most one order earns (1 point = :price). Empty: no limit.', ['price' => self::point()])],
             ['section' => 'Earning', 'handle' => 'expiry_days', 'type' => 'number', 'label' => 'Points expire after (days)', 'instructions' => 'From when they are earned or given back. 0: never.',
                 'config' => ['min' => 0, 'max' => 3650], 'validation' => ['integer', 'min:0', 'max:3650']],
             ['section' => 'Earning', 'handle' => 'expiry_reminder_days', 'type' => 'number', 'label' => 'Remind customers before points expire (days)',

@@ -1,23 +1,23 @@
-import { i as z, d as ae, u as re, a as h, t, R as ce, j as r, b as e, P as ie, S as d, f as x, F, K as C, p as ne, s as le, C as me, A as N, c as U, e as L, g as se } from "./main-DuIfG-AK.js";
-import { u as de } from "./ConfirmDialog-CpOADAfh.js";
-function oe(c, m = {}) {
+import { i as z, d as ae, u as re, a as h, t, R as ce, j as r, b as e, P as ie, S as d, f as x, F, K as C, p as ne, s as le, C as me, A as N, c as U, e as L, g as se } from "./main-B6uoSx0S.js";
+import { u as de } from "./ConfirmDialog-BEjvqenx.js";
+function oe(c, l = {}) {
   if (!c) return "—";
   const i = new Date(c);
   if (Number.isNaN(i.getTime())) return "—";
-  const p = V(m.now ?? /* @__PURE__ */ new Date(), m.timeZone) - V(i, m.timeZone);
+  const p = V(l.now ?? /* @__PURE__ */ new Date(), l.timeZone) - V(i, l.timeZone);
   let u;
   try {
-    u = new Intl.RelativeTimeFormat(m.locale, { numeric: "auto" });
+    u = new Intl.RelativeTimeFormat(l.locale, { numeric: "auto" });
   } catch {
     u = new Intl.RelativeTimeFormat(void 0, { numeric: "auto" });
   }
-  const l = Math.max(0, p);
-  return l < 7 ? u.format(-l, "day") : l < 30 ? u.format(-Math.floor(l / 7), "week") : l < 365 ? u.format(-Math.floor(l / 30), "month") : u.format(-Math.floor(l / 365), "year");
+  const m = Math.max(0, p);
+  return m < 7 ? u.format(-m, "day") : m < 30 ? u.format(-Math.floor(m / 7), "week") : m < 365 ? u.format(-Math.floor(m / 30), "month") : u.format(-Math.floor(m / 365), "year");
 }
-function V(c, m) {
+function V(c, l) {
   let i;
   try {
-    i = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: m, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(c).map((p) => [p.type, p.value]));
+    i = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: l, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(c).map((p) => [p.type, p.value]));
   } catch {
     i = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(c).map((p) => [p.type, p.value]));
   }
@@ -30,7 +30,7 @@ const _ = (c) => c.toLocaleString("id-ID"), he = (c) => ({
   registration: t("registration"),
   verification: t("email link")
 })[c ?? ""] ?? c ?? "";
-function fe({ customer: c, stats: m, account: i, roleOptions: p, roleLabels: u, orders: l, loyalty: s, saved: o, collapsed: Z, can: g }) {
+function fe({ customer: c, stats: l, account: i, roleOptions: p, roleLabels: u, orders: m, loyalty: s, saved: o, collapsed: Z, can: g }) {
   const {
     Button: k,
     Input: M,
@@ -57,7 +57,7 @@ function fe({ customer: c, stats: m, account: i, roleOptions: p, roleLabels: u, 
   const [X, Y] = de(), y = (a) => B.post(h(`${E}/${a}`), {}, { preserveScroll: !0 }), R = (a) => {
     navigator.clipboard?.writeText(a).then(() => se.success(t("Copied")));
   }, j = (a) => u?.[a] ?? a, $ = (i?.roles ?? []).filter((a) => p.includes(a)), ee = [
-    ...l && l.total > 0 ? [{ label: t("View all orders"), href: h(l.url) }] : [],
+    ...m && m.total > 0 ? [{ label: t("View all orders"), href: h(m.url) }] : [],
     ...s ? [{ label: t("Adjust points"), href: h(s.url) }] : [],
     ...i && g.edit ? [{ label: t("Send a password reset link"), onSelect: () => y("password-reset") }] : [],
     ...i && g.edit && !i.email_verified ? [{ label: t("Mark email verified"), onSelect: () => y("verify") }] : [],
@@ -90,24 +90,24 @@ function fe({ customer: c, stats: m, account: i, roleOptions: p, roleLabels: u, 
       }
     ),
     /* @__PURE__ */ r("div", { className: `cm:grid cm:grid-cols-2 cm:gap-4 cm:sm:grid-cols-3 ${s ? "cm:xl:grid-cols-5" : "cm:xl:grid-cols-4"}`, "data-customer-stats": !0, children: [
-      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "orders", label: t("Orders"), value: _(m.orders) } }),
-      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "spent", label: t("Total spent"), value: m.spent } }),
-      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "average", label: t("Average order"), value: m.average ?? "—" } }),
-      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "last", label: t("Last order"), value: m.last_order_at ? oe(m.last_order_at, { timeZone: le(), locale: ne() }) : "—", hint: m.last_order_at ? x(m.last_order_at) : void 0 } }),
+      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "orders", label: t("Orders"), value: _(l.orders), hint: l.has_cancelled ? t("excl. cancelled") : void 0 } }),
+      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "spent", label: t("Total spent"), value: l.spent, hint: l.has_cancelled ? t("excl. cancelled") : void 0 } }),
+      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "average", label: t("Average order"), value: l.average ?? "—" } }),
+      /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "last", label: t("Last order"), value: l.last_order_at ? oe(l.last_order_at, { timeZone: le(), locale: ne() }) : "—", hint: l.last_order_at ? x(l.last_order_at) : void 0 } }),
       s && /* @__PURE__ */ e(C, { compact: !0, kpi: { key: "points", label: t("Points"), value: _(s.balance), hint: s.value, href: s.url } })
     ] }),
     /* @__PURE__ */ e(me, { page: "customers", initial: Z, children: /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
       /* @__PURE__ */ r("div", { className: "cm:grid cm:min-w-0 cm:content-start cm:gap-6", children: [
-        l && /* @__PURE__ */ e(
+        m && /* @__PURE__ */ e(
           N,
           {
             id: "orders",
             collapsible: !0,
             title: t("Orders"),
-            summary: l.total > 0 ? t(":count orders", { count: l.total }) : t("None yet"),
+            summary: m.total > 0 ? t(":count orders", { count: m.total }) : t("None yet"),
             contentClassName: "cm:px-0 cm:pb-0",
-            actions: l.total > 0 ? /* @__PURE__ */ e(k, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(w, { href: h(l.url), children: t("View all") }) }) : void 0,
-            children: l.rows.length === 0 ? /* @__PURE__ */ e("p", { className: "cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground", children: t("No orders yet.") }) : /* @__PURE__ */ r(F, { children: [
+            actions: m.total > 0 ? /* @__PURE__ */ e(k, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(w, { href: h(m.url), children: t("View all") }) }) : void 0,
+            children: m.rows.length === 0 ? /* @__PURE__ */ e("p", { className: "cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground", children: t("No orders yet.") }) : /* @__PURE__ */ r(F, { children: [
               /* @__PURE__ */ e("div", { className: "cm:overflow-x-auto cm:border-t", children: /* @__PURE__ */ r(W, { children: [
                 /* @__PURE__ */ e(K, { className: "cm:bg-muted/60", children: /* @__PURE__ */ r(A, { className: "cm:hover:bg-transparent", children: [
                   /* @__PURE__ */ e(b, { className: "cm:pl-6", children: t("Order") }),
@@ -117,7 +117,7 @@ function fe({ customer: c, stats: m, account: i, roleOptions: p, roleLabels: u, 
                   /* @__PURE__ */ e(b, { className: "cm:hidden cm:text-right cm:xl:table-cell", children: t("Items") }),
                   /* @__PURE__ */ e(b, { className: "cm:hidden cm:pr-6 cm:text-right cm:sm:table-cell", children: t("Total") })
                 ] }) }),
-                /* @__PURE__ */ e(J, { children: l.rows.map((a) => /* @__PURE__ */ r(A, { className: "cm:cursor-pointer", onClick: (f) => {
+                /* @__PURE__ */ e(J, { children: m.rows.map((a) => /* @__PURE__ */ r(A, { className: "cm:cursor-pointer", onClick: (f) => {
                   f.target.closest("a") || B.visit(h(a.href));
                 }, children: [
                   /* @__PURE__ */ r(v, { className: "cm:pl-6 cm:whitespace-nowrap", children: [
@@ -139,8 +139,8 @@ function fe({ customer: c, stats: m, account: i, roleOptions: p, roleLabels: u, 
                 ] }, a.id)) })
               ] }) }),
               /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground", children: [
-                /* @__PURE__ */ e("span", { children: t(":shown of :total", { shown: l.rows.length, total: l.total }) }),
-                /* @__PURE__ */ r(w, { href: h(l.url), className: "cm:font-medium cm:text-foreground cm:underline-offset-4 cm:hover:underline", children: [
+                /* @__PURE__ */ e("span", { children: t(":shown of :total", { shown: m.rows.length, total: m.total }) }),
+                /* @__PURE__ */ r(w, { href: h(m.url), className: "cm:font-medium cm:text-foreground cm:underline-offset-4 cm:hover:underline", children: [
                   t("View all orders"),
                   " →"
                 ] })
@@ -300,20 +300,20 @@ function fe({ customer: c, stats: m, account: i, roleOptions: p, roleLabels: u, 
     Y
   ] });
 }
-function T({ label: c, children: m }) {
+function T({ label: c, children: l }) {
   return /* @__PURE__ */ r("div", { className: "cm:flex cm:items-start cm:justify-between cm:gap-4", children: [
     /* @__PURE__ */ e("dt", { className: "cm:shrink-0 cm:text-muted-foreground", children: c }),
-    /* @__PURE__ */ e("dd", { className: "cm:min-w-0 cm:text-right", children: m })
+    /* @__PURE__ */ e("dd", { className: "cm:min-w-0 cm:text-right", children: l })
   ] });
 }
-function q({ href: c, text: m, external: i, onCopy: p, copyLabel: u }) {
+function q({ href: c, text: l, external: i, onCopy: p, copyLabel: u }) {
   return /* @__PURE__ */ r("span", { className: "cm:inline-flex cm:items-center cm:gap-0.5", children: [
-    /* @__PURE__ */ e("a", { href: c, ...i ? { target: "_blank", rel: "noopener noreferrer" } : {}, className: "cm:underline-offset-4 cm:hover:text-foreground cm:hover:underline", children: m }),
+    /* @__PURE__ */ e("a", { href: c, ...i ? { target: "_blank", rel: "noopener noreferrer" } : {}, className: "cm:underline-offset-4 cm:hover:text-foreground cm:hover:underline", children: l }),
     /* @__PURE__ */ e(
       "button",
       {
         type: "button",
-        onClick: () => p(m),
+        onClick: () => p(l),
         "aria-label": u,
         title: u,
         className: "cm:inline-flex cm:size-6 cm:items-center cm:justify-center cm:rounded cm:text-muted-foreground cm:hover:bg-accent cm:hover:text-foreground cm:focus-visible:ring-2 cm:focus-visible:ring-ring cm:outline-none",

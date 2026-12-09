@@ -32,6 +32,8 @@ export interface DataTableProps {
     bulkUrl?: string;
     visibleColumns?: string[];
     mobileBadgeColumns?: string[];
+    /** Phone badge columns left out when the row's `<key>_raw` equals the value (a bare "Not required" says nothing). */
+    mobileBadgeSkip?: Record<string, string>;
     searchPlaceholder?: string;
     rowHref?: (row: any) => string | null; // eslint-disable-line @typescript-eslint/no-explicit-any
     onRowClick?: (row: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -264,7 +266,7 @@ export function DataTable(props: DataTableProps) {
                                                     {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
                                                     {i === 0 && (() => {
                                                         // Without column headers, a badge that repeats one before it ("Refunded", "Refunded") says nothing new.
-                                                        const badges = distinctBadges(mobileBadges.filter((badge) => badge.key !== column.key && row[badge.key] != null), (badge) => cellText(row[badge.key]));
+                                                        const badges = distinctBadges(mobileBadges.filter((badge) => badge.key !== column.key && row[badge.key] != null && !(props.mobileBadgeSkip?.[badge.key] !== undefined && row[`${badge.key}_raw`] === props.mobileBadgeSkip[badge.key])), (badge) => cellText(row[badge.key]));
                                                         return badges.length > 0 && (
                                                             <div aria-hidden="true" data-mobile-badges className="cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden">
                                                                 {badges.map((badge) => <React.Fragment key={badge.key}>{props.renderCell?.(row, badge) ?? cellText(row[badge.key])}</React.Fragment>)}

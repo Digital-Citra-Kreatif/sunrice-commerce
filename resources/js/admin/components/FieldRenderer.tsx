@@ -96,11 +96,11 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
                             <h3 id={`${id}-label`} className="cm:text-sm cm:font-medium cm:text-foreground">{label}</h3>
                             <div aria-hidden="true" className="cm:h-px cm:flex-1 cm:bg-border" />
                         </div>
-                        {help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
+                        {help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground">{field.instructions}</p>}
                     </div>
                 )}
                 <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} scope={scope} />
-                {hideLabel && help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
+                {hideLabel && help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground">{field.instructions}</p>}
                 {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
             </div>
         );
@@ -114,7 +114,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
                 <Switch id={id} className="cm:mt-0.5 cm:shrink-0" checked={value === true} aria-describedby={describedBy} aria-invalid={error !== undefined} onCheckedChange={(on: boolean) => onChange(on)} />
                 <div className="cm:grid cm:min-w-0 cm:gap-1">
                     <Label htmlFor={id} id={`${id}-label`} className="cm:leading-5">{label}</Label>
-                    {help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
+                    {help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground">{field.instructions}</p>}
                     {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
                 </div>
             </div>
@@ -131,7 +131,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
                 </Label>
             )}
             <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} scope={scope} />
-            {help && <p id={help} className="cm:text-sm cm:text-muted-foreground">{field.instructions}</p>}
+            {help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground cm:-mt-0.5">{field.instructions}</p>}
             {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
         </div>
     );

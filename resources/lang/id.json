@@ -1912,7 +1912,7 @@
     "The host name doesn't resolve.": "Nama host tidak ditemukan.",
     "The invoice shows \"Unpaid\" and the bank accounts to transfer to. Off: only once paid.": "Invoice menampilkan \"Belum dibayar\" dan rekening tujuan transfer. Nonaktif: hanya setelah dibayar.",
     "The maximum is below the minimum.": "Maksimum lebih kecil dari minimum.",
-    "The most one order earns (1 point is worth 1 of your currency). Empty: no limit.": "Maksimal poin dari satu pesanan (1 poin bernilai 1 satuan mata uang Anda). Kosong: tanpa batas.",
+    "The most one order earns (1 point = :price). Empty: no limit.": "Maksimal poin dari satu pesanan (1 poin = :price). Kosong: tanpa batas.",
     "The newest approved reviews. With more, a \"See all reviews\" link opens the rest.": "Ulasan terbaru yang disetujui. Jika lebih, tautan \"Lihat semua ulasan\" membuka sisanya.",
     "The online store has no active payment method: customers can't place orders.": "Toko online belum punya metode pembayaran aktif: pelanggan tidak bisa memesan.",
     "The order the email is about (review requests)": "Pesanan yang dibahas email ini (permintaan ulasan)",
@@ -2309,7 +2309,7 @@
     "Who may use it, how often, and with which other vouchers.": "Siapa yang boleh memakai, berapa kali, dan dengan voucher apa saja.",
     "Before points expire (Loyalty → Expiry & display), only to customers who accept marketing emails, with an unsubscribe link.": "Sebelum poin kedaluwarsa (Loyalitas → Kedaluwarsa & tampilan), hanya ke pelanggan yang menerima email marketing, dengan tautan berhenti berlangganan.",
     "Empty: Loyalty → Gift cards decides.": "Kosong: mengikuti Loyalitas → Kartu hadiah.",
-    "The default rate: of each completed order's products, after discounts (not shipping or tax). 1 point is worth 1 of your currency. 0: none. Earning rules (Loyalty → Earning) can give some products, dates or customer roles another rate.": "Tarif bawaan: dari produk setiap pesanan selesai, setelah diskon (tanpa ongkir atau pajak). 1 poin bernilai 1 satuan mata uang Anda. 0: tidak ada. Aturan perolehan (Loyalitas → Perolehan) bisa memberi tarif lain untuk produk, tanggal, atau peran pelanggan tertentu.",
+    "The default rate: of each completed order's products, after discounts (not shipping or tax). 1 point = :price. 0: none. Earning rules (Loyalty → Earning) can give some products, dates or customer roles another rate.": "Tarif bawaan: dari produk setiap pesanan selesai, setelah diskon (tanpa ongkir atau pajak). 1 poin = :price. 0: tidak ada. Aturan perolehan (Loyalitas → Perolehan) bisa memberi tarif lain untuk produk, tanggal, atau peran pelanggan tertentu.",
     ":list and :count more": ":list dan :count lainnya",
     ":points points on :price": ":points poin dari :price",
     ":rate on :what": ":rate untuk :what",
@@ -2335,7 +2335,7 @@
     "Left out of the default rate by Only for / Except.": "Tidak termasuk tarif bawaan karena Hanya untuk / Kecuali.",
     "No default rate.": "Tidak ada tarif bawaan.",
     "No product matches.": "Tidak ada produk yang cocok.",
-    "Of each completed order's products, after discounts (not shipping or tax). 1 point is worth 1 of your currency. 0: none.": "Dari produk setiap pesanan selesai, setelah diskon (tanpa ongkir atau pajak). 1 poin bernilai 1 satuan mata uang Anda. 0: tidak ada.",
+    "Of each completed order's products, after discounts (not shipping or tax). 1 point = :price. 0: none.": "Dari produk setiap pesanan selesai, setelah diskon (tanpa ongkir atau pajak). 1 poin = :price. 0: tidak ada.",
     "On the store": "Di toko",
     "Points given for actions, on top of what orders earn.": "Poin untuk tindakan tertentu, di luar poin dari pesanan.",
     "Rule: :rule (instead of the :default default)": "Aturan: :rule (menggantikan tarif bawaan :default)",
@@ -2350,5 +2350,6 @@
     "Order total": "Total pesanan",
     "Stock left": "Sisa stok",
     "Refund amount": "Jumlah pengembalian dana",
-    "Pickup location": "Lokasi pengambilan"
+    "Pickup location": "Lokasi pengambilan",
+    "excl. cancelled": "tanpa pesanan dibatalkan"
 }
