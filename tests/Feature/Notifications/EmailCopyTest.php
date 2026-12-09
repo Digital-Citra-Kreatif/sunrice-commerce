@@ -210,3 +210,20 @@ it('doesn\'t count a cancelled order as a sale in the last week\'s pace', functi
 
     expect(StockFacts::for($this->mug->fresh(), [], 'en', pace: true)->soldLastWeek)->toBe(2);
 });
+
+it('prints the order summary table in the mail\'s language, not the app\'s', function () {
+    $order = copyOrder($this->mug, 2, ['name' => 'Rina Wijaya']);
+    $order->adjustments()->create(['kind' => 'unique_code', 'source_type' => 'unique_code', 'label' => 'Unique code', 'amount' => 123, 'created_at' => now()]);
+    app()->setLocale('en');
+
+    [$html, $text] = copyParts(storeEmail('order_received', $order->fresh(), 'id'));
+    foreach ([$html, $text] as $part) {
+        expect($part)->toContain('Jml')->toContain('Total')->toContain('Kode unik')
+            ->not->toContain('Qty')->not->toContain('Unique code')->not->toContain('>Item<')->not->toContain('>Amount<')
+            ->not->toContain('Shipping')->not->toContain('Subtotal');
+    }
+    expect($html)->toContain('Produk')->toContain('Jumlah');
+
+    [$en] = copyParts(storeEmail('order_received', $order->fresh(), 'en'));
+    expect($en)->toContain('Qty')->toContain('Amount');
+});
