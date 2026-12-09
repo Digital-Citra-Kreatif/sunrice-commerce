@@ -7,6 +7,7 @@ and text changed per language, without touching code.
 ## Contents
 
 - [The emails](#the-emails)
+- [What each email says](#what-each-email-says)
 - [Settings → Store → Emails](#settings--store--emails)
 - [Staff recipients](#staff-recipients)
 - [Copies of customer emails](#copies-of-customer-emails)
@@ -79,6 +80,81 @@ signs in first.
 Emails about an order have a button: the order page for customers (the pay page for
 `payment_link` and `payment_failed`, the confirmation page for `payment_rejected`) and the admin order page for staff.
 
+## What each email says
+
+Every email follows one shape (0.6.130):
+
+1. **Subject**: the key fact ("Your order ORD-… : please pay Rp5.805.335", "Sold out: Aruna Dining
+   Chair · Natural Teak").
+2. **Preview text** (`preheader`): the next fact, shown after the subject in the inbox list
+   ("Please pay Rp5.805.335 by 10 December 2026, 08:26 WIB to confirm your order.").
+3. **Greeting**, customer emails only: "Hi Budi," with the first word of the customer's name
+   (a company like "PT Maju Jaya" keeps its whole name), or "Hi there," without one. Never the
+   email's first part (`Customer::realName()`). A gift card recipient is greeted by their own name.
+4. **Opening** (`intro`): one sentence, what happened and why it matters.
+5. **Context**: the email's part (`emails/parts/{key}`): label / value rows or a panel, built only
+   from the order, product or settings. A row without data is left out.
+6. **What happens next**: one plain sentence, then the button and, where useful, a quieter second
+   link under it.
+7. **Order summary** for order emails, then **Delivering to** (address, delivery option, estimate)
+   on order received, payment received, order changed and payment link.
+8. **Help line**, customer emails only: "Questions? Just reply to this email or WhatsApp us at
+   +62 …", from Settings → Store → General (the email is the reply-to; the WhatsApp number links to
+   wa.me). Without either, no line.
+
+Staff emails have no greeting and no help line: they are short and say what to do next.
+
+**Defaults per state.** Some emails have closer default texts for the order's state
+(`StoreEmail::states()`, keys under `commerce::emails.{key}.{state}`): `order_received` → `to_pay`
+(a transfer or gateway payment still open) or `paid` / `paid_pickup`; `staff_new_order` → `to_pay`
+/ `paid`; `payment_received` → `deposit` / `pickup`; `order_shipped` → `tracked` (the button tracks
+the parcel, the order page becomes the second link); `gift_card_received` → `from`;
+`order_cancelled` → `paid`; `staff_out_of_stock` → `backorder`. A text saved in Settings → Emails
+wins in every state.
+
+| Email | Subject (English default) | After the opening |
+| --- | --- | --- |
+| Order received, to pay | Your order :number: please pay :amount | How to pay: amount, deadline, bank accounts, the unique code, "Already transferred? Press I have paid"; button **View payment details** (a gateway: **Pay now** to the gateway, the order as second link) |
+| Order received, paid | Your order :number is confirmed | "We'll email you as soon as it ships" (pickup: "…ready to collect at :location") |
+| Payment link | Pay for your order :number | Button **Pay now**, summary, delivery |
+| Payment confirmation received | We got your payment confirmation for :number | "We'll check it and email you once it's confirmed" |
+| Payment rejected | We couldn't confirm your payment for :number | Staff's reason; check amount and account, or reply with the receipt |
+| Payment failed | Your payment for :number didn't go through | Button **Try again** |
+| Payment received | Payment received for your order :number | Preparing now, "We'll email you as soon as it ships"; a deposit: the balance and due date |
+| Balance reminder | Reminder: :balance due by :due_date for order :number | Button **Pay the balance** |
+| Order shipped | Your :store order :number is on its way | Courier, tracking number, estimated delivery, address; "Please make sure someone is there to receive it"; **Track your order** when the courier has a link |
+| Ready for pickup | Your order :number is ready to collect | Location, address and its instructions (hours…); "Please bring your order number" |
+| Order completed | Your order :number is complete | "If anything isn't right, just reply" |
+| Order cancelled | Your order :number was cancelled | Who cancelled it and when, the customer's reason; "If you already sent money, reply…" (paid: "we'll be in touch about your refund") |
+| Order refunded | We've refunded :refund for order :number | Amount, reason; timing depends on how they paid |
+| Order changed | We've updated your order :number | The changes; "Please check the new total" |
+| Note to the customer | A message about your order :number | The note, quoted |
+| Return updated | An update on your return for :number | Return, status, staff's note; next step for approved / received / rejected |
+| Back in stock | It's back: :product | Button **Order now** (opens the variant) |
+| Flash sale starting | Starting now: :sale | Until when; button **Shop the sale** |
+| Downloads ready | Your downloads for :number are ready | The files |
+| Gift card codes | Your :store gift card is ready | Each code, value, redeem-by date, who it was sent to; how to redeem |
+| Gift card for a recipient | :from sent you a :store gift card | The sender's message, the code, how to redeem |
+| Points earned | You earned :points points with order :number | Balance and its value, expiry; "press Use points at checkout" |
+| Points expiring | :points points expire on :date | Balance; unsubscribe link |
+| Quote received / ready | We've received your quote request :number / Your quote :number from :store is ready | Valid until; "accept it to turn it into an order" |
+| Staff: new order | New order :number from :name · :total | Order details; "Next: wait for the payment (due …)" or "it's paid, so prepare and ship it" |
+| Staff: payment to check | Check payment for :number from :name | Sender, amount; "check the transfer, then approve or reject it" |
+| Staff: order cancelled | Order :number from :name was cancelled | By the customer / staff / automatically, reason; "Its items went back into stock" |
+| Staff: low stock | Low stock: :product (:quantity left) | Product, SKU, stock, alert level, what used the stock, when, sold in the last 7 days, other options; "Shoppers now see Only N left"; **Update stock** (product editor), **View product on the store** |
+| Staff: out of stock | Sold out: :product | The order that took the last stock (linked) or "Stock changed by … in the admin", when, other options ("Smoked Teak: 8 left · Walnut: sold out"); what shoppers see now (sold out, back-in-stock requests and how many wait, or still orderable on backorder); same buttons |
+| Staff: return requested | Return request for :number from :name | Return, customer, order; "approve or reject it" |
+| Staff: balance overdue, paid after cancel, new quote, campaign missed | (see the lang file) | Order details and the next step |
+
+The stock facts are one small set of queries per email (`Notifications\StockFacts`): the movement
+that crossed the line (its id is passed by the listener), its order or staff user, the other
+variants in one query, the waiting back-in-stock requests in one count, the last 7 days' sales in
+one sum. Nothing per variant.
+
+The texts live in `resources/lang/{en,id}/emails.php`; the Indonesian is written as Indonesian, not
+translated word for word. Override them in the app's `lang/vendor/commerce/{locale}/emails.php`,
+or per store in Settings → Emails.
+
 ## Settings → Store → Emails
 
 For users with `commerce.settings.emails`. The page lists the emails of the modules that are on,
@@ -92,7 +168,8 @@ Open an email to change:
 | Send to, And to users with the roles | Staff emails only; see [Staff recipients](#staff-recipients) |
 | Also send a copy to | Customer emails (not codes and reset links); see [Copies](#copies-of-customer-emails) |
 | Subject | Per site language |
-| Heading, Text | Per site language; the heading and the opening paragraph |
+| Heading, Text | Per site language; the heading and the opening sentence |
+| Preview text | Per site language; the line shown after the subject in the inbox (empty: the opening sentence) |
 | Attachments | Emails that can carry files; see [Attachments](#attachments) |
 
 Leave a text empty to use the default. Texts can use placeholders:
@@ -102,6 +179,12 @@ Leave a text empty to use the default. Texts can use placeholders:
 | `:number` | The order (or quote) number |
 | `:store` | The store name |
 | `:name` | The customer's name |
+| `:first_name` | The customer's first name |
+| `:total` | The order total |
+| `:product`, `:quantity` | Stock emails: the product and option, what is left |
+| `:courier`, `:tracking` | Order shipped |
+| `:refund` | Order refunded: the amount |
+| `:location` | Ready for pickup: the pickup location |
 | `:balance`, `:due_date` | For an order paid with a deposit: what is left to pay and when it is due |
 
 **Preview** opens the email rendered with the latest order (or a sample order when there is none),
@@ -115,7 +198,7 @@ chips under each text: a click puts one where the cursor is. A text saved as its
 stored, so it keeps following the default (and its translations); clear a text to go back to it.
 
 Saving is recorded in the activity log. The values are stored under `emails.<key>` in the store
-settings: `enabled`, `subject`, `heading` and `intro` (each `{locale: text}`), `attachments`, and for
+settings: `enabled`, `subject`, `heading`, `intro` and `preheader` (each `{locale: text}`), `attachments`, and for
 staff emails `addresses` and `roles`.
 
 ## Staff recipients

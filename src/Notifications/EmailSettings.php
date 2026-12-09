@@ -32,11 +32,14 @@ class EmailSettings
     }
 
     /**
-     * A text (subject, heading, intro) in a language: the stored one, else the default translation.
+     * A text (subject, heading, intro, preheader, action) in a language: the stored one, else the default translation.
+     * $states pick a closer default where the email has one, the first found wins (0.6.130: `order_received.to_pay.subject`
+     * for an order still to be paid by transfer, `paid_pickup` before `paid`); a text the store saved wins in every state.
      *
      * @param  array<string, string|int>  $replace
+     * @param  list<string>  $states
      */
-    public function text(string $key, string $part, string $locale, array $replace = []): string
+    public function text(string $key, string $part, string $locale, array $replace = [], array $states = []): string
     {
         $stored = $this->for($key)[$part][$locale] ?? null;
         if (is_string($stored) && trim($stored) !== '') {
@@ -48,10 +51,18 @@ class EmailSettings
             return $out;
         }
         $email = $this->emails->get($key);
-        $lang = ($email?->langPrefix() ?? 'commerce::emails.'.$key).'.'.$part;
+        $prefix = $email?->langPrefix() ?? 'commerce::emails.'.$key;
+        foreach ($states as $state) {
+            $lang = $prefix.'.'.$state.'.'.$part;
+            $text = __($lang, $replace, $locale);
+            if (is_string($text) && $text !== $lang) {
+                return $text;
+            }
+        }
+        $lang = $prefix.'.'.$part;
         $text = __($lang, $replace, $locale);
 
-        return $text === $lang ? '' : (string) $text;
+        return ! is_string($text) || $text === $lang ? '' : $text;
     }
 
     /** The default text of a part in a language, its placeholders (:number, …) as they are. */

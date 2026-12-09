@@ -75,8 +75,8 @@ it('frames store emails in a centred 600px card with the store logo, color, addr
         ->toMatch('~bgcolor="#6d6059"[^>]*>\s*<a class="sm-btn" href="[^"]*/account/orders/\d+"~')
         ->not->toContain('Unsubscribe')
         ->not->toContain('class="inner-body"');
-    // No signature line: in text the store's name shows only in the footer (the header is the logo).
-    expect(substr_count(strip_tags((string) preg_replace('~<(title|style)[^>]*>.*?</\1>~s', '', $html)), 'Furnishop'))->toBe(1);
+    // No signature line: in text the store's name shows only in the opening ("…your order … at Furnishop") and the footer (the header is the logo).
+    expect(substr_count(strip_tags((string) preg_replace('~<(title|style)[^>]*>.*?</\1>~s', '', $html)), 'Furnishop'))->toBe(2);
 
     expect($text)->toContain('Thank you for your order')
         ->toMatch('~View your order: http\S*/account/orders/\d+~')

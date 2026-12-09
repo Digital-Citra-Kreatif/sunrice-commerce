@@ -56,7 +56,7 @@ it('emails everyone waiting once the variant can be ordered again, and only once
         $mail = $n->toMail($notifiable);
 
         return $n->key === 'back_in_stock' && $notifiable->routes['mail'] === 'rina@example.com' && $n->locale === 'en'
-            && $mail->subject === 'Back in stock: Mug' && $mail->viewData['action']['url'] === url('/products/mug');
+            && $mail->subject === 'It\'s back: Mug' && $mail->viewData['action']['url'] === url('/products/mug');
     });
     expect(StockAlert::query()->sole()->notified_at)->not->toBeNull();
 });

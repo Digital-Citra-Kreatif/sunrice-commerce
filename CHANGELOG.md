@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.130 (2026-12-09)
+
+Update with `composer update sunrice/commerce sunrice/account` (Sunrice Account 0.3.10 greets account emails by first name too). Nothing to migrate or publish. Texts a store saved in Settings → Emails keep winning.
+
+### Changed
+
+- **Every store email now reads like a helpful shop assistant: a specific subject, a preview line, "Hi Budi,", the context, and what happens next.** Customer emails open with the customer's first name ("Hi there," without one, never the email's first part), say in one sentence what happened, show the facts from the order (how to pay: amount, deadline, accounts, the unique code and "I have paid"; the courier, tracking number, estimate and address; the pickup location and its instructions; who cancelled and why…), then the next step with the button, and end with "Questions? Just reply to this email or WhatsApp us at …" from the store's contacts. Subjects carry the key fact: "Your order ORD-… : please pay Rp5.805.335", "Your order ORD-… is confirmed", "Your Furnishop order ORD-… is on its way", "Sold out: Aruna Dining Chair · Natural Teak". Indonesian rewritten as natural Indonesian ("Hai Budi,", "Terima kasih sudah berbelanja di Furnishop!"). The full list is in `docs/emails.md` → What each email says.
+- **Staff stock emails say what happened and what to do.** "Sold out: Aruna Dining Chair · Natural Teak — just sold out" with the order that took the last stock (linked) or "Stock changed by … in the admin", when, the other options' stock ("Smoked Teak: 8 left · Walnut: sold out"), what shoppers see now (sold out with back-in-stock requests and how many people wait, or still orderable on backorder), and **Update stock** (the product editor) + **View product on the store**. Low stock adds the alert level and the last 7 days' sales. A handful of queries per email, none per variant (`Notifications\StockFacts`); the listeners pass the stock movement.
+- **Staff order emails end with the next step** ("Next: wait for the payment (due …) before preparing it", "it's paid, so prepare and ship it"); the new-order subject carries the customer and total.
+- **Defaults per state** (`StoreEmail::states()`, `commerce::emails.{key}.{state}.*`): order received to pay / paid / paid at pickup, shipment with a tracking link (the button tracks it, the order page becomes a second link), gift card with its sender, deposit, backorder. `EmailSettings::text()` takes the states; a saved text wins in all of them.
+- **Settings → Emails: a Preview text per language** (the inbox line after the subject; empty: the opening sentence), and new placeholders `:first_name`, `:total`, `:quantity`, `:courier`, `:tracking`, `:refund`, `:location`.
+- Order received, payment received, order changed and payment link end with **Delivering to** (address, delivery option, estimate; not for pickup). Points emails say how to use them ("press Use points at checkout").
+- Lang: `commerce::emails.gift_card_received.from` is now a group (`from.subject`, `from.intro`); a theme override of `emails/parts/gift_card_received` that printed it should use the intro instead. The back-in-stock subject is "It's back: :product".
+
 ## 0.6.129 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle). Nothing to migrate.
@@ -10,6 +24,7 @@ Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets
 - Same settings keys (`loyalty.*`), rule model and actions, and permissions: the settings tabs need `commerce.settings.loyalty`, rules and customers `commerce.loyalty.manage`, the codes `commerce.gift-cards.manage`; a tab without its permission is hidden. With the module off the entry is hidden and every page answers 404, as before.
 - **Old addresses lead to their tab:** `settings/loyalty` and `loyalty/rules` → Earning, `loyalty` → the first tab the user may open, `gift-cards` → Gift cards. Loyalty left the Store settings menu and Gift cards left the Promotions menu; the sidebar has one **Loyalty** entry after Customers.
 - `SaveStoreSettings::handle()` takes an optional list of field handles (`$only`) to validate and save part of a section, leaving its other stored values as they are. `ProductPoints::net()` is public. New routes `sunrice.admin.commerce.loyalty.tab`, `.loyalty.settings`, `.loyalty.check`, `.settings.loyalty`; page `Commerce/Loyalty/Section`. Docs: [pricing.md → Where staff set it up](docs/pricing.md#where-staff-set-it-up).
+
 ## 0.6.128 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.

@@ -396,7 +396,7 @@ it('emails the points earned, and reminds customers who accept marketing before 
             return false;
         }
         $mail = $n->toMail(null);
-        expect($mail->subject)->toBe(idText('commerce::emails.points_earned.subject', ['points' => '2.000']))->and((string) $mail->render())->toContain('2.000');
+        expect($mail->subject)->toBe(idText('commerce::emails.points_earned.subject', ['points' => '2.000', 'number' => $n->order->displayNumber()]))->and((string) $mail->render())->toContain('2.000');
 
         return true;
     });

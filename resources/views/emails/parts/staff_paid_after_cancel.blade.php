@@ -1,4 +1,4 @@
-{{-- To staff: the order at a glance (emails.parts.order-details), then the button and the items. --}}
+{{-- To staff: a payment arrived for a cancelled order: the order at a glance (the intro says what to do). --}}
 @if ($order)
 @include('commerce::emails.parts.order-details')
 @endif

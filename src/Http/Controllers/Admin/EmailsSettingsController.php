@@ -172,7 +172,7 @@ class EmailsSettingsController extends Controller
     /** @return list<string> the texts the email's settings can change */
     protected function parts(EmailDefinition $email): array
     {
-        return ['subject', 'heading', 'intro'];
+        return ['subject', 'heading', 'intro', 'preheader'];
     }
 
     /** @return list<string> addresses, from a list or a string ("a@x.id, b@x.id") */
@@ -193,14 +193,19 @@ class EmailsSettingsController extends Controller
      */
     public static function placeholders(EmailDefinition $email): array
     {
-        $all = ['number' => 'Order number', 'name' => 'Customer name', 'store' => 'Store name', 'product' => 'Product', 'balance' => 'Balance due', 'due_date' => 'Balance due date',
-            'points' => 'Points', 'date' => 'Expiry date', 'balance_points' => 'Points balance'];
+        $all = ['number' => 'Order number', 'name' => 'Customer name', 'first_name' => 'First name', 'store' => 'Store name', 'product' => 'Product', 'balance' => 'Balance due',
+            'due_date' => 'Balance due date', 'points' => 'Points', 'date' => 'Expiry date', 'balance_points' => 'Points balance', 'total' => 'Order total',
+            'quantity' => 'Stock left', 'courier' => 'Courier', 'tracking' => 'Tracking number', 'refund' => 'Refund amount', 'location' => 'Pickup location'];
         $names = match (true) {
-            in_array($email->key, ['back_in_stock', 'staff_low_stock', 'staff_out_of_stock'], true) => ['product', 'name', 'store'],
+            $email->key === 'back_in_stock' => ['product', 'store'],
+            in_array($email->key, ['staff_low_stock', 'staff_out_of_stock'], true) => ['product', 'quantity', 'store'],
+            $email->key === 'order_shipped' => ['number', 'name', 'first_name', 'store', 'total', 'courier', 'tracking'],
+            $email->key === 'order_refunded' => ['number', 'name', 'first_name', 'store', 'refund'],
+            $email->key === 'order_ready_for_pickup' => ['number', 'name', 'first_name', 'store', 'location'],
             in_array($email->key, ['balance_reminder', 'staff_balance_overdue'], true) => ['number', 'name', 'store', 'balance', 'due_date'],
             $email->key === 'points_earned' => ['number', 'name', 'store', 'points', 'balance_points'],
             $email->key === 'points_expiring' => ['name', 'store', 'points', 'date', 'balance_points'],
-            default => ['number', 'name', 'store'],
+            default => $email->audience === 'staff' ? ['number', 'name', 'store', 'total'] : ['number', 'name', 'first_name', 'store', 'total'],
         };
 
         return array_map(fn (string $n) => ['value' => ':'.$n, 'label' => $all[$n]], $names);
@@ -235,6 +240,7 @@ class EmailsSettingsController extends Controller
         $fields[] = $perLanguage('subject', 'Subject');
         $fields[] = $perLanguage('heading', 'Heading');
         $fields[] = $perLanguage('intro', 'Text', 'textarea');
+        $fields[] = $perLanguage('preheader', 'Preview text');
         if ($email->attachments !== []) {
             $labels = ['invoice' => 'Invoice (PDF)', 'invoice_to_pay' => 'Invoice (PDF), only when paying by transfer, QRIS or another manual method', 'quotation' => 'Quotation (PDF)', 'packing_slip' => 'Packing slip (PDF)', 'downloads' => 'Download files (when small enough)'];
             $fields[] = ['handle' => 'attachments', 'type' => 'select', 'label' => 'Attachments', 'config' => ['multiple' => true,

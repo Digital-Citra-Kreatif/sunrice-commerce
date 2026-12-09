@@ -114,6 +114,29 @@ final class StoreMailFrame
         return implode(' · ', $parts);
     }
 
+    /**
+     * The store's WhatsApp chat as emails link it (0.6.130, the help line): the number as the store writes it when it is
+     * also its phone, else "+62…", and its wa.me link; null without a number.
+     *
+     * @return array{label: string, url: string}|null
+     */
+    public static function whatsapp(): ?array
+    {
+        try {
+            $numbers = app(WhatsApp::class)->numbers();
+        } catch (Throwable) {
+            return null;
+        }
+        $number = $numbers !== [] ? (string) WhatsApp::normalize((string) $numbers[0]) : '';
+        if ($number === '') {
+            return null;
+        }
+        $settings = app(StoreSettings::class);
+        $phone = trim((string) (is_scalar($settings->get('general.phone')) ? $settings->get('general.phone') : ''));
+
+        return ['label' => $phone !== '' && WhatsApp::normalize($phone) === $number ? $phone : '+'.$number, 'url' => 'https://wa.me/'.$number];
+    }
+
     /** The store logo as emails show it (fit in 240 × 48), or null without one or for an SVG. */
     public static function logo(string $name): ?MailBrand
     {
