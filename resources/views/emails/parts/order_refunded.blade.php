@@ -1,4 +1,4 @@
-{{-- Order refunded (0.6.129): the amount and the reason, then when to expect it. --}}
+{{-- Order refunded (0.6.130): the amount and the reason, then when to expect it. --}}
 @if (isset($context['refund']))
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
 <x-sunrice-mail::details :rows="[

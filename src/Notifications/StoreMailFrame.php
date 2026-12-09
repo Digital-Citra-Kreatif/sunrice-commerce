@@ -115,7 +115,7 @@ final class StoreMailFrame
     }
 
     /**
-     * The store's WhatsApp chat as emails link it (0.6.129, the help line): the number as the store writes it when it is
+     * The store's WhatsApp chat as emails link it (0.6.130, the help line): the number as the store writes it when it is
      * also its phone, else "+62…", and its wa.me link; null without a number.
      *
      * @return array{label: string, url: string}|null

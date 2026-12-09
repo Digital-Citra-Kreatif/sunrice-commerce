@@ -16,7 +16,7 @@ use Sunrice\Commerce\Support\Staff;
 use Throwable;
 
 /**
- * What the staff "Low stock" / "Out of stock" emails say about a variant (0.6.129): the product and variant names,
+ * What the staff "Low stock" / "Out of stock" emails say about a variant (0.6.130): the product and variant names,
  * what used the stock (an order, a staff change, an import), when, the other variants and what they have left, how
  * many shoppers wait for a back-in-stock email, the low-stock threshold, the last 7 days' sales, and where to act.
  * A handful of queries for the whole email, none per variant.

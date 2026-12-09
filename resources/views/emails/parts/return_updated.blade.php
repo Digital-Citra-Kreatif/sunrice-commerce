@@ -1,4 +1,4 @@
-{{-- Return updated (0.6.129): the return's new status, staff's note, and the next step for an approved return. --}}
+{{-- Return updated (0.6.130): the return's new status, staff's note, and the next step for an approved return. --}}
 @php($status = (string) ($context['status'] ?? ''))
 <x-sunrice-mail::details :rows="[
     __('commerce::emails.labels.return', [], $lang) => $context['return'] ?? null,

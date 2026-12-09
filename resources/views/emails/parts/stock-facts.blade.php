@@ -1,5 +1,5 @@
 {{--
-    Staff stock emails (0.6.129): label / value rows, then one line on what shoppers see now. $stock
+    Staff stock emails (0.6.130): label / value rows, then one line on what shoppers see now. $stock
     (Notifications\StockFacts), $key (staff_low_stock | staff_out_of_stock), $states, $lang.
 --}}
 @if ($stock ?? null)

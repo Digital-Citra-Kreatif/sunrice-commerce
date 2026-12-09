@@ -42,6 +42,14 @@ class SettingsController extends Controller
         ]);
     }
 
+    /** GET commerce/settings/loyalty (before 0.6.129): the loyalty settings live in Shop → Loyalty's tabs now. */
+    public function loyalty(Request $request, SettingsRegistry $registry): RedirectResponse
+    {
+        $this->section($request, $registry, 'loyalty');
+
+        return redirect()->route('sunrice.admin.commerce.loyalty.tab', 'earning');
+    }
+
     public function update(Request $request, string $section, SettingsRegistry $registry, SaveStoreSettings $save): RedirectResponse
     {
         $this->section($request, $registry, $section);
@@ -72,6 +80,10 @@ class SettingsController extends Controller
     {
         $menu = [];
         foreach (app(SettingsRegistry::class)->visibleTo($user) as $key => $section) {
+            // Loyalty's settings are tabs of Shop → Loyalty (0.6.129), not a settings section.
+            if ($key === 'loyalty') {
+                continue;
+            }
             $menu[] = ['key' => $key, 'label' => $section->label, 'href' => "commerce/settings/{$key}"];
         }
         if (commerce_feature('payments') && $user->can('commerce.settings.payments')) {

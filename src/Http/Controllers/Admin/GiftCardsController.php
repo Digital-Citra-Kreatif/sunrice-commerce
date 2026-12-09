@@ -18,15 +18,27 @@ use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\StoreTime;
 
 /**
- * Shop → Promotions → Gift cards: the codes customers redeem for loyalty
+ * Shop → Loyalty → Gift cards: the codes customers redeem for loyalty
  * points (bought with a gift card product, or made here), and whether
  * they were. A code not redeemed yet can be disabled.
  */
 class GiftCardsController extends Controller
 {
-    public function index(Request $request, MoneyFormatter $money): Response
+    /** GET commerce/gift-cards (before 0.6.129): on to Loyalty → Gift cards. */
+    public function index(): RedirectResponse
     {
         $this->guard();
+
+        return redirect()->route('sunrice.admin.commerce.loyalty.tab', 'gift-cards');
+    }
+
+    /**
+     * The codes list on Loyalty → Gift cards (DataTable props, with the New button's link).
+     *
+     * @return array<string, mixed>
+     */
+    public function table(Request $request, MoneyFormatter $money): array
+    {
         $table = TableQuery::for(GiftCard::query()->with(['redeemer', 'order']))->searchable(['code', 'note'])
             ->filter('status', fn ($q, $v) => $q->where('status', $v))
             ->sortable(['code', 'value', 'created_at', 'redeemed_at'])->apply($request);
@@ -35,9 +47,7 @@ class GiftCardsController extends Controller
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
 
-        return $this->page('Commerce/Shared/ResourceIndex', [
-            'title' => 'Gift cards',
-            'description' => 'Codes customers redeem for loyalty points in My Account → Points: bought with a gift card product, or made here.',
+        return [
             'createUrl' => 'commerce/gift-cards/create',
             'createLabel' => 'New gift cards',
             ...$this->tableProps('commerce-gift-cards', $table, [
@@ -65,7 +75,7 @@ class GiftCardsController extends Controller
                     ['value' => GiftCard::ACTIVE, 'label' => 'Active'], ['value' => GiftCard::REDEEMED, 'label' => 'Redeemed'], ['value' => GiftCard::DISABLED, 'label' => 'Disabled'],
                 ],
             ]], []),
-        ]);
+        ];
     }
 
     public function create(): Response
@@ -76,7 +86,7 @@ class GiftCardsController extends Controller
             'title' => 'New gift cards',
             'description' => 'Codes you give away (prizes, apologies, partners). Customers redeem each once for points worth its value.',
             'form' => SchemaForm::make($this->createFields(), ['quantity' => 1])->action(route('sunrice.admin.commerce.gift-cards.store', [], false), 'post')->submitLabel('Make codes'),
-            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Gift cards', 'href' => 'commerce/gift-cards']],
+            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Loyalty', 'href' => 'commerce/loyalty'], ['label' => 'Gift cards', 'href' => 'commerce/loyalty/gift-cards']],
         ]);
     }
 
@@ -92,7 +102,7 @@ class GiftCardsController extends Controller
         }
         app(ActivityRecorder::class)->record('created', "Gift cards: {$quantity}", [], 'gift_card');
 
-        return redirect()->route('sunrice.admin.commerce.gift-cards')
+        return redirect()->route('sunrice.admin.commerce.loyalty.tab', 'gift-cards')
             ->with('success', $quantity === 1 ? __('Gift card made: :code', ['code' => $made[0]->formatted()]) : __(':count gift cards made.', ['count' => $quantity]));
     }
 
@@ -120,7 +130,7 @@ class GiftCardsController extends Controller
             ])),
             'form' => SchemaForm::make($this->editFields($switchable, $giftCard->recipient_email !== null && $giftCard->redeemable()), ['note' => $giftCard->note, 'disabled' => $giftCard->status === GiftCard::DISABLED])
                 ->action(route('sunrice.admin.commerce.gift-cards.update', $giftCard, false), 'put'),
-            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Gift cards', 'href' => 'commerce/gift-cards']],
+            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Loyalty', 'href' => 'commerce/loyalty'], ['label' => 'Gift cards', 'href' => 'commerce/loyalty/gift-cards']],
         ]);
     }
 
@@ -154,7 +164,7 @@ class GiftCardsController extends Controller
             ['handle' => 'value', 'type' => 'commerce_money', 'label' => 'Value', 'required' => true, 'width' => 50, 'config' => ['min' => 1, 'allow_null' => false],
                 'instructions' => 'Points added when redeemed (1 point is 1 of your currency).'],
             ['handle' => 'quantity', 'type' => 'number', 'label' => 'How many codes', 'required' => true, 'width' => 50, 'config' => ['min' => 1, 'max' => 100], 'validation' => ['integer', 'min:1', 'max:100']],
-            ['handle' => 'expires_at', 'type' => 'date', 'label' => 'Redeem by', 'width' => 50, 'instructions' => 'Empty: Settings → Loyalty decides.', 'validation' => ['nullable', 'date', 'after_or_equal:'.StoreTime::today()]],
+            ['handle' => 'expires_at', 'type' => 'date', 'label' => 'Redeem by', 'width' => 50, 'instructions' => 'Empty: Loyalty → Gift cards decides.', 'validation' => ['nullable', 'date', 'after_or_equal:'.StoreTime::today()]],
             ['handle' => 'note', 'type' => 'text', 'label' => 'Note', 'translatable' => false, 'width' => 50, 'config' => ['max' => 500], 'instructions' => 'For you: who it is for, why.'],
         ];
     }

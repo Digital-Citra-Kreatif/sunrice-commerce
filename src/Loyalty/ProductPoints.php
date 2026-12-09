@@ -81,7 +81,7 @@ class ProductPoints
     }
 
     /** A price without the tax it includes (catalog prices: the store address's rates). */
-    protected function net(int $price, ?string $taxClass): int
+    public function net(int $price, ?string $taxClass): int
     {
         /** @var TaxCalculator $calculator */
         $calculator = app(TaxCalculator::class);

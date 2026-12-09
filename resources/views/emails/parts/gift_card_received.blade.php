@@ -1,4 +1,4 @@
-{{-- Gift card for a recipient (0.6.129): the sender's message, the code (and until when), then how to use it. --}}
+{{-- Gift card for a recipient (0.6.130): the sender's message, the code (and until when), then how to use it. --}}
 @php($card = $context['gift_card'] ?? null)
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
 @if ($card)

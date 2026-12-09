@@ -11,6 +11,7 @@ use Sunrice\Admin\Panel;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Support\Access;
 use Sunrice\Commerce\Features\Features;
+use Sunrice\Commerce\Http\Controllers\Admin\LoyaltySectionController;
 use Sunrice\Commerce\Http\Controllers\Admin\SettingsController;
 use Sunrice\Commerce\Settings\StoreSettings;
 
@@ -34,7 +35,6 @@ final class ShopNavigation
         ['vouchers', 'Vouchers', 'commerce/vouchers', 'commerce.vouchers.manage', 'vouchers'],
         ['flash-sales', 'Flash sales', 'commerce/flash-sales', 'commerce.flash-sales.manage', 'flash_sales'],
         ['pricing-rules', 'Pricing rules', 'commerce/pricing-rules', 'commerce.pricing-rules.manage', 'pricing_rules'],
-        ['gift-cards', 'Gift cards', 'commerce/gift-cards', 'commerce.gift-cards.manage', 'loyalty'],
     ];
 
     /**
@@ -69,6 +69,10 @@ final class ShopNavigation
                 }
                 // A campaign's or automation's own pages (commerce/marketing/{id}…) sit under neither submenu
                 // link, so the longest match was the shop's Overview (0.6.50): mark Marketing.
+                // A gift card's own pages (commerce/gift-cards/…) belong to Loyalty → Gift cards.
+                if ($item['key'] === 'commerce-loyalty') {
+                    $navigation[$groupIndex]['items'][$itemIndex]['matches'] = [...($item['matches'] ?? []), 'commerce/gift-cards'];
+                }
                 if ($item['key'] === 'commerce-marketing') {
                     $navigation[$groupIndex]['items'][$itemIndex]['matches'] = [...($item['matches'] ?? []), 'commerce/marketing'];
                 }
@@ -100,8 +104,9 @@ final class ShopNavigation
             self::item('inventory', 'Inventory', 'commerce/inventory', 'clipboard-list', 'commerce.inventory.view', 'inventory', 'products', sort: 9),
             self::item('reviews', 'Reviews', 'commerce/reviews', 'star', 'commerce.reviews.manage', 'reviews', 'products', sort: 10),
             self::item('customers', 'Customers', 'commerce/customers', 'users', 'commerce.customers.view', sort: 3),
-            self::item('loyalty', 'Loyalty points', 'commerce/loyalty', 'coins', 'commerce.loyalty.manage', 'loyalty', 'customers', 1),
-            self::item('loyalty-rules', 'Loyalty rules', 'commerce/loyalty/rules', 'coins', 'commerce.loyalty.manage', 'loyalty', 'customers', 2),
+            // Earning, spending, bonuses, customers' points and gift cards: one entry with tabs (0.6.129).
+            NavigationItem::make('commerce-loyalty')->label('Loyalty')->url('commerce/loyalty')->icon('coins')->group(self::GROUP)->sort(self::SORT + 3)
+                ->visible(fn (Authorizable $user): bool => LoyaltySectionController::tabs($user) !== []),
             NavigationItem::make('commerce-promotions')->label('Promotions')->url('commerce/promotions')->icon('megaphone')->group(self::GROUP)
                 ->sort(self::SORT + 4)->visible($promotions),
             ...array_map(fn (array $p, int $i): NavigationItem => self::item($p[0], $p[1], $p[2], 'megaphone', $p[3], $p[4], 'promotions', $i), self::PROMOTIONS, array_keys(self::PROMOTIONS)),

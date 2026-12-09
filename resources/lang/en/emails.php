@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * The store's emails (Notifications\StoreEmail, docs/emails.md). Each email: subject, heading, intro (the one-sentence
  * opening), preheader (the inbox preview: the next fact, not the subject again), action (the button). Settings → Emails
- * can change subject, heading, intro and preheader per language; a saved text wins. Since 0.6.129 an email may have
+ * can change subject, heading, intro and preheader per language; a saved text wins. Since 0.6.130 an email may have
  * closer defaults per state (`to_pay`, `paid`, `tracked`…, StoreEmail::states()), used while nothing is saved.
  * Placeholders: :store :number :name :first_name :total :amount :deadline :courier :tracking :refund :from :value
  * :location :return :quantity :product :who :sender, and the loyalty / balance / campaign ones.
@@ -16,7 +16,7 @@ return [
     'frame' => [
         'shop' => 'Shop',
     ],
-    // Customer emails open with the first name (0.6.129), and end with how to reach the store.
+    // Customer emails open with the first name (0.6.130), and end with how to reach the store.
     'greeting' => [
         'named' => 'Hi :name,',
         'anonymous' => 'Hi there,',

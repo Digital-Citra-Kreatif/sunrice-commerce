@@ -1,4 +1,4 @@
-{{-- To staff (0.6.129): the order at a glance (emails.parts.order-details), then the next step (wait for the transfer, or prepare it), the button and the items. --}}
+{{-- To staff (0.6.130): the order at a glance (emails.parts.order-details), then the next step (wait for the transfer, or prepare it), the button and the items. --}}
 @if ($order)
 @include('commerce::emails.parts.order-details')
 

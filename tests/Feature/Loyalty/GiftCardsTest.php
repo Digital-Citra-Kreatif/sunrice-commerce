@@ -187,10 +187,11 @@ it('sells no gift card while Loyalty points is off, and still issues the codes o
 it('lets staff make, see and disable codes', function () {
     actingAsUserWith(['commerce.gift-cards.manage']);
     $this->get('/admin/commerce/gift-cards/create')->assertOk();
-    $this->post('/admin/commerce/gift-cards', ['values' => ['value' => 75000, 'quantity' => 3, 'note' => 'Giveaway']])->assertRedirect('/admin/commerce/gift-cards');
+    $this->post('/admin/commerce/gift-cards', ['values' => ['value' => 75000, 'quantity' => 3, 'note' => 'Giveaway']])->assertRedirect('/admin/commerce/loyalty/gift-cards');
     expect(GiftCard::query()->where('note', 'Giveaway')->count())->toBe(3);
     $card = GiftCard::query()->firstOrFail();
-    $this->get('/admin/commerce/gift-cards')->assertOk()->assertInertia(fn ($p) => $p->where('rows.data.0.code', fn ($code) => strlen($code) === 14));
+    $this->get('/admin/commerce/gift-cards')->assertRedirect('/admin/commerce/loyalty/gift-cards');
+    $this->get('/admin/commerce/loyalty/gift-cards')->assertOk()->assertInertia(fn ($p) => $p->where('form', null)->where('giftCards.rows.data.0.code', fn ($code) => strlen($code) === 14));
 
     $this->put("/admin/commerce/gift-cards/{$card->id}", ['values' => ['disabled' => true, 'note' => 'Lost']])->assertRedirect();
     expect($card->fresh()->status)->toBe(GiftCard::DISABLED);
