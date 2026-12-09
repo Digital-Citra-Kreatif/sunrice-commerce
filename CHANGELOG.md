@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.126 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Re-publish the theme assets (`commerce.js`) if you publish them. Nothing to migrate.
+
+### Changed
+
+- **The storefront no longer uses the browser's own "are you sure?" popup.** Declining a quote ("Decline this quote?" / "We'll let the store know. You can ask for a new quote anytime." / **Decline quote**) and deleting a saved address in My Account ("Delete this address?" / "It's removed from your saved addresses." / **Delete address**) open the store's dialog (native `<dialog>`, the cart's remove look): Cancel and Esc close it and focus returns to the button, only the confirm button submits. Without JavaScript the button submits directly, like the cart's remove. The core address card had no question at all before; now it asks.
+- New partial `storefront.partials.confirm-dialog` (`$id`, `$title`, `$text`, `$confirm`) for a form marked `data-commerce-confirm` with a `data-commerce-confirm-open` trigger; `commerce.js` handles it (delegated, so a list swapped in place keeps working). Lang (en + id): `checkout.quote.decline_text|decline_button`, `account.addresses.delete_confirm|delete_text|delete_button`.
+- Tests: view test plus `tests/Frontend/storefront-confirm.test.mjs` (no `confirm(`/`alert(` in storefront views or theme scripts).
+
 ## 0.6.125 (2026-12-09)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` (admin bundle).

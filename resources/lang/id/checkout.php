@@ -219,6 +219,8 @@ return [
         'accept' => 'Terima penawaran',
         'decline' => 'Tolak',
         'decline_confirm' => 'Tolak penawaran ini?',
+        'decline_text' => 'Kami akan memberi tahu toko. Anda bisa meminta penawaran baru kapan saja.',
+        'decline_button' => 'Tolak penawaran',
         'accepted' => 'Terima kasih! Pesanan :number sudah dibuat.',
         'declined' => 'Penawaran ditolak.',
         'not_open' => 'Penawaran ini tidak bisa diterima atau ditolak lagi.',

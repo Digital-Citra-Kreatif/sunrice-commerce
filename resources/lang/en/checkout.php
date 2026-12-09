@@ -219,6 +219,8 @@ return [
         'accept' => 'Accept the quote',
         'decline' => 'Decline',
         'decline_confirm' => 'Decline this quote?',
+        'decline_text' => 'We\'ll let the store know. You can ask for a new quote anytime.',
+        'decline_button' => 'Decline quote',
         'accepted' => 'Thank you! Your order :number is placed.',
         'declined' => 'The quote was declined.',
         'not_open' => 'This quote can no longer be accepted or declined.',
