@@ -331,6 +331,9 @@ return [
         'submit' => 'Kabari saya saat tersedia',
         'saved' => 'Siap: kami akan mengirim email sekali saat produk ini bisa dipesan lagi.',
         'available' => 'Produk ini sudah bisa dipesan.',
+        'notify' => 'Beri tahu saya saat tersedia lagi',
+        'notify_named' => 'Beri tahu saya saat :product tersedia lagi',
+        'subscribed' => 'Kami akan mengirim email saat tersedia lagi.',
     ],
     'reviews' => [
         'buyer' => 'Pembeli',

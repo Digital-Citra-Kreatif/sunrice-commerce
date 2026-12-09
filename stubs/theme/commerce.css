@@ -1009,6 +1009,11 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-line-notice__message .commerce-icon { display: inline-block; width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
 .commerce-line-notice__message--error { color: var(--commerce-line-notice-error); font-weight: 600; }
 .commerce-line-notice__message--done { color: var(--commerce-muted); }
+/* 0.6.129: "Notify me when it's back" under a sold-out notice: a quiet text link, then the confirmation in its place. */
+.commerce-line-notice__action { margin: 0; padding-inline-start: 18px; font-size: 12px; line-height: 1.4; }
+.commerce-line-notice__action--done, .commerce-line-notice__done { color: var(--commerce-muted); }
+.commerce-line-notice__link { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.commerce-line-notice__action.is-done .commerce-line-notice__link { display: none; }
 /* 0.6.85: "updated" is said to screen readers only (it is the polite live region's text); the line total and the
    totals show the change with a short fade (.commerce-value-changed). A box that says nothing else (--quiet) takes no room. */
 .commerce-line-notice__message--done, .commerce-line-notice--quiet { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

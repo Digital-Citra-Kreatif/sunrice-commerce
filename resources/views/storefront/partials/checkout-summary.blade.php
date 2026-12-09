@@ -41,6 +41,10 @@
         </ul>
     </div>
 @endif
+@php($restock = collect($cart->removedLineNotices())->filter(fn ($n) => isset($n['action'])))
+@foreach ($restock as $notice)
+    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.restock-action'), ['action' => $notice['action'], 'named' => $restock->count() > 1])
+@endforeach
 @if (config('commerce.storefront.discount_progress.checkout', true))
     <x-commerce::discount-progress :cart="$cart" />
 @endif

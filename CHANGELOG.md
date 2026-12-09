@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.134 (2026-12-09)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate. Themes that copy `commerce.css` get the new `.commerce-line-notice__action` rules on republish.
+
+### Added
+
+- **"Notify me when it's back" on the sold-out cart notice** (drawer, cart page and checkout). Signed in: one click subscribes (a POST that works without JavaScript; with it the notice says "We'll email you when it's back." in place), and a shopper who already asked sees that sentence instead of the link. Guest: the link opens the product page's back-in-stock form with the variant chosen (`#commerce-stock-alert`). Shown only with the stock alerts module on and a variant that can take alerts; otherwise the notice is as before. Strings `stock_alert.notify`, `notify_named`, `subscribed` (en, id).
+
 ## 0.6.133 (2026-12-09)
 
 Update with `composer update sunrice/commerce` (needs Sunrice Account ≥ 0.3.11). Nothing to migrate or publish.

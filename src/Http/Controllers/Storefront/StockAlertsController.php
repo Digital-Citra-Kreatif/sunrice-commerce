@@ -28,7 +28,8 @@ class StockAlertsController extends Controller
         // Only for what shoppers can see: a draft or removed product's name would otherwise reach the address once it's back.
         abort_if($variant === null || $variant->product->removed_at !== null || ! $catalog->isPublished($variant->product), 404);
         $subscribe->handle($variant, (string) ($customer->email ?? $data['email']), $customer);
-        $message = __('commerce::storefront.stock_alert.saved');
+        // The cart notice's one-click form (`compact`) answers in its own short words.
+        $message = __($request->boolean('compact') ? 'commerce::storefront.stock_alert.subscribed' : 'commerce::storefront.stock_alert.saved');
 
         return $request->expectsJson() ? response()->json(['message' => $message]) : back()->with('commerce.success', $message);
     }
