@@ -45,30 +45,39 @@ class SaveStoreSettings
     }
 
     /**
+     * With `$only`, just those fields of the section are validated and
+     * saved (a page that edits part of it, e.g. Loyalty's tabs); the
+     * section's other stored values stay as they are.
+     *
      * @param  array<string, mixed>  $input
+     * @param  list<string>|null  $only  field handles
      * @return array<string, mixed> the saved values
      *
      * @throws ValidationException
      */
-    public function handle(string $sectionKey, array $input): array
+    public function handle(string $sectionKey, array $input, ?array $only = null): array
     {
         $section = app(SettingsRegistry::class)->get($sectionKey)
             ?? throw new InvalidArgumentException("Unknown store settings section \"{$sectionKey}\".");
         $settings = app(StoreSettings::class);
+        $fields = $only === null ? $section->fields()
+            : array_values(array_filter($section->fields(), fn (array $field): bool => in_array($field['handle'] ?? null, $only, true)));
+        $sectionRules = $only === null ? $section->rules()
+            : array_filter($section->rules(), fn (string $key): bool => in_array(explode('.', $key)[0], $only, true), ARRAY_FILTER_USE_KEY);
 
         // The fields' own rules, then the section's.
-        $form = SchemaForm::make($section->fields());
-        $rules = array_merge_recursive($form->rules($input), $section->rules());
+        $form = SchemaForm::make($fields);
+        $rules = array_merge_recursive($form->rules($input), $sectionRules);
         $values = Validator::make($input, $rules)->validate();
         // Only keys the section declares are stored.
-        $keys = [...array_column($section->fields(), 'handle'), ...array_map(fn (string $k) => explode('.', $k)[0], array_keys($rules))];
+        $keys = [...array_column($fields, 'handle'), ...array_map(fn (string $k) => explode('.', $k)[0], array_keys($rules))];
         $values = $form->schema()->normalize(array_intersect_key($values, array_flip($keys)));
 
         $errors = [];
         foreach (static::$guards as $guard) {
             $errors += $guard($sectionKey, $values, $settings);
         }
-        if (($reason = $section->check($values, $settings)) !== null) {
+        if (($reason = $section->check($only === null ? $values : array_replace($settings->section($sectionKey), $values), $settings)) !== null) {
             $errors['section'] = $reason;
         }
         if ($errors !== []) {

@@ -724,7 +724,7 @@ underneath takes over.
 | `voucher-offers` | `storefront.voucher_offers` | No "See store vouchers" list and no best-voucher suggestion under the cart's and checkout's voucher field ([pricing.md](pricing.md#store-vouchers-in-the-cart-and-checkout)) |
 | `discount-progress` | `storefront.discount_progress.cart` (and `.checkout`) | No "Spend Rp… more to get 10% off" in the cart's and checkout's summary |
 | `voucher-links` | `storefront.voucher_links` | `?voucher=CODE` is ignored, and no link notice toast |
-| `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Settings → Loyalty → Show "Earn N points" on product pages) |
+| `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Shop → Loyalty → Expiry & display → Show "Earn N points" on product pages) |
 | `bundle-picker` | `storefront.bundle_picker` | A bundle's component choices (`bundle[position]` selects) stay, but picking one no longer updates the price, saving and worth in place; the bag prices the choice ([catalog.md](catalog.md#bundles)) |
 | `map-pin` | `storefront.map_pins` | No map pin on delivery addresses: no pin row, no map, and Use my location only fills the address (hidden without a geocoder) ([addresses.md](addresses.md#map-pins)) |
 
@@ -1114,7 +1114,7 @@ document.addEventListener('commerce:toast', (event) => {
 
 ### Loyalty points
 
-- **Off:** `'points_earn' => false`, Settings → Loyalty → Show "Earn N points" on product pages, or
+- **Off:** `'points_earn' => false`, Shop → Loyalty → Expiry & display → Show "Earn N points" on product pages, or
   `data-commerce-disable="points-earn"` around the buy block (the line stays as rendered).
 - **Data:** `Loyalty\ProductPoints::for($productView)` gives `['points' => [variantId => perUnit], 'max' => n]`
   (null when nothing earns); a cart or checkout calculation carries `$state->data['loyalty']` (`earn`: what

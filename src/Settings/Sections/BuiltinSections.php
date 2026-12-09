@@ -303,7 +303,7 @@ final class BuiltinSections
     protected static function loyalty(): array
     {
         return [
-            ['section' => 'Earning', 'handle' => 'earn_percent', 'type' => 'number', 'label' => 'Points earned (%)', 'instructions' => 'The default rate: of each completed order\'s products, after discounts (not shipping or tax). 1 point is worth 1 of your currency. 0: none. Earning rules (Shop → Customers → Loyalty rules) can give some products, dates or customer roles another rate.',
+            ['section' => 'Earning', 'handle' => 'earn_percent', 'type' => 'number', 'label' => 'Points earned (%)', 'instructions' => 'The default rate: of each completed order\'s products, after discounts (not shipping or tax). 1 point is worth 1 of your currency. 0: none. Earning rules (Loyalty → Earning) can give some products, dates or customer roles another rate.',
                 'config' => ['min' => 0, 'max' => 100, 'step' => 0.01], 'validation' => ['numeric', 'decimal:0,2', 'min:0', 'max:100']],
             ['section' => 'Earning', 'handle' => 'include', 'type' => 'commerce_targets', 'label' => 'Only for', 'instructions' => 'Products, variants, categories or brands that earn the default rate. Empty: every product.'],
             ['section' => 'Earning', 'handle' => 'exclude', 'type' => 'commerce_targets', 'label' => 'Except'],

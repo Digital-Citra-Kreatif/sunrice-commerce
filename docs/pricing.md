@@ -817,6 +817,7 @@ $view->state->appliedCodes;         // typed and automatic codes, in the order t
 a wallet on each customer account. 1 point is worth 1 unit of the store's currency (1 point is
 Rp1 in rupiah).
 
+- [Where staff set it up](#where-staff-set-it-up): Shop → Loyalty and its tabs
 - [Earning](#earning-points): the default rate, earning rules (per category, dates, roles), the order's minimum and maximum
 - [Spending](#spending-points): minimum, maximum, share of the order, sale items, steps
 - [Bonus points](#bonus-points): signing up, the first order, reviews
@@ -824,6 +825,26 @@ Rp1 in rupiah).
 - [Refunds, cancellations and expiry](#refunds-cancellations-and-expiry)
 - [Staff](#points-for-staff): balances, history, adjustments
 - [A worked example](#loyalty-example)
+
+### Where staff set it up
+
+Everything loyalty lives in one admin entry, **Shop → Loyalty** (`commerce/loyalty/{tab}`, 0.6.129), one tab each:
+
+| Tab | What | Permission |
+|---|---|---|
+| Earning (`earning`) | The default rate card (Points earned, Only for / Except, Minimum order, Maximum points per order), the earning rules as exceptions (one line each: "5% on Sofas, always"), and **Check a product**: what matching products earn today at their regular price for a role, and which setting or rule decides it (`GET commerce/loyalty/check?q=&role=`, JSON, from `EarnRules::explain()`) | `commerce.settings.loyalty` for the card, `commerce.loyalty.manage` for the rules |
+| Spending (`spending`) | Minimum points, maximum per order, maximum share, minimum order, not for sale items, steps | `commerce.settings.loyalty` |
+| Bonuses (`bonuses`) | Sign-up, first order, review (only for purchases) | `commerce.settings.loyalty` |
+| Expiry & display (`expiry`) | Expiry, reminder, "Show Earn N points", links to the Points earned / Points expiring emails | `commerce.settings.loyalty` (emails: `commerce.settings.emails`) |
+| Customers (`customers`) | Balances; a customer's history and add/take points (`commerce/loyalty/{customer}`) | `commerce.loyalty.manage` |
+| Gift cards (`gift-cards`) | Codes (make, disable, re-enable; `commerce/gift-cards/…`) and the gift card settings | `commerce.gift-cards.manage` for the codes, `commerce.settings.loyalty` for the settings |
+
+A tab shows only with its permission; with the module off the entry is hidden and every page answers 404. Each
+settings tab saves just its own keys of the same `loyalty` store settings section
+(`PUT commerce/loyalty/settings/{tab}`, `SaveStoreSettings::handle($section, $input, $only)`), so the
+other tabs' values stay as stored. The older URLs redirect: `settings/loyalty` and `loyalty/rules` →
+Earning, `loyalty` → the first tab the user may open, `gift-cards` → Gift cards. Settings → Loyalty
+is no longer in the store settings menu.
 
 ### Earning points
 
@@ -834,7 +855,7 @@ counts towards the minimum.
 
 A line's rate (`Loyalty\EarnRules`, in basis points: 500 = 5%):
 
-1. **Rate rules** (Shop → Customers → Loyalty rules, kind *Earn a percentage*): of the active rules
+1. **Rate rules** (Shop → Loyalty → Earning → Earning rules, kind *Earn a percentage*): of the active rules
    running at that moment for the customer's roles that cover the product, the one with the
    **highest priority** sets the rate (equal priorities: the bigger rate). A rate rule of 0% makes
    products earn nothing (a clearance).
@@ -885,7 +906,7 @@ admin share one validation.
 Signed-in customers with points see their balance at checkout and turn on **Use points**, then
 choose how many (**Points to use**, the most allowed by default). Points act as store credit: the
 `Loyalty\Loyalty` stage runs after the totals, so prices, discounts and taxes are as without them, and
-the points pay what is left within the **spending rules** (Settings → Loyalty → Spending,
+the points pay what is left within the **spending rules** (Shop → Loyalty → Spending,
 `Loyalty\Redemption`):
 
 | Setting | Key | |
@@ -918,7 +939,7 @@ empty: the most allowed). `PricingContext::$usePoints`, `::$pointsAmount`.
 
 ### Bonus points
 
-Settings → Loyalty → Bonus points (`Loyalty\Bonuses`). Each is given once per customer: the ledger
+Shop → Loyalty → Bonuses (`Loyalty\Bonuses`). Each is given once per customer: the ledger
 line's `reference` is unique per customer (`signup`, `first_order`, `review:{product id}`), checked with
 the customer row locked and backed by a unique key. Ledger kind `bonus`; bonuses expire like earned
 points.
@@ -930,7 +951,7 @@ points.
 | A review | `bonus_review` | A review is approved (or saved approved), once per product. With **Only for reviews of a purchase** (`bonus_review_verified`, on by default) only reviews linked to an order |
 
 A sign-up bonus is free points for a new address: keep it small or pair it with **Minimum order to
-redeem**. Rejecting a review later doesn't take its bonus back; staff can (Loyalty points → the
+redeem**. Rejecting a review later doesn't take its bonus back; staff can (Loyalty → Customers → the
 customer → Add or take points).
 
 ### What shoppers see
@@ -1021,7 +1042,7 @@ customer → Add or take points).
 
 ### Points for staff
 
-**Staff** with `commerce.loyalty.manage` see balances in Shop → Customers → Loyalty points, open a
+**Staff** with `commerce.loyalty.manage` see balances in Shop → Loyalty → Customers, open a
 customer's history, and add or take points with a note (never below zero). The paginated history
 shows each movement's timestamp, point change, resulting balance, order, source, expiry and note.
 Filter it by activity or search the notes. The same permission manages Shop → Customers → **Loyalty
@@ -1086,10 +1107,10 @@ reward purchases keeps **Points earned (%)** at 0 and uses points only as a wall
   card for a recipient**, `gift_card_received`: the code, the buyer's name and the message); the
   buyer's email lists every code and who it went to. Staff can email a code to its recipient again
   from its page while it isn't redeemed (`GiftCards::send()`).
-- **Making codes.** Staff with `commerce.gift-cards.manage` see every code in Shop → Promotions →
+- **Making codes.** Staff with `commerce.gift-cards.manage` see every code in Shop → Loyalty →
   Gift cards (who redeemed it, from which order), make up to 100 at a time (value, redeem-by date,
   note) and disable or re-enable a code not redeemed yet.
-- **Settings** (Settings → Loyalty → Gift cards): **Gift card codes can be redeemed for (days)**
+- **Settings** (Shop → Loyalty → Gift cards, under the codes): **Gift card codes can be redeemed for (days)**
   (`loyalty.gift_card_valid_days`, from when a code is made; 0, the default: any time) and **Points
   from a gift card expire after (days)** (`loyalty.gift_card_points_expiry_days`, from redeeming; 0,
   the default: never). Gift card points don't follow **Points expire after (days)**.

@@ -1,16 +1,16 @@
-import { i as J, d as Q, u as Y, a as s, t as r, R as P, j as t, b as a, P as ee, z as D, c as ae, K as ce, l as re, n as te, E as ne, m as B, p as y } from "./main-D8K-VCRd.js";
+import { i as J, d as Q, u as Y, a as s, t as r, R as P, j as t, b as a, P as ee, v as D, c as ae, K as ce, l as re, n as te, E as ne, m as B, p as y } from "./main-DuIfG-AK.js";
 const E = (c) => c.toLocaleString(y(), { maximumFractionDigits: 0 });
 function l(c, o) {
   return c == null || c === "" ? "—" : o === "datetime" && typeof c == "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(c) ? (/* @__PURE__ */ new Date(`${c.replace(" ", "T").slice(0, 16)}:00Z`)).toLocaleString(y(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : typeof c != "number" ? o === "date" && /^\d{4}-\d{2}-\d{2}$/.test(String(c)) ? (/* @__PURE__ */ new Date(`${c}T00:00:00`)).toLocaleDateString(y(), { day: "numeric", month: "short", year: "numeric" }) : String(c) : o === "money" ? B(c) : o === "percent" ? `${c.toLocaleString(y(), { maximumFractionDigits: 1 })}%` : E(c);
 }
 const F = (c) => c === "money" || c === "count" || c === "percent";
-function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMayBeDelayed: z }) {
+function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMayBeDelayed: A }) {
   const {
     Card: f,
     CardContent: v,
-    CardHeader: A,
-    CardTitle: I,
-    CardDescription: Z,
+    CardHeader: I,
+    CardTitle: Z,
+    CardDescription: q,
     Button: R,
     Input: $,
     Label: h,
@@ -19,7 +19,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
     SelectItem: m,
     SelectTrigger: w,
     SelectValue: x,
-    Table: q,
+    Table: z,
     TableBody: G,
     TableCell: u,
     TableHead: K,
@@ -37,7 +37,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
         menu: L ? [{ label: r("Export CSV"), href: L, download: !0 }] : void 0
       }
     ),
-    z && /* @__PURE__ */ a("p", { role: "status", className: "cm:rounded-md cm:border cm:bg-muted cm:px-4 cm:py-3 cm:text-sm", children: r("Report totals may be out of date. The store has not received a recent queue worker heartbeat.") }),
+    A && /* @__PURE__ */ a("p", { role: "status", className: "cm:rounded-md cm:border cm:bg-muted cm:px-4 cm:py-3 cm:text-sm", children: r("Report totals may be out of date. The store has not received a recent queue worker heartbeat.") }),
     /* @__PURE__ */ a("nav", { "aria-label": r("Reports"), className: "cm:flex cm:flex-wrap cm:gap-1", children: o.map((e) => /* @__PURE__ */ a(
       V,
       {
@@ -109,9 +109,9 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
     )) }),
     n.summary.length > 0 && /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5", children: n.summary.map((e) => /* @__PURE__ */ a(ce, { kpi: { key: e.key, label: e.label, value: l(e.value, e.kind), change: e.change } }, e.key)) }),
     n.chart && n.chart.data.length > 0 && /* @__PURE__ */ t(f, { children: [
-      /* @__PURE__ */ t(A, { children: [
-        /* @__PURE__ */ a(I, { children: c.label }),
-        c.usesDates && /* @__PURE__ */ t(Z, { children: [
+      /* @__PURE__ */ t(I, { children: [
+        /* @__PURE__ */ a(Z, { children: c.label }),
+        c.usesDates && /* @__PURE__ */ t(q, { children: [
           l(i.from, "date"),
           " – ",
           l(i.to, "date")
@@ -131,7 +131,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
         }
       ) })
     ] }),
-    /* @__PURE__ */ a(f, { children: /* @__PURE__ */ a(v, { className: "cm:pt-6", children: n.rows.length === 0 ? /* @__PURE__ */ a(ne, { title: r("Nothing to show"), description: c.usesDates ? r("There is no data for this period.") : r("Nothing needs attention.") }) : /* @__PURE__ */ a("div", { className: "cm:overflow-x-auto", children: /* @__PURE__ */ t(q, { children: [
+    /* @__PURE__ */ a(f, { children: /* @__PURE__ */ a(v, { className: "cm:pt-6", children: n.rows.length === 0 ? /* @__PURE__ */ a(ne, { title: r("Nothing to show"), description: c.usesDates ? r("There is no data for this period.") : r("Nothing needs attention.") }) : /* @__PURE__ */ a("div", { className: "cm:overflow-x-auto", children: /* @__PURE__ */ t(z, { children: [
       /* @__PURE__ */ a(O, { children: /* @__PURE__ */ t(N, { children: [
         n.columns.map((e) => /* @__PURE__ */ a(K, { className: F(e.kind) ? "cm:text-right" : void 0, children: e.label }, e.key)),
         p && /* @__PURE__ */ a(K, { children: /* @__PURE__ */ a("span", { className: "cm:sr-only", children: p }) })

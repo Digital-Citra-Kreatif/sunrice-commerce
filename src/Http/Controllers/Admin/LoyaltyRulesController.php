@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -15,33 +16,40 @@ use Sunrice\Commerce\Catalog\CatalogVersion;
 use Sunrice\Commerce\Loyalty\Actions\SaveLoyaltyRule;
 use Sunrice\Commerce\Loyalty\EarnRules;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyRule;
-use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\StoreTime;
 
-/** Shop → Customers → Loyalty rules: what products earn, for whom and when (on top of Settings → Loyalty's default rate). */
+/** Loyalty → Earning's rules: what products earn, for whom and when (on top of the default rate). */
 class LoyaltyRulesController extends Controller
 {
-    public function index(Request $request, StoreSettings $settings): Response
+    /** GET commerce/loyalty/rules (before 0.6.129): on to Loyalty → Earning, where the rules are listed. */
+    public function index(): RedirectResponse
     {
         $this->guard();
+
+        return redirect()->route('sunrice.admin.commerce.loyalty.tab', 'earning');
+    }
+
+    /**
+     * The rules list on Loyalty → Earning (DataTable props): each rule in plain words,
+     * "5% on Sofas, always" or "×2 on everything, 12 Dec 2026 – 14 Dec 2026".
+     *
+     * @return array<string, mixed>
+     */
+    public function table(Request $request): array
+    {
         $table = TableQuery::for(LoyaltyRule::query())->searchable(['name'])->sortable(['name', 'priority', 'starts_at'])->apply($request);
         if ($table->meta()['sort'] === null) {
             $table->builder()->orderBy('type')->orderByDesc('priority')->orderBy('name');
         }
         $rows = $table->defaultPerPage(25)->paginate($request);
-        $default = app(EarnRules::class)->defaultRate();
 
-        return $this->page('Commerce/Shared/ResourceIndex', [
-            'title' => 'Loyalty rules',
-            'description' => __('Every product earns the default rate (:rate%, Settings → Loyalty) unless a rate rule covers it; multiplier rules (double points) multiply what it earns. Of several rules of a kind, the highest priority wins.', ['rate' => rtrim(rtrim(number_format($default / 100, 2, ',', ''), '0'), ',')]),
+        return [
             'createUrl' => 'commerce/loyalty/rules/create',
             'createLabel' => 'New rule',
             ...$this->tableProps('commerce-loyalty-rules', $table, [
                 new Column('name', 'Name', sortable: true),
-                new Column('earns', 'Earns'),
-                new Column('applies', 'Applies to'),
-                new Column('dates', 'When'),
+                new Column('summary', 'Earns'),
                 new Column('priority', 'Priority', sortable: true),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $rule) => $rule instanceof LoyaltyRule ? [
@@ -49,17 +57,42 @@ class LoyaltyRulesController extends Controller
                 'href' => "commerce/loyalty/rules/{$rule->id}/edit",
                 'name' => $rule->name,
                 'earns' => $rule->describe(),
-                'applies' => ((array) $rule->targets === [] ? __('All products') : __(':count chosen', ['count' => count((array) $rule->targets)]))
-                    .((array) $rule->exclude !== [] ? ' '.__('(except :count)', ['count' => count((array) $rule->exclude)]) : '')
-                    .' · '.($rule->audience === 'roles' ? implode(', ', (array) $rule->roles) : __('every customer')),
-                'dates' => trim(StoreTime::format($rule->starts_at, 'j M Y, H:i').' – '.StoreTime::format($rule->ends_at, 'j M Y, H:i'), ' –') ?: __('Always'),
+                'summary' => $this->summary($rule),
                 'priority' => $rule->priority,
                 'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
                     'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'
                 },
             ] : []), [], []),
-        ]);
+        ];
+    }
+
+    /** A rule in one line: what it earns, on what, for whom and when. */
+    protected function summary(LoyaltyRule $rule): string
+    {
+        // Rules store ids only: the names as the rule's form shows them (a few rules, a few lookups).
+        $names = function (mixed $targets): string {
+            $labels = array_values(array_filter(array_map(fn (array $t): string => trim((string) $t['label']), TargetLabels::for((array) $targets))));
+            if (count($labels) !== count((array) $targets)) {
+                return __(':count chosen', ['count' => count((array) $targets)]);
+            }
+
+            return count($labels) > 3
+                ? __(':list and :count more', ['list' => implode(', ', array_slice($labels, 0, 3)), 'count' => count($labels) - 3])
+                : implode(', ', $labels);
+        };
+        $on = (array) $rule->targets === [] ? __('everything') : $names($rule->targets);
+        $line = __(':rate on :what', ['rate' => $rule->describe(), 'what' => $on]);
+        if ((array) $rule->exclude !== []) {
+            $line .= ' '.__('except :what', ['what' => $names($rule->exclude)]);
+        }
+        if ($rule->audience === 'roles') {
+            $roles = array_map(fn (mixed $role): string => PickerOptions::roleName((string) $role), (array) $rule->roles);
+            $line .= ', '.__('for :roles', ['roles' => implode(', ', $roles)]);
+        }
+        $when = trim(StoreTime::format($rule->starts_at, 'j M Y, H:i').' – '.StoreTime::format($rule->ends_at, 'j M Y, H:i'), ' –');
+
+        return $line.', '.($when !== '' ? $when : __('always'));
     }
 
     public function create(): Response
@@ -100,10 +133,10 @@ class LoyaltyRulesController extends Controller
         CatalogVersion::bump();
         app(ActivityRecorder::class)->record('deleted', "Loyalty rule: {$rule->name}", [], 'loyalty_rule');
 
-        return redirect()->route('sunrice.admin.commerce.loyalty.rules')->with('success', 'Loyalty rule deleted.');
+        return redirect()->route('sunrice.admin.commerce.loyalty.tab', 'earning')->with('success', 'Loyalty rule deleted.');
     }
 
-    protected function guard(): void
+    public function guard(): void
     {
         $this->authorizeFeature('loyalty');
         $this->authorize('commerce.loyalty.manage');
@@ -130,7 +163,7 @@ class LoyaltyRulesController extends Controller
         return $this->page('Commerce/Shared/SchemaForm', [
             'title' => $rule->exists ? $rule->name : __('New loyalty rule'),
             'form' => $form,
-            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Loyalty rules', 'href' => 'commerce/loyalty/rules']],
+            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Loyalty', 'href' => 'commerce/loyalty/earning']],
             'deleteUrl' => $rule->exists ? "commerce/loyalty/rules/{$rule->id}" : null,
         ]);
     }
