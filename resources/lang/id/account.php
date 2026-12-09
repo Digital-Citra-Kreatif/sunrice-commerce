@@ -144,7 +144,7 @@ return [
         'earn_rule' => ':rate untuk :name',
         'rule_until' => 'sampai :date',
         'rule_from' => 'mulai :date',
-        'bonus_signup' => ':points saat membuat akun',
+        'bonus_signup' => ':points saat Anda mengonfirmasi email',
         'bonus_first_order' => ':points untuk pesanan pertama',
         'bonus_review' => ':points per ulasan produk yang Anda beli (setelah disetujui)',
         'bonus_review_any' => ':points per ulasan yang disetujui',

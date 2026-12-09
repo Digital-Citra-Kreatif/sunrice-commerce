@@ -331,7 +331,7 @@ final class BuiltinSections
             ['handle' => 'redeem_step', 'section' => 'Spending', 'width' => 50, 'type' => 'commerce_money', 'label' => 'Use points in steps of',
                 'instructions' => 'E.g. 1.000: points are used in whole thousands (rounded down). Empty: any amount.'],
             ['handle' => 'redeem_exclude_sale', 'section' => 'Spending', 'width' => 50, 'type' => 'toggle', 'label' => 'Not for sale items', 'instructions' => 'Products on sale (flash sales, below the compare-at price) are paid otherwise.'],
-            ['handle' => 'bonus_signup', 'section' => 'Bonus points', 'width' => 50, 'type' => 'commerce_money', 'label' => 'For signing up', 'instructions' => 'When an account is created. Empty: none.'],
+            ['handle' => 'bonus_signup', 'section' => 'Bonus points', 'width' => 50, 'type' => 'commerce_money', 'label' => 'For signing up', 'instructions' => 'When the new account confirms its email. Once per customer. Empty: none.'],
             ['handle' => 'bonus_first_order', 'section' => 'Bonus points', 'width' => 50, 'type' => 'commerce_money', 'label' => 'For the first order', 'instructions' => 'When the first order is completed; refunding it in full takes it back.'],
             ['handle' => 'bonus_review', 'section' => 'Bonus points', 'width' => 50, 'type' => 'commerce_money', 'label' => 'For a review', 'instructions' => 'When a review is approved, once per product.'],
             ['handle' => 'bonus_review_verified', 'section' => 'Bonus points', 'width' => 50, 'type' => 'toggle', 'label' => 'Only for reviews of a purchase', 'instructions' => 'Recommended: a review of something not bought earns nothing.', 'config' => ['default' => true]],

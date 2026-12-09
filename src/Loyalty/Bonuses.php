@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Loyalty;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Sunrice\Account\Auth\Verification;
+use Sunrice\Account\Settings\AccountSettings;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
@@ -16,7 +18,9 @@ use Sunrice\Commerce\Settings\StoreSettings;
  * Bonus points for actions (Settings → Loyalty → Bonus points), each
  * given once per customer (the ledger's reference):
  *
- * - **Signing up** (`bonus_signup`, reference `signup`): when an account is created.
+ * - **Signing up** (`bonus_signup`, reference `signup`): when the account's email is verified (its link,
+ *   a sign-in code, Google, a password reset link, staff marking it), so the points arrive when they can be
+ *   spent; at registration only on a store that doesn't ask new accounts to verify their email.
  * - **First order** (`bonus_first_order`, `first_order`): when the customer's first order is
  *   completed; refunding that order in full takes it back.
  * - **A review** (`bonus_review`, `review:{product id}`): when a review is approved, once per product;
@@ -33,10 +37,18 @@ class Bonuses
         return max(0, (int) $this->settings->get('loyalty.bonus_'.$bonus, 0));
     }
 
+    /**
+     * Called on Account's `Registered` and `Verified`: credits once the email is verified (or at once
+     * where accounts aren't asked to verify it). An account verified as it is made (sign-in code,
+     * Google) hears both events; the ledger reference keeps it to one credit, ever.
+     */
     public function signup(Authenticatable $user): int
     {
         $points = $this->amount('signup');
         if ($points <= 0 || ! $this->features->active('loyalty')) {
+            return 0;
+        }
+        if (! Verification::verified($user) && app(AccountSettings::class)->verifyEmail) {
             return 0;
         }
         $customer = Customer::forUser($user);

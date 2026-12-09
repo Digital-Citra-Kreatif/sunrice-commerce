@@ -946,7 +946,7 @@ points.
 
 | Bonus | Key | When |
 | --- | --- | --- |
-| Signing up | `bonus_signup` | The account is created (`Sunrice\Account\Events\Registered`, also for sign-in-code accounts) |
+| Signing up | `bonus_signup` | The account's email is verified (`Sunrice\Account\Events\Verified`: its link, a sign-in code, Google, a password reset link, staff marking it verified). Accounts verified as they are made (sign-in code, Google) get it once. On a store that doesn't ask new accounts to verify their email: at registration. Accounts that got it at registration before Commerce 0.6.133 keep it. |
 | First order | `bonus_first_order` | The customer's first order is completed (no other completed before). Refunding that order in full takes it back |
 | A review | `bonus_review` | A review is approved (or saved approved), once per product. With **Only for reviews of a purchase** (`bonus_review_verified`, on by default) only reviews linked to an order |
 
