@@ -177,6 +177,10 @@ class CheckoutController
             }
             $data = $data->merge(['shipping_address' => $address->toAddress(), 'save_address' => false]);
         }
+        // 0.6.128: the x on the points tag in the summary (no JS): the same as switching "Use points" off.
+        if ($request->input('action') === 'remove_points') {
+            $data = $data->merge(['use_points' => false]);
+        }
         $update->handle($cart, $data->toArray());
 
         // "Request a quote" (Online store mode, when offered): the same cart as a quote request. A cart with
@@ -185,7 +189,7 @@ class CheckoutController
         $quote = $placing && ($request->input('action') === 'request_quote' || CartView::for($cart, $data->context())->state->onRequest())
             && $this->mode()->requestQuote();
         if ($request->input('action') !== 'place' && ! $quote) {
-            $section = $request->input('action') === 'update_points' ? '#checkout-points' : '#shipping';
+            $section = in_array($request->input('action'), ['update_points', 'remove_points'], true) ? '#checkout-points' : '#shipping';
 
             return redirect(StorefrontRoutes::url('commerce.checkout').$section);
         }

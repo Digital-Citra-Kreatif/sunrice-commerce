@@ -118,6 +118,10 @@ return [
     'points' => [
         'title' => 'Poin loyalty',
         'update' => 'Perbarui total',
+        'chip_list' => 'Poin dipakai',
+        'chip_label' => 'Poin',
+        'chip_points' => ':points poin',
+        'chip_remove' => 'Hapus poin',
         'balance' => ':points poin',
         'worth' => 'senilai :value',
         'use' => 'Pakai poin',

@@ -2247,6 +2247,17 @@
             input.value = pointsDigits(points);
             pointsSaving(input, points);
         });
+        // 0.6.128: the x on the points tag in the summary does what switching "Use points" off does: untick the switch
+        // (its change event refreshes the totals and the card).
+        form.addEventListener('click', function (event) {
+            var remove = event.target?.closest?.('[data-commerce-points-remove]');
+            var toggle = remove ? form.querySelector('[data-commerce-points-toggle]') : null;
+            if (!toggle) return;
+            event.preventDefault();
+            toggle.checked = false;
+            toggle.dispatchEvent(new Event('change', { bubbles: true }));
+            toggle.focus({ preventScroll: true });
+        });
         form.addEventListener('click', function (event) {
             var button = event.target?.closest?.('[data-commerce-points-max]');
             var input = button?.closest('[data-commerce-points]')?.querySelector('[data-commerce-points-input]');

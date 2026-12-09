@@ -118,6 +118,10 @@ return [
     'points' => [
         'title' => 'Loyalty points',
         'update' => 'Update total',
+        'chip_list' => 'Points in use',
+        'chip_label' => 'Points',
+        'chip_points' => ':points pts',
+        'chip_remove' => 'Remove points',
         'balance' => ':points points',
         'worth' => 'worth :value',
         'use' => 'Use points',
