@@ -112,7 +112,7 @@ test('does nothing when the pattern is switched off, in config or around the lin
     }
 });
 
-test('turns Enter in the checkout points amount into a change, not a submit, and shows the amount when ticked', () => {
+function checkout() {
     const form = element({ dataset: { refresh: '/checkout/refresh' }, elements: { namedItem: () => null } });
     const document = element({
         querySelector: () => null,
@@ -131,18 +131,55 @@ test('turns Enter in the checkout points amount into a change, not a submit, and
         FormData: class { get() { return null; } set() {} delete() {} },
         fetch: () => new Promise(() => {}),
     });
+    // The points card (checkout.points): max 20.000, steps of 1.000, at least 10.000; "You save" in rupiah.
+    const saving = element({ textContent: 'Rp20.000' });
+    const money = element();
+    money.setAttribute('data-money', JSON.stringify({ symbol: 'Rp', position: 'left', space: false, thousands: '.', decimal: ',', decimals: 0 }));
+    const card = element({ querySelector: (selector) => ({ '[data-commerce-points-saving]': saving, '[data-commerce-points-input]': input })[selector] ?? null });
     const changes = [];
-    const input = element({ dispatchEvent: (event) => { changes.push(event.type); return true; } });
-    input.closest = (selector) => (selector === '[data-commerce-points-input]' ? input : null);
+    const input = element({ value: '20.000', name: 'points_amount', matches: () => false, dispatchEvent: (event) => { changes.push(event.type); form.dispatchEvent({ type: event.type, target: input }); return true; } });
+    input.setAttribute('data-max', '20000');
+    input.setAttribute('data-step', '1000');
+    input.setAttribute('data-min', '10000');
+    input.closest = (selector) => (selector === '[data-commerce-points-input]' ? input : selector === '[data-commerce-points]' ? card : null);
+    saving.closest = (selector) => (selector === '[data-money]' ? money : null);
+    const max = element();
+    max.setAttribute('data-points', '20000');
+    max.closest = (selector) => (selector === '[data-commerce-points-max]' ? max : selector === '[data-commerce-points]' ? card : null);
+    return { form, input, saving, max, changes };
+}
+
+test('turns Enter in the checkout points amount into a change, not a submit', () => {
+    const { form, input, changes } = checkout();
     let prevented = false;
     form.dispatchEvent({ type: 'keydown', key: 'Enter', target: input, preventDefault: () => { prevented = true; } });
     assert.equal(prevented, true);
-    assert.deepEqual(changes, ['change']);
+    assert.equal(changes[0], 'change');
+});
 
-    const amount = element({ hidden: true });
-    const toggle = element({ checked: true, name: 'use_points', matches: () => false });
-    toggle.closest = (selector) => (selector === '[data-commerce-points-toggle]' ? toggle
-        : selector === '[data-commerce-points]' ? { querySelector: () => amount } : null);
-    form.listeners.change[0]({ target: toggle });
-    assert.equal(amount.hidden, false);
+test('normalises a typed amount to the step and the maximum on change, as the server does, and keeps "You save" live', () => {
+    const { form, input, saving } = checkout();
+    const change = (value) => { input.value = value; form.dispatchEvent({ type: 'change', target: input }); return input.value; };
+    assert.equal(change('12345'), '12.000');
+    assert.equal(saving.textContent, 'Rp12.000');
+    assert.equal(change('99.999'), '20.000'); // above the maximum
+    assert.equal(change('5000'), '10.000'); // below the minimum at once
+    assert.equal(change(''), '20.000'); // empty: as many as allowed
+    // Typing shows what will be used, without rewriting the field under the cursor.
+    input.value = '15.';
+    form.dispatchEvent({ type: 'input', target: input });
+    assert.equal(input.value, '15.');
+    assert.equal(saving.textContent, 'Rp0'); // 15 points so far: below one step
+    input.value = '15500';
+    form.dispatchEvent({ type: 'input', target: input });
+    assert.equal(saving.textContent, 'Rp15.000');
+});
+
+test('"Use max" fills the maximum and sends it like a typed change', () => {
+    const { form, input, saving, max, changes } = checkout();
+    input.value = '11.000';
+    form.dispatchEvent({ type: 'click', target: max });
+    assert.equal(input.value, '20.000');
+    assert.equal(saving.textContent, 'Rp20.000');
+    assert.ok(changes.includes('change'));
 });

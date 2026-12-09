@@ -157,7 +157,7 @@ return [
         'spend_max_points' => 'Maks. :points poin per pesanan',
         'spend_step' => 'Dalam kelipatan :points poin',
         'spend_no_sale' => 'Tidak untuk produk diskon',
-        'spend_note' => 'Pilih “Bayar dengan poin saya” saat checkout.',
+        'spend_note' => 'Aktifkan “Pakai poin” saat checkout.',
         'gift_card' => [
             'title' => 'Punya kartu hadiah?',
             'intro' => 'Nilainya ditambahkan ke poin Anda.',

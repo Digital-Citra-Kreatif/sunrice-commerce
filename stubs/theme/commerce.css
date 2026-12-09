@@ -1367,12 +1367,47 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-points-earn__icon { flex: none; width: 18px; height: 18px; color: var(--commerce-points-icon); background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='8.5' stroke-width='1.6'/%3E%3Cpath d='M12 7.5v9M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5H14.5' stroke-width='1.4' stroke-linecap='round' transform='scale(.82) translate(2.6 2.6)'/%3E%3C/svg%3E") center / 18px 18px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='8.5' stroke-width='1.6'/%3E%3Cpath d='M12 7.5v9M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5H14.5' stroke-width='1.4' stroke-linecap='round' transform='scale(.82) translate(2.6 2.6)'/%3E%3C/svg%3E") center / 18px 18px no-repeat; }
 .commerce-points-earn strong { font-variant-numeric: tabular-nums; }
 .commerce-totals__points-earn { margin: 10px 0 0; font-size: 13px; color: var(--commerce-points-color); }
-.commerce-points-use__amount { display: grid; gap: 4px; margin-block-start: 12px; max-width: 320px; }
-.commerce-points-use__amount[hidden] { display: none; }
-.commerce-points-use__max { margin: 0; font-size: 13px; color: var(--commerce-muted); }
-.commerce-points-use__blocked { margin: 8px 0 0; font-size: 14px; color: var(--commerce-muted); }
-.commerce-points-use__rules { margin: 10px 0 0; padding-inline-start: 18px; font-size: 13px; color: var(--commerce-muted); }
-.commerce-points-use__rules li + li { margin-block-start: 2px; }
+/* 0.6.122: paying with points at checkout is one card like the voucher card (checkout.points): balance + a "Use points"
+   switch, the amount (opened by CSS from the switch, no JS needed and no jump: rows 0fr → 1fr), "You save", one limit line
+   and a "How points work" disclosure. */
+.commerce-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.commerce-switch__input { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 42px; height: 24px; margin: 0; border: 0; border-radius: 999px; background: var(--commerce-switch-off, #c9c6c0); cursor: inherit; transition: background-color .2s ease; }
+.commerce-switch__input::before { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .2s ease; }
+.commerce-switch__input:checked { background: var(--commerce-switch-on, var(--commerce-fg)); }
+.commerce-switch__input:checked::before { transform: translateX(18px); }
+[dir="rtl"] .commerce-switch__input:checked::before { transform: translateX(-18px); }
+.commerce-switch:has(.commerce-switch__input:disabled) { color: var(--commerce-muted); cursor: not-allowed; }
+.commerce-switch__input:disabled { opacity: .55; }
+.commerce-points-use__card { display: grid; gap: 10px; min-width: 0; padding: clamp(12px, 3vw, 18px); border: 1px solid var(--commerce-line); background: var(--commerce-surface); border-radius: var(--commerce-radius); }
+.commerce-points-use__head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.commerce-points-use__balance { display: grid; gap: 2px; min-width: 0; margin: 0; }
+.commerce-points-use__balance strong { font-size: 16px; font-weight: 700; }
+.commerce-points-use__balance span { font-size: 13px; color: var(--commerce-muted); }
+.commerce-points-use__amount { display: grid; grid-template-rows: 1fr; margin-block-start: -10px; transition: grid-template-rows .22s ease, visibility .22s; }
+.commerce-points-use:not(:has(.commerce-switch__input:checked)) .commerce-points-use__amount { grid-template-rows: 0fr; visibility: hidden; }
+.commerce-points-use__amount-inner { display: grid; gap: 6px; min-height: 0; overflow: hidden; padding-block-start: 10px; }
+.commerce-points-use__label { font-size: 13px; color: var(--commerce-muted); }
+.commerce-points-use__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.commerce-points-use__field { position: relative; display: block; flex: 1 1 180px; max-width: 280px; }
+.commerce-points-use__field input { width: 100%; padding-inline-end: 64px; font-variant-numeric: tabular-nums; }
+.commerce-points-use__unit { position: absolute; inset-block: 0; inset-inline-end: 12px; display: flex; align-items: center; font-size: 13px; color: var(--commerce-muted); pointer-events: none; }
+.commerce-points-use__max { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
+html:not(.js) .commerce-points-use__max { display: none; }
+.commerce-points-use__saving { margin: 0; font-size: 14px; color: var(--commerce-success, #1f7a4d); }
+.commerce-points-use__saving strong { font-weight: 700; }
+.commerce-points-use__note { margin: 0; font-size: 13px; color: var(--commerce-muted); }
+.commerce-points-use__how { font-size: 13px; }
+.commerce-points-use__how > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 600; cursor: pointer; list-style: none; }
+.commerce-points-use__how > summary::-webkit-details-marker { display: none; }
+.commerce-points-use__how > summary::marker { content: ""; }
+.commerce-points-use__chevron { display: inline-flex; transition: transform .2s ease; }
+.commerce-points-use__chevron .commerce-icon { width: 14px; height: 14px; }
+.commerce-points-use__how[open] .commerce-points-use__chevron { transform: rotate(180deg); }
+.commerce-points-use__how ul { margin: 4px 0 0; padding-inline-start: 18px; color: var(--commerce-muted); }
+.commerce-points-use__how li + li { margin-block-start: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    .commerce-switch__input, .commerce-switch__input::before, .commerce-points-use__amount, .commerce-points-use__chevron { transition: none; }
+}
 /* My Account → Points: summary card, recent activity, how points work (two <details> cards), gift card form. */
 .commerce-points { display: grid; gap: 36px; }
 .commerce-account__page .commerce-points h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; text-transform: none; letter-spacing: normal; }

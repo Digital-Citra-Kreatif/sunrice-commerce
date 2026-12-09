@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.122 (2026-12-09)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`. Nothing to migrate; redemption rules and amounts are unchanged.
+
+### Changed
+
+- **Checkout → Loyalty points redesigned as one card**, in the voucher card's style. Header: the balance in bold ("100.000 points", "worth Rp100.000" muted) and a **Use points** switch (still the `use_points` checkbox, `role="switch"`; new `.commerce-switch` style). Switched on: **Points to use** with a "points" suffix, a **Use max (20.000)** text button, and "You save Rp20.000 on this order" in green. The amount opens with CSS (`:has(:checked)`, no jump; no animation with reduced motion), so it also works before the refresh answers and without JS.
+- **Rules: one line instead of a list.** Only the limit that holds now ("Max 20.000 points per order", "Max 2.979.000 points on this order (30% of the total)", "… (sale items excluded)"), and a folded **How points work** (`<details>`) with each spending rule that is on, in the My Account → Points wording ("Use from 10.000 points", "In steps of 1.000 points", "Up to 30% of an order", "Max 20.000 points per order", "Not for sale items"). No rule is said twice.
+- **The balance can't be used:** the reason as one muted line ("Points can be used from 10.000 points. You have 4.000.") with the switch disabled and no amount field.
+- commerce.js: a typed amount is normalised on change to `data-step`/`data-max`/`data-min` (as `Redemption::choose()`), "You save" follows typing, **Use max** fills the maximum. The switch no longer toggles `[data-commerce-points-amount][hidden]`.
+- Lang (en + id): `commerce::checkout.points.*` rewritten. Added `balance`, `worth`, `use`, `unit`, `use_max`, `saving`, `limit`, `limit_per_order`, `limit_because`, `reason_percent`, `reason_sale`; removed `max`, `using`, `limit_max_percent`, `limit_max_points`, `limit_sale`, `step`, `min_points`, and `commerce::storefront.cart.points_balance` / `points_use`. `account.points.spend_note` now says "Turn on “Use points” at checkout.". Themes that override `checkout/points` or these keys should re-check them; old `.commerce-points-use__max/__blocked/__rules` CSS is gone (`__card`, `__head`, `__switch`, `__field`, `__saving`, `__note`, `__how` instead).
+
 ## 0.6.121 (2026-12-08)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets`.

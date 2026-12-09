@@ -252,7 +252,7 @@ it('explains why points can\'t be used yet: too few, too small an order, only sa
     // Only the shipping is left for points.
     $lines([[$this->vase, 3]]);
     $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()->assertJsonPath('totals.points.amount', 10000)
-        ->assertJsonPath('points_html', fn (string $html) => str_contains($html, e(idText('commerce::checkout.points.limit_sale'))));
+        ->assertJsonPath('points_html', fn (string $html) => str_contains($html, e(idText('commerce::checkout.points.limit_because', ['points' => '10.000', 'reasons' => idText('commerce::checkout.points.reason_sale')]))));
     // With free shipping nothing is.
     ShippingMethod::query()->where('type', 'flat')->update(['settings' => json_encode(['cost' => 0])]);
     $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()->assertJsonPath('totals.points.amount', 0)
@@ -265,6 +265,74 @@ it('explains why points can\'t be used yet: too few, too small an order, only sa
         ->assertJsonPath('totals.points.amount', 1010000)->assertJsonPath('totals.total.amount', 200000);
 });
 
+it('shows the points card: balance, switch, amount with "Use max", the saving and the limit that holds now', function () {
+    loyaltySettings(['redeem_min_points' => 10000, 'redeem_max_percent' => 30, 'redeem_max_points' => 20000, 'redeem_step' => 1000, 'redeem_exclude_sale' => true]);
+    app(Wallet::class)->credit($this->customer, 100000, 'adjust');
+    cartWith([[$this->sofa, 1]]);
+    $html = $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()
+        ->assertJsonPath('totals.points.amount', 20000)->json('points_html');
+    expect($html)
+        ->toContain(e(idText('commerce::checkout.points.balance', ['points' => '100.000'])))
+        ->toContain(e(idText('commerce::checkout.points.worth', ['value' => 'Rp100.000'])))
+        ->toContain('role="switch" name="use_points" value="1" class="commerce-switch__input" checked')
+        ->toContain('name="points_amount" value="20.000"')
+        ->toContain('data-max="20000" data-step="1000" data-min="10000"')
+        ->toContain(e(idText('commerce::checkout.points.use_max', ['points' => '20.000'])))
+        ->toContain(idText('commerce::checkout.points.saving', ['amount' => '<strong data-commerce-points-saving>Rp20.000</strong>']))
+        // One limit line (the per-order maximum holds, not the 30%), then each rule once under "How points work".
+        ->toContain(e(idText('commerce::checkout.points.limit_per_order', ['points' => '20.000'])))
+        ->toContain(e(idText('commerce::account.points.how_title')))
+        ->toContain(e(idText('commerce::account.points.spend_min_points', ['points' => '10.000'])))
+        ->toContain(e(idText('commerce::account.points.spend_step', ['points' => '1.000'])))
+        ->toContain(e(idText('commerce::account.points.spend_max_percent', ['percent' => '30%'])))
+        ->toContain(e(idText('commerce::account.points.spend_max_points', ['points' => '20.000'])))
+        ->toContain(e(idText('commerce::account.points.spend_no_sale')))
+        ->not->toContain(e(idText('commerce::account.points.spend_min_order', ['amount' => 'Rp0'])));
+    expect(substr_count($html, '20.000'))->toBe(5); // amount, "Use max", "You save", the limit line, the rule (data-max has no dots): nowhere else
+});
+
+it('hides the rule lines of spending settings that are off, and the limit line when the whole balance can be used', function () {
+    loyaltySettings(['redeem_max_percent' => 30]);
+    app(Wallet::class)->credit($this->customer, 50000, 'adjust');
+    cartWith([[$this->sofa, 1]]);
+    $html = $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()
+        ->assertJsonPath('totals.points.amount', 50000)->json('points_html');
+    expect($html)
+        ->toContain(e(idText('commerce::account.points.spend_max_percent', ['percent' => '30%'])))
+        ->not->toContain('id="checkout-points-limit"')
+        ->not->toContain(e(idText('commerce::account.points.spend_step', ['points' => '1'])))
+        ->not->toContain(e(idText('commerce::account.points.spend_no_sale')))
+        ->not->toContain(e(idText('commerce::account.points.spend_max_points', ['points' => '0'])))
+        ->not->toContain(e(idText('commerce::account.points.spend_min_points', ['points' => '0'])));
+
+    // No spending limits at all: no "How points work" disclosure.
+    loyaltySettings(['redeem_max_percent' => 0]);
+    $html = $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()->json('points_html');
+    expect($html)->not->toContain('commerce-points-use__how')->toContain('name="points_amount" value="50.000"');
+});
+
+it('shows why the balance can\'t be used as one line, with the switch disabled and no amount field', function () {
+    loyaltySettings(['redeem_min_points' => 10000, 'redeem_step' => 1000]);
+    app(Wallet::class)->credit($this->customer, 4000, 'adjust');
+    cartWith([[$this->sofa, 1]]);
+    $html = $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()
+        ->assertJsonPath('totals.points.amount', 0)->json('points_html');
+    expect($html)
+        ->toContain(e(idText('commerce::checkout.points.blocked_min_points', ['points' => '10.000', 'balance' => '4.000'])))
+        ->toContain('class="commerce-switch__input" disabled')
+        ->toContain('commerce-points-use--blocked')
+        ->not->toContain('name="use_points"')
+        ->not->toContain('name="points_amount"')
+        ->not->toContain('commerce-points-use__how')
+        ->not->toContain('data-commerce-points-saving');
+    // The page itself (not only the refresh) renders the same card.
+    $this->get('/checkout')->assertOk()->assertSee('commerce-points-use--blocked', false);
+
+    app(Wallet::class)->credit($this->customer, 96000, 'adjust');
+    $this->get('/checkout')->assertOk()->assertSee('role="switch" name="use_points" value="1" class="commerce-switch__input"', false)
+        ->assertSee('name="points_amount" value="100.000"', false)->assertDontSee('commerce-points-use--blocked', false);
+});
+
 it('limits points to a share of the order and a maximum, in steps, and uses the amount chosen', function () {
     loyaltySettings(['redeem_min_points' => 10000, 'redeem_max_percent' => 30, 'redeem_max_points' => 500000, 'redeem_step' => 1000]);
     app(Wallet::class)->credit($this->customer, 400000, 'adjust');
@@ -272,8 +340,8 @@ it('limits points to a share of the order and a maximum, in steps, and uses the 
     // 30% of 1.010.000 is 303.000.
     $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))->assertOk()
         ->assertJsonPath('totals.points.amount', 303000)->assertJsonPath('totals.total.amount', 707000)
-        ->assertJsonPath('points_html', fn (string $html) => str_contains($html, e(idText('commerce::checkout.points.max', ['points' => '303.000'])))
-            && str_contains($html, e(idText('commerce::checkout.points.limit_max_percent', ['percent' => '30']))) && str_contains($html, e(idText('commerce::checkout.points.limit_max_points', ['points' => '500.000'])))
+        ->assertJsonPath('points_html', fn (string $html) => str_contains($html, e(idText('commerce::checkout.points.limit_because', ['points' => '303.000', 'reasons' => idText('commerce::checkout.points.reason_percent', ['percent' => '30%'])])))
+            && str_contains($html, e(idText('commerce::account.points.spend_max_percent', ['percent' => '30%']))) && str_contains($html, e(idText('commerce::account.points.spend_max_points', ['points' => '500.000'])))
             && str_contains($html, 'name="points_amount" value="303.000"'));
     $this->withCredentials()->postJson('/checkout/refresh', checkoutInput(['use_points' => '1', 'points_amount' => '150.000']))->assertJsonPath('totals.points.amount', 150000);
     // Rounded down to the step; below the minimum: the minimum.

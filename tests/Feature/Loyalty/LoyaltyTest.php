@@ -98,7 +98,7 @@ it('pays with points after tax, takes them from the wallet, and gives them back 
     $this->postJson('/checkout/refresh', checkoutInput(['use_points' => '1']))
         ->assertOk()->assertJsonPath('totals.points.amount', 30000)->assertJsonPath('totals.total.amount', 80000)
         ->assertJsonPath('payment_methods.0.key', 'test_transfer');
-    $this->get('/cart')->assertOk()->assertDontSee(__('commerce::storefront.cart.points_use'))->assertDontSee('-Rp30.000');
+    $this->get('/cart')->assertOk()->assertDontSee(__('commerce::checkout.points.use'))->assertDontSee('-Rp30.000');
     expect($this->customer->fresh()->loyalty_points)->toBe(30000);
 
     $order = placeAsRina($cart->fresh());

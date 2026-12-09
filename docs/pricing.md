@@ -882,8 +882,8 @@ admin share one validation.
 
 ### Spending points
 
-Signed-in customers with points see their balance at checkout and choose **Pay with my points**, then
-how many (**Points to use**, the most allowed by default). Points act as store credit: the
+Signed-in customers with points see their balance at checkout and turn on **Use points**, then
+choose how many (**Points to use**, the most allowed by default). Points act as store credit: the
 `Loyalty\Loyalty` stage runs after the totals, so prices, discounts and taxes are as without them, and
 the points pay what is left within the **spending rules** (Settings → Loyalty → Spending,
 `Loyalty\Redemption`):
@@ -898,9 +898,9 @@ the points pay what is left within the **spending rules** (Settings → Loyalty 
 | Use points in steps of | `redeem_step` | E.g. 1.000: whole thousands, rounded down |
 
 All empty: the balance pays up to the whole total (the behaviour before 0.6.42). The checkout section
-says why the balance can't be used when it can't ("Points can be used from 10.000 points. You have
-4.000"), how many may be used on this order, and lists the limits that apply; it is swapped from the
-checkout refresh's `points_html` after each change. `totals.points` is what the points pay and
+(`checkout/points.blade.php`, one card like the voucher card since 0.6.122) is described under
+[What shoppers see](#what-shoppers-see); it is swapped from the checkout refresh's `points_html` after
+each change. `totals.points` is what the points pay and
 `totals.total` what remains. An order paid in full with points is placed as paid. Orders keep the
 points as an adjustment of kind `points`.
 
@@ -945,7 +945,27 @@ customer → Add or take points).
 - **Cart and checkout:** "You'll earn 54.000 points with this order." under the totals, for guests too
   (checkout signs them in; no "sign in to earn" prompt since 0.6.82), from the same calculation that
   completion uses. Nothing is said when the order earns nothing (e.g. below **Minimum order**).
-- **Checkout:** the Loyalty points section described [above](#spending-points).
+- **Checkout** (signed in with a balance; `checkout/points.blade.php`, 0.6.122): one card in the voucher
+  card's style.
+  - **Header:** the balance in bold ("100.000 points") with "worth Rp100.000" muted under it, and a
+    **Use points** switch on the right (a real checkbox `use_points` with `role="switch"`, so it works
+    without JS and for screen readers).
+  - **Switched on**, the amount opens under it (CSS only, `:has(:checked)`; no jump, no animation with
+    reduced motion): **Points to use** with a "points" suffix, a **Use max (20.000)** text button (JS
+    only), and "You save **Rp20.000** on this order" in green. A typed amount is normalised to the step
+    and the maximum when the field is left (12.345 → 12.000), as the server does, and the saving
+    follows typing.
+  - **One muted line with the limit that holds now**, only when it is below the balance: "Max 20.000
+    points per order", "Max 2.979.000 points on this order (30% of the total)", "… (sale items
+    excluded)".
+  - **How points work** (a native `<details>`, folded): one line per spending rule that is switched on,
+    in the My Account → Points wording (`account.points.spend_*`): "Use from 10.000 points", "In steps
+    of 1.000 points", "On orders from Rp3.000.000", "Up to 30% of an order", "Max 20.000 points per
+    order", "Not for sale items". No rule repeats; none shows when no rule is set.
+  - **When the balance can't be used:** the reason as one muted line ("Points can be used from 10.000
+    points. You have 4.000.", "Points can be used on orders from Rp3.000.000.", "Points can't pay for
+    sale items, and everything in this order is on sale.") and the switch disabled; no amount field.
+  - What the points pay shows in the order summary as **Paid with points −Rp20.000** above the total.
 - **My Account → Points** (`account/points.blade.php`, redesigned in 0.6.121), top to bottom:
   - **Summary card**: the balance ("116.000 points"), "= Rp116.000 to spend at checkout", what expires
     soon in the same card ("7.000 points expire on 20 Dec", one line per date for the next 30 days, or
