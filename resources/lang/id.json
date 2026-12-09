@@ -2309,5 +2309,9 @@
     "Shown to shoppers in the cart.": "Ditampilkan ke pembeli di keranjang.",
     "Visibility": "Tampilan",
     "Who can use it": "Siapa yang bisa memakai",
-    "Who may use it, how often, and with which other vouchers.": "Siapa yang boleh memakai, berapa kali, dan dengan voucher apa saja."
+    "Who may use it, how often, and with which other vouchers.": "Siapa yang boleh memakai, berapa kali, dan dengan voucher apa saja.",
+    "Order total": "Total pesanan",
+    "Stock left": "Sisa stok",
+    "Refund amount": "Jumlah pengembalian dana",
+    "Pickup location": "Lokasi pengambilan"
 }

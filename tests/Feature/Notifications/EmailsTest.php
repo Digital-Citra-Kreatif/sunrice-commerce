@@ -117,7 +117,7 @@ it('writes the subject in the order\'s language and attaches the invoice when se
             return false;
         }
         $mail = $n->toMail(null);
-        expect($mail->subject)->toBe("Payment received for {$order->number}")
+        expect($mail->subject)->toBe("Payment received for your order {$order->number}")
             ->and($mail->rawAttachments[0]['name'] ?? null)->toEndWith('-invoice.pdf');
 
         return true;
@@ -321,13 +321,15 @@ it('shows the default texts with placeholders to insert, and keeps an unchanged 
     actingAsUserWith(['commerce.settings.emails']);
     $this->get('/admin/commerce/settings/emails/order_received')->assertInertia(fn ($p) => $p
         ->where('form.values.subject.id', __('commerce::emails.order_received.subject', [], 'id'))
-        ->where('form.values.intro.en', 'We received your order :number.')
+        ->where('form.values.intro.en', 'We\'ve received your order :number at :store.')
+        ->where('form.values.preheader.en', 'Here\'s a summary of what you ordered.')
         ->where('form.values.attachments', ['invoice_to_pay'])
         ->where('form.fields', function ($fields) {
             $subject = collect($fields)->firstWhere('handle', 'subject');
 
-            return collect($subject['fields'][0]['config']['tokens'])->pluck('value')->all() === [':number', ':name', ':store']
-                && collect($fields)->firstWhere('handle', 'copies')['type'] === 'commerce_choices';
+            return collect($subject['fields'][0]['config']['tokens'])->pluck('value')->all() === [':number', ':name', ':first_name', ':store', ':total']
+                && collect($fields)->firstWhere('handle', 'copies')['type'] === 'commerce_choices'
+                && collect($fields)->firstWhere('handle', 'preheader') !== null;
         }));
 
     $this->put('/admin/commerce/settings/emails/order_received', ['values' => ['enabled' => true, 'copies' => ['Owner@example.com'],

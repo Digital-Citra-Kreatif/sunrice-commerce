@@ -1,7 +1,9 @@
-{{-- Points expiring soon (promotional: only with marketing consent). $context: points, date, balance, unsubscribe_url. --}}
+{{-- Points expiring (promotional, with unsubscribe): the balance and what it's worth, then how to use them. --}}
 @php($money = app(\Sunrice\Commerce\Support\MoneyFormatter::class))
 @php($balance = (int) ($context['balance'] ?? 0))
 <x-sunrice-mail::panel>
-{!! __('commerce::emails.points_expiring.balance', ['points' => number_format($balance, 0, ',', '.'), 'value' => $money->format($balance)]) !!}
+{!! __('commerce::emails.points_expiring.balance', ['points' => number_format($balance, 0, ',', '.'), 'value' => $money->format($balance)], $lang) !!}
 </x-sunrice-mail::panel>
-{{-- Why it came and the unsubscribe link are in the footer (emails.store: the frame's note and unsubscribe link). --}}
+
+{{ __('commerce::emails.points_earned.how', [], $lang) }}
+

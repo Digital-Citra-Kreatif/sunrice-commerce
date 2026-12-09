@@ -1,5 +1,9 @@
-{{-- Ready for pickup (MarkReadyForPickup): where to collect the order and the location's instructions. --}}
+{{--
+    Ready for pickup (MarkReadyForPickup, 0.6.128): where to collect the order, the location's instructions (hours…),
+    and what to bring.
+--}}
 @if ($order?->isPickup())
+<x-sunrice-mail::panel>
 **{{ $order->meta('pickup.name') }}**
 @if ($order->meta('pickup.address'))
 
@@ -9,4 +13,8 @@
 
 {{ $order->meta('pickup.instructions') }}
 @endif
+</x-sunrice-mail::panel>
+
+{{ __('commerce::emails.order_ready_for_pickup.bring', ['number' => $order->displayNumber()], $lang) }}
+
 @endif
