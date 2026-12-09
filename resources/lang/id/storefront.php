@@ -238,8 +238,6 @@ return [
         'choose_options' => 'Pilih variannya dulu.',
         'price_changed' => 'Harga :product berubah dari :from menjadi :to.',
         'points_used' => 'Dibayar dengan poin',
-        'points_balance' => 'Anda punya :points poin (senilai :value).',
-        'points_use' => 'Bayar dengan poin saya',
         'points_saved' => 'Pilihan Anda disimpan.',
         'voucher' => 'Kode voucher',
         'apply' => 'Pakai',

@@ -2186,18 +2186,51 @@
             }
             showStatus(pending ? 'updating' : failed ? 'failed' : '');
         });
-        // 0.6.42: paying with points (checkout.points): ticking shows the amount at once (the refresh then sends
-        // it), and Enter in the amount updates the total instead of placing the order.
+        // 0.6.42: paying with points (checkout.points): Enter in the amount updates the total instead of placing
+        // the order. 0.6.122: the switch opens the amount with CSS (:has(:checked)); a typed amount is normalised on
+        // change to the step and the maximum, as Redemption::choose() does on the server (so the field shows what
+        // the refresh will use), "You save" follows typing, and "Use max" fills the maximum.
         form.addEventListener('keydown', function (event) {
             var input = event.target?.closest?.('[data-commerce-points-input]');
             if (!input || event.key !== 'Enter') return;
             event.preventDefault();
             input.dispatchEvent(new Event('change', { bubbles: true }));
         });
+        function pointsDigits(points) { return String(points).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+        function pointsChosen(input) {
+            var max = Number(input.getAttribute('data-max')) || 0;
+            var step = Math.max(1, Number(input.getAttribute('data-step')) || 1);
+            var min = Number(input.getAttribute('data-min')) || 0;
+            var digits = String(input.value || '').replace(/\D+/g, '');
+            var points = digits === '' ? max : Math.max(0, Math.min(Number(digits), max));
+            points -= points % step;
+            if (points > 0 && points < min) points = min;
+            return points;
+        }
+        function pointsSaving(input, points) {
+            var saving = input.closest('[data-commerce-points]')?.querySelector('[data-commerce-points-saving]');
+            if (!saving) return;
+            var money = {};
+            try { money = JSON.parse(saving.closest('[data-money]')?.getAttribute('data-money') || '{}'); } catch (e) { money = {}; }
+            saving.textContent = commerceMoney(points, money);
+        }
+        form.addEventListener('input', function (event) {
+            var input = event.target?.closest?.('[data-commerce-points-input]');
+            if (input) pointsSaving(input, pointsChosen(input));
+        });
         form.addEventListener('change', function (event) {
-            var toggle = event.target?.closest?.('[data-commerce-points-toggle]');
-            var amount = toggle?.closest('[data-commerce-points]')?.querySelector('[data-commerce-points-amount]');
-            if (amount) amount.hidden = !toggle.checked;
+            var input = event.target?.closest?.('[data-commerce-points-input]');
+            if (!input) return;
+            var points = pointsChosen(input);
+            input.value = pointsDigits(points);
+            pointsSaving(input, points);
+        });
+        form.addEventListener('click', function (event) {
+            var button = event.target?.closest?.('[data-commerce-points-max]');
+            var input = button?.closest('[data-commerce-points]')?.querySelector('[data-commerce-points-input]');
+            if (!input) return;
+            input.value = pointsDigits(Number(button.getAttribute('data-points')) || 0);
+            input.dispatchEvent(new Event('change', { bubbles: true }));
         });
         form.addEventListener('change', function (event) {
             if (submitting) return;

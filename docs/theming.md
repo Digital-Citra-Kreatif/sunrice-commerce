@@ -1123,8 +1123,10 @@ document.addEventListener('commerce:toast', (event) => {
   `[data-commerce-product]`; in a copied checkout, `@include($L::view('checkout.points'))` with `$state` and
   `data-commerce-points` on its root so the refresh can swap it (`points_html`).
 - **Behaviour:** the product line multiplies the chosen variant's points by the quantity, up to `data-max`,
-  and hides at 0. At checkout, ticking Pay with my points shows the amount at once; Enter in the amount
-  refreshes the total instead of placing the order.
+  and hides at 0. At checkout, the Use points switch opens the amount with CSS (`:has(:checked)`); the
+  script normalises a typed amount to `data-step`/`data-max`/`data-min` on change, keeps "You save"
+  (`[data-commerce-points-saving]`) live, fills the maximum from **Use max** (`[data-commerce-points-max]`),
+  and turns Enter in the amount into a refresh instead of placing the order.
 - **Your own:** read `ProductPoints` / `$state->data['loyalty']` and render them as you like; the server
   clamps any `points_amount` to the rules.
 

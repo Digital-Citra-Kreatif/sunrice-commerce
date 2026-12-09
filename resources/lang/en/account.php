@@ -157,7 +157,7 @@ return [
         'spend_max_points' => 'Max :points points per order',
         'spend_step' => 'In steps of :points points',
         'spend_no_sale' => 'Not for sale items',
-        'spend_note' => 'Choose “Pay with my points” at checkout.',
+        'spend_note' => 'Turn on “Use points” at checkout.',
         'gift_card' => [
             'title' => 'Have a gift card?',
             'intro' => 'Its value is added to your points.',

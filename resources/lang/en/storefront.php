@@ -243,8 +243,6 @@ return [
         'choose_options' => 'Choose the options first.',
         'price_changed' => 'The price of :product changed from :from to :to.',
         'points_used' => 'Paid with points',
-        'points_balance' => 'You have :points points (worth :value).',
-        'points_use' => 'Pay with my points',
         'points_saved' => 'Your choice is saved.',
         'voucher' => 'Voucher code',
         'apply' => 'Apply',
