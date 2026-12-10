@@ -12,6 +12,7 @@ and change settings, with the same rules and permissions as a person in the admi
 - [Asking first: `confirm: true`](#asking-first-confirm-true)
 - [Money in tools](#money-in-tools)
 - [Editing products](#editing-products)
+- [Undoing a change](#undoing-a-change)
 - [The activity log](#the-activity-log)
 - [Workflows and prompts](#workflows-and-prompts)
 - [Changing how the store looks](#changing-how-the-store-looks)
@@ -50,7 +51,7 @@ which store tools it may use. An agent can't switch `ai_tools` off; that is done
 
 ## The tools
 
-All 23, in the order agents see them (`Mcp\StoreTools`):
+All 24, in the order agents see them (`Mcp\StoreTools`):
 
 | Tool | Does | Module | Permission |
 | --- | --- | --- | --- |
@@ -64,6 +65,7 @@ All 23, in the order agents see them (`Mcp\StoreTools`):
 | `commerce_review_payment_confirmation` | Approve (the order becomes paid) or reject (with a reason the customer sees). `anyway: true` approves less than expected | `manual_payments` | `commerce.payments.verify` |
 | `commerce_list_products` | Products: entry id, title, type, price or range, in stock, featured, status. `search` (title or SKU), `stock` (`in`, `out`, `low`), `featured` | `catalog` | Viewing the products collection |
 | `commerce_get_product` | One product by entry id or SKU: the Product data field, variants with ids, live stock and prices, and editing notes | `catalog` | Viewing the products collection |
+| `commerce_update_product` | Change an existing product's store data without sending the whole field: product-level keys (`set`: purchase mode, links, shipping, downloads, featured, tax class, tiers, bundle) and existing variants (`variants`: SKU, barcode, prices, cost, size, stock rules, min/max/step, `active`). Everything left out keeps its value; all or nothing. `publish: true` publishes it | `catalog` | Editing the products collection (publishing for `publish: true`) |
 | `commerce_adjust_stock` | Add or remove units of a variant (by SKU or id), or set the count (`set: true`), with a reason (`manual`, `correction`, `import`) and a note | `inventory` | `commerce.inventory.adjust` |
 | `commerce_list_customers` | Customers: name, email, phone, account or guest (a customer staff made for a manual order), orders, amount spent. `search`, `sort` (`recent`, `spent`, `orders`) | — | `commerce.customers.view` |
 | `commerce_get_customer` | One customer by id or email: contact details, addresses, marketing consent, staff note, 10 latest orders | — | `commerce.customers.view` |
@@ -119,6 +121,7 @@ Some actions change money or what customers see. Their tools refuse until the ag
 | `commerce_set_store_feature` | Switching any module on or off |
 | `commerce_save_pricing_rule` | Saving an active rule (it changes prices) |
 | `commerce_save_flash_sale` | Saving an active sale with items |
+| `commerce_update_product` | `publish: true` when the product already had unpublished changes (from the editor): publishing puts those live too |
 
 Agents are told to check the bank account before approving a transfer. The proof image is only in
 the admin (Shop → Payments to verify).
@@ -138,21 +141,57 @@ integers. `commerce_get_store_info` gives the currency code, decimals and an exa
 
 ## Editing products
 
-Products are Sunrice entries. Their title, description, images and SEO, and the store data (type,
-variants, prices, SKUs, weights, options, tiers…), are edited with Sunrice's entry tool
-`cms_save_entry`. The store data is the Product data field, `product` by default
-(`commerce.catalog.field`).
+Products are Sunrice entries. Their store data (type, options, variants, prices, SKUs, weights,
+tiers…) is the Product data field, `product` by default (`commerce.catalog.field`). There are two
+ways to change it.
+
+**Changes to an existing product: `commerce_update_product`.** Send only what changes; everything
+left out keeps its value:
+
+```json
+{ "product": "CHAIR-N", "variants": [{ "variant": "CHAIR-N", "price": 1800000 }], "publish": true }
+```
+
+- `set` replaces product-level keys: `purchase_mode`, `external_links`, `requires_shipping`,
+  `downloadable`, `downloads`, `featured`, `tax_class`, `tiers`, `bundle`.
+- `variants` changes existing variants, found by SKU or the `variant_id` `commerce_get_product`
+  returns: `sku`, `barcode`, `price`, `compare_at_price` (`null` clears it), `cost`, `weight`, `length`,
+  `width`, `height`, `track_stock`, `backorders`, `low_stock_threshold`, `stock_status`, `min_qty`,
+  `max_qty`, `qty_step`, `active` (`false` stops selling one).
+- All or nothing: an unknown variant or a key it doesn't take is an error, and nothing is saved.
+  `type`, `options` and adding or removing variants are refused (use `cms_save_entry`); so are
+  `initial_stock` and `stock` (use `commerce_adjust_stock`).
+- It starts from the entry's current draft, so successive calls add up and a person's unpublished
+  edits are kept. It saves the draft like the editor (same validation, a revision when published)
+  and publishes with `publish: true`. If the product already had unpublished changes, publishing
+  would put them live too, so it asks for `confirm: true` first.
+
+**Everything else: `cms_save_entry`.** Title, description, images, SEO, categories, new products,
+and adding or removing variants or options:
 
 1. `commerce_list_products` or `commerce_get_product` to find the entry id.
 2. `commerce_get_product` returns the field's current value under `product`, the variants with their ids, and
    `editing`, which explains the shape: the keys, variant fields, money as integers, weight in
    grams.
-3. `cms_save_entry` with the whole object back as `fields.product`. Keep existing variant ids.
+3. `cms_save_entry` with the **whole** object back as `data.product` (a partial object replaces the
+   field: variants left out are taken off sale when it's published). Keep existing variant ids. A new
+   product: `collection: "products"` and no `id`.
 4. Publish the entry (`publish: true`): prices and variants reach the store when the entry is
    published.
 
-Stock is not changed this way: `initial_stock` only applies to new variants. Use `commerce_adjust_stock`, so
+Stock is not changed either way: `initial_stock` only applies to new variants. Use `commerce_adjust_stock`, so
 changes are in the stock history. See [catalog.md](catalog.md).
+
+## Undoing a change
+
+- **Products:** every publish keeps a revision. `cms_entry_revisions` lists them (`id`: the entry);
+  `action: "restore"` with the earlier `revision_id` copies it into the draft, then publish
+  (`cms_save_entry` with `id` and `publish: true`, or `cms_publish_entry`). Variants keep their ids
+  and stock; variants removed since come back.
+- **Stock:** adjust it back with `commerce_adjust_stock` (the stock history shows both changes).
+- **Vouchers, flash sales, pricing rules, settings:** they keep no versions; save the previous values
+  again. `get_activity` shows which fields an agent changed, not their old values, so read the
+  current values (`commerce_list_vouchers`, `commerce_get_store_settings`…) before changing them.
 
 ## The activity log
 
