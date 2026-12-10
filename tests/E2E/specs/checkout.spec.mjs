@@ -78,7 +78,8 @@ test('guest browses, buys a bulk quantity, signs in with a code and pays by bank
     expect((await variant(page.request, sku)).stock).toBe(stockBefore - 4);
 
     // The order page: number, the exact amount to transfer with its unique code, the bank account,
-    // and the order time in the store's zone (Jakarta, "WIB"), like the payment deadline under it.
+    // and the order time in the store's zone (Jakarta, "WIB") in the page head ("Placed 10 December 2026, 15:08 WIB",
+    // since the 0.6.111 order page), like the payment deadline.
     const main = page.locator('main');
     await expect(main).toContainText(order.number);
     await expect(main).toContainText('Pending payment');
@@ -86,7 +87,7 @@ test('guest browses, buys a bulk quantity, signs in with a code and pays by bank
     await expect(main).toContainText('7770 889 120');
     await expect(main.locator('.commerce-totals')).toContainText(`Unique code${rupiah(uniqueCode)}`);
     const jakarta = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
-    await expect(main.getByRole('complementary').locator('dd').filter({ hasText: jakarta }).first()).toContainText(/\d{2}:\d{2} WIB/);
+    await expect(main.getByText(/^Placed /).first()).toContainText(new RegExp(`${jakarta}, \\d{2}:\\d{2} WIB`));
 
     // The invoice is offered before payment (Commerce ≥ 0.6.35) and is a real PDF.
     const invoice = main.locator('a[href*="/invoice"]').first();

@@ -21,13 +21,13 @@ jobs:
       matrix:
         php: ['8.4', '8.5']
         db: [sqlite, mysql, pgsql]
-        # Commerce supports sunrice/account ^0.2.2 || ^0.3. Every leg installs the newest
-        # (0.3); one more leg checks the lowest 0.2 line still works.
+        # Commerce requires sunrice/account ^0.3.11. Every leg installs the newest;
+        # one more leg pins the lowest supported version.
         account: ['']
         include:
           - php: '8.4'
             db: sqlite
-            account: '0.2'
+            account: '0.3.11'
 
     services:
       mysql:
@@ -84,7 +84,7 @@ jobs:
 
       - name: Use sunrice/account ${{ matrix.account }}
         if: matrix.account != ''
-        run: composer update sunrice/account --no-interaction --prefer-dist --with "sunrice/account:^${{ matrix.account }}"
+        run: composer update sunrice/account --no-interaction --prefer-dist --with "sunrice/account:${{ matrix.account }}"
 
       - name: Lint
         run: composer lint
