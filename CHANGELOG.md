@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.140 (2026-12-10)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Added
+
+- **Product import: up to 3 options, description and photos.** Creating products by CSV now reads `option1`/`value1` … `option3`/`value3`, so Warna Hitam/Putih × Ukuran S/M is 4 rows that make one product with 4 variants. Older files keep working (`option`/`variant` are `option1`/`value1`). `description` (plain text, blank lines make paragraphs) and `images` (file names or ids from Media, `|` between them, the first is the main photo) fill a new product's description and gallery. The preview refuses a combination twice, a missing value, option names that differ between a product's rows, a fourth option, two different descriptions for one product, and photos it can't find, that two files share (use the media id), that aren't images or that are web addresses; a product with such a row isn't created at all.
+- **The export has the option columns too.** Export, template and import share one column set (`ProductCsv::COLUMNS`); the export's `variant` column is replaced by each variant's option names and values. Updates by SKU ignore the columns they don't change.
+
+### Changed
+
+- **The template's example is a T-shirt in two colors × two sizes with a description**, and its prices look like real ones in the store's currency (Rp150.000 with 0 decimals, 15.00 with 2; it said Rp100 before). `images` is left blank, so the unchanged template still previews cleanly.
+- **Shorter import page.** One line ("Download the template or start from the export. Rows are matched by SKU; blank cells keep the value. Up to 5,000 rows.") and a closed **Columns** list instead of the long notes.
+
 ## 0.6.139 (2026-12-10)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.

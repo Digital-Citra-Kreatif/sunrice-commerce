@@ -48,7 +48,7 @@ class ProductCsvController extends Controller
 
         return response()->streamDownload(function () use ($csv): void {
             $writer = CsvExport::toOutput();
-            $writer->header(ProductCsv::TEMPLATE_COLUMNS);
+            $writer->header(ProductCsv::COLUMNS);
             foreach ($csv->templateRows() as $row) {
                 $writer->addRow($row);
             }
@@ -64,7 +64,7 @@ class ProductCsvController extends Controller
 
         return $this->page('Commerce/Products/Import', [
             'result' => is_string($report) && preg_match('/^[a-zA-Z0-9]{40}$/D', $report) ? Cache::get(self::key($request, $report).':result') : null,
-            'columns' => ProductCsv::COLUMNS, 'changeable' => ProductCsv::CHANGEABLE, 'maxRows' => ProductCsv::MAX_ROWS,
+            'columns' => ProductCsv::columnNotes(), 'changeable' => ProductCsv::CHANGEABLE, 'maxRows' => ProductCsv::MAX_ROWS,
             'canAdjustStock' => $request->user()->can('commerce.inventory.adjust'), 'canCreate' => $this->mayCreate($request),
             'canExport' => $request->user()->can('commerce.products.export') && $this->collections($request, 'view') !== [],
             'preview' => null, 'token' => null,
@@ -88,7 +88,7 @@ class ProductCsvController extends Controller
         Cache::put(self::key($request, $token), ['rows' => $preview['rows'], 'publish' => (bool) ($options['publish'] ?? false)], now()->addHour());
 
         return $this->page('Commerce/Products/Import', [
-            'columns' => ProductCsv::COLUMNS, 'changeable' => ProductCsv::CHANGEABLE, 'maxRows' => ProductCsv::MAX_ROWS,
+            'columns' => ProductCsv::columnNotes(), 'changeable' => ProductCsv::CHANGEABLE, 'maxRows' => ProductCsv::MAX_ROWS,
             'canAdjustStock' => $request->user()->can('commerce.inventory.adjust'), 'canCreate' => $this->mayCreate($request),
             'canExport' => $request->user()->can('commerce.products.export') && $this->collections($request, 'view') !== [],
             'preview' => $preview['rows'], 'token' => $token,

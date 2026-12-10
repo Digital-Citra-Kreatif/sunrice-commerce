@@ -32,6 +32,7 @@ Publish the file with `php artisan vendor:publish --tag=commerce-config` (the in
 | --- | --- | --- |
 | `catalog.collections` | `['products']` | Sunrice collections whose entries are products |
 | `catalog.field` | `product` | The handle of the Product data field in their blueprint |
+| `catalog.description_field` | `description` | The products blueprint's description field, which a product import's `description` column fills |
 | `catalog.category_taxonomy` | `product_categories` | Feeds category pages and filters |
 | `catalog.tag_taxonomy` | `product_tags` | |
 | `catalog.brand_taxonomy` | `brands` | Brand pages and the brands index |

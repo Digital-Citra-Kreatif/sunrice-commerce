@@ -37,6 +37,8 @@ return [
     'catalog' => [
         'collections' => ['products'],
         'field' => 'product',
+        // The products blueprint's description field, which a product import's `description` column fills.
+        'description_field' => 'description',
         'category_taxonomy' => 'product_categories',
         'tag_taxonomy' => 'product_tags',
         'brand_taxonomy' => 'brands',

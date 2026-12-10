@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\UploadedFile;
 use Spatie\Permission\PermissionRegistrar;
+use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Commerce\Catalog\Csv\ProductCsv;
 use Sunrice\Commerce\Catalog\Models\StockMovement;
@@ -11,6 +12,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductProjector;
 use Sunrice\Commerce\Contracts\Inventory;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
+use Sunrice\Commerce\Settings\StoreSettings;
 
 beforeEach(function () {
     $this->mug = checkoutStore(['price' => 50000, 'cost' => 20000]);
@@ -36,8 +38,8 @@ it('requires product export permission and collection access for cost exports', 
     actingAsUserWith(['commerce.products.export', "cms.entries.{$this->collection}.view"], 'exporter@example.com');
     $csv = $this->get('/admin/commerce/products/export')->assertOk()->streamedContent();
 
-    expect($csv)->toContain('sku,product,variant,price,compare_at_price,cost,stock,weight,active')
-        ->toContain('MUG,Mug,,50000,,20000,5,500,yes');
+    expect($csv)->toContain(implode(',', ProductCsv::COLUMNS))
+        ->toContain('MUG,Mug,,,,,,,,50000,,20000,5,500,yes,,');
 });
 
 it('previews the changes a CSV makes, then applies them', function () {
@@ -252,12 +254,33 @@ it('downloads a template with every column and two examples, for whoever may ope
     $csv = $response->streamedContent();
 
     expect(str_starts_with($csv, "\u{FEFF}"))->toBeTrue();
-    $rows = array_map('str_getcsv', array_filter(explode("\n", substr($csv, 3))));
-    expect($rows[0])->toBe(ProductCsv::TEMPLATE_COLUMNS)
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, substr($csv, 3));
+    rewind($stream);
+    $rows = [];
+    while (($r = fgetcsv($stream, escape: '')) !== false) {
+        $rows[] = $r;
+    }
+    $rows = array_map(fn (array $r) => array_combine($rows[0], $r), array_slice($rows, 1));
+    expect(array_keys($rows[0]))->toBe(ProductCsv::COLUMNS)
         ->and($rows)->toHaveCount(5)
-        ->and(array_column($rows, 1))->toContain('Example mug', 'Example T-shirt')
-        ->and(array_slice(array_column($rows, 2), 2))->toBe(['S', 'M', 'L'])
-        ->and($rows[2][3])->toBe('Size');
+        ->and(array_column($rows, 'product'))->toBe(['Example mug', 'Example T-shirt', 'Example T-shirt', 'Example T-shirt', 'Example T-shirt'])
+        ->and(array_column($rows, 'value1'))->toBe(['', 'Black', 'Black', 'White', 'White'])
+        ->and(array_column($rows, 'value2'))->toBe(['', 'S', 'M', 'S', 'M'])
+        ->and($rows[1]['option1'].'/'.$rows[1]['option2'])->toBe('Color/Size')
+        ->and($rows[1]['description'])->toContain("\n\n")
+        ->and(array_filter(array_column($rows, 'images')))->toBe([])
+        // Rupiah-sized amounts with 0 decimals (the default), not 100 = Rp100.
+        ->and($rows[0]['price'])->toBe('150000')->and($rows[1]['price'])->toBe('120000');
+});
+
+it('scales the template prices to a 2-decimal currency', function () {
+    $general = app(StoreSettings::class)->section('general');
+    app(StoreSettings::class)->saveSection('general', ['currency' => [...$general['currency'], 'decimals' => 2]]);
+    actingAsUserWith(["cms.entries.{$this->collection}.update"]);
+    $csv = $this->get('/admin/commerce/products/import/template')->streamedContent();
+
+    expect($csv)->toContain(',15.00,18.00,9.00,')->toContain(',12.00,,6.00,');
 });
 
 it('previews the unchanged template in create mode with every row usable, filed under the first category', function () {
@@ -267,8 +290,126 @@ it('previews the unchanged template in create mode with every row usable, filed 
     expect($csv)->toContain('Gaun Pesta');
 
     $this->post('/admin/commerce/products/import', ['file' => csvUpload($csv), 'create' => '1'])->assertOk()
-        ->assertInertia(fn ($p) => $p->has('preview', 4)
-            ->where('preview', fn ($rows) => collect($rows)->every(fn ($r) => $r['error'] === null && $r['create'] !== null && $r['create']['category'] === $category->id)));
+        ->assertInertia(fn ($p) => $p->has('preview', 5)
+            ->where('preview', fn ($rows) => collect($rows)->every(fn ($r) => $r['error'] === null && $r['create'] !== null && $r['create']['category'] === $category->id))
+            ->where('preview.1.product', 'Example T-shirt — Black / S'));
+});
+
+it('creates a product with two options from Color × Size rows, with its description as paragraphs', function () {
+    actingAsUserWith(["cms.entries.{$this->collection}.create", "cms.entries.{$this->collection}.update", "cms.entries.{$this->collection}.publish"]);
+    $csv = "sku,product,option1,value1,option2,value2,price,description\n"
+        ."KA-H-S,Kaos,Warna,Hitam,Ukuran,S,150000,\"Katun lembut.\nNyaman.\n\nCuci dingin & <b>jemur</b>.\"\n"
+        ."KA-H-M,Kaos,Warna,Hitam,Ukuran,M,150000,\n"
+        ."KA-P-S,Kaos,warna,Putih,ukuran,S,150000,\n"
+        ."KA-P-M,Kaos,Warna,Putih,Ukuran,M,160000,\n";
+    $page = $this->post('/admin/commerce/products/import', ['file' => csvUpload($csv), 'create' => '1', 'publish' => '1'])
+        ->assertInertia(fn ($p) => $p->where('preview', fn ($rows) => collect($rows)->every(fn ($r) => $r['error'] === null)));
+    $this->post('/admin/commerce/products/import/apply', ['token' => $page->viewData('page')['props']['token']])->assertSessionHas('success', '0 variants updated. 1 product created.');
+
+    $data = EntryTranslation::query()->where('title', 'Kaos')->firstOrFail()->data;
+    // Published: the store has its 4 variants.
+    expect(Variant::query()->where('sku', 'like', 'KA-%')->orderBy('id')->pluck('price', 'sku')->all())->toBe(['KA-H-S' => 150000, 'KA-H-M' => 150000, 'KA-P-S' => 150000, 'KA-P-M' => 160000]);
+    $value = $data['product'];
+    expect(array_column($value['options'], 'name'))->toBe(['Warna', 'Ukuran'])
+        ->and(array_column($value['options'][0]['values'], 'label'))->toBe(['Hitam', 'Putih'])
+        ->and(array_column($value['options'][1]['values'], 'label'))->toBe(['S', 'M'])
+        ->and($value['variants'])->toHaveCount(4);
+    $labels = fn (array $variant) => array_map(fn (array $option) => collect($option['values'])->firstWhere('id', $variant['options'][$option['id']])['label'], $value['options']);
+    expect(array_map(fn ($v) => $v['sku'].'='.implode('/', $labels($v)), $value['variants']))->toBe(['KA-H-S=Hitam/S', 'KA-H-M=Hitam/M', 'KA-P-S=Putih/S', 'KA-P-M=Putih/M'])
+        // Two paragraphs, a line break inside the first, and typed HTML kept as text.
+        ->and(preg_replace('/\s+/', '', $data['description']))->toBe('<p>Katunlembut.<br/>Nyaman.</p><p>Cucidingin&amp;&lt;b&gt;jemur&lt;/b&gt;.</p>');
+});
+
+it('still reads older files: option and variant are option1 and value1', function () {
+    actingAsUserWith(["cms.entries.{$this->collection}.create", "cms.entries.{$this->collection}.update"]);
+    $page = $this->post('/admin/commerce/products/import', ['file' => csvUpload("sku,product,variant,price\nGM-S,Gaun Merah,S,150000\nGM-M,Gaun Merah,M,150000\n"), 'create' => '1'])
+        ->assertInertia(fn ($p) => $p->where('preview.0.error', null)->where('preview.0.create.options', [['name' => 'Size', 'value' => 'S']]));
+    $this->post('/admin/commerce/products/import/apply', ['token' => $page->viewData('page')['props']['token']]);
+
+    $value = EntryTranslation::query()->where('draft_title', 'Gaun Merah')->firstOrFail()->draft_data['product'];
+    expect($value['options'])->toHaveCount(1)->and($value['options'][0]['name'])->toBe('Size')
+        ->and(array_column($value['options'][0]['values'], 'label'))->toBe(['S', 'M']);
+});
+
+it('refuses rows that do not fit their product, and creates none of that product', function () {
+    actingAsUserWith(["cms.entries.{$this->collection}.create", "cms.entries.{$this->collection}.update"]);
+    $csv = "sku,product,option1,value1,option2,value2,option4,value4,price,description\n"
+        // the same combination twice
+        ."A-1,Alpha,Color,Black,Size,S,,,100000,\n"
+        ."A-2,Alpha,Color,black,Size,S,,,100000,\n"
+        // a row missing a value the product's other rows have
+        ."B-1,Beta,Color,Black,Size,S,,,100000,\n"
+        ."B-2,Beta,Color,White,,,,,100000,\n"
+        // option names that differ
+        ."C-1,Gamma,Color,Black,,,,,100000,\n"
+        ."C-2,Gamma,Finish,Oak,,,,,100000,\n"
+        // more than 3 options
+        ."D-1,Delta,Color,Black,Size,S,Fit,Slim,100000,\n"
+        // two different descriptions
+        ."E-1,Epsilon,Size,S,,,,,100000,One\n"
+        ."E-2,Epsilon,Size,M,,,,,100000,Two\n"
+        // fine
+        ."F-1,Phi,Size,S,,,,,100000,Same\n"
+        ."F-2,Phi,Size,M,,,,,100000,Same\n";
+    $this->post('/admin/commerce/products/import', ['file' => csvUpload($csv), 'create' => '1'])
+        ->assertInertia(fn ($p) => $p
+            ->where('preview.1.error', '"black / S" is on line 2 too.')
+            ->where('preview.0.error', "Line 3 of this product can't be used, so the product isn't created.")
+            ->where('preview.3.error', 'No Size value: every row of this product needs one (line 4 has one).')
+            ->where('preview.5.error', 'The options are Finish here and Color on line 6: use the same names on every row.')
+            ->where('preview.6.error', 'A product can have at most 3 options.')
+            ->where('preview.8.error', 'Line 9 gives this product another description: give it on one row.')
+            ->where('preview.9.error', null)->where('preview.10.error', null));
+});
+
+it('puts photos from Media into the gallery by file name or id, main photo first, and refuses names it cannot use', function () {
+    $photo = fn (string $name, string $mime = 'image/jpeg') => Media::query()->create(['disk' => 'public', 'path' => 'media/'.uniqid().$name, 'filename' => $name, 'mime_type' => $mime, 'size' => 10, 'sizes' => []]);
+    $front = $photo('kaos-front.jpg');
+    $back = $photo('kaos-back.jpg');
+    $photo('twin.jpg');
+    $photo('twin.jpg');
+    $photo('manual.pdf', 'application/pdf');
+    actingAsUserWith(["cms.entries.{$this->collection}.create", "cms.entries.{$this->collection}.update"]);
+
+    $csv = "sku,product,price,images\n"
+        ."K-1,Kaos,150000,{$back->id} | kaos-front.jpg\n"
+        ."N-1,Missing,150000,nope.jpg\n"
+        ."T-1,Twin,150000,twin.jpg\n"
+        ."P-1,Pdf,150000,manual.pdf\n"
+        ."U-1,Url,150000,https://example.com/a.jpg\n";
+    $page = $this->post('/admin/commerce/products/import', ['file' => csvUpload($csv), 'create' => '1'])
+        ->assertInertia(fn ($p) => $p->where('preview.0.error', null)->where('preview.0.create.images', [$back->id, $front->id])
+            ->where('preview.1.error', 'images: no file in Media is called "nope.jpg". Upload it to Media first.')
+            ->where('preview.2.error', 'images: two files in Media are called "twin.jpg": use the media id.')
+            ->where('preview.3.error', 'images: "manual.pdf" isn\'t an image.')
+            ->where('preview.4.error', 'images: "https://example.com/a.jpg" is a web address. Upload the photo to Media and give its file name.'));
+    $this->post('/admin/commerce/products/import/apply', ['token' => $page->viewData('page')['props']['token']])->assertSessionHas('success', '0 variants updated. 1 product created.');
+
+    expect(EntryTranslation::query()->where('draft_title', 'Kaos')->firstOrFail()->draft_data['gallery'])->toBe([$back->id, $front->id]);
+});
+
+it('exports each variant\'s option names and values', function () {
+    publishProduct(['type' => 'variable', 'options' => [
+        ['id' => 'c', 'name' => 'Color', 'values' => [['id' => 'bk', 'label' => 'Black'], ['id' => 'wh', 'label' => 'White']]],
+        ['id' => 's', 'name' => 'Size', 'values' => [['id' => 's', 'label' => 'S']]],
+    ], 'variants' => [
+        ['id' => 'v1', 'sku' => 'TS-BK-S', 'price' => 100000, 'options' => ['c' => 'bk', 's' => 's']],
+        ['id' => 'v2', 'sku' => 'TS-WH-S', 'price' => 100000, 'options' => ['c' => 'wh', 's' => 's']],
+    ]], title: 'Tee');
+    actingAsUserWith(['commerce.products.export', "cms.entries.{$this->collection}.view"]);
+    $csv = $this->get('/admin/commerce/products/export')->assertOk()->streamedContent();
+
+    expect($csv)->toContain('TS-BK-S,Tee,,Color,Black,Size,S,,,100000')->toContain('TS-WH-S,Tee,,Color,White,Size,S,,,100000');
+});
+
+it('lists every column once under Columns on the import page', function () {
+    actingAsUserWith(["cms.entries.{$this->collection}.update"]);
+    $this->get('/admin/commerce/products/import')->assertOk()->assertInertia(fn ($p) => $p->where('columns', function ($notes) {
+        $listed = collect($notes)->flatMap(fn ($n) => preg_split('/[ ,…]+/', $n['columns'], -1, PREG_SPLIT_NO_EMPTY))->all();
+        $expected = array_values(array_diff(ProductCsv::COLUMNS, ['option2', 'value2']));
+
+        return $listed === $expected && collect($notes)->every(fn ($n) => $n['note'] !== '');
+    }));
 });
 
 it('writes the header row when an export has no products', function () {

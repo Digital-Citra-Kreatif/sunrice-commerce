@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Catalog\Csv;
 
 use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Sunrice\Cms\Models\Entry;
+use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Support\Access;
@@ -34,10 +37,16 @@ use Sunrice\Commerce\Support\ActivityRecorder;
  */
 class ProductCsv
 {
-    public const COLUMNS = ['sku', 'product', 'variant', 'price', 'compare_at_price', 'cost', 'stock', 'weight', 'active'];
+    /**
+     * The one column set of the export, the template and the import: update rows read
+     * the CHANGEABLE ones, creating products reads them all. Add new columns here.
+     * Older files' `option`/`variant` columns still read as option1/value1.
+     */
+    public const COLUMNS = ['sku', 'product', 'category', 'option1', 'value1', 'option2', 'value2', 'option3', 'value3',
+        'price', 'compare_at_price', 'cost', 'stock', 'weight', 'active', 'description', 'images'];
 
-    /** The columns of the downloadable template: the export's, plus those only creating products reads. Add new columns here. */
-    public const TEMPLATE_COLUMNS = ['sku', 'product', 'variant', 'option', 'category', 'price', 'compare_at_price', 'cost', 'stock', 'weight', 'active'];
+    /** How many options a product made by import may have (option1…option3). */
+    public const MAX_OPTIONS = 3;
 
     /** The columns an import may change. */
     public const CHANGEABLE = ['price', 'compare_at_price', 'cost', 'stock', 'weight', 'active'];
@@ -57,39 +66,127 @@ class ProductCsv
         $query = Variant::query()->join('commerce_products', 'commerce_products.id', '=', 'commerce_variants.product_id')
             ->leftJoin('sunrice_entry_translations as t', fn ($j) => $j->on('t.entry_id', '=', 'commerce_products.entry_id')->where('t.locale', Locales::default()))
             ->whereNull('commerce_products.removed_at')->where('commerce_products.type', '!=', 'bundle')->whereIn('commerce_products.collection_id', $collectionIds)
-            ->select('commerce_variants.*', 't.title as product_title');
+            ->select('commerce_variants.*', 't.title as product_title', 'commerce_products.entry_id as product_entry_id');
+        $options = [];
         // In id order: lazyById pages by id, so any other order would skip or repeat rows.
         foreach ($query->lazyById(500, 'commerce_variants.id', 'id') as $v) {
-            yield [
-                'sku' => $v->sku, 'product' => (string) $v->getAttribute('product_title'), 'variant' => $v->title,
+            $entryId = (int) $v->getAttribute('product_entry_id');
+            if (! array_key_exists($entryId, $options)) {
+                // A product's variants are mostly next to each other: keep a few hundred products' options.
+                if (count($options) >= 300) {
+                    $options = [];
+                }
+                $options[$entryId] = $this->variantOptions($entryId);
+            }
+            $row = ['sku' => $v->sku, 'product' => (string) $v->getAttribute('product_title')];
+            foreach (array_slice($options[$entryId][$v->uid] ?? [], 0, self::MAX_OPTIONS) as $i => [$name, $value]) {
+                $row['option'.($i + 1)] = $name;
+                $row['value'.($i + 1)] = $value;
+            }
+            yield array_merge(array_fill_keys(self::COLUMNS, ''), $row, [
                 'price' => $v->price === null ? '' : $this->major((int) $v->price), 'compare_at_price' => $v->compare_at_price === null ? '' : $this->major((int) $v->compare_at_price),
                 'cost' => $v->cost === null ? '' : $this->major((int) $v->cost), 'stock' => $v->track_stock ? (int) $v->stock_quantity : '',
                 'weight' => $v->weight ?? '', 'active' => $v->active ? 'yes' : 'no',
-            ];
+            ]);
         }
     }
 
     /**
-     * The template's example rows: a simple product and one with sizes S/M/L,
-     * filed under the store's first category (blank when it has none). Amounts
-     * are in the store currency's major units, so the file imports as it is.
+     * Each variant's option names and values (variant uid => list of [name, value]), from the
+     * product field's live value; values from a taxonomy by their term's title.
+     *
+     * @return array<string, list<array{0: string, 1: string}>>
+     */
+    protected function variantOptions(int $entryId): array
+    {
+        $translation = EntryTranslation::query()->where('entry_id', $entryId)->where('locale', Locales::default())->first(['id', 'data']);
+        $value = ProductValue::normalize(((array) ($translation === null ? [] : $translation->data))[(string) config('commerce.catalog.field', 'product')] ?? null);
+        /** @var Collection<int, int> $termIds */
+        $termIds = collect(array_merge(...array_map(fn (array $o) => array_column($o['values'], 'term_id'), $value['options'])))->filter()->unique();
+        $terms = $termIds->isEmpty() ? collect([]) : Term::query()->with('translations')->whereKey($termIds->all())->get()
+            ->mapWithKeys(fn (Term $t) => [$t->id => (string) ($t->translations->firstWhere('locale', Locales::default()) ?? $t->translations->first())?->title]);
+        $labels = [];
+        foreach ($value['options'] as $option) {
+            foreach ($option['values'] as $v) {
+                $labels[$option['id']][$v['id']] = (string) ($v['label'] ?? $terms->get($v['term_id'] ?? 0, ''));
+            }
+        }
+        $out = [];
+        foreach ($value['variants'] as $variant) {
+            foreach ($value['options'] as $option) {
+                $chosen = $variant['options'][$option['id']] ?? null;
+                $out[(string) $variant['id']][] = [$option['name'], $chosen === null ? '' : ($labels[$option['id']][$chosen] ?? '')];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The template's example rows: a simple product and a T-shirt in two colors
+     * × two sizes with a description, filed under the store's first category
+     * (blank when it has none). Prices look like real ones in the store's
+     * currency (150000 with 0 decimals, 15.00 with 2), so the file imports as it is.
      *
      * @return list<array<string, string|int>>
      */
     public function templateRows(): array
     {
         $category = $this->firstCategory();
-        $price = fn (int $amount): string => $this->major($amount * (10 ** (int) $this->settings->get('general.currency.decimals', 0)));
-        $simple = ['sku' => __('EXAMPLE-MUG'), 'product' => __('Example mug'), 'variant' => '', 'option' => '', 'category' => $category,
-            'price' => $price(100), 'compare_at_price' => $price(120), 'cost' => $price(60), 'stock' => 20, 'weight' => 350, 'active' => 'yes'];
-        $rows = [$simple];
-        foreach (['S' => 10, 'M' => 12, 'L' => 8] as $size => $stock) {
-            $rows[] = ['sku' => __('EXAMPLE-SHIRT').'-'.$size, 'product' => __('Example T-shirt'), 'variant' => $size, 'option' => __('Size'), 'category' => $category,
-                'price' => $price(80), 'compare_at_price' => '', 'cost' => $price(40), 'stock' => $stock, 'weight' => 200, 'active' => 'yes'];
+        $decimals = (int) $this->settings->get('general.currency.decimals', 0);
+        // Whole-unit currencies (rupiah, yen) count in thousands: a mug is 150000, not 15.
+        $price = fn (int $tens): string => $this->major($decimals === 0 ? $tens * 10000 : $tens * (10 ** $decimals));
+        $rows = [['sku' => __('EXAMPLE-MUG'), 'product' => __('Example mug'), 'category' => $category,
+            'price' => $price(15), 'compare_at_price' => $price(18), 'cost' => $price(9), 'stock' => 20, 'weight' => 350, 'active' => 'yes']];
+        $first = true;
+        foreach ([__('Black'), __('White')] as $color) {
+            foreach (['S' => 10, 'M' => 12] as $size => $stock) {
+                $rows[] = ['sku' => __('EXAMPLE-SHIRT').'-'.strtoupper(Str::slug($color)).'-'.$size, 'product' => __('Example T-shirt'), 'category' => $category,
+                    'option1' => __('Color'), 'value1' => $color, 'option2' => __('Size'), 'value2' => $size,
+                    'price' => $price(12), 'cost' => $price(6), 'stock' => $stock, 'weight' => 200, 'active' => 'yes',
+                    'description' => $first ? __('Soft cotton T-shirt with a relaxed fit.')."\n\n".__('Machine wash cold.') : ''];
+                $first = false;
+            }
         }
 
-        // In the order of the template's columns, so a new column is one place to add.
-        return array_map(fn (array $row) => array_merge(array_fill_keys(self::TEMPLATE_COLUMNS, ''), $row), $rows);
+        // In the order of the columns, so a new column is one place to add.
+        return array_map(fn (array $row) => array_merge(array_fill_keys(self::COLUMNS, ''), $row), $rows);
+    }
+
+    /**
+     * The import page's "Columns" list: every column of COLUMNS once, option1…value3 as one line.
+     *
+     * @return list<array{columns: string, note: string}>
+     */
+    public static function columnNotes(): array
+    {
+        $notes = [
+            'sku' => __('Finds the product to change. With "Create products", a new SKU makes a new product.'),
+            'product' => __('Product name. Rows with the same name are one product, one row per variant.'),
+            'category' => __('New products: a category name or slug.'),
+            'option1' => __('New products: up to 3 options (Color, Size…) and each row\'s value (Black, S…). Every row of a product needs a value for each option.'),
+            'price' => __('In the store\'s currency, a dot for decimals. Needed for new products.'),
+            'compare_at_price' => __('The price before a discount; 0 clears it.'),
+            'cost' => __('What the item costs you; 0 clears it.'),
+            'stock' => __('Sets the stock of a variant that tracks stock.'),
+            'weight' => __('In grams.'),
+            'active' => __('yes or no.'),
+            'description' => __('New products: plain text, a blank line starts a paragraph. On one row of the product.'),
+            'images' => __('New products: file names or ids from Media, separated by |; the first is the main photo. Upload the photos to Media first.'),
+        ];
+        $out = [];
+        foreach (self::COLUMNS as $column) {
+            if (preg_match('/^(option|value)\d$/', $column) === 1) {
+                if ($column === 'option1') {
+                    $out[] = ['columns' => 'option1, value1 … option'.self::MAX_OPTIONS.', value'.self::MAX_OPTIONS, 'note' => $notes['option1']];
+                }
+
+                continue;
+            }
+            $out[] = ['columns' => $column, 'note' => $notes[$column] ?? ''];
+        }
+
+        return $out;
     }
 
     /** The first category's name in the default language, or blank. */
@@ -155,7 +252,7 @@ class ProductCsv
                     $seen[$sku] = $n;
                     $row['create'] = app(ProductCsvCreator::class)->row($cells, $user,
                         fn (string $c, string $f, bool $zero) => $this->minor($c, $f, $zero), fn (string $c, string $f) => $this->whole($c, $f), fn (string $c) => $this->bool($c));
-                    $row['product'] = trim((string) $cells['product'].(trim((string) ($cells['variant'] ?? '')) !== '' ? ' — '.trim((string) $cells['variant']) : ''));
+                    $row['product'] = trim((string) $cells['product'].($row['create']['variant'] !== '' ? ' — '.$row['create']['variant'] : ''));
                     $rows[] = $row;
 
                     continue;
