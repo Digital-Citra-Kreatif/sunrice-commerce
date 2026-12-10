@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.6.137 (unreleased)
+## 0.6.138 (2026-12-10)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Added
+
+- **`commerce_update_product` MCP tool: change one price without resending the product.** Agents change an existing product's store data with only what changes: product-level keys (`set`: purchase mode, links, shipping, downloads, featured, tax class, tiers, bundle) and existing variants by SKU or variant id (`variants`: SKU, barcode, prices, cost, sizes, stock rules, quantity limits, `active`). Everything left out keeps its value, so leaving variants out no longer takes them off sale. It starts from the current draft, saves like the editor (validation, activity log, a revision on publish) and publishes with `publish: true`, asking for `confirm: true` when the product already had unpublished editor changes. All or nothing: an unknown variant, `type`/`options`, or `initial_stock`/`stock` (use `commerce_adjust_stock`) is refused and nothing is saved. Same permissions as `cms_save_entry`. See [AI agents](docs/ai-agents.md#editing-products).
+- **Undoing an agent's change is documented** ([AI agents → Undoing a change](docs/ai-agents.md#undoing-a-change)): products via `cms_entry_revisions` restore and publish, stock by adjusting back, everything else by saving the previous values. The store's MCP instructions tell agents both.
+
+### Fixed
+
+- **`commerce_get_product`'s editing notes named the wrong key.** They said to send the field as `fields.product`; `cms_save_entry` takes `data.product` (and ignored `fields`, so nothing was saved).
+
+## 0.6.137 (2026-12-10)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
 

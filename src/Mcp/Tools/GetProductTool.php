@@ -9,18 +9,16 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
-use Sunrice\Cms\Models\Entry;
-use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Mcp\OrderData;
 
 #[IsReadOnly]
-#[Description('One product by entry id or SKU: its title and status, the stored Product data (the `product` field) and the variants with their ids (for commerce_create_order), live stock and prices. Products are Sunrice entries: change the title, description or images and the Product data with cms_save_entry, sending the whole `product` field back in the shape shown under product (see `editing`).')]
+#[Description('One product by entry id or SKU: its title and status, the stored Product data (the `product` field) and the variants with their ids (for commerce_create_order), live stock and prices. Change existing variants and product settings with commerce_update_product; the title, description, images, and adding or removing variants or options with cms_save_entry, sending the whole `product` field back in the shape shown under product (see `editing`).')]
 class GetProductTool extends ProductTool
 {
     protected string $name = 'commerce_get_product';
 
-    public const EDITING = 'Send the whole object back as fields.product in cms_save_entry. Keys: type (simple | variable | bundle), purchase_mode (default | cart | inquiry | whatsapp | external | none), '
+    public const EDITING = 'To change existing variants (price, SKU, active…) or product settings, use commerce_update_product with only the changes. Otherwise send the whole object back as data.product in cms_save_entry. Keys: type (simple | variable | bundle), purchase_mode (default | cart | inquiry | whatsapp | external | none), '
         .'external_links [{preset, label, url}], requires_shipping, downloadable (digital products: downloadable true, requires_shipping false, downloads [{type: url, url, name}]), featured, tax_class, '
         .'options [{id, name, taxonomy, values [{id, label, term_id}]}] (variable products), '
         .'variants [{id (keep existing ids), options {optionId: valueId}, sku, barcode, price, compare_at_price, cost (integers, smallest currency unit), weight (grams), length/width/height (mm), '
@@ -29,14 +27,11 @@ class GetProductTool extends ProductTool
 
     protected function run(Request $request): Response
     {
-        $key = (string) $request->get('product', '');
-        $product = ctype_digit($key)
-            ? Product::query()->where('entry_id', (int) $key)->first()
-            : Product::query()->whereKey(Variant::query()->where('sku', $key)->value('product_id'))->first();
-        $entry = $product !== null ? Entry::query()->whereIn('collection_id', $this->collections()->pluck('id'))->find($product->entry_id) : null;
-        if ($product === null || $entry === null) {
+        $found = $this->findProduct((string) $request->get('product', ''));
+        if ($found === null) {
             return $this->notFound('Product');
         }
+        [$product, $entry] = $found;
         $main = $entry->mainTranslation();
         $variants = $product->variants()->with('optionValues')->get();
 

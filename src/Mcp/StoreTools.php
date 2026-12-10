@@ -12,8 +12,11 @@ final class StoreTools
         ## Store
         Store tools start with commerce_get_store_info. Ask the user before approving payments, refunding,
         cancelling orders, switching store features or changing many prices (pricing rules, flash
-        sales); those tools need confirm: true. Products are Sunrice entries: change their content and
-        Product data with cms_save_entry (field `product`); commerce_get_product shows the field's shape.
+        sales); those tools need confirm: true. Products are Sunrice entries: change an existing
+        product's prices, SKUs and other store data with commerce_update_product (only what changes);
+        its title, description, images, new products and adding or removing variants with cms_save_entry
+        (the whole field `product`; commerce_get_product shows its shape). To undo a product change,
+        restore the earlier version with cms_entry_revisions and publish it.
         Before changing how the storefront looks, read commerce_get_storefront_guide (how pages are built:
         engine and starter, layouts, partials, components, theme variables); commerce_page_templates
         lists the templates that render a URL.
@@ -31,6 +34,7 @@ final class StoreTools
         Tools\ReviewPaymentConfirmationTool::class,
         Tools\ListProductsTool::class,
         Tools\GetProductTool::class,
+        Tools\UpdateProductTool::class,
         Tools\AdjustStockTool::class,
         Tools\ListCustomersTool::class,
         Tools\GetCustomerTool::class,
