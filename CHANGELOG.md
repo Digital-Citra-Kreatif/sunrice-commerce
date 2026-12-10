@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.137 (unreleased)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Added
+
+- **Two MCP tools for changing how the store looks.** `commerce_get_storefront_guide` explains how storefront pages are built (Commerce is the engine, the starter the look; which view renders the home, catalogue, product and cart pages; layouts, partials, components, `--commerce-*` theme variables, CMS collections and entries; where each kind of change belongs) with what this store uses now: layout, skin, product collections, starters and the app's template copies. `commerce_page_templates` lists the Blade views that render a URL, in order, with each one's file, origin (app, starter, Commerce, CMS), role and where a copy would go. The store's MCP instructions point agents to both. Starters and apps add their own notes with `app(Mcp\StorefrontGuide::class)->addNotes()`; `Storefront\PageTemplates::for()` gives the template list in code. See [AI agents](docs/ai-agents.md#changing-how-the-store-looks).
+
 ## 0.6.136 (2026-12-10)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.

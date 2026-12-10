@@ -52,14 +52,14 @@ function mugSale(Product $product, array $sale = [], array $item = []): FlashSal
 }
 
 it('renders a countdown that is cache-safe and quiet for screen readers', function () {
-    $this->travelTo(Carbon::parse('2026-12-10T10:00:00Z'));
+    $this->travelTo(Carbon::parse('2030-12-10T10:00:00Z'));
     mugSale($this->product, [], ['quantity_limit' => 10, 'sold_quantity' => 2]);
 
     $html = get('/products/mug')->assertOk()->getContent();
     $flash = str($html)->after('data-commerce-flash>')->before('<form');
     // The moment, not the time left: a kept page counts right. The server's clock is in the same format as commerce.js's.
-    expect($html)->toContain('data-commerce-countdown="2026-12-10T12:14:09+00:00"')
-        ->toContain('<time class="commerce-countdown__clock" datetime="2026-12-10T12:14:09+00:00" aria-hidden="true">02:14:09</time>')
+    expect($html)->toContain('data-commerce-countdown="2030-12-10T12:14:09+00:00"')
+        ->toContain('<time class="commerce-countdown__clock" datetime="2030-12-10T12:14:09+00:00" aria-hidden="true">02:14:09</time>')
         ->toContain('Berakhir 10 Des, 12:14 UTC')
         // The struck-through regular price and the % off.
         ->toContain('Rp50.000')->toContain('Rp40.000')->toContain('-20%');
@@ -154,14 +154,14 @@ it('keeps reminders waiting while the email is switched off, and forgets them wi
 });
 
 it('tells a cart and a checkout that the sale ended, with both prices', function () {
-    $this->travelTo(Carbon::parse('2026-12-10T10:00:00Z'));
+    $this->travelTo(Carbon::parse('2030-12-10T10:00:00Z'));
     $sale = mugSale($this->product, ['ends_at' => now()->addMinutes(5)]);
     $user = buyer();
     $cart = cartWith([[$this->mug, 1]]);
     $input = checkoutInput();
 
     $html = $this->get('/cart')->assertOk()->assertSee('Payday')->getContent();
-    expect($html)->toContain('commerce-cart__flash')->toContain('data-commerce-countdown="2026-12-10T10:05:00+00:00"');
+    expect($html)->toContain('commerce-cart__flash')->toContain('data-commerce-countdown="2030-12-10T10:05:00+00:00"');
     $this->get('/checkout')->assertOk()->assertSee('commerce-summary__flash', false)->assertSee('data-zero="refresh"', false);
     $seen = seenHash($cart, $input);
 
