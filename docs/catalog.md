@@ -58,6 +58,7 @@ depends on the handles in `config/commerce.php`:
 | --- | --- | --- |
 | `catalog.collections` | `['products']` | Collections whose entries are products |
 | `catalog.field` | `product` | The handle of the Product data field |
+| `catalog.description_field` | `description` | The products blueprint's description field, filled by the import's `description` column |
 | `catalog.category_taxonomy` | `product_categories` | Category filter and term pages |
 | `catalog.tag_taxonomy` | `product_tags` | Tag filter and term pages |
 | `catalog.brand_taxonomy` | `brands` | Brand filter and term pages |
@@ -955,8 +956,11 @@ It prints each failure and exits with an error code when any failed.
   Opening a product goes to Sunrice's entry editor.
 - **Export CSV / Import CSV** on Shop → Products: export requires `commerce.products.export` and
   access to view the product collection. It includes internal costs and has one row per variant of the
-  products the user may see (`sku`, `product`, `variant`, `price`, `compare_at_price`, `cost`,
-  `stock`, `weight`, `active`; bundles left out). An import matches rows by SKU and changes
+  products the user may see, bundles left out. The export, the template and the import share one
+  column set, `ProductCsv::COLUMNS`: `sku`, `product`, `category`, `option1`, `value1`, `option2`,
+  `value2`, `option3`, `value3`, `price`, `compare_at_price`, `cost`, `stock`, `weight`, `active`,
+  `description`, `images`. The export fills each variant's option names and values (taxonomy
+  values by their term's title) and leaves `category`, `description` and `images` blank. An import matches rows by SKU and changes
   `price`, `compare_at_price`, `cost`, `stock`, `weight` and `active`: a blank cell keeps the value,
   amounts are in the store's currency with a dot for decimals, 0 clears a compare-at price or cost,
   `stock` sets a tracked variant's quantity to 0 or more (a movement with the reason "import"; only
@@ -971,19 +975,40 @@ It prints each failure and exits with an error code when any failed.
   stock adjustment, or another edit changes a value after the preview, the affected row is skipped
   and the import page explains which SKU needs a fresh preview.
 - **Download the template** on the import page (`GET /admin/commerce/products/import/template`, same
-  access as the import page, no store data in it) is a CSV with every column (`sku`, `product`,
-  `variant`, `option`, `category`, `price`, `compare_at_price`, `cost`, `stock`, `weight`, `active`;
-  `ProductCsv::TEMPLATE_COLUMNS`) and two example products: a simple one and one with sizes S/M/L,
-  filed under the store's first category (blank if there is none). Unchanged, it previews cleanly
-  with **Create products** ticked. An export with no products still has its header row.
-- **Creating products by import**: with **Create products for SKUs no product has** ticked (for
-  users who may create products), a row whose SKU no product has and that names a `product` is a
-  new product. Rows with the same `product` are one product; `variant` names each one's option
-  value (S, M…) and `option` the option (Size by default); one row without a variant is a simple
-  product. `price` is required; `compare_at_price`, `cost`, `weight`, `stock` (a tracked variant's
-  starting stock) and `active` are used as for updates, and `category` files the product under a
-  category by its name or slug. New products are drafts (to add photos first) unless **Publish
-  new products** is ticked; a draft's SKUs reach the store when it's published.
+  access as the import page, no store data in it) is a CSV with every column and two example
+  products: a simple one and a T-shirt in two colors × two sizes with a two-paragraph description,
+  filed under the store's first category (blank if there is none). Example prices look like real
+  ones in the store's currency (150000 with 0 decimals, 15.00 with 2); `images` is left blank, so the
+  unchanged file previews cleanly with **Create products** ticked. An export with no products still
+  has its header row. The page itself says one line (template or export, matched by SKU, blank
+  cells keep the value, up to 5,000 rows); a closed **Columns** list
+  (`ProductCsv::columnNotes()`) explains each column.
+- **Creating products by import**: with **Create products for new SKUs** ticked (for users who
+  may create products), a row whose SKU no product has and that names a `product` is a new
+  product. Rows with the same `product` are one product, one variant per row, told apart by up to
+  three options: `option1`/`value1` … `option3`/`value3` (e.g. Warna Hitam/Putih × Ukuran S/M = 4
+  rows, one product with 2 options and 4 variants). Older files still work: `option`/`variant`
+  read as `option1`/`value1`, and a first value without a name is a Size. One row without values
+  is a simple product. The preview refuses the same value combination twice, a row missing a
+  value its product's other rows have, option names that differ between a product's rows, a
+  fourth option, and two different descriptions or image lists for one product; when one row of
+  a new product is refused this way, its other rows are too, so a product is never created with
+  half its variants. `price` is required; `compare_at_price`, `cost`, `weight`, `stock` (a tracked
+  variant's starting stock) and `active` are used as for updates, and `category` files the
+  product under a category by its name or slug.
+  - `description` (new products only, on any one row of the product): plain text, a blank line
+    starts a paragraph. It goes into the products blueprint's description field
+    (`commerce.catalog.description_field`, default `description`): as `<p>` paragraphs (line
+    breaks as `<br>`, typed HTML kept as text) for a rich text field, as typed for a textarea.
+  - `images` (new products only): file names or ids of files already in Media, separated by `|`;
+    the first is the main photo. They go into the blueprint's product gallery field (the first
+    `commerce_gallery` field, else a multiple media field called `gallery`). The preview refuses a
+    name no file has ("upload it to Media first"), a name two files share ("use the media id"), a
+    file that isn't an image and web addresses (the import doesn't download photos).
+  - Updates by SKU ignore every column they don't change (`product`, the options, `category`,
+    `description`, `images`).
+  New products are drafts unless **Publish new products** is ticked; a draft's SKUs reach the
+  store when it's published.
 - **The Product data field** has tabs: General, Variants (variable products), Bundle (bundles),
   Inventory, Shipping (when it requires shipping), Bulk prices and Digital (when downloadable).
   Extensions add tabs with `api.registerProductTab()` (see

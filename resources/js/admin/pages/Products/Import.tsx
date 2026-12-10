@@ -3,14 +3,15 @@ import { PageHeader } from '../../components/PageHeader';
 import { InputError } from '../../components/InputError';
 
 interface Change { from: string | number | boolean | null; to: string | number | boolean | null }
-interface NewProduct { product: string; variant: string; option: string; price: number; stock: number | null; category: number | null }
+interface NewProduct { product: string; variant: string; options: { name: string; value: string }[]; price: number; stock: number | null; category: number | null; description: string | null; images: number[] | null }
+interface ColumnNote { columns: string; note: string }
 interface ImportResult { summary: string; skipped: { line: number; sku: string; reason: string }[] }
 interface PreviewRow { line: number; sku: string; product: string; changes: Record<string, Change>; create?: NewProduct | null; error: string | null }
 
 const show = (value: Change['from']) => (value === null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value));
 
 /** Shop → Products → Import: upload a CSV, see what it changes, apply. */
-export default function ProductsImport(props: { columns: string[]; changeable: string[]; maxRows: number; canAdjustStock: boolean; canExport: boolean; canCreate?: boolean; preview: PreviewRow[] | null; token: string | null; result?: ImportResult | null }) {
+export default function ProductsImport(props: { columns: ColumnNote[]; changeable: string[]; maxRows: number; canAdjustStock: boolean; canExport: boolean; canCreate?: boolean; preview: PreviewRow[] | null; token: string | null; result?: ImportResult | null }) {
     const { Button, Input, Label } = ui;
     const { useForm, router, Link } = inertia;
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Products'), href: adminUrl('commerce/products') }, { label: t('Import') }]);
@@ -23,7 +24,7 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl">
-            <PageHeader title={t('Import products')} description={t('Change prices, stock and more from a CSV: rows are matched by SKU, and blank cells keep the value.')} />
+            <PageHeader title={t('Import products')} />
             {props.result && (
                 <section className="cm:grid cm:gap-2 cm:rounded-lg cm:border cm:p-4" aria-labelledby="import-result-title">
                     <h2 id="import-result-title" className="cm:font-semibold">{t('Import results')}</h2>
@@ -42,21 +43,26 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
                 <p id="import-help" className="cm:text-sm cm:text-muted-foreground">
                     <a className="cm:underline" href={adminUrl('commerce/products/import/template')}>{t('Download the template')}</a>
                     {props.canExport ? <> {t('or start from')} <a className="cm:underline" href={adminUrl('commerce/products/export')}>{t('the export')}</a>. </> : '. '}
-                    {props.canCreate && <>{t('To create products, the template also has option (what the variants are, Size by default) and category.')} </>}
-                    {t('Columns: :columns; the import changes :changeable. Amounts in the store\'s currency with a dot for decimals; 0 clears a compare-at price or cost. Up to :max rows.', {
-                        columns: props.columns.join(', '), changeable: props.changeable.filter((c) => c !== 'stock' || props.canAdjustStock).join(', '), max: props.maxRows,
-                    })}
+                    {t('Rows are matched by SKU; blank cells keep the value. Up to :max rows.', { max: props.maxRows.toLocaleString() })}
                 </p>
+                <details className="cm:text-sm">
+                    <summary className="cm:cursor-pointer cm:font-medium">{t('Columns')}</summary>
+                    <dl className="cm:mt-2 cm:grid cm:gap-1">
+                        {props.columns.map((c) => (
+                            <div key={c.columns}><dt className="cm:inline cm:font-mono">{c.columns}</dt> <dd className="cm:inline cm:text-muted-foreground">{c.note}</dd></div>
+                        ))}
+                    </dl>
+                </details>
                 {props.canCreate && (
                     <div className="cm:grid cm:gap-2 cm:text-sm">
                         <label className="cm:flex cm:items-start cm:gap-2">
                             <input type="checkbox" className="cm:mt-1" checked={upload.data.create} onChange={(e) => upload.setData('create', e.target.checked)} />
-                            <span>{t('Create products for SKUs no product has. Rows with the same product become one product, their variant (S, M…) its variants; option names them (Size by default) and category files the product under a category. Each new row needs a price.')}</span>
+                            <span>{t('Create products for new SKUs (upload their photos to Media first)')}</span>
                         </label>
                         {upload.data.create && (
                             <label className="cm:flex cm:items-center cm:gap-2 cm:pl-6">
                                 <input type="checkbox" checked={upload.data.publish} onChange={(e) => upload.setData('publish', e.target.checked)} />
-                                <span>{t('Publish new products (otherwise they\'re drafts, to add photos first)')}</span>
+                                <span>{t('Publish new products (otherwise they\'re drafts)')}</span>
                             </label>
                         )}
                     </div>
@@ -83,7 +89,7 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
                                         <td className="cm:p-2">{r.product || '—'}</td>
                                         <td className="cm:p-2">
                                             {r.error !== null ? <span className="cm:text-destructive">{r.error}</span> : r.create ? (
-                                                <span><strong>{t('New')}</strong> · {t('price :amount', { amount: show(r.create.price) })}{r.create.stock !== null ? ' · ' + t('stock :count', { count: r.create.stock }) : ''}</span>
+                                                <span><strong>{t('New')}</strong> · {t('price :amount', { amount: show(r.create.price) })}{r.create.stock !== null ? ' · ' + t('stock :count', { count: r.create.stock }) : ''}{r.create.images?.length ? ' · ' + (r.create.images.length === 1 ? t('1 photo') : t(':count photos', { count: r.create.images.length })) : ''}{r.create.description ? ' · ' + t('description') : ''}</span>
                                             ) : (
                                                 <ul>{Object.entries(r.changes).map(([field, c]) => <li key={field}>{field}: {show(c.from)} → <strong>{show(c.to)}</strong></li>)}</ul>
                                             )}
