@@ -14,6 +14,7 @@ and change settings, with the same rules and permissions as a person in the admi
 - [Editing products](#editing-products)
 - [The activity log](#the-activity-log)
 - [Workflows and prompts](#workflows-and-prompts)
+- [Changing how the store looks](#changing-how-the-store-looks)
 - [Adding tools](#adding-tools)
 
 ## Connecting an agent
@@ -76,6 +77,8 @@ All 23, in the order agents see them (`Mcp\StoreTools`):
 | `commerce_update_store_settings` | Change values in one section, merged over the current ones and validated like the admin form | — | The section's permission |
 | `commerce_set_store_feature` | Switch a module on or off; modules that depend on it follow | — | `commerce.settings.features` |
 | `commerce_quote_shipping` | Shipping options and costs for variants and quantities to a destination, as checkout would offer them | `shipping` | `commerce.orders.view` |
+| `commerce_get_storefront_guide` | How storefront pages are built (engine and starter, which view renders each page, layouts, partials, components, `--commerce-*` variables, CMS collections and entries, where to change what), what this store uses now, and starters' notes | — | — |
+| `commerce_page_templates` | The Blade views that render a URL, in order: name, file, origin (app, starter, Commerce, CMS), role and where a copy would go | — | — |
 
 Notes:
 
@@ -199,6 +202,29 @@ Ask in plain words. Some that work well:
 Start sessions with "Start with commerce_get_store_info" if your agent doesn't do it by itself. For
 pricing rules and other bulk price changes, review what the agent proposes before it saves: these
 tools don't ask for `confirm`.
+
+## Changing how the store looks
+
+Before an agent changes templates or styles it reads `commerce_get_storefront_guide`, then asks
+`commerce_page_templates` which views render the page in question (`/`, `/products`,
+`/products/senja-sofa`, `/cart`). The page renders as a signed-out visitor with the page cache left
+out, so the list is what a shopper gets. Each view says where its file is and where a copy would go:
+`resources/views/commerce/…` for Commerce views, `resources/views/vendor/{namespace}/…` for other
+packages' views and `resources/views/cms/…` for CMS templates (which `cms_write_template` writes).
+
+A starter, or the app, adds notes about its own views and conventions to the guide:
+
+```php
+// In the starter's or app's service provider, boot()
+if (class_exists(\Sunrice\Commerce\Mcp\StorefrontGuide::class)) {
+    app(\Sunrice\Commerce\Mcp\StorefrontGuide::class)->addNotes('Furnishop', <<<'MD'
+        The home page is `furnishop::home`; the header is `furnishop::partials.header`.
+        Colours live in public/vendor/furnishop/furnishop.css (`--fs-*`, mapped to `--commerce-*`).
+        MD);
+}
+```
+
+`Storefront\PageTemplates::for('/path')` gives the same list in code.
 
 ## Adding tools
 

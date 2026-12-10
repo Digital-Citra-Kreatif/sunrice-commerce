@@ -14,6 +14,9 @@ final class StoreTools
         cancelling orders, switching store features or changing many prices (pricing rules, flash
         sales); those tools need confirm: true. Products are Sunrice entries: change their content and
         Product data with cms_save_entry (field `product`); commerce_get_product shows the field's shape.
+        Before changing how the storefront looks, read commerce_get_storefront_guide (how pages are built:
+        engine and starter, layouts, partials, components, theme variables); commerce_page_templates
+        lists the templates that render a URL.
         MD;
 
     /** @var array<int, class-string<CommerceTool>> */
@@ -41,5 +44,7 @@ final class StoreTools
         Tools\UpdateStoreSettingsTool::class,
         Tools\SetStoreFeatureTool::class,
         Tools\QuoteShippingTool::class,
+        Tools\GetStorefrontGuideTool::class,
+        Tools\PageTemplatesTool::class,
     ];
 }
