@@ -45,10 +45,24 @@ it('renders only public pages, as a visitor, and leaves the admin signed in', fu
     $admin = auth()->user();
     expect(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/admin'])['error'])->toContain('public pages')
         ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/%61dmin/x'])['error'])->toContain('public pages')
-        ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/_debugbar'])['error'])->toContain('public pages');
+        ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/_debugbar'])['error'])->toContain('public pages')
+        ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/downloads/test-token'])['error'])->toContain('action endpoints')
+        ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/cart/restore/'.str_repeat('a', 40)])['error'])->toContain('action endpoints')
+        ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/go/whatsapp/1'])['error'])->toContain('action endpoints')
+        ->and(mcpTool(Tools\PageTemplatesTool::class, ['path' => '/order/test-key/payment/return'])['error'])->toContain('action endpoints');
 
     mcpTool(Tools\PageTemplatesTool::class, ['path' => '/cart']);
     expect(auth()->id())->toBe($admin->id);
+});
+
+it('preserves query parameters when rendering the requested page', function () {
+    $grid = mcpTool(Tools\PageTemplatesTool::class, ['path' => '/products']);
+    $table = mcpTool(Tools\PageTemplatesTool::class, ['path' => '/products?view=table']);
+
+    expect($grid['status'])->toBe(200)
+        ->and(collect($grid['views'])->pluck('view'))->not->toContain('commerce::storefront.partials.product-table')
+        ->and($table['status'])->toBe(200)->and($table['error'])->toBeNull()
+        ->and(collect($table['views'])->pluck('view'))->toContain('commerce::storefront.partials.product-table');
 });
 
 it('registers both tools with the store tools and points agents to them', function () {

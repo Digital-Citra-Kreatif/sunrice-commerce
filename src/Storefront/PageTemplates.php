@@ -35,9 +35,18 @@ final class PageTemplates
      */
     public function for(string $path): array
     {
-        $path = '/'.ltrim((string) parse_url($path, PHP_URL_PATH), '/');
-        if (! self::public($path)) {
+        $pathname = '/'.ltrim((string) parse_url($path, PHP_URL_PATH), '/');
+        if (! self::public($pathname)) {
             throw new InvalidArgumentException('Only the site\'s public pages, not the panel\'s or developer tools.');
+        }
+
+        $query = parse_url($path, PHP_URL_QUERY);
+        $uri = $pathname.(is_string($query) && $query !== '' ? '?'.$query : '');
+        $root = config('app.url');
+        $url = (is_string($root) ? rtrim($root, '/') : '').$uri;
+
+        if (self::isActionRoute(Request::create($url, 'GET'))) {
+            throw new InvalidArgumentException('Only the site\'s public pages, not download or action endpoints.');
         }
 
         $this->start();
@@ -51,8 +60,7 @@ final class PageTemplates
         config(['session.driver' => 'array', 'responsecache.enabled' => false]);
         app('auth')->forgetGuards();
         try {
-            $root = config('app.url');
-            $response = app(Kernel::class)->handle(Request::create((is_string($root) ? rtrim($root, '/') : '').$path, 'GET'));
+            $response = app(Kernel::class)->handle(Request::create($url, 'GET'));
             $route = app('request')->route();
         } finally {
             $this->probing = false;
@@ -221,5 +229,23 @@ final class PageTemplates
         }
 
         return ! str_starts_with($path, '/_');
+    }
+
+    /** GET routes that mutate state (downloads, cart restore, outbound redirects, payment return). */
+    private static function isActionRoute(Request $request): bool
+    {
+        try {
+            $route = app('router')->getRoutes()->match($request);
+        } catch (Throwable) {
+            return false;
+        }
+        $name = preg_replace('/\.locale$/', '', (string) $route->getName());
+
+        return in_array($name, [
+            'commerce.download',
+            'commerce.cart.restore',
+            'commerce.go',
+            'commerce.order.payment-return',
+        ], true);
     }
 }
