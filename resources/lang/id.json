@@ -2351,5 +2351,13 @@
     "Stock left": "Sisa stok",
     "Refund amount": "Jumlah pengembalian dana",
     "Pickup location": "Lokasi pengambilan",
-    "excl. cancelled": "tanpa pesanan dibatalkan"
+    "excl. cancelled": "tanpa pesanan dibatalkan",
+    "Download the template": "Unduh templat",
+    "or start from": "atau mulai dari",
+    "To create products, the template also has option (what the variants are, Size by default) and category.": "Untuk membuat produk, templat juga punya kolom option (apa itu varian, Ukuran secara bawaan) dan category.",
+    "EXAMPLE-MUG": "CONTOH-CANGKIR",
+    "Example mug": "Contoh cangkir",
+    "EXAMPLE-SHIRT": "CONTOH-KAOS",
+    "Example T-shirt": "Contoh kaos",
+    "Size": "Ukuran"
 }

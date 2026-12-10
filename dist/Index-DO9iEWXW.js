@@ -1,5 +1,5 @@
-import { i as y, R as g, d as _, u as D, a as p, t as a, j as c, b as t, P as S, c as N, o as q, S as C, q as $, e as I } from "./main-B6uoSx0S.js";
-import { D as F } from "./DataTable-DSt2BnpP.js";
+import { i as y, R as g, d as _, u as D, a as p, t as a, j as c, b as t, P as S, c as N, o as q, S as C, q as $, e as I } from "./main-Bsqb591A.js";
+import { D as F } from "./DataTable-BgV4xwwa.js";
 const A = { in_stock: "ok", out_of_stock: "error", backorder: "warning" }, B = (n) => ({ in_stock: a("In stock"), out_of_stock: a("Out of stock"), backorder: a("On backorder") })[n] ?? n.replace(/_/g, " ");
 function E({ row: n, reasons: u, onClose: d }) {
   const { Dialog: i, DialogContent: l, DialogHeader: r, DialogTitle: o, DialogDescription: b, DialogFooter: x, Button: f, Input: k, Label: m } = N, s = y.useForm({ mode: "add", quantity: 0, reason: "manual", note: "" }), [h, v] = g.useState(null);

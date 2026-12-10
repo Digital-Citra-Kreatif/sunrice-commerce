@@ -970,6 +970,12 @@ It prints each failure and exits with an error code when any failed.
   Apply compares the current values with the preview under a database lock. If a regular order,
   stock adjustment, or another edit changes a value after the preview, the affected row is skipped
   and the import page explains which SKU needs a fresh preview.
+- **Download the template** on the import page (`GET /admin/commerce/products/import/template`, same
+  access as the import page, no store data in it) is a CSV with every column (`sku`, `product`,
+  `variant`, `option`, `category`, `price`, `compare_at_price`, `cost`, `stock`, `weight`, `active`;
+  `ProductCsv::TEMPLATE_COLUMNS`) and two example products: a simple one and one with sizes S/M/L,
+  filed under the store's first category (blank if there is none). Unchanged, it previews cleanly
+  with **Create products** ticked. An export with no products still has its header row.
 - **Creating products by import**: with **Create products for SKUs no product has** ticked (for
   users who may create products), a row whose SKU no product has and that names a `product` is a
   new product. Rows with the same `product` are one product; `variant` names each one's option

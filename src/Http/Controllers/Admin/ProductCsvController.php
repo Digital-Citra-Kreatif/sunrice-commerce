@@ -33,11 +33,27 @@ class ProductCsvController extends Controller
 
         return response()->streamDownload(function () use ($csv, $collections): void {
             $writer = CsvExport::toOutput();
+            $writer->header(ProductCsv::COLUMNS);
             foreach ($csv->rows($collections) as $row) {
                 $writer->addRow($row);
             }
             $writer->close();
         }, 'products-'.StoreTime::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /** A CSV with every column and two example rows: holds no store data, so it needs only what the import page needs. */
+    public function template(Request $request, ProductCsv $csv): StreamedResponse
+    {
+        abort_if($this->collections($request, 'update') === [], 403);
+
+        return response()->streamDownload(function () use ($csv): void {
+            $writer = CsvExport::toOutput();
+            $writer->header(ProductCsv::TEMPLATE_COLUMNS);
+            foreach ($csv->templateRows() as $row) {
+                $writer->addRow($row);
+            }
+            $writer->close();
+        }, 'products-template.csv', ['Content-Type' => 'text/csv', 'Cache-Control' => 'private, no-store']);
     }
 
     public function form(Request $request): Response

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\UploadedFile;
 use Spatie\Permission\PermissionRegistrar;
 use Sunrice\Cms\Models\EntryTranslation;
+use Sunrice\Commerce\Catalog\Csv\ProductCsv;
 use Sunrice\Commerce\Catalog\Models\StockMovement;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductProjector;
@@ -236,4 +237,44 @@ it('creates nothing for users who may not create products', function () {
 
     $this->post('/admin/commerce/products/import', ['file' => csvUpload("sku,product,price\nKB-1,Kebaya Biru,250000\n"), 'create' => '1'])
         ->assertInertia(fn ($p) => $p->where('canCreate', false)->where('preview.0.error', 'You may not create products.'));
+});
+
+it('downloads a template with every column and two examples, for whoever may open the import page', function () {
+    actingAsUserWith(['commerce.orders.view']);
+    $this->get('/admin/commerce/products/import/template')->assertForbidden();
+
+    actingAsUserWith(["cms.entries.{$this->collection}.view"], 'viewer@example.com');
+    $this->get('/admin/commerce/products/import/template')->assertForbidden();
+
+    // No export permission needed: the template holds no store data.
+    actingAsUserWith(["cms.entries.{$this->collection}.update"], 'updater@example.com');
+    $response = $this->get('/admin/commerce/products/import/template')->assertOk()->assertDownload('products-template.csv');
+    $csv = $response->streamedContent();
+
+    expect(str_starts_with($csv, "\u{FEFF}"))->toBeTrue();
+    $rows = array_map('str_getcsv', array_filter(explode("\n", substr($csv, 3))));
+    expect($rows[0])->toBe(ProductCsv::TEMPLATE_COLUMNS)
+        ->and($rows)->toHaveCount(5)
+        ->and(array_column($rows, 1))->toContain('Example mug', 'Example T-shirt')
+        ->and(array_slice(array_column($rows, 2), 2))->toBe(['S', 'M', 'L'])
+        ->and($rows[2][3])->toBe('Size');
+});
+
+it('previews the unchanged template in create mode with every row usable, filed under the first category', function () {
+    $category = term((string) config('commerce.catalog.category_taxonomy'), 'Gaun Pesta');
+    actingAsUserWith(["cms.entries.{$this->collection}.create", "cms.entries.{$this->collection}.update"]);
+    $csv = $this->get('/admin/commerce/products/import/template')->streamedContent();
+    expect($csv)->toContain('Gaun Pesta');
+
+    $this->post('/admin/commerce/products/import', ['file' => csvUpload($csv), 'create' => '1'])->assertOk()
+        ->assertInertia(fn ($p) => $p->has('preview', 4)
+            ->where('preview', fn ($rows) => collect($rows)->every(fn ($r) => $r['error'] === null && $r['create'] !== null && $r['create']['category'] === $category->id)));
+});
+
+it('writes the header row when an export has no products', function () {
+    Variant::query()->delete();
+    actingAsUserWith(['commerce.products.export', "cms.entries.{$this->collection}.view"]);
+    $csv = $this->get('/admin/commerce/products/export')->assertOk()->streamedContent();
+
+    expect(trim(substr($csv, 3)))->toBe(implode(',', ProductCsv::COLUMNS));
 });
