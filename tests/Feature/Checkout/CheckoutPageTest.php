@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Support\ViewErrorBag;
 use Sunrice\Cms\Actions\Entries\CreateEntry;
 use Sunrice\Cms\Actions\Entries\PublishEntry;
 use Sunrice\Cms\Models\Blueprint;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Commerce\Cart\CartView;
+use Sunrice\Commerce\Checkout\CheckoutData;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
+use Sunrice\Commerce\Storefront\Layout;
 use Sunrice\Commerce\Taxes\TaxRate;
 
 // Checkout is for accounts: these tests shop signed in (as Rina, unless a test signs someone else in).
@@ -178,6 +181,20 @@ it('keeps the selected address and courier rates available while pickup is selec
         ->and($order->billing_address)->toBeNull()
         ->and($order->shipping_total)->toBe(0)
         ->and($order->meta['pickup']['name'])->toBe('Bandung');
+});
+
+it('keeps order notes closed by default and lets a theme show them open on load', function () {
+    cartWith([[$this->mug, 1]]);
+    $page = HTMLDocument::createFromString($this->get('/checkout')->assertOk()->getContent(), LIBXML_NOERROR);
+    expect($page->querySelector('#order-notes')->hasAttribute('open'))->toBeFalse();
+
+    $render = fn (array $with = []): HTMLDocument => HTMLDocument::createFromString(view(Layout::view('checkout.notes'), [
+        'data' => new CheckoutData, 'settings' => app(StoreSettings::class), 'extraFields' => [], 'errors' => new ViewErrorBag, ...$with,
+    ])->render(), LIBXML_NOERROR);
+
+    expect($render()->querySelector('#order-notes')->hasAttribute('open'))->toBeFalse()
+        ->and($render(['notesOpen' => true])->querySelector('#order-notes')->hasAttribute('open'))->toBeTrue()
+        ->and($render(['data' => new CheckoutData(['notes' => 'Titip di resepsionis'])])->querySelector('#order-notes')->hasAttribute('open'))->toBeTrue();
 });
 
 it('applies and removes coupons in checkout before payment without discarding form data', function () {

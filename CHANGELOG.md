@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.136 (2026-12-10)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Added
+
+- **Order notes can start open at checkout.** `checkout.notes` takes an optional `$notesOpen`: a theme that includes it with `['notesOpen' => true]` shows the "Order notes" disclosure open on page load, and shoppers can still collapse it. Without it nothing changes: the notes stay closed unless they hold a note or an error.
+
 ## 0.6.135 (2026-12-09)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.

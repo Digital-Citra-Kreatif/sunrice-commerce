@@ -1,7 +1,7 @@
-{{-- $data, $settings and $extraFields. --}}
+{{-- $data, $settings and $extraFields; optional $notesOpen shows the order notes open on load (still collapsible). --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
 @if ($settings->get('checkout.order_notes', true))
-    <details class="commerce-accordion commerce-checkout__notes" id="order-notes" @if (old('notes', $data->get('notes')) || $errors->has('notes')) open @endif>
+    <details class="commerce-accordion commerce-checkout__notes" id="order-notes" @if (($notesOpen ?? false) || old('notes', $data->get('notes')) || $errors->has('notes')) open @endif>
         <summary>{{ __('commerce::checkout.fields.notes') }}</summary>
         <label class="commerce-field">
             <span class="commerce-visually-hidden">{{ __('commerce::checkout.fields.notes') }}</span>
