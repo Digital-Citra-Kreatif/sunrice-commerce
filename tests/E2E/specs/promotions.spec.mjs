@@ -94,7 +94,8 @@ test('loyalty points pay part of the order', async ({ page }, testInfo) => {
 
     const box = page.getByRole('group', { name: 'Loyalty points' });
     await expect(box).toContainText('250.000 points');
-    await tap(page, box.getByText('Use points'));
+    // The switch's label (0.6.122's points card also has "Points to use" and "Use max").
+    await tap(page, box.getByText('Use points', { exact: true }));
     await expect.poll(() => checkoutTotal(page)).toBe(before - 250000);
     await placeOrder(page);
 
