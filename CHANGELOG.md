@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.139 (2026-12-10)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate or publish.
+
+### Added
+
+- **Download a template on the product import page.** A CSV with every column, including `option` and `category`, and two example products (a simple one and one with sizes S/M/L, in the store's first category), ready to preview with **Create products** ticked. The page says that `option` and `category` are used when creating products. Same access as the import page.
+
+### Fixed
+
+- **A product export with no products was an empty file.** It now has the header row.
+
 ## 0.6.138 (2026-12-10)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.

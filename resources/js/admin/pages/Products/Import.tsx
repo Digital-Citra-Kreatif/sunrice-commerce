@@ -40,7 +40,9 @@ export default function ProductsImport(props: { columns: string[]; changeable: s
                 <Input id="import-file" type="file" accept=".csv,text/csv" aria-describedby="import-help"
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => upload.setData('file', e.target.files?.[0] ?? null)} />
                 <p id="import-help" className="cm:text-sm cm:text-muted-foreground">
-                    {props.canExport && <>{t('Start from')} <a className="cm:underline" href={adminUrl('commerce/products/export')}>{t('the export')}</a>. </>}
+                    <a className="cm:underline" href={adminUrl('commerce/products/import/template')}>{t('Download the template')}</a>
+                    {props.canExport ? <> {t('or start from')} <a className="cm:underline" href={adminUrl('commerce/products/export')}>{t('the export')}</a>. </> : '. '}
+                    {props.canCreate && <>{t('To create products, the template also has option (what the variants are, Size by default) and category.')} </>}
                     {t('Columns: :columns; the import changes :changeable. Amounts in the store\'s currency with a dot for decimals; 0 clears a compare-at price or cost. Up to :max rows.', {
                         columns: props.columns.join(', '), changeable: props.changeable.filter((c) => c !== 'stock' || props.canAdjustStock).join(', '), max: props.maxRows,
                     })}

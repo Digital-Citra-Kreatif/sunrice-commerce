@@ -30,6 +30,19 @@ final class CsvExport
         return new self($stream);
     }
 
+    /**
+     * Writes the header row from these columns; the first row's keys are then not used, and a file with no rows still has its header.
+     *
+     * @param  list<string>  $columns
+     */
+    public function header(array $columns): void
+    {
+        if (! $this->header) {
+            $this->header = true;
+            Csv::write($this->stream, $columns);
+        }
+    }
+
     /** @param array<string|int, string|int|float|bool|null> $row */
     public function addRow(array $row): void
     {

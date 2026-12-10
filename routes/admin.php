@@ -28,6 +28,7 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::get('products', [Admin\ProductsController::class, 'index'])->name('products');
         Route::post('products/bulk', [Admin\ProductsController::class, 'bulk'])->name('products.bulk');
         Route::get('products/export', [Admin\ProductCsvController::class, 'export'])->name('products.export');
+        Route::get('products/import/template', [Admin\ProductCsvController::class, 'template'])->name('products.import.template');
         Route::get('products/import', [Admin\ProductCsvController::class, 'form'])->name('products.import');
         Route::post('products/import', [Admin\ProductCsvController::class, 'preview'])->name('products.import.preview');
         Route::post('products/import/apply', [Admin\ProductCsvController::class, 'apply'])->name('products.import.apply');

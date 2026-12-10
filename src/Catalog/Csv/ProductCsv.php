@@ -8,6 +8,8 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Sunrice\Cms\Models\Entry;
+use Sunrice\Cms\Models\Taxonomy;
+use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Support\Access;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Catalog\Actions\UpdateProductValues;
@@ -33,6 +35,9 @@ use Sunrice\Commerce\Support\ActivityRecorder;
 class ProductCsv
 {
     public const COLUMNS = ['sku', 'product', 'variant', 'price', 'compare_at_price', 'cost', 'stock', 'weight', 'active'];
+
+    /** The columns of the downloadable template: the export's, plus those only creating products reads. Add new columns here. */
+    public const TEMPLATE_COLUMNS = ['sku', 'product', 'variant', 'option', 'category', 'price', 'compare_at_price', 'cost', 'stock', 'weight', 'active'];
 
     /** The columns an import may change. */
     public const CHANGEABLE = ['price', 'compare_at_price', 'cost', 'stock', 'weight', 'active'];
@@ -62,6 +67,42 @@ class ProductCsv
                 'weight' => $v->weight ?? '', 'active' => $v->active ? 'yes' : 'no',
             ];
         }
+    }
+
+    /**
+     * The template's example rows: a simple product and one with sizes S/M/L,
+     * filed under the store's first category (blank when it has none). Amounts
+     * are in the store currency's major units, so the file imports as it is.
+     *
+     * @return list<array<string, string|int>>
+     */
+    public function templateRows(): array
+    {
+        $category = $this->firstCategory();
+        $price = fn (int $amount): string => $this->major($amount * (10 ** (int) $this->settings->get('general.currency.decimals', 0)));
+        $simple = ['sku' => __('EXAMPLE-MUG'), 'product' => __('Example mug'), 'variant' => '', 'option' => '', 'category' => $category,
+            'price' => $price(100), 'compare_at_price' => $price(120), 'cost' => $price(60), 'stock' => 20, 'weight' => 350, 'active' => 'yes'];
+        $rows = [$simple];
+        foreach (['S' => 10, 'M' => 12, 'L' => 8] as $size => $stock) {
+            $rows[] = ['sku' => __('EXAMPLE-SHIRT').'-'.$size, 'product' => __('Example T-shirt'), 'variant' => $size, 'option' => __('Size'), 'category' => $category,
+                'price' => $price(80), 'compare_at_price' => '', 'cost' => $price(40), 'stock' => $stock, 'weight' => 200, 'active' => 'yes'];
+        }
+
+        // In the order of the template's columns, so a new column is one place to add.
+        return array_map(fn (array $row) => array_merge(array_fill_keys(self::TEMPLATE_COLUMNS, ''), $row), $rows);
+    }
+
+    /** The first category's name in the default language, or blank. */
+    protected function firstCategory(): string
+    {
+        $taxonomy = Taxonomy::query()->where('handle', (string) config('commerce.catalog.category_taxonomy'))->first();
+        $term = $taxonomy === null ? null : Term::query()->with('translations')->where('taxonomy_id', $taxonomy->id)->orderBy('id')->first();
+        if ($term === null) {
+            return '';
+        }
+        $translation = $term->translations->firstWhere('locale', Locales::default()) ?? $term->translations->first();
+
+        return trim((string) $translation?->title);
     }
 
     /**
