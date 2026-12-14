@@ -19,6 +19,7 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Payments\Actions\ReviewPaymentConfirmation;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 use Sunrice\Commerce\Support\DomainException;
+use Sunrice\Commerce\Support\FileStream;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -67,17 +68,18 @@ class ConfirmationsController extends Controller
         $this->guard();
         abort_if($confirmation->proof_path === null || $confirmation->proof_disk === null, 404);
         $disk = Storage::disk($confirmation->proof_disk);
+        abort_unless($disk->exists($confirmation->proof_path), 404);
         if (str_ends_with(strtolower($confirmation->proof_path), '.pdf')) {
             // A download by default (COM-014); ?view=1 opens it in the browser's PDF viewer so staff can read it in
             // place (0.6.141). Either way it stays application/pdf (nosniff) in a sandbox: never a page of the panel.
-            return $disk->response($confirmation->proof_path, basename($confirmation->proof_path), [
+            return FileStream::response($disk, $confirmation->proof_path, basename($confirmation->proof_path), [
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
                 'Content-Security-Policy' => 'sandbox',
             ], request()->boolean('view') ? 'inline' : 'attachment');
         }
 
-        return $disk->response($confirmation->proof_path, null, [
+        return FileStream::response($disk, $confirmation->proof_path, null, [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "sandbox; default-src 'none'; img-src 'self'",
         ]);

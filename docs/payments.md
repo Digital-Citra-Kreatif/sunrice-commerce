@@ -225,7 +225,8 @@ has one configured. Proofs are stored on the private `commerce.payments.proof_di
 re-encoded with PHP GD or Imagick before saving) and deleted by `commerce:prune` after `proof_retention_days` (365).
 Staff with `commerce.payments.verify` open them at `admin/commerce/confirmations/{id}/proof`: images inline,
 PDFs as a download with `Content-Security-Policy: sandbox`, or inline (still sandboxed) with `?view=1` so the
-browser's PDF viewer shows them.
+browser's PDF viewer shows them. They stream through `Support\FileStream`, so they open on
+[restricted hosting](installation.md#restricted-hosting) where `fpassthru()` is disabled.
 
 `Payments\Actions\SubmitPaymentConfirmation` creates the `PaymentConfirmation` (`submitted`) and
 records the payment as **Awaiting confirmation**, which pauses its deadline. The customer is
