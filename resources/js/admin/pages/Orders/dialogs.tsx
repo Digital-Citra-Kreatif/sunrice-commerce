@@ -7,23 +7,27 @@ import { piecesText, quantityProblem, quantityValue, shipmentPayload, shippable,
  * Add a shipment: courier preset or free text, service, tracking. By default the parcel holds
  * everything left to ship (the server counts it); "Ship only some items" opens the lines for a
  * partial parcel. Lines of the same product carry a label, sets list their pieces.
+ *
+ * The lines are read once, when the dialog opens: saving reloads the order while the dialog is still
+ * mounted, and a line the parcel finished drops out of `order.items` — the form's rows must keep
+ * matching the lines they were made from (0.6.141: reading them again blanked the page).
  */
 export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData; couriers: Array<{ key: string; name: string }>; onClose: () => void }) {
     const { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Button, Input, Label } = ui;
-    const items = shippable(order.items);
+    const [items] = React.useState(() => shippable(order.items));
     const left = unitsLeft(items);
     // One line left (however many units): nothing to choose, the parcel takes it all.
     const canChoose = items.length > 1;
     const listId = React.useId();
     const defaults = () => items.map((i) => ({ order_item_id: i.id, quantity: String(i.unfulfilled) }));
     const form = inertia.useForm({
-        courier: couriers[0]?.key ?? '', courier_name: '', service: '', tracking_number: '',
+        courier: couriers[0]?.key ?? '', courier_name: '', service: '', tracking_number: '', cost: null as number | null,
         all: true, rows: defaults(),
     });
     const [checked, setChecked] = React.useState(false);
     const errors = form.errors as Record<string, string>;
     const selectClass = 'cm:h-9 cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm';
-    const problems = form.data.rows.map((row, index) => quantityProblem(row.quantity, items[index].unfulfilled));
+    const problems = form.data.rows.map((row, index) => quantityProblem(row.quantity, items[index]?.unfulfilled ?? 0));
     const nothing = !form.data.all && form.data.rows.every((row) => (quantityValue(row.quantity) ?? 0) === 0);
     const rowError = (index: number): string | null => {
         const problem = problems[index];
@@ -74,6 +78,9 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
                         {errors.courier_name && <p className="cm:text-sm cm:text-destructive">{errors.courier_name}</p>}</div>}
                     <div className="cm:grid cm:gap-1"><Label htmlFor="s-service">{t('Service')}</Label><Input id="s-service" placeholder={t('REG, YES…')} value={form.data.service} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('service', e.target.value)} /></div>
                     <div className="cm:grid cm:gap-1"><Label htmlFor="s-tracking">{t('Tracking number')}</Label><Input id="s-tracking" value={form.data.tracking_number} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('tracking_number', e.target.value)} /></div>
+                    <div className="cm:grid cm:gap-1"><Label htmlFor="s-cost">{t('Shipping cost (optional)')}</Label>
+                        <MoneyInput id="s-cost" value={form.data.cost} onChange={(v: number | null) => form.setData('cost', v)} invalid={!!errors.cost} />
+                        {errors.cost ? <p className="cm:text-sm cm:text-destructive">{errors.cost}</p> : <p className="cm:text-xs cm:text-muted-foreground">{t('What the courier charged for this parcel, for your records.')}</p>}</div>
                     <div role="group" aria-labelledby={`${listId}-label`} className="cm:grid cm:gap-2">
                         <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-x-3">
                             <span id={`${listId}-label`} className="cm:text-sm cm:font-medium">{t('In this parcel')}</span>

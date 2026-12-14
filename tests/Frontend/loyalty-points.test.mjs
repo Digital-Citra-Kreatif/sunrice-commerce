@@ -183,3 +183,13 @@ test('"Use max" fills the maximum and sends it like a typed change', () => {
     assert.equal(saving.textContent, 'Rp20.000');
     assert.ok(changes.includes('change'));
 });
+
+test('the order pages\' points card (pattern order-points) and parcels restyle from tokens and hide with their switch', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\[data-commerce-disable~="order-points"\] \[data-commerce-order-points\][^{]*\{ display: none; \}/);
+    assert.match(css, /\.commerce-order-points__earn \{[^}]*var\(--commerce-points-color/);
+    assert.match(css, /\.commerce-order-points__balance \{[^}]*var\(--commerce-line\)/);
+    for (const name of ['.commerce-shipments', '.commerce-shipment__head', '.commerce-shipment__facts', '.commerce-shipment__items']) {
+        assert.ok(css.includes(name), name);
+    }
+});

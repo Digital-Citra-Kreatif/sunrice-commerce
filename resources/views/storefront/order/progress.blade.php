@@ -1,6 +1,6 @@
 {{--
-    Where the order is (0.6.111): a horizontal step tracker (Orders\OrderProgress, $progress) with the shipments'
-    couriers and tracking links under it. Cancelled, failed, expired and refunded orders show their status and who
+    Where the order is (0.6.111): a horizontal step tracker (Orders\OrderProgress, $progress) with the order's parcels
+    under it (partials.order-shipments). Cancelled, failed, expired and refunded orders show their status and who
     cancelled instead. Quotes show their status pill only. $order, $progress.
 --}}
 @php($S = \Sunrice\Commerce\Orders\OrderStatus::class)
@@ -23,19 +23,8 @@
             @if ($cancelledText = $S::shopperCancellationText($order))<small class="commerce-order__cancelled">{{ $cancelledText }}</small>@endif
         </p>
     @endif
+    {{-- 0.6.141: each parcel in full (partials.order-shipments): status, courier, tracking, dates and what is in it. --}}
     @if ($shipments->isNotEmpty())
-        <ul class="commerce-order__shipments">
-            @foreach ($shipments as $shipment)
-                <li class="commerce-order__shipment">
-                    @include(\Sunrice\Commerce\Storefront\Layout::view('partials.icon'), ['name' => 'truck'])
-                    <span>{{ __('commerce::checkout.order.shipment', ['courier' => $shipment->courier_name ?? $shipment->courier]) }}@if (filled($shipment->service)) · {{ $shipment->service }}@endif</span>
-                    @if ($shipment->tracking_number)
-                        <span class="commerce-order__tracking">{{ __('commerce::checkout.order.tracking') }}:
-                            @if ($shipment->tracking_url)<a href="{{ $shipment->tracking_url }}" target="_blank" rel="noopener">{{ $shipment->tracking_number }}</a>@else<span>{{ $shipment->tracking_number }}</span>@endif
-                        </span>
-                    @endif
-                </li>
-            @endforeach
-        </ul>
+        @include(\Sunrice\Commerce\Storefront\Layout::view('partials.order-shipments'), ['order' => $order])
     @endif
 </section>

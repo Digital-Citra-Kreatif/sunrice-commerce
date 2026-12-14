@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.141 (2026-12-14)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (admin and theme files changed). Nothing to migrate.
+
+### Fixed
+
+- **Add shipment → Ship only some items could blank the order page.** Saving a parcel that finished a line reloaded the order while the dialog was still open; the dialog then read a line that was gone (`Cannot read properties of undefined (reading 'unfulfilled')`) and React unmounted the page. The dialog now keeps the lines it opened with.
+- **A PDF payment proof could only be downloaded.** The order page and the review dialog now offer **Open PDF proof** (`…/proof?view=1`: inline, still `sandbox` and `nosniff`) and **Download**. Photo proofs show as a thumbnail on the order's Payments card instead of a small "proof" link.
+
+### Added
+
+- **Every parcel in full.** `Orders\ShipmentDetails::for($order)` gives each parcel's courier, service, tracking number and link, carrier status and history, status, shipped and delivered dates, recipient, address, cost and items. The admin order page's Shipments card shows it all (with progress and the method the customer chose), and the storefront order page and My Account → order render it with the new `partials.order-shipments` (`.commerce-shipment*`). Add shipment takes an optional shipping cost.
+- **Points on the order.** `Loyalty\OrderPoints::for($order)`: what the order earned (or will, once completed), the first order bonus, the points it was paid with, and what refunds gave or took back. Customers see "You earned 858 points from this transaction." on the order and thank-you page and in My Account (`partials.order-points`, pattern `order-points`, switch `commerce.storefront.order_points` / `COMMERCE_ORDER_POINTS`); the admin order page has a Loyalty points card (`order.loyalty`).
+- **`can.add_shipment`** on the admin order page: Add shipment shows only when the order can take one (Processing, Completed or On hold, not a quote or trashed, shipping on).
+
 ## 0.6.140 (2026-12-10)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate or publish.

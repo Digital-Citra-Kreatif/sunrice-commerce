@@ -43,6 +43,7 @@ class Patterns
         'points-earn' => 'points_earn',
         'bundle-picker' => 'bundle_picker',
         'map-pin' => 'map_pins',
+        'order-points' => 'order_points',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */

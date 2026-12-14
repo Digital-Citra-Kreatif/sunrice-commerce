@@ -417,6 +417,8 @@ them on the same elements.
 | `commerce-address-card` | `__summary`, `__identity`, `__badges`, `__actions` | |
 | `commerce-points`, `commerce-downloads` | `commerce-points__summary`, `__card`, `__notes`, `__expiring`, `__expiry`, `__how`, `__rules`, `__history`, `__expires`; `commerce-downloads__name`, `__action` | My Account → Points |
 | `commerce-points-earn`, `commerce-points-use` | `commerce-points-earn__icon`; `commerce-points-use__amount`, `__max`, `__rules`, `__blocked`; `commerce-totals__points-earn` | "Earn N points" on the product page, the checkout's points section, "You'll earn N points" under the totals; tokens `--commerce-points-color`, `--commerce-points-icon` |
+| `commerce-shipments`, `commerce-shipment` | `commerce-shipment__head`, `__title`, `__facts`, `__items`, `__item`, `__qty`, `__track`; status pill `commerce-status--shipment-{shipped,in_transit,delivered,returned,cancelled,picked_up}` | Each parcel on the order page and My Account → order (`partials.order-shipments`): courier, tracking, carrier status, dates, recipient and address, its items |
+| `commerce-order-points` | `__earn`, `__worth`, `__balance` | The order's Loyalty points card (`partials.order-points`, pattern `order-points`) |
 | `commerce-wishlist` | `__item`, `__header` | **JS**: list pages reload after a removal |
 | `commerce-wishlist-share` | `__actions`, `__trigger`, `__status`, `__fallback`, `__panel`, `__note`, `__label`, `__link`, `__buttons`, `__copy`, `__native`, `__hint`, `__stop`, `__stop-ask`, `__confirm`, `__confirm-text`, `__dialog` | The Share action, Shared state and share dialog; `__copy[data-commerce-copied]` for two seconds after a copy |
 | `commerce-compare` | `__scroll`, `__product` | |
@@ -727,6 +729,7 @@ underneath takes over.
 | `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Shop → Loyalty → Expiry & display → Show "Earn N points" on product pages) |
 | `bundle-picker` | `storefront.bundle_picker` | A bundle's component choices (`bundle[position]` selects) stay, but picking one no longer updates the price, saving and worth in place; the bag prices the choice ([catalog.md](catalog.md#bundles)) |
 | `map-pin` | `storefront.map_pins` | No map pin on delivery addresses: no pin row, no map, and Use my location only fills the address (hidden without a geocoder) ([addresses.md](addresses.md#map-pins)) |
+| `order-points` | `storefront.order_points` | No Loyalty points card on the order page, the thank-you page and My Account → order ("You earned N points from this transaction", points used and given back) |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -793,6 +796,7 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Flash sale block, cards and countdown | `flash_sales` feature; per sale "show countdown", "show how much is sold", "announce it" | `.commerce-flash*`, `.commerce-countdown*`, `.commerce-card__flash` | `partials.flash-block`, `partials.flash-card`, `partials.flash-remind`, `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time), `data-zero`, `data-commerce-flash-remind` | `commerce.js` (0.6.43; server clock, zero actions; was an inline script) | OK (the partials are the override points) |
 | Bundle deal, contents and component picker (0.6.46) | `bundle_picker`; `data-commerce-disable="bundle-picker"` (the live update only; the deal line, contents and choices are product data) | `.commerce-bundle-deal*`, `.commerce-bundle-offer*`, `.commerce-badge--bundle`, `.commerce-bundle-contents*` (bag lines), `.commerce-bundle-sets*` (a component's page), `--commerce-bundle-save`, `--commerce-bundle-thumb` | `partials.bundle-savings`, `partials.bundle-items`, `partials.bundle-contents`, `product.bundles`, `partials.badges` | `data-commerce-bundle` (every combination's `price_formatted`, `savings`, `percent`, `worth_formatted`, `available`, `max`, `items`), `bundle[position]` on add to cart, `commerce:bundle`, `commerce:variant`, `ProductView::bundleSavings()`, `BundleOffers::for()`/`containing()`, `CartView::components()` | — | Done: [Bundle picker](#bundle-picker) |
 | Map pin on delivery addresses (0.6.70) | `map_pins`; `data-commerce-disable="map-pin"` | `.commerce-pin*`, `.commerce-pin__marker`, `--commerce-pin-map-height`, `--commerce-pin-radius`, `--commerce-pin-color`, `--commerce-pin-icon` | `partials.address-pin` (in `checkout.shipping-address` and `account.address-form`) | `data-commerce-pin` (`data-map`: the picker's settings), `data-commerce-pin-field`, `-status`, `-open`, `-remove`, `-panel`, `-map`, `-use`, `-cancel`; `window.CommerceMap.create()`; `POST account/addresses/locate` | — | Done: [Map pin](#map-pin) |
+| Loyalty points on an order (0.6.141) | `order_points`; `data-commerce-disable="order-points"` | `.commerce-order-points*`, `--commerce-points-color`, `--commerce-points-icon`, `--commerce-line` | `partials.order-points` (in `order.summary` and `account.order`) | `data-commerce-order-points`; `Loyalty\OrderPoints::for($order)` | — | Done: [Order points](#order-points) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
 | Bulk prices (quantity ladder, 0.6.37) | Only shown with bulk prices or pricing rules; `bulk_pricing`; `data-commerce-disable="bulk-pricing"` | `.commerce-tiers*` (`__row.is-active`, `__saving`, `__next`), `--commerce-tier-active`, `--commerce-tier-active-bg`, `--commerce-tier-note` | `partials.bulk-pricing` (rows cloned from its `<template data-commerce-tier-row>`) | `data-commerce-tiers` (the ladder JSON), the picker rows' `tiers`, `ProductView::tierLadder()`, `commerce:tier` | — | Done: [Bulk prices](#bulk-prices) |
 | Cart line bulk saving and nudge (0.6.37) | `bulk_pricing` | `.commerce-line-tier*` | `partials.cart-line-tier` (in `cart.line` and `partials.mini-cart-line`) | `CartView::lineTier()`, the cart JSON's `lines[].tier` | — | Done |
@@ -1209,6 +1213,20 @@ document.addEventListener('commerce:toast', (event) => {
   `leaflet`, `tiles`, `attribution`, `google_key`, `centre`, `locate`).
 - **Your own:** fill the three inputs from any picker; `window.CommerceMap.create(element, options)` (commerce-map.js)
   gives the bundled one. Rules and privacy: [addresses.md](addresses.md#map-pins).
+
+### Order points
+
+- **Off:** `'order_points' => false` (`COMMERCE_ORDER_POINTS=false`), or `data-commerce-disable="order-points"` around
+  the card. It is also absent with the Loyalty module off, on guest orders, and when the order neither earns nor used points.
+- **Data:** `Loyalty\OrderPoints::for($order)` gives `state` (`earned`, `pending` until the order completes, `none`),
+  `earn`/`earn_value`, `bonus`, `used`/`used_value`, `returned`, `revoked` and the customer's `balance`, or null.
+  The admin order page reads the same array as `order.loyalty`.
+- **Keep:** `@include(Layout::view('partials.order-points'), ['order' => $order])` in a copied order or account page;
+  the balance and "See your points" show only to the signed-in owner of the order.
+- **Parcels:** `@include(Layout::view('partials.order-shipments'), ['order' => $order, 'withRecipient' => true])`
+  renders every parcel from `Orders\ShipmentDetails::for($order)` (courier, service, tracking and its link,
+  carrier status, shipped/delivered dates, recipient, address, cost and the items in it); pass `parcels` to
+  render your own selection.
 
 ### Bundle picker
 

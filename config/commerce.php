@@ -277,6 +277,9 @@ return [
         // "Use my location" keeps the point and "Set pin on map" opens a lazily loaded map. The provider is
         // under commerce.maps.
         'map_pins' => (bool) env('COMMERCE_MAP_PINS', true),
+        // 0.6.141: the order pages' Loyalty points card (partials.order-points; loyalty module): "You earned 858 points
+        // from this transaction" (or will, once completed), the points the order used, and any given or taken back.
+        'order_points' => (bool) env('COMMERCE_ORDER_POINTS', true),
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and

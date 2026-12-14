@@ -18,6 +18,30 @@ export type PaymentConfirmation = {
     review_note: string | null;
 };
 
+/**
+ * A payment proof as staff read it: a photo shows in place (opens full size in a new tab); a PDF opens in the
+ * browser's PDF viewer (?view=1), or downloads (the proof URL itself). `compact` gives the small thumbnail of the order page's Payments card.
+ */
+export function ProofPreview({ url, pdf, alt, compact = false }: { url: string; pdf: boolean; alt: string; compact?: boolean }) {
+    const { Button } = ui;
+    if (pdf) {
+        return (
+            <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-2" data-proof="pdf">
+                <Button type="button" size="sm" variant="outline" asChild><a href={`${url}${url.includes('?') ? '&' : '?'}view=1`} target="_blank" rel="noopener noreferrer">{t('Open PDF proof')}</a></Button>
+                <Button type="button" size="sm" variant="ghost" asChild><a href={url} download>{t('Download')}</a></Button>
+            </span>
+        );
+    }
+
+    return (
+        <a href={url} target="_blank" rel="noopener noreferrer" data-proof="image" title={t('Open the proof full size')}
+            className={compact ? 'cm:block cm:size-16 cm:shrink-0 cm:overflow-hidden cm:rounded-md cm:border cm:bg-muted' : 'cm:block'}>
+            <img src={url} alt={alt} loading="lazy" decoding="async"
+                className={compact ? 'cm:size-full cm:object-cover' : 'cm:max-h-72 cm:w-full cm:rounded-md cm:border cm:bg-muted cm:object-contain'} />
+        </a>
+    );
+}
+
 export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: PaymentConfirmation }) {
     const { Button, Dialog, DialogTrigger, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, Label, Textarea } = ui;
     const [open, setOpen] = React.useState(false);
@@ -63,11 +87,8 @@ export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: P
                 </dl>
                 {c.note && <p className="cm:whitespace-pre-line cm:text-sm cm:text-muted-foreground">{c.note}</p>}
                 {c.review_note && <p className="cm:text-sm">{t('Rejection reason')} · {c.review_note}</p>}
-                {c.proof_url ? (
-                    <a href={c.proof_url} target="_blank" rel="noopener noreferrer" className="cm:text-sm cm:underline">
-                        {c.proof_is_pdf ? t('Open PDF proof') : <img src={c.proof_url} alt={t('Transfer proof for :number', { number: c.order.number })} className="cm:max-h-56 cm:w-full cm:rounded-md cm:border cm:object-contain" />}
-                    </a>
-                ) : <p className="cm:text-sm cm:text-muted-foreground">{t('No proof attached.')}</p>}
+                {c.proof_url ? <ProofPreview url={c.proof_url} pdf={c.proof_is_pdf} alt={t('Transfer proof for :number', { number: c.order.number })} />
+                    : <p className="cm:text-sm cm:text-muted-foreground">{t('No proof attached.')}</p>}
                 {pending && rejecting && (
                     <label className="cm:grid cm:gap-2 cm:text-sm">
                         <span>{t('Reason sent to the customer')}</span>

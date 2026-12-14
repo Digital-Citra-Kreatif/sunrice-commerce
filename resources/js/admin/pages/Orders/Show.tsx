@@ -2,11 +2,12 @@ import { React, adminUrl, inertia, panelLocale, t, ui, useBreadcrumbs } from '..
 import { api } from '../../lib/api';
 import { AdminCard, CardFolds } from '../../components/Card';
 import { PageHeader } from '../../components/PageHeader';
-import { PaymentConfirmationDialog } from '../../components/PaymentConfirmationDialog';
+import { PaymentConfirmationDialog, ProofPreview } from '../../components/PaymentConfirmationDialog';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useCommerceShared } from '../../lib/store';
 import { ShipmentDialog, RefundDialog } from './dialogs';
+import { LoyaltyCard, ShipmentsCard, loyaltySummary } from './cards';
 import type { OrderItemRow, OrderPageProps, PinThumbnail } from './types';
 import { formatDateTime } from '../../lib/dates';
 import { orderBadges } from '../../lib/orderBadges';
@@ -77,7 +78,7 @@ export default function OrderShow(props: OrderPageProps) {
                     {can.picked_up && <Button variant="outline" onClick={async () => {
                         if (await confirm({ title: t('Mark everything left as picked up by the customer?'), confirmLabel: t('Mark picked up') })) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true });
                     }}>{t('Mark picked up')}</Button>}
-                    {can.shipments && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>{t('Add shipment')}</Button>}
+                    {can.add_shipment && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>{t('Add shipment')}</Button>}
                 </>}
                 primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? t('Edit quote') : t('Send a quote')}</Link></Button> : undefined}
                 menu={[
@@ -137,9 +138,15 @@ export default function OrderShow(props: OrderPageProps) {
                                     </div>
                                 ))}
                                 {order.confirmations.map((c) => (
-                                    <div key={c.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:border-dashed cm:p-3">
-                                        <span>{t('Confirmation from :sender', { sender: c.sender_name + (c.sender_bank ? ` (${c.sender_bank})` : '') })} · {c.amount}
-                                            {c.proof_url && <> · <a href={c.proof_url} target="_blank" rel="noreferrer" className="cm:underline">{t('proof')}</a></>}</span>
+                                    <div key={c.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-3 cm:rounded-md cm:border cm:border-dashed cm:p-3" data-confirmation={c.id}>
+                                        <span className="cm:flex cm:min-w-0 cm:items-center cm:gap-3">
+                                            {c.proof_url && !c.proof_is_pdf && <ProofPreview url={c.proof_url} pdf={false} compact alt={t('Transfer proof for :number', { number: order.number })} />}
+                                            <span className="cm:grid cm:min-w-0 cm:gap-1">
+                                                <span>{t('Confirmation from :sender', { sender: c.sender_name + (c.sender_bank ? ` (${c.sender_bank})` : '') })} · {c.amount}</span>
+                                                {c.proof_url && c.proof_is_pdf && <ProofPreview url={c.proof_url} pdf alt={t('Transfer proof for :number', { number: order.number })} />}
+                                                {!c.proof_url && <span className="cm:text-xs cm:text-muted-foreground">{t('No proof attached.')}</span>}
+                                            </span>
+                                        </span>
                                         <span className="cm:flex cm:items-center cm:gap-2">
                                             <StatusBadge tone={c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'error' : 'warning'}>{c.status}</StatusBadge>
                                             {c.review && <PaymentConfirmationDialog confirmation={c.review} />}
@@ -149,20 +156,14 @@ export default function OrderShow(props: OrderPageProps) {
                         </AdminCard>
                     )}
 
-                    {order.shipments.length > 0 && (
-                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: count(order.shipments.length) })} · ${order.fulfillment_label}`} contentClassName="cm:grid cm:gap-2 cm:text-sm">
-                                {order.shipments.map((s) => (
-                                    <div key={s.id} className="cm:grid cm:gap-1 cm:rounded-md cm:border cm:p-3">
-                                        <div className="cm:flex cm:items-center cm:justify-between">
-                                            <span className="cm:font-medium">{s.courier}{s.service ? ` ${s.service}` : ''}{s.tracking_number && <> · {s.tracking_url ? <a href={s.tracking_url} target="_blank" rel="noreferrer" className="cm:underline">{s.tracking_number}</a> : s.tracking_number}</>}</span>
-                                            <StatusBadge tone={tone(s.status)}>{s.status.replace(/_/g, ' ')}</StatusBadge>
-                                        </div>
-                                        <p className="cm:text-xs cm:text-muted-foreground">{s.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')} · {t('shipped :date', { date: dateTime(s.shipped_at) })}{s.delivered_at ? ' · ' + t('delivered :date', { date: dateTime(s.delivered_at) }) : ''}</p>
-                                        {can.shipments && s.status !== 'delivered' && (
-                                            <div><Button size="sm" variant="outline" onClick={() => router.post(adminUrl(`${base}/shipments/${s.id}/delivered`), {}, { preserveScroll: true })}>{t('Mark delivered')}</Button></div>
-                                        )}
-                                    </div>
-                                ))}
+                    {order.shipping_progress !== null && !order.pickup && order.type === 'order' && (order.shipments.length > 0 || can.add_shipment) && (
+                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: count(order.shipments.length) })} · ${order.fulfillment_label}`}>
+                            <ShipmentsCard order={order} canManage={can.shipments} canAdd={can.add_shipment} onAdd={() => setShipping(true)} />
+                        </AdminCard>
+                    )}
+                    {order.pickup && order.shipments.length > 0 && (
+                        <AdminCard id="shipments" collapsible title={t('Pickups')} summary={order.fulfillment_label}>
+                            <ShipmentsCard order={order} canManage={false} canAdd={false} onAdd={() => setShipping(true)} />
                         </AdminCard>
                     )}
 
@@ -273,6 +274,11 @@ export default function OrderShow(props: OrderPageProps) {
                                 </div>
                             )}
                     </AdminCard>
+                    {order.loyalty && (
+                        <AdminCard id="loyalty" collapsible title={t('Loyalty points')} summary={loyaltySummary(order.loyalty)}>
+                            <LoyaltyCard loyalty={order.loyalty} customerHref={order.customer.href} />
+                        </AdminCard>
+                    )}
                 </div>
             </div>
             </CardFolds>

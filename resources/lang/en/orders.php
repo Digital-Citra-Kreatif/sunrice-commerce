@@ -43,6 +43,18 @@ return [
         'partly_picked_up' => 'Partly picked up',
         'picked_up' => 'Picked up',
     ],
+    // A parcel's state (Orders\ShipmentDetails), admin and storefront.
+    'shipment_status' => [
+        'shipped' => 'Shipped',
+        'in_transit' => 'In transit',
+        'delivered' => 'Delivered',
+        'returned' => 'Returned',
+        'cancelled' => 'Cancelled',
+        'picked_up' => 'Picked up',
+    ],
+    'shipment' => [
+        'removed_item' => 'Removed item',
+    ],
     'cancellation' => [
         'customer' => 'Cancelled by you on :date.',
         'store' => 'Cancelled by the store on :date.',

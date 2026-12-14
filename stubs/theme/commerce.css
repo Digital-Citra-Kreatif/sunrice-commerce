@@ -1203,6 +1203,41 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-order__shipments .commerce-icon { width: 18px; height: 18px; flex: none; }
 .commerce-order__tracking { color: var(--commerce-muted); }
 .commerce-order__tracking a { color: var(--commerce-fg); font-weight: 600; }
+/* 0.6.141: each parcel in full (partials.order-shipments): status, courier, tracking, dates, what is in it. */
+.commerce-shipments { display: grid; gap: 12px; margin: 16px 0 0; padding: 16px 0 0; border-top: 1px solid var(--commerce-line); font-size: 14px; }
+.commerce-account-order__box .commerce-shipments { border-top: 0; padding-top: 0; }
+.commerce-shipment { min-width: 0; padding: 14px 16px; border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); }
+.commerce-shipment--delivered { border-color: color-mix(in srgb, #145c2a 30%, var(--commerce-line)); }
+.commerce-shipment__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.commerce-shipment__head .commerce-icon { width: 18px; height: 18px; flex: none; }
+.commerce-shipment__title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
+.commerce-status--shipment-delivered { background: #e6f4ea; color: #145c2a; }
+.commerce-status--shipment-shipped, .commerce-status--shipment-in_transit { background: #e8eef7; color: #1d3f72; }
+.commerce-status--shipment-returned, .commerce-status--shipment-cancelled { background: #f0f0f0; color: var(--commerce-muted); }
+.commerce-shipment__facts { display: grid; gap: 6px; margin: 12px 0 0; }
+.commerce-shipment__facts > div { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); align-items: center; gap: 12px; }
+.commerce-shipment__facts dt { color: var(--commerce-muted); font-size: 13px; }
+.commerce-shipment__facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.commerce-shipment__facts address { font-style: normal; }
+.commerce-shipment__number { font-weight: 600; font-variant-numeric: tabular-nums; }
+.commerce-shipment__items { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--commerce-line); }
+.commerce-shipment__items h4 { margin: 0 0 6px; color: var(--commerce-muted); font-size: 13px; font-weight: 600; }
+.commerce-shipment__items ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.commerce-shipment__items li { display: flex; gap: 6px; }
+.commerce-shipment__items small { color: var(--commerce-muted); font-size: 13px; }
+.commerce-shipment__qty { flex: none; font-variant-numeric: tabular-nums; color: var(--commerce-muted); }
+@media (max-width: 520px) { .commerce-shipment__facts > div { grid-template-columns: 1fr; gap: 0; } }
+/* 0.6.141: the order pages' Loyalty points card (partials.order-points; pattern order-points). */
+.commerce-order-points { display: grid; gap: 6px; }
+.commerce-order-points p { margin: 0; }
+.commerce-order-points h2 { margin-bottom: 4px; }
+.commerce-order-points__earn { display: flex; gap: 8px; align-items: flex-start; color: var(--commerce-points-color, inherit); }
+.commerce-order-points__earn .commerce-points-earn__icon { margin-top: 1px; }
+.commerce-order-points__worth { padding-left: 26px; font-size: 13px; }
+.commerce-order-points__worth + p { margin-top: 6px !important; }
+.commerce-order-points__balance { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px !important; padding-top: 10px; border-top: 1px solid var(--commerce-line); }
+.commerce-account-order__box + .commerce-order-points, .commerce-order-points + .commerce-account-order__box { margin-top: 24px; }
+[data-commerce-disable~="order-points"] [data-commerce-order-points], html[data-commerce-disable~="order-points"] [data-commerce-order-points] { display: none; }
 .commerce-order-lines { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--commerce-line); }
 .commerce-order-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--commerce-line); font-size: 14px; }
 .commerce-order-line__thumb { display: block; width: 64px; aspect-ratio: 4 / 5; background: var(--commerce-surface); overflow: hidden; }

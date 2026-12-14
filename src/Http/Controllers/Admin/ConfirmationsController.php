@@ -68,10 +68,13 @@ class ConfirmationsController extends Controller
         abort_if($confirmation->proof_path === null || $confirmation->proof_disk === null, 404);
         $disk = Storage::disk($confirmation->proof_disk);
         if (str_ends_with(strtolower($confirmation->proof_path), '.pdf')) {
-            return $disk->download($confirmation->proof_path, basename($confirmation->proof_path), [
+            // A download by default (COM-014); ?view=1 opens it in the browser's PDF viewer so staff can read it in
+            // place (0.6.141). Either way it stays application/pdf (nosniff) in a sandbox: never a page of the panel.
+            return $disk->response($confirmation->proof_path, basename($confirmation->proof_path), [
+                'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
                 'Content-Security-Policy' => 'sandbox',
-            ]);
+            ], request()->boolean('view') ? 'inline' : 'attachment');
         }
 
         return $disk->response($confirmation->proof_path, null, [

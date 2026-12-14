@@ -566,5 +566,16 @@ return [
         'earn_min' => 'Earn :points points on orders from :amount',
         'earn_note' => 'Loyalty points for members: 1 point is worth :value on a next order.',
         'order' => 'You’ll earn :points points with this order.',
+        // The order pages' points card (partials.order-points, Loyalty\OrderPoints).
+        'order_title' => 'Loyalty points',
+        'order_earned' => 'You earned :points points from this transaction.',
+        'order_pending' => 'You’ll earn :points points from this transaction once the order is completed.',
+        'order_worth' => 'Worth :value on a next order.',
+        'order_bonus' => 'Plus :points bonus points for your first order.',
+        'order_used' => 'You used :points points (:value) on this order.',
+        'order_returned' => ':points points went back to your balance.',
+        'order_revoked' => ':points points were taken back after a refund.',
+        'order_balance' => 'Your balance: :points points',
+        'order_link' => 'See your points',
     ],
 ];

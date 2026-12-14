@@ -1,7 +1,7 @@
 {{--
     The order page's aside (0.6.111), sticky beside the items on desktop, after them on phones: the totals
     (partials.order-totals, with paid and balance due while a deposit leaves some to pay) and one Payment card
-    (method, state, paid date). How to pay an unpaid order stays in the main column (partials.order-payment).
+    (method, state, paid date), then (0.6.141) the Loyalty points card (partials.order-points). How to pay an unpaid order stays in the main column (partials.order-payment).
     $order.
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
@@ -21,4 +21,5 @@
             </p>
         </section>
     @endunless
+    @include($L::view('partials.order-points'), ['order' => $order])
 </aside>

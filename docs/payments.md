@@ -223,6 +223,9 @@ account; without an order key it goes to My Account → Orders.
 The form has a honeypot, a rate limit of 10 an hour per order and IP, and a captcha when Sunrice
 has one configured. Proofs are stored on the private `commerce.payments.proof_disk` (images are
 re-encoded with PHP GD or Imagick before saving) and deleted by `commerce:prune` after `proof_retention_days` (365).
+Staff with `commerce.payments.verify` open them at `admin/commerce/confirmations/{id}/proof`: images inline,
+PDFs as a download with `Content-Security-Policy: sandbox`, or inline (still sandboxed) with `?view=1` so the
+browser's PDF viewer shows them.
 
 `Payments\Actions\SubmitPaymentConfirmation` creates the `PaymentConfirmation` (`submitted`) and
 records the payment as **Awaiting confirmation**, which pauses its deadline. The customer is

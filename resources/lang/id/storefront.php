@@ -561,5 +561,16 @@ return [
         'earn' => 'Dapat :points poin',
         'earn_note' => 'Poin loyalitas untuk member: 1 poin bernilai :value di pesanan berikutnya.',
         'order' => 'Anda akan mendapat :points poin dari pesanan ini.',
+        // Kartu poin di halaman pesanan (partials.order-points, Loyalty\OrderPoints).
+        'order_title' => 'Poin loyalitas',
+        'order_earned' => 'Anda mendapat :points poin dari transaksi ini.',
+        'order_pending' => 'Anda akan mendapat :points poin dari transaksi ini setelah pesanan selesai.',
+        'order_worth' => 'Senilai :value untuk pesanan berikutnya.',
+        'order_bonus' => 'Ditambah :points poin bonus untuk pesanan pertama Anda.',
+        'order_used' => 'Anda memakai :points poin (:value) untuk pesanan ini.',
+        'order_returned' => ':points poin dikembalikan ke saldo Anda.',
+        'order_revoked' => ':points poin ditarik kembali karena refund.',
+        'order_balance' => 'Saldo Anda: :points poin',
+        'order_link' => 'Lihat poin Anda',
     ],
 ];

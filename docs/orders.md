@@ -182,8 +182,16 @@ The order page shows, by panel:
   and every adjustment with its label and code.
 - **Customer**: name, email, phone, account or not (a manual order for an email without one), link to the customer.
 - **Addresses**, shipping method, pickup location, customer note, dropshipper and extra fields.
-- **Payments** and **payment confirmations** (with the proof for `commerce.payments.verify`).
-- **Shipments**, **refunds**, **downloads** (digital access, which staff can manage).
+- **Payments** and **payment confirmations** (with the proof for `commerce.payments.verify`: a photo shows as a
+  thumbnail that opens full size; a PDF has **Open PDF proof**, read in the browser, and **Download**).
+- **Shipments**: how many units are shipped and left, the method the customer chose, then each parcel in full
+  (`Orders\ShipmentDetails::for($order)`): courier and service, tracking number (copy) and link, carrier status,
+  shipped and delivered dates, recipient, address, cost and the items in it with SKU and "x of y ordered", the
+  tracking history, and **Mark delivered**.
+- **Loyalty points** (Loyalty module on, the order has a customer): points earned, or to earn on completion,
+  the first order bonus, points the order was paid with, points given back and taken back after refunds, and the
+  customer's balance (`Loyalty\OrderPoints::for($order)`, prop `order.loyalty`).
+- **Refunds**, **downloads** (digital access, which staff can manage).
 - **Documents**: invoice, packing slip or quotation.
 - **Timeline**: newest first.
 - Extension panels registered with `Commerce::registerOrderPanel()`.
@@ -214,7 +222,7 @@ Actions, each with its permission:
 | Edit addresses | `commerce.orders.edit` | Until something has shipped. |
 | Edit items | `commerce.orders.edit` | See [Editing unpaid orders](#editing-unpaid-orders). |
 | Send payment link | `commerce.orders.edit` | Open unpaid orders with a total. Emails "payment link". |
-| Add a shipment | `commerce.shipments.manage` | Shipping on and something to ship. |
+| Add a shipment | `commerce.shipments.manage` | Shipping on, the order Processing, Completed or On hold (not a quote, not in the trash) and something to ship (`can.add_shipment`). |
 | Record a refund | `commerce.orders.refund` | Something paid and not refunded. |
 | Trash, restore, delete for good | `commerce.orders.delete` | See [Trash](#trash). |
 | Price a quote | `commerce.quotes.respond` | Requested or Quoted quotes. |
@@ -287,7 +295,10 @@ open) opens one row per order line with a quantity defaulting to what's left (0 
 show under the row); pressing it again goes back to all. The choice appears only when two or more
 lines are left: with a single line left, however many units, the parcel shows just that item
 ("Aruna Dining Chair · Natural Teak × 11") and saving ships all of it. The Add shipment
-button is hidden once nothing is left to ship (and on pickup orders, which use Picked up).
+button is hidden once nothing is left to ship (and on pickup orders, which use Picked up). An optional
+**Shipping cost** records what the courier charged for the parcel. The dialog keeps the lines it opened
+with while it saves, so the reload after a parcel that finishes a line can't leave it reading lines
+that are gone (before 0.6.141 that blanked the page).
 
 Fulfilment is tracked per order line (`fulfilled_quantity`), so two lines of the same product
 and variant stay two rows. They come from checkout, for example a flash sale's per-customer

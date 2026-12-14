@@ -2,7 +2,8 @@
     One of the customer's orders. $order, $payment, $downloads, $canCancel, $invoiceUrl, $thumbnails
     (order item id => photo url), $returns (return requests) and $returnable (order item id => quantity, or null).
     A header (number, date), the states, what to do next (payment), the items with their photos and
-    the totals, delivery, then the actions and returns.
+    the totals, the loyalty points (partials.order-points), delivery with each parcel (partials.order-shipments), then the
+    actions and returns.
 --}}
 @extends(\Sunrice\Commerce\Storefront\Layout::view('account.layout'))
 
@@ -33,6 +34,7 @@
         <h2 id="account-order-items">{{ __('commerce::account.orders.items') }}</h2>
         @include($L::view('partials.order-items'), ['order' => $order, 'thumbnails' => $thumbnails ?? []])
     </section>
+    @include($L::view('partials.order-points'), ['order' => $order])
     @if ($order->shipping_address || $order->meta('pickup') || $order->shipments->isNotEmpty())
         <section class="commerce-account-order__box" aria-labelledby="account-order-delivery">
             <h2 id="account-order-delivery">{{ __('commerce::account.orders.delivery') }}</h2>
@@ -43,10 +45,10 @@
             @elseif ($order->meta('pickup'))
                 <p>{{ __('commerce::checkout.order.pickup') }}: {{ $order->meta('pickup.name') }}<br>{{ $order->meta('pickup.address') }}</p>
             @endif
-            @foreach ($order->isPickup() ? [] : $order->shipments as $shipment)
-                <p>{{ __('commerce::checkout.order.shipment', ['courier' => $shipment->courier_name ?? $shipment->courier]) }}
-                    @if ($shipment->tracking_number) · @if ($shipment->tracking_url)<a href="{{ $shipment->tracking_url }}" target="_blank" rel="noopener">{{ $shipment->tracking_number }}</a>@else{{ $shipment->tracking_number }}@endif @endif</p>
-            @endforeach
+            {{-- 0.6.141: each parcel in full: status, courier, tracking, dates and what is in it. --}}
+            @unless ($order->isPickup())
+                @include($L::view('partials.order-shipments'), ['order' => $order])
+            @endunless
         </section>
     @endif
     <div class="commerce-order__actions">
