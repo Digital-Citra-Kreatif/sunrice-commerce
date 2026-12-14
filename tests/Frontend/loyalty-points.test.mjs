@@ -183,3 +183,31 @@ test('"Use max" fills the maximum and sends it like a typed change', () => {
     assert.equal(saving.textContent, 'Rp20.000');
     assert.ok(changes.includes('change'));
 });
+
+test('the order pages\' points card (pattern order-points) and parcels restyle from tokens and hide with their switch', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\[data-commerce-disable~="order-points"\] \[data-commerce-order-points\][^{]*\{ display: none; \}/);
+    assert.match(css, /\.commerce-order-points__earn \{[^}]*var\(--commerce-points-color/);
+    assert.match(css, /\.commerce-order-points__balance \{[^}]*var\(--commerce-line\)/);
+    for (const name of ['.commerce-shipments', '.commerce-shipment__head', '.commerce-shipment__facts', '.commerce-shipment__items']) {
+        assert.ok(css.includes(name), name);
+    }
+});
+
+test('the order pages lay out in a main and a side column from tokens, the side column after the items on phones (0.6.141)', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-order__layout \{[^}]*gap: var\(--commerce-order-gap/);
+    assert.match(css, /\.commerce-order__main \{[^}]*gap: var\(--commerce-order-gap/);
+    assert.match(css, /@media \(max-width: 1023px\) \{[\s\S]*?> \.commerce-order__main \{ display: contents; \}[\s\S]*?\.commerce-order__main > :is\(\.commerce-order__shipments-box, \.commerce-order__details\) \{ order: 2; \}/);
+    assert.match(css, /\.commerce-account-order \{[^}]*container-type: inline-size/);
+    assert.match(css, /@container \(min-width: 760px\) \{\s*\.commerce-account-order__layout \{ grid-template-columns:/);
+    assert.match(css, /@container \(max-width: 759px\) \{\s*\.commerce-account-order__main \{ display: contents; \}/);
+    assert.match(css, /\.commerce-order-facts \{[^}]*border-bottom: 1px solid var\(--commerce-line\)/);
+    assert.match(css, /\.commerce-shipment \{[^}]*padding: var\(--commerce-shipment-space, 20px\) 0; border-top: 1px solid var\(--commerce-line\)/);
+    assert.match(css, /\.commerce-shipment__facts \{[^}]*var\(--commerce-shipment-fact-width, 180px\)/);
+});
+
+test('the order pages\' Shipments section hides with its switch (pattern order-shipments)', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\[data-commerce-disable~="order-shipments"\] \[data-commerce-order-shipments\][^{]*\{ display: none; \}/);
+});

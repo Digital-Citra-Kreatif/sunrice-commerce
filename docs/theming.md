@@ -278,6 +278,21 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-reviews-dialog-radius` | `var(--commerce-radius)` | The All reviews dialog's corners on wider screens (on phones it fills the screen, square) | `12px` |
 | `--commerce-reviews-busy-opacity` | `.5` (unset) | The All reviews dialog's page while the next one loads (`[aria-busy="true"]`) | `.3` |
 
+### Order pages
+
+The order and thank-you page, and My Account → order (0.6.141). All optional; unset they give the values shown.
+
+| Token | Default | Controls | Example |
+| --- | --- | --- | --- |
+| `--commerce-order-gap` | `clamp(20px, 3vw, 32px)` | Space between the page's sections and its two columns (order page and My Account → order) | `40px` |
+| `--commerce-order-aside-gap` | `16px` | Space between the side column's cards (summary, payment, points) | `24px` |
+| `--commerce-order-aside-width` | `clamp(360px, 34vw, 440px)` | The order page's side column on desktop | `400px` |
+| `--commerce-account-order-side-width` | `minmax(260px, 34%)` | My Account → order's side column, once its content is 760px wide | `300px` |
+| `--commerce-order-card-padding` | `clamp(16px, 3vw, 24px)` | Inside the summary, payment and points cards | `28px` |
+| `--commerce-order-facts-space` | `20px` | Space between the order's facts and the totals in the summary | `24px` |
+| `--commerce-shipment-space` | `20px` | Space between parcels in the Shipments section | `28px` |
+| `--commerce-shipment-fact-width` | `180px` | Narrowest column of a parcel's facts (courier, tracking, status, dates) before they wrap | `220px` |
+
 ### Set by Commerce
 
 | Token | Set on | Value |
@@ -412,11 +427,16 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-order` | `__title`, `__thanks`, `__items`, `__payment`, `__shipment`, `__address`, `__actions` | Order and quote pages |
+| `commerce-order` layout (0.6.141) | `__hero` (short header: thank-you or "Order …", and the actions), `__layout`, `__main`, `__aside`, `__summary`, `__card`, `__shipments-box`, `__details`, `__box-head`, `__box-note` | Main column: tracker, how to pay, items, shipments, delivery. Side column: summary (facts + totals), payment, points. On phones the side column follows the items |
+| `commerce-order-facts` | `__number`, `__placed`, `__status`, `__email` (one row each, `dt`/`dd`) | The order's facts at the top of the summary (`partials.order-facts`), on the order page and My Account → order |
+| `commerce-account-order` | `__layout`, `__main`, `__side`, `__box`, `__summary`, `__shipments`, `__delivery`, `__actions` | My Account → order: two columns once its content is 760px wide (container query), one column when narrow with the side column after the items |
 | `commerce-payment` | `__amount`, `__accounts`, `__steps`, `__note`, `__confirm`, `--with-image` | Payment instructions |
 | `commerce-account` | `__page`, `__card`, `__links` | |
 | `commerce-address-card` | `__summary`, `__identity`, `__badges`, `__actions` | |
 | `commerce-points`, `commerce-downloads` | `commerce-points__summary`, `__card`, `__notes`, `__expiring`, `__expiry`, `__how`, `__rules`, `__history`, `__expires`; `commerce-downloads__name`, `__action` | My Account → Points |
 | `commerce-points-earn`, `commerce-points-use` | `commerce-points-earn__icon`; `commerce-points-use__amount`, `__max`, `__rules`, `__blocked`; `commerce-totals__points-earn` | "Earn N points" on the product page, the checkout's points section, "You'll earn N points" under the totals; tokens `--commerce-points-color`, `--commerce-points-icon` |
+| `commerce-shipments`, `commerce-shipment` | `commerce-shipment__head`, `__title`, `__facts`, `__items`, `__item`, `__qty`, `__track`; status pill `commerce-status--shipment-{shipped,in_transit,delivered,returned,cancelled,picked_up}` | Each parcel on the order page and My Account → order (`partials.order-shipments`): courier, tracking, carrier status, dates, recipient and address, its items |
+| `commerce-order-points` | `__earn`, `__worth`, `__balance` | The order's Loyalty points card (`partials.order-points`, pattern `order-points`) |
 | `commerce-wishlist` | `__item`, `__header` | **JS**: list pages reload after a removal |
 | `commerce-wishlist-share` | `__actions`, `__trigger`, `__status`, `__fallback`, `__panel`, `__note`, `__label`, `__link`, `__buttons`, `__copy`, `__native`, `__hint`, `__stop`, `__stop-ask`, `__confirm`, `__confirm-text`, `__dialog` | The Share action, Shared state and share dialog; `__copy[data-commerce-copied]` for two seconds after a copy |
 | `commerce-compare` | `__scroll`, `__product` | |
@@ -727,6 +747,8 @@ underneath takes over.
 | `points-earn` | `storefront.points_earn` | No "Earn N points" on product pages and no "You'll earn N points" under the cart and checkout totals (also off with Shop → Loyalty → Expiry & display → Show "Earn N points" on product pages) |
 | `bundle-picker` | `storefront.bundle_picker` | A bundle's component choices (`bundle[position]` selects) stay, but picking one no longer updates the price, saving and worth in place; the bag prices the choice ([catalog.md](catalog.md#bundles)) |
 | `map-pin` | `storefront.map_pins` | No map pin on delivery addresses: no pin row, no map, and Use my location only fills the address (hidden without a geocoder) ([addresses.md](addresses.md#map-pins)) |
+| `order-points` | `storefront.order_points` | No Loyalty points card on the order page, the thank-you page and My Account → order ("You earned N points from this transaction", points used and given back) |
+| `order-shipments` | `storefront.order_shipments` | No Shipments section on the order page and My Account → order: no heading, no parcels, no space kept (the step tracker and the Delivery card stay) |
 
 **On some pages only.** Put the names in `data-commerce-disable` on `<html>`, `<body>` or any
 element around the pattern. `commerce.js` skips it there, and `commerce.css` hides the bottom
@@ -793,6 +815,8 @@ replaces it today, and what is still missing. "Feature" switches are the store's
 | Flash sale block, cards and countdown | `flash_sales` feature; per sale "show countdown", "show how much is sold", "announce it" | `.commerce-flash*`, `.commerce-countdown*`, `.commerce-card__flash` | `partials.flash-block`, `partials.flash-card`, `partials.flash-remind`, `partials.flash-sale`, `partials.countdown`, `<x-commerce::flash-sale>` | `data-commerce-countdown` (ISO time), `data-zero`, `data-commerce-flash-remind` | `commerce.js` (0.6.43; server clock, zero actions; was an inline script) | OK (the partials are the override points) |
 | Bundle deal, contents and component picker (0.6.46) | `bundle_picker`; `data-commerce-disable="bundle-picker"` (the live update only; the deal line, contents and choices are product data) | `.commerce-bundle-deal*`, `.commerce-bundle-offer*`, `.commerce-badge--bundle`, `.commerce-bundle-contents*` (bag lines), `.commerce-bundle-sets*` (a component's page), `--commerce-bundle-save`, `--commerce-bundle-thumb` | `partials.bundle-savings`, `partials.bundle-items`, `partials.bundle-contents`, `product.bundles`, `partials.badges` | `data-commerce-bundle` (every combination's `price_formatted`, `savings`, `percent`, `worth_formatted`, `available`, `max`, `items`), `bundle[position]` on add to cart, `commerce:bundle`, `commerce:variant`, `ProductView::bundleSavings()`, `BundleOffers::for()`/`containing()`, `CartView::components()` | — | Done: [Bundle picker](#bundle-picker) |
 | Map pin on delivery addresses (0.6.70) | `map_pins`; `data-commerce-disable="map-pin"` | `.commerce-pin*`, `.commerce-pin__marker`, `--commerce-pin-map-height`, `--commerce-pin-radius`, `--commerce-pin-color`, `--commerce-pin-icon` | `partials.address-pin` (in `checkout.shipping-address` and `account.address-form`) | `data-commerce-pin` (`data-map`: the picker's settings), `data-commerce-pin-field`, `-status`, `-open`, `-remove`, `-panel`, `-map`, `-use`, `-cancel`; `window.CommerceMap.create()`; `POST account/addresses/locate` | — | Done: [Map pin](#map-pin) |
+| Loyalty points on an order (0.6.141) | `order_points`; `data-commerce-disable="order-points"` | `.commerce-order-points*`, `--commerce-points-color`, `--commerce-points-icon`, `--commerce-line` | `partials.order-points` (in `order.summary` and `account.order`) | `data-commerce-order-points`; `Loyalty\OrderPoints::for($order)` | — | Done: [Order points](#order-points) |
+| Parcels on an order (0.6.141) | `order_shipments`; `data-commerce-disable="order-shipments"` | `.commerce-shipment*`, `.commerce-order__shipments-box`, `--commerce-shipment-space`, `--commerce-shipment-fact-width` | `order.shipments`, `partials.order-shipments` (also in `account.order`) | `data-commerce-order-shipments`, `data-commerce-shipments`, `data-commerce-shipment`; `Orders\ShipmentDetails::for($order)` | — | Done: [Order points](#order-points) (Parcels) |
 | Recommendations (upsells, related) | Leave the product fields empty | `.commerce-related*` | `product.upsells`, `product.related`, `partials.recommendations` | The product's `upsells` and `related_products` values | No store-wide switch | To do |
 | Bulk prices (quantity ladder, 0.6.37) | Only shown with bulk prices or pricing rules; `bulk_pricing`; `data-commerce-disable="bulk-pricing"` | `.commerce-tiers*` (`__row.is-active`, `__saving`, `__next`), `--commerce-tier-active`, `--commerce-tier-active-bg`, `--commerce-tier-note` | `partials.bulk-pricing` (rows cloned from its `<template data-commerce-tier-row>`) | `data-commerce-tiers` (the ladder JSON), the picker rows' `tiers`, `ProductView::tierLadder()`, `commerce:tier` | — | Done: [Bulk prices](#bulk-prices) |
 | Cart line bulk saving and nudge (0.6.37) | `bulk_pricing` | `.commerce-line-tier*` | `partials.cart-line-tier` (in `cart.line` and `partials.mini-cart-line`) | `CartView::lineTier()`, the cart JSON's `lines[].tier` | — | Done |
@@ -1209,6 +1233,42 @@ document.addEventListener('commerce:toast', (event) => {
   `leaflet`, `tiles`, `attribution`, `google_key`, `centre`, `locate`).
 - **Your own:** fill the three inputs from any picker; `window.CommerceMap.create(element, options)` (commerce-map.js)
   gives the bundled one. Rules and privacy: [addresses.md](addresses.md#map-pins).
+
+### Order page layout
+
+The order page, which is also the thank-you page after checkout, and My Account → order (0.6.141).
+
+- **Header:** `order.confirmation` says "Thank you for your order" with one line (`order.thanks`) on the first view after
+  checkout, else "Order ORD-…", with the actions (`order.actions`) beside it. The order's number, date, status and
+  email are in the summary (`partials.order-facts`), not in the header.
+- **Main column** (`order.blade.php`): `order.progress` (the step tracker only), `partials.order-payment` (how to pay),
+  the items, `order.shipments` (its own section: heading, "3 of 10 items shipped", each parcel from
+  `partials.order-shipments`), then `order.details` (Delivery).
+- **Side column** (`order.summary`): the summary card (`partials.order-facts` over `partials.order-totals`), the payment
+  card and `partials.order-points`, sticky on desktop. On phones the main column opens up (`display: contents`) so the
+  side column comes right after the items and the shipments and delivery follow it.
+- **Rearrange:** copy `order.blade.php` or one part (`order.summary`, `order.shipments`, …) into your theme and move
+  the includes. To hide a fact, set `.commerce-order-facts__email { display: none; }`; to drop the points card, use the
+  `order-points` switch. Space comes from `--commerce-order-gap` and the other tokens under
+  [Order pages](#order-pages).
+- **Slots:** `order.after_payment`, `order.after_summary` (after the items), `order.after_shipments`, `order.aside_after`
+  (end of the side column), `order.after`; on My Account → order, `account.order_side_after`.
+
+### Order points
+
+- **Off:** `'order_points' => false` (`COMMERCE_ORDER_POINTS=false`), or `data-commerce-disable="order-points"` around
+  the card. It is also absent with the Loyalty module off, on guest orders, and when the order neither earns nor used points.
+- **Data:** `Loyalty\OrderPoints::for($order)` gives `state` (`earned`, `pending` until the order completes, `none`),
+  `earn`/`earn_value`, `bonus`, `used`/`used_value`, `returned`, `revoked` and the customer's `balance`, or null.
+  The admin order page reads the same array as `order.loyalty`.
+- **Keep:** `@include(Layout::view('partials.order-points'), ['order' => $order])` in a copied order or account page;
+  the balance and "See your points" show only to the signed-in owner of the order.
+- **Parcels off:** `'order_shipments' => false` (`COMMERCE_ORDER_SHIPMENTS=false`), or
+  `data-commerce-disable="order-shipments"` around the section: no heading or space is left.
+- **Parcels:** `@include(Layout::view('partials.order-shipments'), ['order' => $order, 'withRecipient' => true])`
+  renders every parcel from `Orders\ShipmentDetails::for($order)` (courier, service, tracking and its link,
+  carrier status, shipped/delivered dates, recipient, address, cost and the items in it); pass `parcels` to
+  render your own selection.
 
 ### Bundle picker
 

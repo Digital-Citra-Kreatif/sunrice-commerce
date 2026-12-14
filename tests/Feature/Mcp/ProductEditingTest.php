@@ -35,7 +35,7 @@ beforeEach(function () {
     checkoutStore();
     $this->admin = actingAsSuperAdmin();
     $this->chair = agentChair();
-    $this->ids = Variant::query()->whereIn('sku', ['CHAIR-N', 'CHAIR-S'])->pluck('id', 'sku')->all();
+    $this->ids = Variant::query()->whereIn('sku', ['CHAIR-N', 'CHAIR-S'])->orderBy('sku')->pluck('id', 'sku')->all();
 });
 
 it('lists the tool right after commerce_get_product', function () {
@@ -68,7 +68,7 @@ it('changes one variant\'s price and keeps everything else', function () {
         ->and($after['variants'][1])->toBe($before['variants'][1])
         ->and(Variant::query()->find($this->ids['CHAIR-N']))->price->toBe(1800000)->stock_quantity->toBe(11)
         ->and(Variant::query()->find($this->ids['CHAIR-S']))->price->toBe(2100000)->stock_quantity->toBe(8)
-        ->and(Variant::query()->whereIn('sku', ['CHAIR-N', 'CHAIR-S'])->pluck('id', 'sku')->all())->toBe($this->ids);
+        ->and(Variant::query()->whereIn('sku', ['CHAIR-N', 'CHAIR-S'])->orderBy('sku')->pluck('id', 'sku')->all())->toBe($this->ids);
 
     // Successive edits compose, by variant_id too; product-level keys change alone.
     mcpTool(Tools\UpdateProductTool::class, ['product' => (string) $this->chair['id'], 'set' => ['featured' => true],
@@ -138,5 +138,5 @@ it('undoes a change by restoring the earlier revision', function () {
 
     expect(Variant::query()->find($this->ids['CHAIR-N']))->price->toBe(1950000)->stock_quantity->toBe(11)
         ->and(Variant::query()->find($this->ids['CHAIR-S']))->active->toBeTrue()->stock_quantity->toBe(8)
-        ->and(Variant::query()->whereIn('sku', ['CHAIR-N', 'CHAIR-S'])->pluck('id', 'sku')->all())->toBe($this->ids);
+        ->and(Variant::query()->whereIn('sku', ['CHAIR-N', 'CHAIR-S'])->orderBy('sku')->pluck('id', 'sku')->all())->toBe($this->ids);
 });

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Digital\Models\DownloadLog;
+use Sunrice\Commerce\Support\FileStream;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -63,6 +64,6 @@ class DownloadController
             // Fall back to streaming.
         }
 
-        return $disk->download($file->path, $safeName, ['X-Content-Type-Options' => 'nosniff']);
+        return FileStream::download($disk, $file->path, $safeName, ['X-Content-Type-Options' => 'nosniff']);
     }
 }

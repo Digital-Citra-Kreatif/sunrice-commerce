@@ -3,11 +3,13 @@
     $order, $payment, $instructionsView, $payUrl, $whatsappUrl, $openWhatsApp, $downloads, $invoiceUrl,
     $canCancel, $lines (Orders\OrderLines), $thumbnails, $progress (Orders\OrderProgress), $justPlaced,
     $buyAgainUrl, $staffPreview.
-    0.6.111: the site's standard container (no narrow column). A compact header (number, date, actions),
-    then on desktop two columns: the main one with the step tracker, how to pay, the items and the
-    delivery card; a sticky aside with the totals and the payment. One column on phones, the totals
-    right after the items. Parts: order.confirmation, order.progress, partials.order-lines,
-    order.summary, order.details (theme overrides of order.sidebar are no longer used here).
+    0.6.111, regrouped in 0.6.141: the site's standard container. A short confirmation header (order.confirmation:
+    thank-you or "Order …", and the actions), then on desktop two columns: the main one with the step tracker, how
+    to pay, the items, the shipments (order.shipments) and the Delivery card (order.details); a sticky side column
+    (order.summary) with the summary (the order's facts and totals), the payment and the loyalty points. One column
+    on phones: the side column comes right after the items' section ends. Spacing from --commerce-order-gap.
+    Slots: order.after_payment, order.after_summary, order.after_shipments, order.aside_after, order.after.
+    (Theme overrides of order.sidebar are no longer used here.)
 --}}
 @extends(\Sunrice\Commerce\Storefront\Layout::name())
 
@@ -48,11 +50,13 @@
                     @include($L::view('partials.order-lines'))
                     <x-commerce::slot name="order.after_summary" :order="$order" />
                 </section>
+
+                @include($L::view('order.shipments'))
+
+                @include($L::view('order.details'))
             </div>
 
             @include($L::view('order.summary'))
-
-            @include($L::view('order.details'))
         </div>
         <x-commerce::slot name="order.after" />
         <p class="commerce-order__continue"><a class="commerce-link commerce-link--action" href="{{ app(\Sunrice\Commerce\Storefront\ShoppingDestination::class)->url() }}">{{ __('commerce::storefront.cart.continue') }}</a></p>

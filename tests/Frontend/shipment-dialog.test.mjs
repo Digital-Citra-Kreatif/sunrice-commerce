@@ -69,3 +69,36 @@ test('the "Ship only some items" toggle looks like a link: underline, rotating c
     assert.match(toggle, /cm:group-aria-expanded:rotate-180/);
     assert.match(toggle, /aria-hidden="true"/);
 });
+
+test('the dialog keeps the lines it opened with, so saving a shipment that finishes a line never blanks the page', () => {
+    // The reload after saving shortens order.items while the dialog is still mounted: rows indexed off a fresh
+    // shippable() list read past its end ("Cannot read properties of undefined (reading 'unfulfilled')").
+    const dialog = source('pages/Orders/dialogs.tsx');
+    assert.match(dialog, /const \[items\] = React\.useState\(\(\) => shippable\(order\.items\)\);/);
+    assert.doesNotMatch(dialog, /const items = shippable\(order\.items\)/);
+    assert.match(dialog, /items\[index\]\?\.unfulfilled \?\? 0/);
+    assert.match(dialog, /cost: null as number \| null/);
+});
+
+test('the order page shows each parcel in full and the points the order earned or used', () => {
+    const show = source('pages/Orders/Show.tsx');
+    const cards = source('pages/Orders/cards.tsx');
+    assert.match(show, /<ShipmentsCard /);
+    assert.match(show, /<LoyaltyCard /);
+    assert.match(show, /can\.add_shipment && !order\.pickup/);
+    for (const fact of ['Courier', 'Tracking number', 'Recipient', 'Address', 'Shipping cost', 'Shipped', 'Delivered']) {
+        assert.ok(cards.includes(`t('${fact}')`), fact);
+    }
+    assert.ok(cards.includes("t(':count of :total ordered'"));
+    for (const row of ['Earned', 'Earns on completion', 'Paid with points', 'Given back', 'Taken back after refunds']) {
+        assert.ok(cards.includes(`t('${row}')`), row);
+    }
+});
+
+test('a PDF payment proof opens inline to read and still downloads', () => {
+    const dialog = source('components/PaymentConfirmationDialog.tsx');
+    assert.match(dialog, /export function ProofPreview/);
+    assert.ok(dialog.includes("view=1`"));
+    assert.match(dialog, /target="_blank"/);
+    assert.match(dialog, /download/);
+});

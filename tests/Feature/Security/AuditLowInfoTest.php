@@ -61,6 +61,12 @@ it('COM-014: sandboxes payment proof PDFs as attachments, sets CSP on previews, 
     expect($pdfRes->headers->get('Content-Disposition'))->toContain('attachment')
         ->and($pdfRes->headers->get('Content-Security-Policy'))->toBe('sandbox')
         ->and($pdfRes->headers->get('X-Content-Type-Options'))->toBe('nosniff');
+    // Opening the PDF to read it shows it inline, still sandboxed; the default stays a download.
+    $inline = $this->get("/admin/commerce/confirmations/{$pdfConf->id}/proof?view=1")->assertOk();
+    expect($inline->headers->get('Content-Disposition'))->toStartWith('inline')
+        ->and($inline->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($inline->headers->get('Content-Security-Policy'))->toBe('sandbox')
+        ->and($inline->headers->get('X-Content-Type-Options'))->toBe('nosniff');
 
     $imgRes = $this->get("/admin/commerce/confirmations/{$imgConf->id}/proof")->assertOk();
     expect($imgRes->headers->get('Content-Security-Policy'))->toContain('sandbox')

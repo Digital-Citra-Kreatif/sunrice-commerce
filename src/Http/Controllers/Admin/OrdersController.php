@@ -26,6 +26,7 @@ use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Documents\Documents;
 use Sunrice\Commerce\Loyalty\Loyalty;
+use Sunrice\Commerce\Loyalty\OrderPoints;
 use Sunrice\Commerce\Orders\Actions\AddOrderNote;
 use Sunrice\Commerce\Orders\Actions\CreateManualOrder;
 use Sunrice\Commerce\Orders\Actions\CreateShipment;
@@ -52,6 +53,7 @@ use Sunrice\Commerce\Orders\OrderPanels;
 use Sunrice\Commerce\Orders\OrderStateMachine;
 use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Orders\OrderThumbnails;
+use Sunrice\Commerce\Orders\ShipmentDetails;
 use Sunrice\Commerce\Orders\Timeline;
 use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentManager;
@@ -462,12 +464,20 @@ class OrdersController extends Controller
                 'confirmations' => $order->confirmations->map(fn ($c) => ['id' => $c->id, 'sender_name' => $c->sender_name, 'sender_bank' => $c->sender_bank,
                     'amount' => $f($c->amount), 'status' => $c->status, 'created_at' => $c->created_at?->toIso8601String(),
                     'proof_url' => $c->proof_path !== null && $canVerify ? route('sunrice.admin.commerce.confirmations.proof', $c, false) : null,
+                    'proof_is_pdf' => str_ends_with(strtolower((string) $c->proof_path), '.pdf'),
                     'can_review' => $c->status === 'submitted' && $canVerify,
                     'review' => $c->status === 'submitted' && $canVerify ? PaymentConfirmationDetails::make($c, $order, $money) : null])->values()->all(),
-                'shipments' => $order->shipments->map(fn ($s) => ['id' => $s->id, 'courier' => $s->courier_name ?? ($couriers->all()[$s->courier]['name'] ?? $s->courier), 'service' => $s->service,
-                    'tracking_number' => $s->tracking_number, 'tracking_url' => $s->tracking_url, 'status' => $s->status,
-                    'shipped_at' => $s->shipped_at?->toIso8601String(), 'delivered_at' => $s->delivered_at?->toIso8601String(),
-                    'items' => collect((array) $s->items)->map(fn ($row) => ['name' => $order->items->firstWhere('id', $row['order_item_id'])?->title(), 'quantity' => $row['quantity']])->all()])->values()->all(),
+                // Each parcel in full (Orders\ShipmentDetails, as the storefront shows it) and the units shipped so far.
+                'shipments' => collect(app(ShipmentDetails::class)->for($order))->map(fn (array $s) => [
+                    ...$s,
+                    'shipped_at' => $s['shipped_at']?->toIso8601String(), 'delivered_at' => $s['delivered_at']?->toIso8601String(),
+                    'tracking_checked_at' => $s['tracking_checked_at']?->toIso8601String(),
+                ])->all(),
+                'shipping_progress' => $order->needsShipping() ? app(ShipmentDetails::class)->progress($order) : null,
+                // What the order earned or will earn, the points it used and any given or taken back (Loyalty\OrderPoints).
+                // The customer's wallet balance only for staff who manage loyalty, as on the customer page.
+                'loyalty' => ($points = app(OrderPoints::class)->for($order)) !== null && ! $request->user()?->can('commerce.loyalty.manage')
+                    ? [...$points, 'balance' => null] : $points,
                 'refunds' => $order->refunds->map(fn ($r) => ['id' => $r->id, 'amount' => $f($r->amount), 'reason' => $r->reason, 'restock' => $r->restock,
                     // pending: waiting for the payment provider (stale: settle it by hand); failed: no money went back.
                     'status' => $r->status, 'stale' => $r->isStale(),
@@ -507,6 +517,9 @@ class OrdersController extends Controller
                 'force_delete' => $user->can('commerce.orders.delete') && $order->trashed() && app(TrashOrder::class)->canForceDelete($order),
                 'mark_paid' => $user->can('commerce.payments.verify') && ! $order->isQuote() && $order->isUnpaid() && $order->total > 0 && $order->status !== OrderStatus::CANCELLED,
                 'shipments' => $user->can('commerce.shipments.manage') && commerce_feature('shipping') && $order->needsShipping() && ! $order->isQuote(),
+                // Add shipment: CreateShipment takes processing, on hold and completed orders only (an unpaid one is refused).
+                'add_shipment' => $user->can('commerce.shipments.manage') && commerce_feature('shipping') && $order->needsShipping() && ! $order->isQuote() && ! $order->trashed()
+                    && in_array($order->status, [OrderStatus::PROCESSING, OrderStatus::COMPLETED, OrderStatus::ON_HOLD], true),
                 'edit_items' => $user->can('commerce.orders.edit') && app(EditOrder::class)->editable($order),
                 'send_link' => $user->can('commerce.orders.edit') && ! $order->isQuote() && $order->isUnpaid() && $order->total > 0 && $order->isOpen(),
                 'respond_quote' => $order->isQuote() && $user->can('commerce.quotes.respond') && in_array($order->status, [OrderStatus::REQUESTED, OrderStatus::QUOTED], true),

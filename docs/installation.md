@@ -15,6 +15,7 @@ SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
 - [Customer accounts](#customer-accounts)
 - [Set up the store](#set-up-the-store)
 - [Deploying](#deploying)
+  - [Restricted hosting](#restricted-hosting)
 - [Check the setup](#check-the-setup)
 
 ## Install
@@ -280,6 +281,16 @@ theme**), and with `APP_DEBUG=true` every store page shows a red notice. Before 
 bundle was published to `public/vendor/commerce` itself, so `sunrice:assets` deleted the theme
 folder inside it. Files left there by older versions (`admin.js`, `manifest.json`, chunks) are no
 longer used and can be deleted; keep `admin/` and `theme/`.
+
+### Restricted hosting
+
+Commerce runs on hosting that disables PHP functions such as `fpassthru()` (RunCloud's default PHP, many shared
+hosts), with no server changes. Since 0.6.141 the files it sends from a storage disk (payment proofs in the admin,
+digital product downloads) stream through `Sunrice\Commerce\Support\FileStream`: the disk's `readStream()` copied to
+`php://output` with `stream_copy_to_stream()`, never `Storage::response()` or `download()`, which call `fpassthru()`.
+Memory use stays flat for large files, and the files stay on the private disk behind the same checks. An architecture
+test keeps `fpassthru()` and those helpers out of Commerce's code. Use `FileStream::response()` / `download()` in your
+own extensions for the same reason.
 
 ## Check the setup
 

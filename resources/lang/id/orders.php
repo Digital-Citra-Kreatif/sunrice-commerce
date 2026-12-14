@@ -43,6 +43,18 @@ return [
         'partly_picked_up' => 'Sebagian sudah diambil',
         'picked_up' => 'Sudah diambil',
     ],
+    // Status paket (Orders\ShipmentDetails), admin dan toko.
+    'shipment_status' => [
+        'shipped' => 'Dikirim',
+        'in_transit' => 'Dalam perjalanan',
+        'delivered' => 'Diterima',
+        'returned' => 'Dikembalikan',
+        'cancelled' => 'Dibatalkan',
+        'picked_up' => 'Sudah diambil',
+    ],
+    'shipment' => [
+        'removed_item' => 'Barang yang dihapus',
+    ],
     'cancellation' => [
         'customer' => 'Dibatalkan oleh Anda pada :date.',
         'store' => 'Dibatalkan oleh toko pada :date.',

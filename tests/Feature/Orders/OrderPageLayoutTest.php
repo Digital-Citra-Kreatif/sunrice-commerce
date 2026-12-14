@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Dom\Element;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Http\Controllers\Storefront\CheckoutController;
@@ -9,6 +11,7 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Orders\Models\Shipment;
 use Sunrice\Commerce\Orders\OrderProgress;
+use Sunrice\Commerce\Storefront\Patterns;
 
 /*
  * The order page's layout (0.6.111): compact header, step tracker, the cart's line grouping with photos, the totals
@@ -123,11 +126,49 @@ it('thanks the shopper only on the first view after checkout', function () {
     actAsOwnerOf($order);
 
     $this->withSession([CheckoutController::JUST_PLACED => $order->order_key])->get($order->url())->assertOk()
+        ->assertSee(__('commerce::checkout.order.thanks_title'))
         ->assertSee(__('commerce::checkout.order.thanks'));
     $this->flushSession();
     $this->get($order->url())->assertOk()
+        ->assertDontSee(__('commerce::checkout.order.thanks_title'))
         ->assertDontSee(__('commerce::checkout.order.thanks'))
-        ->assertSee(__('commerce::storefront.theme.email_sent', ['email' => $order->email]));
+        ->assertSee(__('commerce::checkout.order.title', ['number' => $order->displayNumber()]));
+});
+
+it('keeps the header short and puts the order\'s facts in the summary, over the totals (0.6.141)', function () {
+    $order = orderPageOrder();
+    actAsOwnerOf($order);
+    $html = $this->get($order->url())->assertOk()->getContent();
+    $page = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+
+    // The header has the heading and the actions, not the date or the email.
+    $hero = $page->querySelector('.commerce-order__hero');
+    expect($hero->querySelector('.commerce-order__meta'))->toBeNull()
+        ->and($hero->textContent)->not->toContain($order->email);
+
+    // The summary opens with the facts: number, date, status, where the confirmation went; the totals follow.
+    $summary = $page->querySelector('.commerce-order__aside .commerce-order__summary');
+    $facts = $summary->querySelector('.commerce-order-facts');
+    expect($facts->querySelector('.commerce-order-facts__number dd')->textContent)->toBe($order->displayNumber())
+        ->and($facts->querySelector('.commerce-order-facts__email dd')->textContent)->toBe($order->email)
+        ->and($facts->querySelector('.commerce-order-facts__placed'))->not->toBeNull()
+        ->and($facts->querySelector('.commerce-order-facts__status .commerce-status'))->not->toBeNull()
+        ->and($summary->querySelector('.commerce-order-facts + .commerce-totals, .commerce-order-facts ~ *'))->not->toBeNull();
+
+    // Shipments get their own section in the main column, after the items, with the Delivery card after them.
+    Shipment::query()->create(['order_id' => $order->id, 'courier' => 'jne', 'service' => 'REG', 'tracking_number' => 'JNE1', 'status' => 'shipped', 'shipped_at' => now(),
+        'items' => [['order_item_id' => $order->items->first()->id, 'quantity' => 1]]]);
+    $order->items->first()->update(['fulfilled_quantity' => 1]);
+    $page = HTMLDocument::createFromString($this->get($order->url())->assertOk()->getContent(), LIBXML_NOERROR);
+    $main = $page->querySelector('.commerce-order__main');
+    $sections = array_map(fn ($node) => $node->getAttribute('class'), array_values(array_filter(iterator_to_array($main->childNodes), fn ($node) => $node instanceof Element && $node->tagName === 'SECTION')));
+    $items = array_search(true, array_map(fn ($c) => str_contains((string) $c, 'commerce-order__items-box'), $sections), true);
+    $shipments = array_search(true, array_map(fn ($c) => str_contains((string) $c, 'commerce-order__shipments-box'), $sections), true);
+    $details = array_search(true, array_map(fn ($c) => str_contains((string) $c, 'commerce-order__details'), $sections), true);
+    expect($items)->toBeInt()->and($shipments)->toBe($items + 1)->and($details)->toBe($shipments + 1)
+        ->and($page->querySelector('.commerce-order__progress .commerce-shipments'))->toBeNull()
+        ->and($page->querySelector('.commerce-order__shipments-box .commerce-order__box-note')->textContent)
+        ->toBe(__('commerce::checkout.order.units_shipped', ['shipped' => 1, 'total' => 3]));
 });
 
 it('offers Buy again for finished orders to their account, and no customer action in the staff preview', function () {
@@ -154,4 +195,33 @@ it('has the new words in English and Indonesian', function () {
         }
     }
     expect(__('commerce::checkout.order.billing_same', [], 'id'))->toBe('Alamat penagihan: sama dengan alamat pengiriman');
+});
+
+it('lays My Account → order out as a main column and a side column with the summary, points and actions (0.6.141)', function () {
+    $order = orderPageOrder();
+    actAsOwnerOf($order);
+    $page = HTMLDocument::createFromString($this->get("/account/orders/{$order->id}")->assertOk()->getContent(), LIBXML_NOERROR);
+
+    expect($page->querySelector('.commerce-account-order__head p'))->toBeNull()
+        ->and($page->querySelector('.commerce-account-order__main #account-order-items'))->not->toBeNull()
+        ->and($page->querySelector('.commerce-account-order__main #account-order-delivery'))->not->toBeNull()
+        ->and($page->querySelector('.commerce-account-order__side .commerce-account-order__summary .commerce-order-facts__number dd')->textContent)->toBe($order->displayNumber())
+        ->and($page->querySelector('.commerce-account-order__side .commerce-account-order__actions'))->not->toBeNull();
+});
+
+it('drops the Shipments section, heading and all, with the order-shipments pattern off (0.6.141)', function () {
+    $order = orderPageOrder();
+    actAsOwnerOf($order);
+    Shipment::query()->create(['order_id' => $order->id, 'courier' => 'jne', 'tracking_number' => 'JNE1', 'status' => 'shipped', 'shipped_at' => now(),
+        'items' => [['order_item_id' => $order->items->first()->id, 'quantity' => 1]]]);
+
+    $this->get($order->url())->assertOk()->assertSee('data-commerce-order-shipments', false)->assertSee('JNE1');
+    $this->get("/account/orders/{$order->id}")->assertOk()->assertSee('data-commerce-order-shipments', false)->assertSee('JNE1');
+
+    config(['commerce.storefront.order_shipments' => false]);
+    expect(Patterns::disabled())->toContain('order-shipments');
+    foreach ([$order->url(), "/account/orders/{$order->id}"] as $url) {
+        $this->get($url)->assertOk()->assertDontSee('data-commerce-order-shipments', false)->assertDontSee('JNE1')
+            ->assertDontSee('commerce-order-shipments-title', false)->assertDontSee('account-order-shipments', false);
+    }
 });

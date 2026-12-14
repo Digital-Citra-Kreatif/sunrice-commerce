@@ -116,3 +116,17 @@ it('lists downloads in My Account and lets staff manage grants', function () {
     $this->post("/admin/commerce/orders/{$order->id}/downloads/{$grant->id}", ['action' => 'extend', 'days' => 30]);
     expect((int) round(now()->diffInDays($grant->fresh()->expires_at)))->toBe(37);
 });
+
+it('streams a download byte for byte with its headers, without fpassthru (restricted hosting, 0.6.141)', function () {
+    $bytes = "%PDF-1.4\n".random_bytes(200_000)."\n%%EOF";
+    Storage::disk('local')->put('commerce/downloads/ebook.pdf', $bytes);
+    paidEbookOrder($this->ebook);
+    $grant = DownloadGrant::query()->sole();
+
+    $response = $this->get("/downloads/{$grant->token}")->assertOk();
+    expect($response->streamedContent())->toBe($bytes)
+        ->and($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($response->headers->get('Content-Length'))->toBe((string) strlen($bytes))
+        ->and($response->headers->get('Content-Disposition'))->toBe('attachment; filename=ebook.pdf')
+        ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
+});

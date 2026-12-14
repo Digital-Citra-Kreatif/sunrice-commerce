@@ -1,14 +1,16 @@
 {{--
-    The order page's aside (0.6.111), sticky beside the items on desktop, after them on phones: the totals
-    (partials.order-totals, with paid and balance due while a deposit leaves some to pay) and one Payment card
-    (method, state, paid date). How to pay an unpaid order stays in the main column (partials.order-payment).
-    $order.
+    The order page's side column (0.6.111; 0.6.141 regrouped), sticky beside the main column on desktop, after it on
+    phones. One Summary card with the order's facts (partials.order-facts: number, date, status, where the details
+    went) over the totals (partials.order-totals, with paid and balance due while a deposit leaves some to pay); then
+    the Payment card (method, state, paid date) and the Loyalty points card (partials.order-points). How to pay an
+    unpaid order stays in the main column (partials.order-payment). Slot order.aside_after closes it. $order.
 --}}
 @php($L = \Sunrice\Commerce\Storefront\Layout::class)
 @php($S = \Sunrice\Commerce\Orders\OrderStatus::class)
 <aside class="commerce-order__aside" aria-labelledby="commerce-order-summary-title">
-    <section class="commerce-order__summary">
+    <section class="commerce-order__summary" aria-labelledby="commerce-order-summary-title">
         <h2 id="commerce-order-summary-title">{{ __('commerce::checkout.order.summary') }}</h2>
+        @include($L::view('partials.order-facts'), ['order' => $order])
         @include($L::view('partials.order-totals'), ['order' => $order, 'balance' => true])
     </section>
     @unless ($order->isQuote())
@@ -21,4 +23,6 @@
             </p>
         </section>
     @endunless
+    @include($L::view('partials.order-points'), ['order' => $order])
+    <x-commerce::slot name="order.aside_after" :order="$order" />
 </aside>
