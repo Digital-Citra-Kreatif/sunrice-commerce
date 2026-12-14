@@ -278,7 +278,8 @@ class CheckoutController
                     $remove->handle($code);
                     $feedback['voucherMessage'] = __('commerce::storefront.cart.voucher_removed');
                 } else {
-                    $applied = $apply->handle($code, $data->context());
+                    // ?use=1: a store voucher's Use button (formaction), which takes the place of codes it can't be combined with.
+                    $applied = $apply->handle($code, $data->context(), $request->boolean('use'));
                     $feedback['voucherMessage'] = __('commerce::storefront.cart.voucher_applied', ['code' => $applied]);
                 }
             } catch (CartException $e) {

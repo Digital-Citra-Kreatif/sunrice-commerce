@@ -62,6 +62,13 @@ return [
         'applied' => 'Dipakai',
         'spend_more' => 'Belanja :amount lagi',
         'code' => 'Kode :code',
+        'use' => 'Pakai',
+        'use_label' => 'Pakai voucher: :voucher',
+        'remove' => 'Hapus',
+        'remove_label' => 'Hapus voucher: :voucher',
+        'add_more' => 'Belanja :amount lagi untuk memakai',
+        'replaces' => 'Menggantikan :codes',
+        'unavailable' => 'Belum bisa dipakai untuk keranjang ini',
     ],
     'voucher_link' => [
         'applied' => 'Kode :code dipakai di keranjang Anda.',

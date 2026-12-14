@@ -167,7 +167,7 @@ it('applies a code from a link, or keeps it until something is in the bag', func
     $this->get('/cart?voucher=FURNI10')->assertOk();
 });
 
-it('lists the store vouchers in the cart as the product page compact rows, with no code or Use button (0.6.99)', function () {
+it('lists the store vouchers in the cart as tickets: Applied + Remove, Use, or why not with a disabled Use (0.6.142)', function () {
     $voucher = fn (array $attributes) => Voucher::query()->create([...['type' => 'percent', 'value' => 1000, 'show_on_storefront' => true], ...$attributes]);
     $voucher(['name' => 'Welcome', 'code' => 'WELCOME10', 'value' => 1000, 'ends_at' => now()->addDays(2)]);
     $voucher(['name' => 'Big', 'code' => 'BIG50', 'type' => 'fixed_cart', 'value' => 50000, 'min_subtotal' => 1000000]);
@@ -183,51 +183,119 @@ it('lists the store vouchers in the cart as the product page compact rows, with 
     // WELCOME10 and HEMAT apply by themselves (they combine) and come first; BIG50's minimum isn't reached.
     expect(array_map(fn ($row) => $row->getAttribute('data-commerce-voucher-offer'), iterator_to_array($rows)))->toBe(['WELCOME10', 'HEMAT', 'BIG50'])
         ->and($rows[0]->classList->contains('commerce-voucher--applied'))->toBeTrue()
-        ->and($text($rows[0]->querySelector('.commerce-voucher__state')))->toBe('Dipakai')
+        ->and($rows[0]->classList->contains('commerce-voucher--ticket'))->toBeTrue()
         ->and($text($rows[0]->querySelector('.commerce-voucher__offer')))->toBe('Diskon 10%')
         ->and($text($rows[0]->querySelector('.commerce-voucher__summary')))->toStartWith('Berlaku hingga')
-        ->and($text($rows[1]->querySelector('.commerce-voucher__state')))->toBe('Dipakai')
+        ->and($text($rows[0]->querySelector('.commerce-voucher__note')))->toBe('Dipakai')
+        // The applied one: Remove, posting the chip's DELETE.
+        ->and($rows[0]->querySelector('form[data-commerce-voucher-form]')->getAttribute('action'))->toEndWith('/cart/vouchers/WELCOME10')
+        ->and($rows[0]->querySelector('input[name=_method]')->getAttribute('value'))->toBe('DELETE')
+        ->and($text($rows[0]->querySelector('.commerce-voucher__action--remove')))->toBe('Hapus')
+        ->and($text($rows[1]->querySelector('.commerce-voucher__note')))->toBe('Dipakai')
+        // Not usable: why, and what's missing, with a disabled Use described by it.
         ->and($rows[2]->classList->contains('commerce-voucher--unavailable'))->toBeTrue()
-        ->and($text($rows[2]->querySelector('.commerce-voucher__state')))->toBe('Belanja Rp850.000 lagi')
-        ->and($text($rows[2]->querySelector('.commerce-voucher__offer')))->toBe('Diskon Rp50RB Min. Rp1JT')
-        // No code, Use, Copy or suggestion: listed codes apply by themselves.
-        ->and($list->querySelectorAll('form, button[type=submit], [data-commerce-voucher-copy], [data-commerce-voucher-suggestion]')->length)->toBe(0)
-        ->and($text($list->querySelector('[data-commerce-dialog-content]')))->not->toContain('WELCOME10')
-        ->and($text($list->querySelector('[data-commerce-dialog-content]')))->not->toContain('HEMAT')
+        ->and($text($rows[2]->querySelector('.commerce-voucher__offer')))->toBe('Diskon Rp50RB')
+        ->and($text($rows[2]->querySelector('.commerce-voucher__note')))->toBe('Belanja Rp850.000 lagi untuk memakai')
+        ->and($rows[2]->querySelector('button.commerce-voucher__action--use')->hasAttribute('disabled'))->toBeTrue()
+        ->and($rows[2]->querySelector('button.commerce-voucher__action--use')->getAttribute('aria-describedby'))->toBe($rows[2]->querySelector('.commerce-voucher__note')->getAttribute('id'))
+        ->and($rows[2]->querySelector('form'))->toBeNull()
         ->and($page->querySelector('[data-commerce-dialog-open="cart-voucher-offers-dialog"]'))->not->toBeNull()
         // The typed-code field stays, for private codes.
         ->and($page->querySelector('#cart-voucher-code'))->not->toBeNull();
 
-    // The same row markup as the product page's dialog (partials.voucher-row).
+    // The shopper removes an applied code: it no longer applies by itself, and the list offers Use for it.
+    $this->delete('/cart/vouchers/HEMAT');
+    $row = cartPage()->querySelector('[data-commerce-voucher-offer="HEMAT"]');
+    expect($row->classList->contains('commerce-voucher--available'))->toBeTrue()
+        ->and($row->querySelector('.commerce-voucher__note'))->toBeNull()
+        ->and($row->querySelector('form[data-commerce-voucher-form]')->getAttribute('action'))->toEndWith('/cart/vouchers')
+        ->and($row->querySelector('input[name=code]')->getAttribute('value'))->toBe('HEMAT')
+        ->and($row->querySelector('input[name=use]')->getAttribute('value'))->toBe('1')
+        ->and($text($row->querySelector('button[type=submit]')))->toBe('Pakai')
+        ->and($row->querySelector('button[type=submit]')->getAttribute('aria-label'))->toBe('Pakai voucher: Diskon Rp20RB');
+
+    // Use: applied again.
+    $this->post('/cart/vouchers', ['code' => 'HEMAT', 'use' => '1'])->assertSessionHas('voucherMessage', 'Kode HEMAT dipakai.');
+    expect(cartPage()->querySelector('[data-commerce-voucher-offer="HEMAT"]')->classList->contains('commerce-voucher--applied'))->toBeTrue();
+
+    // The product page's dialog shares the ticket's body, with no stub or button.
     $product = HTMLDocument::createFromString(view(Layout::view('partials.voucher-row'), ['voucher' => app(StoreVouchers::class)->listed()[0]])->render(), LIBXML_NOERROR);
-    expect($product->querySelector('article.commerce-voucher .commerce-voucher__offer'))->not->toBeNull();
+    expect($product->querySelector('article.commerce-voucher .commerce-voucher__body .commerce-voucher__offer'))->not->toBeNull()
+        ->and($product->querySelector('.commerce-voucher--ticket, .commerce-voucher__stub, button, form'))->toBeNull();
 
     config(['commerce.storefront.voucher_offers' => false]);
     expect(cartPage()->querySelector('[data-commerce-voucher-offers]'))->toBeNull();
 });
 
-it('shows the code on the list rows only while automatic vouchers are off', function () {
-    Voucher::query()->create(['name' => 'Big', 'code' => 'BIG50', 'type' => 'fixed_cart', 'value' => 50000, 'show_on_storefront' => true, 'min_subtotal' => 1000000]);
-    Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 20000, 'show_on_storefront' => true]);
-    cartWith([[$this->mug, 3]]);
+it('switches vouchers: Use takes the place of a code it can not be combined with (0.6.142)', function () {
+    Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 20000, 'combinable' => false, 'show_on_storefront' => true]);
+    Voucher::query()->create(['name' => 'Persen', 'code' => 'PERSEN', 'type' => 'percent', 'value' => 1000, 'combinable' => false, 'show_on_storefront' => true]);
+    $cart = cartWith([[$this->mug, 3]]);
+    $this->post('/cart/vouchers', ['code' => 'HEMAT'])->assertSessionHas('voucherMessage');
 
+    $row = cartPage()->querySelector('[data-commerce-voucher-offer="PERSEN"]');
+    expect($row->classList->contains('commerce-voucher--available'))->toBeTrue()
+        ->and(trim($row->querySelector('.commerce-voucher__note')->textContent))->toBe('Menggantikan HEMAT')
+        ->and($row->querySelector('input[name=use]'))->not->toBeNull();
+
+    // The field (no use=1) still refuses it, with the reason.
+    $this->post('/cart/vouchers', ['code' => 'PERSEN'])->assertSessionHas('voucherError', 'Kode ini tidak bisa digabung dengan HEMAT.');
+    expect($cart->fresh()->vouchers)->toBe(['HEMAT']);
+
+    $this->post('/cart/vouchers', ['code' => 'PERSEN', 'use' => '1'])->assertSessionHas('voucherMessage', 'Kode PERSEN dipakai.');
+    expect($cart->fresh()->vouchers)->toBe(['PERSEN']);
     $rows = cartPage()->querySelectorAll('[data-commerce-voucher-offers] li.commerce-voucher');
-    expect(trim($rows[0]->querySelector('.commerce-voucher__state')->textContent))->toBe('Kode HEMAT')
-        // The missing spend says more than the code.
-        ->and(trim($rows[1]->querySelector('.commerce-voucher__state')->textContent))->toBe('Belanja Rp850.000 lagi');
+    expect($rows[0]->getAttribute('data-commerce-voucher-offer'))->toBe('PERSEN')
+        ->and($rows[0]->classList->contains('commerce-voucher--applied'))->toBeTrue()
+        ->and(trim($rows[1]->querySelector('.commerce-voucher__note')->textContent))->toBe('Menggantikan PERSEN');
+
+    // A code that fails for another reason isn't forced in.
+    Voucher::query()->create(['name' => 'Big', 'code' => 'BIG', 'type' => 'fixed_cart', 'value' => 50000, 'min_subtotal' => 1000000, 'combinable' => false]);
+    $this->post('/cart/vouchers', ['code' => 'BIG', 'use' => '1'])->assertSessionHas('voucherError');
+    expect($cart->fresh()->vouchers)->toBe(['PERSEN']);
 });
 
-it('lists them at checkout as rows without buttons, next to the typed-code field', function () {
-    Voucher::query()->create(['name' => 'Welcome', 'code' => 'WELCOME10', 'type' => 'percent', 'value' => 1000, 'show_on_storefront' => true]);
-    cartWith([[$this->mug, 2]]);
-    buyer();
+it('offers Use on a voucher that only clashes with an automatic pick', function () {
+    Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 20000, 'combinable' => false, 'show_on_storefront' => true]);
+    Voucher::query()->create(['name' => 'Kecil', 'code' => 'KECIL', 'type' => 'fixed_cart', 'value' => 5000, 'combinable' => false, 'show_on_storefront' => true]);
+    config(['commerce.defaults.checkout.auto_vouchers' => true]);
+    $cart = cartWith([[$this->mug, 3]]);
+
+    $row = cartPage()->querySelector('[data-commerce-voucher-offer="KECIL"]');
+    // HEMAT saves more, so it's picked; KECIL can still be chosen instead (no note: nothing the shopper entered comes off).
+    expect(cartPage()->querySelector('[data-commerce-voucher-offer="HEMAT"]')->classList->contains('commerce-voucher--applied'))->toBeTrue()
+        ->and($row->classList->contains('commerce-voucher--available'))->toBeTrue()
+        ->and($row->querySelector('.commerce-voucher__note'))->toBeNull();
+
+    $this->post('/cart/vouchers', ['code' => 'KECIL', 'use' => '1'])->assertSessionHas('voucherMessage', 'Kode KECIL dipakai.');
+    expect(CartView::for($cart->fresh())->state->appliedCodes)->toBe(['KECIL']);
+});
+
+it('lists them at checkout with Use and Remove buttons of the checkout form, next to the typed-code field', function () {
+    Voucher::query()->create(['name' => 'Welcome', 'code' => 'WELCOME10', 'type' => 'percent', 'value' => 1000, 'combinable' => false, 'show_on_storefront' => true]);
+    Voucher::query()->create(['name' => 'Hemat', 'code' => 'HEMAT', 'type' => 'fixed_cart', 'value' => 5000, 'combinable' => false, 'show_on_storefront' => true]);
+    $cart = cartWith([[$this->mug, 2]]);
+    $input = checkoutInput();
+    $this->post('/cart/vouchers', ['code' => 'HEMAT']);
     app()->forgetScopedInstances();
     $page = HTMLDocument::createFromString($this->get('/checkout')->assertOk()->getContent(), LIBXML_NOERROR);
 
-    expect($page->querySelector('[data-commerce-voucher-offer="WELCOME10"]'))->not->toBeNull()
-        ->and($page->querySelectorAll('[data-commerce-voucher-offers] button[type=submit]')->length)->toBe(0)
+    $use = $page->querySelector('[data-commerce-voucher-offer="WELCOME10"] button.commerce-voucher__action--use');
+    $remove = $page->querySelector('[data-commerce-voucher-offer="HEMAT"] button.commerce-voucher__action--remove');
+    expect($use->getAttribute('type'))->toBe('submit')
+        ->and($use->getAttribute('name'))->toBe('voucher_code')
+        ->and($use->getAttribute('value'))->toBe('WELCOME10')
+        ->and($use->getAttribute('formaction'))->toEndWith('/checkout/voucher?use=1')
+        ->and($use->hasAttribute('data-commerce-voucher-submit'))->toBeTrue()
+        ->and($remove->getAttribute('name'))->toBe('remove_voucher')
+        ->and($remove->getAttribute('value'))->toBe('HEMAT')
+        ->and($page->querySelectorAll('[data-commerce-voucher-offers] form')->length)->toBe(0)
         ->and($page->querySelector('input[name=voucher_code]:not([type=submit])'))->not->toBeNull()
         ->and($page->querySelector('button[name=apply_voucher]'))->not->toBeNull();
+
+    // Use switches, keeping the form's entries.
+    $this->withCredentials()->postJson('/checkout/voucher?use=1', [...$input, 'voucher_code' => 'WELCOME10'])->assertOk();
+    expect($cart->fresh()->vouchers)->toBe(['WELCOME10']);
 });
 
 it('nudges towards the next spend tier of an automatic discount', function () {

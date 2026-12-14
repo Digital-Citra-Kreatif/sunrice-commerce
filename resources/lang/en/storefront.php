@@ -64,6 +64,14 @@ return [
         'applied' => 'Applied',
         'spend_more' => 'Spend :amount more',
         'code' => 'Code :code',
+        // 0.6.142: each ticket's action and status line.
+        'use' => 'Use',
+        'use_label' => 'Use voucher: :voucher',
+        'remove' => 'Remove',
+        'remove_label' => 'Remove voucher: :voucher',
+        'add_more' => 'Add :amount more to use',
+        'replaces' => 'Replaces :codes',
+        'unavailable' => "Can't be used with this cart yet",
     ],
     // ?voucher=CODE links (from emails, WhatsApp…): VoucherLinks.
     'voucher_link' => [

@@ -690,9 +690,10 @@ Minimum spend and items, payment, shipping and destination conditions don't hide
 depend on the cart); the details list them. Checkout still checks every condition when the code is
 entered.
 
-The details list each voucher as a short row: what it gives, then one line with its key conditions
-and end date (0.6.96, [blade-components.md](blade-components.md#commercevouchers)). They show no code
-and no how-to: listed codes apply by themselves ([below](#vouchers-applied-automatically)).
+The details list each voucher as a ticket: what it gives, then one line with its key conditions
+and end date (0.6.96; a ticket with side notches since 0.6.142, [blade-components.md](blade-components.md#commercevouchers)).
+They show no code and no how-to: listed codes apply by themselves ([below](#vouchers-applied-automatically)),
+and the cart's "See store vouchers" list has a Use button on each.
 
 **Labels** come from the type, with amounts in short form (`commerce_money_compact()`): amount off
 ("Diskon Rp10RB", "Rp10K off"), amount off each item, percent off with its maximum ("Diskon 10% s.d.
@@ -721,18 +722,23 @@ app(\Sunrice\Commerce\Promotions\Vouchers\StoreVouchers::class)->forProduct(comm
 Under the voucher field of the cart's order summary and of checkout:
 
 - **See store vouchers (3)** opens a bottom sheet (`voucher-offers`, `commerce.storefront.voucher_offers`)
-  with the codes listed to shoppers ("Show on product pages") that this visitor can use, as the same
-  compact rows as the product page's dialog (0.6.99, `partials.voucher-row`): what each gives ("10% off
-  up to Rp1M", "Free shipping Min. Rp5M") and one muted line of key conditions and end date
-  (`StoreVoucher::summary()`), with a thin coloured left edge. Each is tried on the cart as it is, with
-  the calculator that prices the order (`Promotions\Vouchers\VoucherOffers`), and a short muted state
-  sits on the right of the headline: **Applied** ("Dipakai"), or **Spend Rp450.000 more** ("Belanja …
-  lagi") when only the minimum spend is missing; otherwise nothing, and a voucher the cart can't use is
-  greyed. No code, Use, Copy or "best voucher" suggestion: listed codes apply by themselves
-  ([below](#vouchers-applied-automatically)); a private code (FURNI10) is typed in the field, and an
-  applied chip's × removes it. With automatic vouchers switched off the state shows the code ("Code
-  WELCOME10") so the shopper can type it. Applied first, then the rest by what they'd save. Without
-  JavaScript the list is a disclosure below the field. Each voucher tried is a whole calculation, so at
+  with the codes listed to shoppers ("Show on product pages") that this visitor can use, as tickets
+  (0.6.142, `partials.voucher-row`, the same body as the product page's dialog): what each gives as the
+  headline ("10% off up to Rp1M", "Free shipping"), one muted line of key conditions and end date
+  (`StoreVoucher::summary()`), a status line, and a stub after a perforated line with the action. Each is
+  tried on the cart as it is, with the calculator that prices the order (`Promotions\Vouchers\VoucherOffers`):
+  - **applied**: "✓ Applied" ("Dipakai") and **Remove** ("Hapus"), which works like the chip's ×;
+  - **usable**: **Use** ("Pakai"). It applies the code like the field, with `use=1`: a code it can't be
+    combined with comes off in its place (the ticket says "Replaces HEMAT10" / "Menggantikan HEMAT10"
+    when the shopper entered that one; automatic picks are simply picked again around it). This is how a
+    shopper takes back a listed code they removed, or switches vouchers;
+  - **not usable**: greyed, a disabled Use and why: "Add Rp450.000 more to use" ("Belanja Rp450.000 lagi
+    untuk memakai") when only the minimum spend is missing, otherwise the calculation's own reason ("No
+    product in your cart qualifies for this code.", "Buy 2 and add 1 more of the eligible products…").
+
+  Applied first, then usable, then the rest. The code itself isn't shown: Use applies it, and a private
+  code (FURNI10) is typed in the field. Without JavaScript the list is a disclosure below the field and
+  every button still posts. Each voucher tried is a whole calculation, so at
   most `commerce.storefront.voucher_offers_max` (8) are tried.
 - **Discount progress** (`discount-progress`, `commerce.storefront.discount_progress.cart` /
   `.checkout`; `<x-commerce::discount-progress :cart="$cart" />`): an automatic discount the shopper
@@ -790,8 +796,9 @@ off; the store vouchers list stays either way (with the code on each row while i
   combining rules.
 - **Removing one.** An applied code shows like a typed one: a one-line chip with the code, what it
   takes off and × (`.commerce-voucher-chip--auto`; no "Applied automatically" note since 0.6.93).
-  Its × removes it and the cart remembers that (`commerce_carts.vouchers_declined`): it isn't
-  applied by itself again until the cart is emptied, and typing it applies it again.
+  Its × (or Remove on its ticket) removes it and the cart remembers that (`commerce_carts.vouchers_declined`):
+  it isn't applied by itself again until the cart is emptied. **Use** on its ticket in "See store
+  vouchers" (0.6.142), or typing it, applies it again.
 - **Placing the order.** The order is priced again under the checkout's lock, so the totals the
   shopper saw are checked as usual: a code used up meanwhile is left out and checkout shows the new
   total ("Your order changed. The new total is …"). If the last use goes to another order in the

@@ -189,7 +189,8 @@ class CartController
             return $this->voucherResponse($request, ['voucherError' => $validator->errors()->first('code'), 'voucherCode' => $code], 422);
         }
         try {
-            $applied = $apply->handle((string) $validator->validated()['code']);
+            // use=1: a store voucher's Use button, which takes the place of codes it can't be combined with.
+            $applied = $apply->handle((string) $validator->validated()['code'], replace: $request->boolean('use'));
         } catch (CartException $e) {
             return $this->voucherResponse($request, ['voucherError' => $e->getMessage(), 'voucherCode' => $code], 422);
         }

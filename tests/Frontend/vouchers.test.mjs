@@ -79,11 +79,59 @@ test('css: the store vouchers list and the discount progress hide where data-com
     assert.match(css, /\[data-commerce-disable~="discount-progress"\] \[data-commerce-discount-progress\][^{]*\{ display: none/);
 });
 
-test('css: the cart list uses the product page voucher rows, its state on the right of the headline, no button styles (0.6.99)', () => {
-    assert.match(css, /\.commerce-voucher:has\(> \.commerce-voucher__state\) \{ grid-template-columns: minmax\(0, 1fr\) auto;/);
-    assert.match(css, /\.commerce-voucher__state \{ grid-column: 2; grid-row: 1;/);
-    assert.match(css, /\.commerce-voucher:has\(> \.commerce-voucher__state\) > \.commerce-voucher__summary \{ grid-column: 1 \/ -1; \}/);
-    assert.doesNotMatch(css, /\.commerce-voucher-offer__apply|\.commerce-voucher-suggestion/);
+test('css: store vouchers are calm tickets restyled by --commerce-voucher-* tokens (0.6.142)', () => {
+    for (const token of ['bg', 'border', 'radius', 'value', 'muted', 'blocked', 'stub-width', 'notch', 'notch-bg', 'action-bg', 'action-fg', 'action-radius', 'disabled-bg', 'badge', 'badge-shipping']) {
+        assert.match(css, new RegExp(`--commerce-voucher-${token}: `), token);
+    }
+    assert.match(css, /\.commerce-voucher--ticket \{ grid-template-columns: minmax\(0, 1fr\) var\(--commerce-voucher-stub-width\); \}/);
+    assert.match(css, /\.commerce-voucher__stub \{[^}]*border-inline-start: 1px dashed var\(--commerce-voucher-border\)/);
+    assert.match(css, /\.commerce-voucher__action \{[^}]*background: var\(--commerce-voucher-action-bg\); color: var\(--commerce-voucher-action-fg\)/);
+    assert.match(css, /\.commerce-voucher__action:disabled \{[^}]*cursor: not-allowed/);
+    // One headline colour for every type (no coloured left edge per type), calm: no gradients or shadows.
+    assert.match(css, /\.commerce-voucher__offer \{[^}]*color: var\(--commerce-voucher-value\)/);
+    assert.doesNotMatch(css, /\.commerce-voucher--free_shipping|border-left: 3px solid var\(--commerce-voucher\)/);
+    const rules = css.match(/[^}]*\.commerce-voucher[^{]*\{[^}]*\}/g).join('\n');
+    assert.doesNotMatch(rules, /gradient|box-shadow/);
+});
+
+test('a ticket\'s Use in the cart is a voucher form: sent in the background with its code and use=1, the summary swapped', async () => {
+    const handlers = {};
+    let posted = null;
+    const summary = { attributes: new Map(), hasAttribute(n) { return this.attributes.has(n); }, setAttribute(n, v) { this.attributes.set(n, v); }, removeAttribute(n) { this.attributes.delete(n); } };
+    const fields = { code: 'HEMAT10', use: '1' };
+    const form = {
+        action: '/cart/vouchers', method: 'post',
+        closest: (selector) => (selector === '[data-commerce-voucher-form]' ? form : selector === '[data-commerce-summary]' ? summary : null),
+        querySelector: (selector) => (selector === '[name=_method]' ? null : null),
+        entries: fields,
+    };
+    const document = {
+        addEventListener: (name, handler) => { (handlers[name] ??= []).push(handler); },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        documentElement: { classList: { add() {} } },
+    };
+    runInNewContext(theme, {
+        document, window: {},
+        fetch: async (url, options) => { posted = { url, options }; return { status: 200, json: async () => ({ summary: '<div data-commerce-summary></div>', message: 'Code HEMAT10 applied.' }) }; },
+        FormData: class { constructor(f) { this.fields = f.entries; } },
+        CustomEvent: class {}, AbortSignal, setTimeout: (fn) => fn(), clearTimeout() {},
+    });
+    let prevented = false;
+    (handlers.submit || []).forEach((handler) => handler({ target: form, defaultPrevented: prevented, preventDefault() { prevented = true; } }));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(prevented, true);
+    assert.equal(posted.url, '/cart/vouchers');
+    assert.deepEqual(posted.options.body.fields, { code: 'HEMAT10', use: '1' });
+    assert.equal(summary.outerHTML, '<div data-commerce-summary></div>');
+});
+
+test('a ticket\'s Use at checkout sends its own code: only Apply reads the typed field', () => {
+    assert.match(theme, /code: button\.name === 'apply_voucher' \? \(form\.querySelector\('input\[name=voucher_code\]:not\(\[type=submit\]\)'\)\?\.value \?\? ''\) : null,/);
+    assert.match(theme, /data\.set\(voucher\.name, voucher\.value\);/);
+    assert.match(theme, /fetch\(voucher \? voucher\.formAction : form\.dataset\.refresh/);
+    // Enter on a Use button submits that button, not Apply with the typed field.
+    assert.match(theme, /event\.target\.name !== 'voucher_code' \|\| event\.target\.tagName !== 'INPUT'\) return;/);
 });
 
 test('swapped summaries set up their popups again (the store vouchers list)', () => {
@@ -113,9 +161,9 @@ test('without scripting the empty, deferred voucher details disclosure is hidden
 });
 
 
-test('product-page vouchers are compact rows without a code or button (0.6.96)', () => {
-    assert.doesNotMatch(theme, /data-commerce-voucher-use/);
-    assert.match(css, /\.commerce-voucher \{[^}]*padding: 10px 12px;[^}]*border-left: 3px solid/);
-    assert.match(css, /\.commerce-voucher__summary \{[^}]*color: var\(--commerce-muted\)/);
-    assert.doesNotMatch(css, /commerce-voucher__(code|use|copy|how|conditions|terms)\b/);
+test('product-page vouchers are tickets without a stub, code or button (0.6.142)', () => {
+    assert.match(css, /\.commerce-voucher:not\(\.commerce-voucher--ticket\)::before \{ left: /);
+    assert.match(css, /\.commerce-voucher__summary \{[^}]*color: var\(--commerce-voucher-muted\)/);
+    assert.match(css, /\.commerce-voucher-badge \{[^}]*border: 1px dashed/);
+    assert.doesNotMatch(css, /commerce-voucher__(code|copy|how|conditions|terms)\b/);
 });

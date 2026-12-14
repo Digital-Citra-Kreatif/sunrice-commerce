@@ -20,7 +20,8 @@ final class VoucherOffer
      * @param  string  $status  applied | available | unavailable
      * @param  int  $saving  what applying it takes off on top of the cart's current discounts (0 when unknown yet, e.g. shipping)
      * @param  string|null  $reason  why it doesn't apply (\"Spend at least … (… more).\") or a condition checked later
-     * @param  string|null  $missing  0.6.99: the spend still missing when that is why it doesn't apply ("Rp450.000"), for "Spend … more"
+     * @param  string|null  $missing  0.6.99: the spend still missing when that is why it doesn't apply ("Rp450.000"), for "Add … more"
+     * @param  array<int, string>  $replaces  0.6.142: the entered codes its Use takes off, as it can't be combined with them
      */
     public function __construct(
         public readonly StoreVoucher $voucher,
@@ -29,6 +30,7 @@ final class VoucherOffer
         public readonly ?string $reason = null,
         public bool $best = false,
         public readonly ?string $missing = null,
+        public readonly array $replaces = [],
     ) {}
 
     public function applied(): bool

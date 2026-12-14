@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.142 (2026-12-14)
+
+Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate. Theme copies of `partials.voucher-offers` and `partials.voucher-row` keep rendering (rows without buttons); copy the new ones for the Use buttons and the ticket look.
+
+### Fixed
+
+- **A removed store voucher could not be used again from "See store vouchers".** Listed codes apply by themselves, and one the shopper removes is remembered so it isn't applied again (`vouchers_declined`); but since 0.6.99 the list had no buttons, so after "Code removed." the sheet only showed the vouchers, with no way to use them short of knowing the code. Every voucher the cart can use now has **Use** ("Pakai"); the applied ones say **Applied** and have **Remove** ("Hapus"). Use applies the code like the field (and clears its "removed" mark).
+- **The list called a voucher unusable when it only clashed with an automatic pick.** `VoucherOffers` tried each voucher next to every applied code, picks included, so a code that can't be combined with the one picked automatically showed greyed with no reason. It is now tried next to the codes the shopper entered; the picks are made again after Use.
+- **Vouchers the cart can't use said nothing about why** unless the minimum spend was missing. Each now shows the reason ("No product in your cart qualifies for this code.", "Buy 2 and add 1 more of the eligible products…") next to a disabled Use, and the minimum spend as **Add Rp450.000 more to use** ("Belanja Rp450.000 lagi untuk memakai").
+
+### Added
+
+- **Switching vouchers.** Use on a voucher that can't be combined with a code the shopper entered takes its place (the ticket says "Replaces HEMAT10"). `ApplyVoucher::handle($code, $context, replace: true)`, sent by the list as `use=1` (cart: a form field; checkout: `formaction="…/checkout/voucher?use=1"`). The voucher field without it still refuses the code with "This code can't be combined with …". `VoucherOffer::$replaces`.
+
+### Changed
+
+- **Store vouchers are calm tickets** (cart and checkout sheet, product page dialog; `partials.voucher-row`): the headline is what it gives in one ink colour for every type (no coloured left edge, no green title for free shipping; the minimum spend moved to the conditions line), a muted conditions line, a status line, and in the cart's list a stub after a perforated line holding Use / Remove, with small notches where the perforation meets the edges (product page tickets: notches on the sides, no stub). Product page and card badges are one quiet dashed style for every type (free shipping was solid green). No gradients or shadows. Everything is restyled with new tokens: `--commerce-voucher-bg`, `-border`, `-radius`, `-value`, `-muted`, `-blocked`, `-stub-width`, `-notch`, `-notch-bg`, `-action-bg`, `-action-fg`, `-action-radius`, `-disabled-bg`, `-badge`, `-badge-shipping` ([theming.md](docs/theming.md#design-tokens), [Store vouchers list](docs/theming.md#store-vouchers-list)). New classes `.commerce-voucher--ticket`, `__body`, `__note`, `__stub`, `__form`, `__action` (`--use`, `--remove`).
+- With automatic vouchers switched off the tickets no longer show "Code WELCOME10": Use applies it. Strings `storefront.voucher_offers.use`, `use_label`, `remove`, `remove_label`, `add_more`, `replaces`, `unavailable`; `spend_more` and `code` stay for theme copies.
+
+### Removed
+
+- The `.commerce-voucher__state` layout on the right of the headline (a theme copy's `$state` now shows as a line under the conditions) and the per-type `.commerce-voucher--free_shipping` colours.
+
 ## 0.6.141 (2026-12-14)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (admin and theme files changed). Nothing to migrate.

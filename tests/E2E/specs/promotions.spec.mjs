@@ -23,12 +23,12 @@ test('a removed store voucher typed back is in the order placed with the first t
     await expect(offer.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000 - 920000);
 
-    // Removed, it stays out (the list shows it as a row, no Use button since 0.6.99); typed back, once its
-    // total shows, ONE tap on Place order places the order with it (the "needs two taps" bug, 0.6.59).
+    // Removed, it stays out (its ticket in the store vouchers list offers Use again, 0.6.142); typed back, once
+    // its total shows, ONE tap on Place order places the order with it (the "needs two taps" bug, 0.6.59).
     await tap(page, offer.getByRole('button', { name: 'Remove voucher WELCOME10' }));
     await expect(offer.locator('.commerce-voucher-chip')).toHaveCount(0);
     expect(await checkoutTotal(page)).toBe(9200000);
-    await expect(offer.getByRole('button', { name: 'Use' })).toHaveCount(0);
+    await expect(offer.locator('[data-commerce-voucher-offer="WELCOME10"] .commerce-voucher__action--use')).toBeAttached();
     await offer.getByRole('textbox', { name: 'Voucher code' }).fill('WELCOME10');
     await tap(page, offer.getByRole('button', { name: 'Apply' }));
     await expect(offer).toContainText('Code WELCOME10 applied.');
@@ -63,8 +63,8 @@ test('a typed voucher code is in the order placed with the first tap', async ({ 
     expect(before).toBe(10950000 - 547500);
 
     // FURNI10 (private): 10% up to Rp1.500.000 from Rp3.000.000, typed while the store vouchers list is
-    // there (its rows have no buttons since 0.6.99; "Use" buttons sharing the field's name sent an empty
-    // code before 0.6.65). Applied, then one tap on Place order.
+    // there (its tickets' "Use" buttons share the field's name; they sent an empty code before 0.6.65).
+    // Applied, then one tap on Place order.
     await expect(offer.locator('[data-commerce-voucher-offers] li.commerce-voucher').first()).toBeAttached();
     await offer.getByRole('textbox', { name: 'Voucher code' }).fill('FURNI10');
     await tap(page, offer.getByRole('button', { name: 'Apply' }));
@@ -170,7 +170,7 @@ test('a flash sale shows its price and a countdown that follows the clock', asyn
     expect(sku).toMatch(/^FS-CHR01-/);
 });
 
-test('product-page vouchers are short rows, and a listed code applies by itself on a one-line chip (0.6.96)', async ({ page }) => {
+test('product-page vouchers are tickets, and a listed code applies by itself on a one-line chip, removed and used again (0.6.142)', async ({ page }) => {
     await page.goto('/products/senja-sofa');
     await tap(page, page.locator('[data-commerce-voucher-open]', { hasText: 'Free shipping' }).first());
     const ongkir = page.locator('dialog[open] .commerce-voucher', { hasText: 'Free shipping' });
@@ -187,13 +187,19 @@ test('product-page vouchers are short rows, and a listed code applies by itself 
     await expect(chips.first()).not.toContainText('Applied automatically');
     expect((await chips.first().boundingBox()).height).toBeLessThan(48);
 
-    // 0.6.99: the cart's "See store vouchers" list shows the same rows: ONGKIR marked Applied, no code, no button.
+    // 0.6.142: the cart's "See store vouchers" list shows the same tickets: ONGKIR marked Applied with Remove, no code.
     await tap(page, page.getByRole('button', { name: /See store vouchers/ }));
     const sheet = page.locator('dialog[open]');
     const applied = sheet.locator('.commerce-voucher--applied', { hasText: 'Free shipping' });
-    await expect(applied.locator('.commerce-voucher__state')).toHaveText('Applied');
+    await expect(applied.locator('.commerce-voucher__note')).toHaveText('Applied');
+    await expect(applied.getByRole('button', { name: 'Remove voucher: Free shipping' })).toBeVisible();
     await expect(applied.locator('.commerce-voucher__summary')).toHaveText('Min. spend Rp5.000.000');
     await expect(sheet.locator('.commerce-voucher').first()).toBeVisible();
     await expect(sheet.locator('.commerce-dialog__body')).not.toContainText('ONGKIR');
-    await expect(sheet.locator('.commerce-dialog__body button')).toHaveCount(0);
+    // Removed from the ticket, it offers Use; Use applies it again.
+    await tap(page, applied.getByRole('button', { name: 'Remove voucher: Free shipping' }));
+    await expect(page.locator('.commerce-voucher-chip')).toHaveCount(0);
+    await tap(page, page.getByRole('button', { name: /See store vouchers/ }));
+    await tap(page, page.locator('dialog[open]').getByRole('button', { name: 'Use voucher: Free shipping' }));
+    await expect(page.locator('.commerce-voucher-chip', { hasText: 'ONGKIR' })).toHaveCount(1);
 });

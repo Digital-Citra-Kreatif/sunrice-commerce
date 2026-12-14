@@ -46,6 +46,23 @@
     --commerce-voucher-shipping: var(--commerce-ok);
     /* "Code … applied." under the voucher field (cart and checkout, partials.voucher-status). */
     --commerce-voucher-success: var(--commerce-ok);
+    /* 0.6.142: the store voucher tickets (partials.voucher-row) and badges. Calm by default: ink headline,
+       hairline border, a dark Use button; the notches take the dialog's background. */
+    --commerce-voucher-bg: var(--commerce-bg);
+    --commerce-voucher-border: var(--commerce-line);
+    --commerce-voucher-radius: var(--commerce-radius);
+    --commerce-voucher-value: var(--commerce-fg);
+    --commerce-voucher-muted: var(--commerce-muted);
+    --commerce-voucher-blocked: var(--commerce-warn);
+    --commerce-voucher-stub-width: 96px;
+    --commerce-voucher-notch: 16px;
+    --commerce-voucher-notch-bg: var(--commerce-bg);
+    --commerce-voucher-action-bg: var(--commerce-fg);
+    --commerce-voucher-action-fg: var(--commerce-bg);
+    --commerce-voucher-action-radius: var(--commerce-radius);
+    --commerce-voucher-disabled-bg: color-mix(in srgb, var(--commerce-line) 45%, var(--commerce-bg));
+    --commerce-voucher-badge: var(--commerce-fg);
+    --commerce-voucher-badge-shipping: var(--commerce-voucher-badge);
     /* Loyalty points: the product page's "Earn N points" and the cart/checkout's "You'll earn N points". */
     --commerce-points-color: var(--commerce-fg);
     --commerce-points-icon: var(--commerce-ok);
@@ -303,7 +320,8 @@
 .commerce-badge { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--commerce-fg); }
 .commerce-badge--sale { color: var(--commerce-sale); }
 .commerce-badge--out_of_stock, .commerce-badge--backorder { color: var(--commerce-muted); }
-/* Store vouchers (<x-commerce::vouchers>): discount badges are dashed coupons, free shipping is solid. */
+/* Store vouchers (<x-commerce::vouchers>): quiet dashed coupon badges, one look for every type (0.6.142;
+   --commerce-voucher-badge / --commerce-voucher-badge-shipping colour them). */
 .commerce-vouchers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
 .commerce-vouchers__title { color: var(--commerce-muted); font-size: 14px; }
 .commerce-vouchers__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -311,38 +329,72 @@
 /* Without scripting the details are a deferred part nothing will load (0.6.89): no empty "Voucher details" disclosure; the badges still say the offer. */
 @media (scripting: none) { .commerce-vouchers__fallback:has(.commerce-deferred) { display: none; } }
 .commerce-voucher-badge {
-    --voucher-color: var(--commerce-voucher);
-    display: inline-flex; align-items: baseline; gap: 4px; min-height: 28px; padding: 4px 8px; box-sizing: border-box;
-    font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap;
-    color: var(--voucher-color); background: color-mix(in srgb, var(--voucher-color) 7%, var(--commerce-bg));
-    border: 1px dashed var(--voucher-color); border-radius: var(--commerce-radius); cursor: pointer;
+    --voucher-color: var(--commerce-voucher-badge);
+    display: inline-flex; align-items: baseline; gap: 4px; min-height: 28px; padding: 4px 10px; box-sizing: border-box;
+    font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+    color: var(--voucher-color); background: var(--commerce-voucher-bg);
+    border: 1px dashed color-mix(in srgb, var(--voucher-color) 45%, var(--commerce-voucher-bg)); border-radius: var(--commerce-voucher-radius); cursor: pointer;
 }
-.commerce-voucher-badge--free_shipping { --voucher-color: var(--commerce-voucher-shipping); color: var(--commerce-accent-fg); background: var(--voucher-color); border-style: solid; }
-.commerce-voucher-badge__min { font-weight: 600; }
-@media (hover: hover) { button.commerce-voucher-badge:hover { background: color-mix(in srgb, var(--voucher-color) 14%, var(--commerce-bg)); } }
-@media (hover: hover) { button.commerce-voucher-badge--free_shipping:hover { background: color-mix(in srgb, var(--voucher-color) 86%, #000); } }
+.commerce-voucher-badge--free_shipping { --voucher-color: var(--commerce-voucher-badge-shipping); }
+.commerce-voucher-badge__min { font-weight: 400; color: var(--commerce-voucher-muted); }
+@media (hover: hover) { button.commerce-voucher-badge:hover { border-color: var(--voucher-color); } }
 button.commerce-voucher-badge:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-vouchers--compact { gap: 4px; margin: 4px 0 0; text-decoration: none; }
 .commerce-vouchers--compact .commerce-voucher-badge { min-height: 0; padding: 2px 6px; font-size: 11px; cursor: inherit; }
 .commerce-voucher-badge--more { --voucher-color: var(--commerce-muted); }
 .commerce-vouchers__dialog { width: min(480px, calc(100% - 24px)); }
-.commerce-vouchers__details { display: grid; gap: 8px; }
-/* 0.6.96: each voucher is a compact row: what it gives, then one short muted line (conditions, end date). */
-.commerce-voucher { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--commerce-line); border-left: 3px solid var(--commerce-voucher); border-radius: var(--commerce-radius); }
-.commerce-voucher--free_shipping { border-left-color: var(--commerce-voucher-shipping); }
+.commerce-vouchers__details { display: grid; gap: 10px; }
+/* 0.6.142: each voucher is a ticket (partials.voucher-row): the body (what it gives, the conditions, a status
+   line) and, in the cart's and checkout's list, a stub after a perforated line with the action (Use, Remove).
+   Small notches cut the card where the perforation meets its edges; they take the dialog's background
+   (--commerce-voucher-notch-bg). Every colour, the radius and the stub's width are tokens. */
+.commerce-voucher {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0;
+    border: 1px solid var(--commerce-voucher-border); border-radius: var(--commerce-voucher-radius); background: var(--commerce-voucher-bg);
+}
+.commerce-voucher--ticket { grid-template-columns: minmax(0, 1fr) var(--commerce-voucher-stub-width); }
 .commerce-voucher:focus { outline: none; }
-.commerce-voucher[data-current] { background: var(--commerce-surface); }
-.commerce-voucher > * { margin: 0; }
-.commerce-voucher__offer { font-size: 15px; font-weight: 700; color: var(--commerce-voucher); }
-.commerce-voucher--free_shipping .commerce-voucher__offer { color: var(--commerce-voucher-shipping); }
-.commerce-voucher__summary { font-size: 13px; line-height: 1.4; color: var(--commerce-muted); }
-/* 0.6.99: a short muted state on the right of the headline in the cart's list ("Applied", "Spend Rp450.000 more"). */
-.commerce-voucher:has(> .commerce-voucher__state) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
-.commerce-voucher:has(> .commerce-voucher__state) > .commerce-voucher__summary { grid-column: 1 / -1; }
-.commerce-voucher__state { grid-column: 2; grid-row: 1; align-self: center; color: var(--commerce-muted); font-size: 12.5px; text-align: end; }
-.commerce-voucher--applied .commerce-voucher__state { color: var(--commerce-voucher-success); font-weight: 600; }
-.commerce-voucher--unavailable { border-left-color: var(--commerce-line); }
-.commerce-voucher--unavailable .commerce-voucher__offer { color: var(--commerce-muted); }
+.commerce-voucher[data-current] { border-color: var(--commerce-voucher-value); }
+:where(.commerce-voucher) p { margin: 0; }
+.commerce-voucher__body { display: grid; align-content: center; gap: 4px; min-width: 0; padding: 14px 16px; }
+.commerce-voucher__offer { font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--commerce-voucher-value); overflow-wrap: anywhere; }
+.commerce-voucher__summary { font-size: 13px; line-height: 1.45; color: var(--commerce-voucher-muted); }
+.commerce-voucher__note { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--commerce-voucher-muted); }
+.commerce-voucher__note .commerce-icon { flex: none; width: 15px; height: 15px; }
+.commerce-voucher--applied .commerce-voucher__note { color: var(--commerce-voucher-success); font-weight: 600; }
+.commerce-voucher--unavailable .commerce-voucher__note { color: var(--commerce-voucher-blocked); }
+.commerce-voucher__stub { position: relative; display: grid; place-items: center; padding: 12px 10px; border-inline-start: 1px dashed var(--commerce-voucher-border); }
+.commerce-voucher__stub::before, .commerce-voucher__stub::after {
+    content: ""; position: absolute; inset-inline-start: calc(var(--commerce-voucher-notch) / -2 - .5px); width: var(--commerce-voucher-notch); height: var(--commerce-voucher-notch);
+    box-sizing: border-box; border: 1px solid var(--commerce-voucher-border); border-radius: 50%; background: var(--commerce-voucher-notch-bg);
+}
+.commerce-voucher__stub::before { top: calc(var(--commerce-voucher-notch) / -2 - 1px); clip-path: inset(50% 0 0 0); }
+.commerce-voucher__stub::after { bottom: calc(var(--commerce-voucher-notch) / -2 - 1px); clip-path: inset(0 0 50% 0); }
+/* Without a stub (the product page): the notches sit at the middle of the left and right edges. */
+.commerce-voucher:not(.commerce-voucher--ticket)::before, .commerce-voucher:not(.commerce-voucher--ticket)::after {
+    content: ""; position: absolute; top: 50%; width: var(--commerce-voucher-notch); height: var(--commerce-voucher-notch); margin-top: calc(var(--commerce-voucher-notch) / -2);
+    box-sizing: border-box; border: 1px solid; border-color: inherit; border-radius: 50%; background: var(--commerce-voucher-notch-bg);
+}
+.commerce-voucher:not(.commerce-voucher--ticket)::before { left: calc(var(--commerce-voucher-notch) / -2 - 1px); clip-path: inset(0 0 0 50%); }
+.commerce-voucher:not(.commerce-voucher--ticket)::after { right: calc(var(--commerce-voucher-notch) / -2 - 1px); clip-path: inset(0 50% 0 0); }
+.commerce-voucher:not(.commerce-voucher--ticket) > .commerce-voucher__body { padding-inline: 20px; }
+.commerce-voucher__form { display: contents; }
+.commerce-voucher__action {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 36px; margin: 0; padding: 0 16px; box-sizing: border-box;
+    border: 1px solid var(--commerce-voucher-action-bg); border-radius: var(--commerce-voucher-action-radius);
+    background: var(--commerce-voucher-action-bg); color: var(--commerce-voucher-action-fg);
+    font: inherit; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer;
+}
+.commerce-voucher__action--remove { background: transparent; border-color: var(--commerce-voucher-border); color: var(--commerce-voucher-value); }
+.commerce-voucher__action:disabled { background: var(--commerce-voucher-disabled-bg); border-color: transparent; color: var(--commerce-voucher-muted); cursor: not-allowed; }
+@media (hover: hover) {
+    .commerce-voucher__action--use:not(:disabled):hover { background: color-mix(in srgb, var(--commerce-voucher-action-bg) 85%, var(--commerce-voucher-bg)); }
+    .commerce-voucher__action--remove:hover { border-color: var(--commerce-voucher-value); }
+}
+.commerce-voucher__action:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
+.commerce-voucher--unavailable .commerce-voucher__offer { color: var(--commerce-voucher-muted); }
+/* Theme copies of the 0.6.99 list still pass a short state line. */
+.commerce-voucher__state { margin: 0 16px 12px; color: var(--commerce-voucher-muted); font-size: 13px; }
 .commerce-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .commerce-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--commerce-fg); font-size: 13px; text-decoration: none; }
 @media (hover: hover) { .commerce-chip:hover { background: var(--commerce-surface); } }
@@ -534,7 +586,7 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-field small { display: block; margin-top: 4px; color: var(--commerce-muted); font-size: 12px; }
 .commerce-field[hidden], [data-commerce-toggled][hidden], .commerce-address [hidden] { display: none; }
 .commerce-check { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-size: 14px; cursor: pointer; }
-.commerce-check input { margin-top: 2px !important; }
+.commerce-check input { margin-top: 2px; }
 .commerce-form { max-width: 560px; }
 .commerce-form > .commerce-button { margin-top: 8px; }
 
@@ -865,7 +917,7 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-discount-progress__track { position: relative; height: var(--commerce-progress-height); overflow: hidden; border-radius: var(--commerce-progress-height); background: var(--commerce-progress-track); }
 .commerce-discount-progress__fill { display: block; height: 100%; max-width: 100%; border-radius: inherit; background: var(--commerce-progress-fill); transition: width .3s ease; }
 @media (prefers-reduced-motion: reduce) { .commerce-discount-progress__fill { transition: none; } }
-/* Store vouchers under the voucher field (voucher-offers): the opener and the list of compact rows (.commerce-voucher, 0.6.99). */
+/* Store vouchers under the voucher field (voucher-offers): the opener and the list of tickets (.commerce-voucher, 0.6.142). */
 .commerce-voucher-offers { display: grid; gap: 8px; min-width: 0; }
 .commerce-voucher-offers__open { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .commerce-voucher-offers__open[hidden] { display: none; }
@@ -873,7 +925,7 @@ dialog:where([class*="commerce-"]) { margin: auto; }
 .commerce-voucher-offers__open .commerce-icon--arrow { margin-inline-start: auto; }
 .commerce-voucher-offers__open:focus-visible { outline: var(--commerce-focus-ring); outline-offset: var(--commerce-focus-offset); }
 .commerce-voucher-offers__dialog { width: min(480px, calc(100% - 24px)); }
-.commerce-voucher-offers__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.commerce-voucher-offers__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .commerce-cart__checkout { margin-top: 8px; }
 .commerce-cart__assurances { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; font-size: 12px; color: var(--commerce-muted); }
 .commerce-cart__assurances li { display: flex; gap: 8px; align-items: flex-start; }
