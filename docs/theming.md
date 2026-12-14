@@ -278,6 +278,21 @@ so setting `--commerce-bg` changes the navigation too until you set `--commerce-
 | `--commerce-reviews-dialog-radius` | `var(--commerce-radius)` | The All reviews dialog's corners on wider screens (on phones it fills the screen, square) | `12px` |
 | `--commerce-reviews-busy-opacity` | `.5` (unset) | The All reviews dialog's page while the next one loads (`[aria-busy="true"]`) | `.3` |
 
+### Order pages
+
+The order and thank-you page, and My Account → order (0.6.141). All optional; unset they give the values shown.
+
+| Token | Default | Controls | Example |
+| --- | --- | --- | --- |
+| `--commerce-order-gap` | `clamp(20px, 3vw, 32px)` | Space between the page's sections and its two columns (order page and My Account → order) | `40px` |
+| `--commerce-order-aside-gap` | `16px` | Space between the side column's cards (summary, payment, points) | `24px` |
+| `--commerce-order-aside-width` | `clamp(360px, 34vw, 440px)` | The order page's side column on desktop | `400px` |
+| `--commerce-account-order-side-width` | `minmax(260px, 34%)` | My Account → order's side column, once its content is 760px wide | `300px` |
+| `--commerce-order-card-padding` | `clamp(16px, 3vw, 24px)` | Inside the summary, payment and points cards | `28px` |
+| `--commerce-order-facts-space` | `20px` | Space between the order's facts and the totals in the summary | `24px` |
+| `--commerce-shipment-space` | `20px` | Space between parcels in the Shipments section | `28px` |
+| `--commerce-shipment-fact-width` | `180px` | Narrowest column of a parcel's facts (courier, tracking, status, dates) before they wrap | `220px` |
+
 ### Set by Commerce
 
 | Token | Set on | Value |
@@ -412,6 +427,9 @@ them on the same elements.
 | Block | Stable elements and modifiers | Notes |
 | --- | --- | --- |
 | `commerce-order` | `__title`, `__thanks`, `__items`, `__payment`, `__shipment`, `__address`, `__actions` | Order and quote pages |
+| `commerce-order` layout (0.6.141) | `__hero` (short header: thank-you or "Order …", and the actions), `__layout`, `__main`, `__aside`, `__summary`, `__card`, `__shipments-box`, `__details`, `__box-head`, `__box-note` | Main column: tracker, how to pay, items, shipments, delivery. Side column: summary (facts + totals), payment, points. On phones the side column follows the items |
+| `commerce-order-facts` | `__number`, `__placed`, `__status`, `__email` (one row each, `dt`/`dd`) | The order's facts at the top of the summary (`partials.order-facts`), on the order page and My Account → order |
+| `commerce-account-order` | `__layout`, `__main`, `__side`, `__box`, `__summary`, `__shipments`, `__delivery`, `__actions` | My Account → order: two columns once its content is 760px wide (container query), one column when narrow with the side column after the items |
 | `commerce-payment` | `__amount`, `__accounts`, `__steps`, `__note`, `__confirm`, `--with-image` | Payment instructions |
 | `commerce-account` | `__page`, `__card`, `__links` | |
 | `commerce-address-card` | `__summary`, `__identity`, `__badges`, `__actions` | |
@@ -1213,6 +1231,26 @@ document.addEventListener('commerce:toast', (event) => {
   `leaflet`, `tiles`, `attribution`, `google_key`, `centre`, `locate`).
 - **Your own:** fill the three inputs from any picker; `window.CommerceMap.create(element, options)` (commerce-map.js)
   gives the bundled one. Rules and privacy: [addresses.md](addresses.md#map-pins).
+
+### Order page layout
+
+The order page, which is also the thank-you page after checkout, and My Account → order (0.6.141).
+
+- **Header:** `order.confirmation` says "Thank you for your order" with one line (`order.thanks`) on the first view after
+  checkout, else "Order ORD-…", with the actions (`order.actions`) beside it. The order's number, date, status and
+  email are in the summary (`partials.order-facts`), not in the header.
+- **Main column** (`order.blade.php`): `order.progress` (the step tracker only), `partials.order-payment` (how to pay),
+  the items, `order.shipments` (its own section: heading, "3 of 10 items shipped", each parcel from
+  `partials.order-shipments`), then `order.details` (Delivery).
+- **Side column** (`order.summary`): the summary card (`partials.order-facts` over `partials.order-totals`), the payment
+  card and `partials.order-points`, sticky on desktop. On phones the main column opens up (`display: contents`) so the
+  side column comes right after the items and the shipments and delivery follow it.
+- **Rearrange:** copy `order.blade.php` or one part (`order.summary`, `order.shipments`, …) into your theme and move
+  the includes. To hide a fact, set `.commerce-order-facts__email { display: none; }`; to drop the points card, use the
+  `order-points` switch. Space comes from `--commerce-order-gap` and the other tokens under
+  [Order pages](#order-pages).
+- **Slots:** `order.after_payment`, `order.after_summary` (after the items), `order.after_shipments`, `order.aside_after`
+  (end of the side column), `order.after`; on My Account → order, `account.order_side_after`.
 
 ### Order points
 

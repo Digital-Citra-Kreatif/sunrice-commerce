@@ -1,6 +1,9 @@
 import { React, adminUrl, inertia, panelLocale, t, ui } from '../../lib/sunrice';
 import { StatusBadge } from '../../components/StatusBadge';
 import { formatDateTime } from '../../lib/dates';
+
+// A carrier event's time in the store's zone when it parses; the carrier's own text otherwise.
+const historyAt = (at: string) => (at !== '' && !Number.isNaN(Date.parse(at)) ? formatDateTime(at) : at);
 import type { OrderData, OrderLoyalty, ShipmentRow } from './types';
 
 const number = (n: number) => new Intl.NumberFormat(panelLocale()).format(n);
@@ -110,7 +113,7 @@ function ParcelRow({ shipment: s, total, canManage, onDelivered }: { shipment: S
                 <details className="cm:text-xs">
                     <summary className="cm:cursor-pointer cm:text-muted-foreground">{t('Tracking history (:count)', { count: s.tracking_history.length })}</summary>
                     <ol className="cm:mt-2 cm:grid cm:gap-1 cm:border-l-2 cm:pl-3">
-                        {s.tracking_history.map((e, i) => <li key={i}><span className="cm:text-muted-foreground">{e.at}</span> · {e.status}{e.location ? ` · ${e.location}` : ''}</li>)}
+                        {s.tracking_history.map((e, i) => <li key={i}><span className="cm:text-muted-foreground">{historyAt(e.at)}</span> · {e.status}{e.location ? ` · ${e.location}` : ''}</li>)}
                     </ol>
                 </details>
             )}

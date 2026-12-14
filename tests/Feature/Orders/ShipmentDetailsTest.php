@@ -90,3 +90,9 @@ it('shows the shopper each parcel with its status, tracking, dates and items, an
 
     $this->get("/account/orders/{$order->id}")->assertOk()->assertSee('JNE777')->assertSee('2 ×')->assertDontSee('OOPS1');
 });
+
+it('reads a carrier status as words: ours for the statuses we know, others humanised, free text as is', function () {
+    expect(ShipmentDetails::carrierStatus('in_transit'))->toBe(__('commerce::orders.shipment_status.in_transit'))
+        ->and(ShipmentDetails::carrierStatus('dropping_off'))->toBe('Dropping off')
+        ->and(ShipmentDetails::carrierStatus('Arrived at sorting center'))->toBe('Arrived at sorting center');
+});

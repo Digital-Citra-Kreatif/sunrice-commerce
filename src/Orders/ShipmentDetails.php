@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Orders;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Lang;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Orders\Models\Shipment;
@@ -74,7 +75,7 @@ class ShipmentDetails
                 'service' => $shipment->service,
                 'tracking_number' => $shipment->tracking_number,
                 'tracking_url' => $shipment->tracking_url,
-                'tracking_status' => filled($tracking['status'] ?? null) ? (string) $tracking['status'] : null,
+                'tracking_status' => filled($tracking['status'] ?? null) ? self::carrierStatus((string) $tracking['status']) : null,
                 'tracking_checked_at' => filled($tracking['checked_at'] ?? null) ? Carbon::parse((string) $tracking['checked_at']) : null,
                 'tracking_history' => $history,
                 'status' => $shipment->status,
@@ -111,6 +112,17 @@ class ShipmentDetails
     }
 
     /** A parcel status in words ("In transit"); a pickup hand-over says "Picked up". */
+    /** A carrier's status as people read it: our own words for the statuses we know, "dropping_off" as "Dropping off". */
+    public static function carrierStatus(string $status): string
+    {
+        $key = 'commerce::orders.shipment_status.'.strtolower($status);
+        if (preg_match('/^[a-z_]+$/i', $status) === 1 && Lang::has($key)) {
+            return __($key);
+        }
+
+        return preg_match('/^[a-z]+(_[a-z]+)+$/', $status) === 1 ? ucfirst(str_replace('_', ' ', $status)) : $status;
+    }
+
     public static function statusLabel(string $status, bool $pickup = false): string
     {
         if ($pickup && in_array($status, ['shipped', 'delivered'], true)) {

@@ -6,8 +6,14 @@ Update with `composer update sunrice/commerce`, then `php artisan commerce:publi
 
 ### Fixed
 
+- **Payment proofs and digital downloads failed on restricted hosting.** Hosts that disable `fpassthru()` (RunCloud's default PHP, for one) broke Laravel's `Storage::response()` and `download()`, so staff couldn't open payment proofs and customers couldn't download their files. Both now stream through `Support\FileStream` (the disk's `readStream()` copied to `php://output`): same bytes, same headers (`Content-Type`, `Content-Length`, `Content-Disposition`, and the proofs' `sandbox` CSP and `nosniff`), flat memory, no server changes. An architecture test keeps `fpassthru()` and those Storage helpers out of Commerce. Extensions can use `FileStream::response()` / `download()` too.
 - **Add shipment → Ship only some items could blank the order page.** Saving a parcel that finished a line reloaded the order while the dialog was still open; the dialog then read a line that was gone (`Cannot read properties of undefined (reading 'unfulfilled')`) and React unmounted the page. The dialog now keeps the lines it opened with.
 - **A PDF payment proof could only be downloaded.** The order page and the review dialog now offer **Open PDF proof** (`…/proof?view=1`: inline, still `sandbox` and `nosniff`) and **Download**. Photo proofs show as a thumbnail on the order's Payments card instead of a small "proof" link.
+
+### Changed
+
+- **Calmer order, thank-you and My Account → order pages.** The header is short: "Thank you for your order" on the first view after checkout, else "Order …". The order's number, date, status and email moved into the summary card (`partials.order-facts`), above the totals. Parcels now have their own **Shipments** section after the items instead of sitting under the step tracker, are separated by a rule rather than boxed inside a box, and show their facts in wrapping columns. The side column (summary, payment, points) follows the items on phones. My Account → order has the same two-column layout once its content is wide enough. Spacing comes from new tokens (`--commerce-order-gap`, `--commerce-order-aside-gap`, `--commerce-order-card-padding`, `--commerce-shipment-space`, …). New parts `order.shipments` and `partials.order-facts`, and new slots `order.after_shipments`, `order.aside_after` and `account.order_side_after`. Themes that copied `order.blade.php`, `order.confirmation`, `order.progress`, `order.summary` or `account.order` keep their own layout; see [theming.md](docs/theming.md#order-page-layout) to adopt it.
+- **Carrier statuses read as words** ("In transit", not `in_transit`), and the admin tracking history shows times in the store's zone.
 
 ### Added
 

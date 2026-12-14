@@ -173,7 +173,13 @@ return [
     'order' => [
         'title' => 'Pesanan :number',
         'quote_title' => 'Permintaan penawaran :number',
-        'thanks' => 'Terima kasih! Pesanan Anda sudah kami terima.',
+        'thanks' => 'Pesanan Anda sudah kami terima, rinciannya kami kirim ke email Anda.',
+        // 0.6.141: the thank-you heading, and the order's facts in the summary (partials.order-facts).
+        'thanks_title' => 'Terima kasih atas pesanan Anda',
+        'number' => 'Nomor pesanan',
+        'quote_number' => 'Nomor penawaran',
+        'placed' => 'Dipesan',
+        'email' => 'Konfirmasi dikirim ke',
         'quote_thanks' => 'Terima kasih! Kami akan segera mengirim penawaran.',
         'status' => 'Status',
         'payment' => 'Pembayaran',

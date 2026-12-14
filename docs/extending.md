@@ -447,6 +447,9 @@ The partial gets the slot's variables. Templates render slots with
 | `checkout.before_submit` | Before the place-order button | — |
 | `order.after_payment` | Order page, after the payment box | — |
 | `order.after_summary` | Order page, after the items | `$order` |
+| `order.after_shipments` | Order page, inside the Shipments section after the parcels (0.6.141) | `$order` |
+| `order.aside_after` | Order page, end of the side column after the points (0.6.141) | `$order` |
+| `account.order_side_after` | My Account → order, end of the side column (0.6.141) | `$order` |
 | `order.after` | End of the order page | — |
 | `account.overview` | Above the order filters on My Account → Orders | `$customer` |
 | `filters.start` | Filter panel, before the facets (after content passed to the component) | `$facets`, `$without` |

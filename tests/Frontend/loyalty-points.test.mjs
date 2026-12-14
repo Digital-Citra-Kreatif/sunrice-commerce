@@ -193,3 +193,16 @@ test('the order pages\' points card (pattern order-points) and parcels restyle f
         assert.ok(css.includes(name), name);
     }
 });
+
+test('the order pages lay out in a main and a side column from tokens, the side column after the items on phones (0.6.141)', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\.commerce-order__layout \{[^}]*gap: var\(--commerce-order-gap/);
+    assert.match(css, /\.commerce-order__main \{[^}]*gap: var\(--commerce-order-gap/);
+    assert.match(css, /@media \(max-width: 1023px\) \{[\s\S]*?> \.commerce-order__main \{ display: contents; \}[\s\S]*?\.commerce-order__main > :is\(\.commerce-order__shipments-box, \.commerce-order__details\) \{ order: 2; \}/);
+    assert.match(css, /\.commerce-account-order \{[^}]*container-type: inline-size/);
+    assert.match(css, /@container \(min-width: 760px\) \{\s*\.commerce-account-order__layout \{ grid-template-columns:/);
+    assert.match(css, /@container \(max-width: 759px\) \{\s*\.commerce-account-order__main \{ display: contents; \}/);
+    assert.match(css, /\.commerce-order-facts \{[^}]*border-bottom: 1px solid var\(--commerce-line\)/);
+    assert.match(css, /\.commerce-shipment \{[^}]*padding: var\(--commerce-shipment-space, 20px\) 0; border-top: 1px solid var\(--commerce-line\)/);
+    assert.match(css, /\.commerce-shipment__facts \{[^}]*var\(--commerce-shipment-fact-width, 180px\)/);
+});

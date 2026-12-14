@@ -1160,19 +1160,27 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-order__quote-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .commerce-order__hero > .commerce-order__actions { flex: none; }
 .commerce-order__action { min-height: 40px; padding-block: 8px; font-size: 14px; }
-.commerce-order__layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "aside" "details"; }
+.commerce-order__layout { display: grid; gap: var(--commerce-order-gap, clamp(20px, 3vw, 32px)); grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "aside" "details"; }
 .commerce-order__layout > .commerce-order__main { grid-area: main; }
 .commerce-order__layout > .commerce-order__aside { grid-area: aside; }
 .commerce-order__layout > .commerce-order__details { grid-area: details; }
 .commerce-order__layout > .commerce-order__side { grid-area: auto; }
+/* 0.6.141: the Delivery card and the shipments sit in the main column (order.blade.php). On phones the main column
+   opens up so the side column (summary, payment, points) follows the items, before shipments and delivery. */
+@media (max-width: 1023px) {
+    .commerce-order__layout:has(> .commerce-order__main > .commerce-order__details, > .commerce-order__main > .commerce-order__shipments-box) { grid-template-areas: none; }
+    .commerce-order__layout:has(> .commerce-order__main > .commerce-order__details, > .commerce-order__main > .commerce-order__shipments-box) > :is(.commerce-order__main, .commerce-order__aside) { grid-area: auto; }
+    .commerce-order__layout:has(> .commerce-order__main > .commerce-order__details, > .commerce-order__main > .commerce-order__shipments-box) > .commerce-order__main { display: contents; }
+    .commerce-order__main > :is(.commerce-order__shipments-box, .commerce-order__details) { order: 2; }
+}
 @media (min-width: 1024px) {
     .commerce-order__layout { grid-template-columns: minmax(0, 1fr) var(--commerce-order-aside-width, clamp(360px, 34vw, 440px)); grid-template-areas: "main aside" "details aside"; grid-template-rows: auto 1fr; column-gap: clamp(32px, 4vw, 48px); align-items: start; }
     .commerce-order__layout > .commerce-order__aside { position: sticky; top: calc(var(--commerce-header) + 24px); }
 }
-.commerce-order__aside { display: grid; gap: 16px; min-width: 0; }
-.commerce-order__summary { padding: clamp(16px, 3vw, 24px); background: var(--commerce-surface); }
+.commerce-order__aside { display: grid; gap: var(--commerce-order-aside-gap, 16px); min-width: 0; }
+.commerce-order__summary { padding: var(--commerce-order-card-padding, clamp(16px, 3vw, 24px)); background: var(--commerce-surface); }
 .commerce-order__summary .commerce-totals { margin: 0; }
-.commerce-order__card { min-width: 0; padding: clamp(16px, 3vw, 24px); border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); font-size: 14px; }
+.commerce-order__card { min-width: 0; padding: var(--commerce-order-card-padding, clamp(16px, 3vw, 24px)); border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); font-size: 14px; }
 .commerce-order__card h2 { margin: 0 0 10px; }
 .commerce-order__card h3 { margin: 16px 0 6px; font-size: 13px; color: var(--commerce-muted); font-weight: 600; }
 .commerce-order__card-main { margin: 0; font-weight: 600; }
@@ -1203,30 +1211,42 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-order__shipments .commerce-icon { width: 18px; height: 18px; flex: none; }
 .commerce-order__tracking { color: var(--commerce-muted); }
 .commerce-order__tracking a { color: var(--commerce-fg); font-weight: 600; }
-/* 0.6.141: each parcel in full (partials.order-shipments): status, courier, tracking, dates, what is in it. */
-.commerce-shipments { display: grid; gap: 12px; margin: 16px 0 0; padding: 16px 0 0; border-top: 1px solid var(--commerce-line); font-size: 14px; }
-.commerce-account-order__box .commerce-shipments { border-top: 0; padding-top: 0; }
-.commerce-shipment { min-width: 0; padding: 14px 16px; border: 1px solid var(--commerce-line); border-radius: var(--commerce-radius); }
-.commerce-shipment--delivered { border-color: color-mix(in srgb, #145c2a 30%, var(--commerce-line)); }
+/* 0.6.141: the order's facts at the top of the summary (partials.order-facts), one label/value row each. */
+.commerce-order-facts { display: grid; gap: 10px; margin: 0 0 var(--commerce-order-facts-space, 20px); padding: 0 0 var(--commerce-order-facts-space, 20px); border-bottom: 1px solid var(--commerce-line); font-size: 14px; }
+.commerce-order-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; min-width: 0; }
+.commerce-order-facts dt { color: var(--commerce-muted); }
+.commerce-order-facts dd { display: grid; justify-items: end; gap: 2px; min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
+.commerce-order-facts__number dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.commerce-order-facts + .commerce-order-facts { margin-top: calc(-1 * var(--commerce-order-facts-space, 20px) + 10px); }
+.commerce-order-facts:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+/* A section's heading with a short note on its right ("3 of 10 items shipped"). */
+.commerce-order__box-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0 0 12px; }
+.commerce-order__box-head h2 { margin: 0 !important; }
+.commerce-order__box-note { margin: 0; color: var(--commerce-muted); font-size: 13px; }
+/* 0.6.141: each parcel in full (partials.order-shipments): a calm list, parcels divided by a rule (no box in a box);
+   facts in columns that wrap, label over value. */
+.commerce-shipments { display: grid; gap: 0; margin: 0; font-size: 14px; }
+.commerce-shipment { min-width: 0; padding: var(--commerce-shipment-space, 20px) 0; border-top: 1px solid var(--commerce-line); }
+.commerce-shipment:first-child { padding-top: 4px; border-top: 0; }
+.commerce-shipment:last-child { padding-bottom: 0; }
 .commerce-shipment__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.commerce-shipment__head .commerce-icon { width: 18px; height: 18px; flex: none; }
-.commerce-shipment__title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
+.commerce-shipment__head .commerce-icon { width: 18px; height: 18px; flex: none; color: var(--commerce-muted); }
+.commerce-shipment__title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: normal; }
 .commerce-status--shipment-delivered { background: #e6f4ea; color: #145c2a; }
 .commerce-status--shipment-shipped, .commerce-status--shipment-in_transit { background: #e8eef7; color: #1d3f72; }
 .commerce-status--shipment-returned, .commerce-status--shipment-cancelled { background: #f0f0f0; color: var(--commerce-muted); }
-.commerce-shipment__facts { display: grid; gap: 6px; margin: 12px 0 0; }
-.commerce-shipment__facts > div { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); align-items: center; gap: 12px; }
+.commerce-shipment__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--commerce-shipment-fact-width, 180px)), 1fr)); gap: 14px 24px; margin: 14px 0 0; }
+.commerce-shipment__facts > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .commerce-shipment__facts dt { color: var(--commerce-muted); font-size: 13px; }
 .commerce-shipment__facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .commerce-shipment__facts address { font-style: normal; }
 .commerce-shipment__number { font-weight: 600; font-variant-numeric: tabular-nums; }
-.commerce-shipment__items { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--commerce-line); }
+.commerce-shipment__items { margin: 16px 0 0; padding: 12px 14px; border-radius: var(--commerce-radius); background: var(--commerce-surface); }
 .commerce-shipment__items h4 { margin: 0 0 6px; color: var(--commerce-muted); font-size: 13px; font-weight: 600; }
 .commerce-shipment__items ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .commerce-shipment__items li { display: flex; gap: 6px; }
 .commerce-shipment__items small { color: var(--commerce-muted); font-size: 13px; }
 .commerce-shipment__qty { flex: none; font-variant-numeric: tabular-nums; color: var(--commerce-muted); }
-@media (max-width: 520px) { .commerce-shipment__facts > div { grid-template-columns: 1fr; gap: 0; } }
 /* 0.6.141: the order pages' Loyalty points card (partials.order-points; pattern order-points). */
 .commerce-order-points { display: grid; gap: 6px; }
 .commerce-order-points p { margin: 0; }
@@ -1236,7 +1256,6 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-order-points__worth { padding-left: 26px; font-size: 13px; }
 .commerce-order-points__worth + p { margin-top: 6px !important; }
 .commerce-order-points__balance { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px !important; padding-top: 10px; border-top: 1px solid var(--commerce-line); }
-.commerce-account-order__box + .commerce-order-points, .commerce-order-points + .commerce-account-order__box { margin-top: 24px; }
 [data-commerce-disable~="order-points"] [data-commerce-order-points], html[data-commerce-disable~="order-points"] [data-commerce-order-points] { display: none; }
 .commerce-order-lines { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--commerce-line); }
 .commerce-order-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--commerce-line); font-size: 14px; }
@@ -1253,7 +1272,7 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
     .commerce-order-line__thumb { width: 56px; grid-row: span 2; }
     .commerce-order-line__price { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; text-align: left; }
 }
-.commerce-order__main { display: grid; gap: 24px; min-width: 0; }
+.commerce-order__main { display: grid; gap: var(--commerce-order-gap, clamp(20px, 3vw, 32px)); align-content: start; min-width: 0; }
 .commerce-order__main h2, .commerce-order__side h2, .commerce-order__aside h2, .commerce-order__card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 12px; }
 .commerce-order__box { min-width: 0; }
 .commerce-order__payment {
@@ -1391,7 +1410,26 @@ section.commerce-account { display: grid; gap: 24px; grid-template-columns: minm
 .commerce-account-order__head { margin-bottom: 16px; }
 .commerce-account__page .commerce-account-order__head h1 { margin: 0; }
 .commerce-account-order__date { margin: 4px 0 0; font-size: 14px; }
-.commerce-account-order__box { margin-top: 24px; }
+/* 0.6.141: My Account → order in two columns once its content area is wide enough (main: items, shipments, delivery;
+   side: summary, points, actions); one column when narrow. */
+.commerce-account-order { container-type: inline-size; margin-top: var(--commerce-order-gap, clamp(20px, 3vw, 32px)); }
+.commerce-account-order__layout { display: grid; gap: var(--commerce-order-gap, clamp(20px, 3vw, 32px)); }
+.commerce-account-order__main, .commerce-account-order__side { display: grid; align-content: start; gap: var(--commerce-order-gap, clamp(20px, 3vw, 32px)); min-width: 0; }
+.commerce-account-order__side { gap: var(--commerce-order-aside-gap, 16px); }
+@container (min-width: 760px) {
+    .commerce-account-order__layout { grid-template-columns: minmax(0, 1fr) var(--commerce-account-order-side-width, minmax(260px, 34%)); align-items: start; }
+}
+/* Narrow: the summary, points and actions follow the items, before the shipments and delivery. */
+@container (max-width: 759px) {
+    .commerce-account-order__main { display: contents; }
+    .commerce-account-order__main > :is(.commerce-account-order__shipments, .commerce-account-order__delivery) { order: 2; }
+}
+.commerce-account-order__box { min-width: 0; margin: 0; }
+.commerce-account-order__summary { padding: var(--commerce-order-card-padding, clamp(16px, 3vw, 24px)); border-radius: var(--commerce-radius); background: var(--commerce-surface); }
+.commerce-account-order__summary h2 { margin: 0 0 12px; }
+.commerce-account-order__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; }
+.commerce-account-order__actions > form, .commerce-account-order__actions > .commerce-button { flex: 1 1 auto; }
+.commerce-account-order__actions .commerce-button { width: 100%; justify-content: center; }
 .commerce-account-order__address { font-style: normal; font-size: 14px; line-height: 1.6; }
 .commerce-order__items--photos td.commerce-order__thumb { width: 64px; padding-right: 12px; }
 .commerce-order__items--photos .commerce-order__thumb img { display: block; width: 64px; height: 64px; object-fit: cover; background: var(--commerce-surface); }

@@ -173,7 +173,13 @@ return [
     'order' => [
         'title' => 'Order :number',
         'quote_title' => 'Quote request :number',
-        'thanks' => 'Thank you! We received your order.',
+        'thanks' => 'We received your order and sent the details to your email.',
+        // 0.6.141: the thank-you heading, and the order's facts in the summary (partials.order-facts).
+        'thanks_title' => 'Thank you for your order',
+        'number' => 'Order number',
+        'quote_number' => 'Quote number',
+        'placed' => 'Placed',
+        'email' => 'Confirmation sent to',
         'quote_thanks' => 'Thank you! We\'ll reply with a quote soon.',
         'status' => 'Status',
         'payment' => 'Payment',
