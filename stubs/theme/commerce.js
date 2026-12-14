@@ -2195,7 +2195,8 @@
             if (submitting && submit) event.formData.set(submit.name, submit.value);
         });
         form.addEventListener('keydown', function (event) {
-            if (event.key !== 'Enter' || event.target.name !== 'voucher_code') return;
+            // The typed-code field only: Enter on a store voucher's Use button (also named voucher_code) submits that button.
+            if (event.key !== 'Enter' || event.target.name !== 'voucher_code' || event.target.tagName !== 'INPUT') return;
             event.preventDefault();
             var apply = form.querySelector('[name=apply_voucher]');
             if (apply) form.requestSubmit(apply);

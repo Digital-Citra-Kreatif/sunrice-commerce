@@ -130,6 +130,8 @@ test('a ticket\'s Use at checkout sends its own code: only Apply reads the typed
     assert.match(theme, /code: button\.name === 'apply_voucher' \? \(form\.querySelector\('input\[name=voucher_code\]:not\(\[type=submit\]\)'\)\?\.value \?\? ''\) : null,/);
     assert.match(theme, /data\.set\(voucher\.name, voucher\.value\);/);
     assert.match(theme, /fetch\(voucher \? voucher\.formAction : form\.dataset\.refresh/);
+    // Enter on a Use button submits that button, not Apply with the typed field.
+    assert.match(theme, /event\.target\.name !== 'voucher_code' \|\| event\.target\.tagName !== 'INPUT'\) return;/);
 });
 
 test('swapped summaries set up their popups again (the store vouchers list)', () => {
