@@ -11,13 +11,19 @@ use Sunrice\Commerce\Cart\CartView;
 use Sunrice\Commerce\Cart\Events\VoucherApplied;
 use Sunrice\Commerce\Features\Features;
 
-/** Adds a voucher code to the cart when it applies; otherwise says why. */
+/**
+ * Adds a voucher code to the cart when it applies; otherwise says why.
+ *
+ * With $replace (0.6.142: a store voucher's Use button), a code refused only because it can't be
+ * combined with the shopper's other codes takes their place: the other entered codes come off, the
+ * latest first, until it applies. Codes picked automatically need nothing: entered codes go first.
+ */
 class ApplyVoucher
 {
     public function __construct(protected CartManager $carts, protected Features $features) {}
 
     /** @param  array<string, mixed>  $context */
-    public function handle(string $code, array $context = []): string
+    public function handle(string $code, array $context = [], bool $replace = false): string
     {
         $code = Str::upper(trim($code));
         if ($code === '' || ! $this->features->active('vouchers')) {
@@ -33,6 +39,13 @@ class ApplyVoucher
         // Entered again after removing it: it's the shopper's own code now.
         $cart->vouchers_declined = array_values(array_diff((array) $cart->vouchers_declined, [$code])) ?: null;
         $view = CartView::for($cart, $context);
+        $others = array_values(array_diff($previousCodes, [$code]));
+        while ($replace && $others !== [] && ! in_array($code, $view->state->appliedCodes, true)
+            && (collect($view->state->notices)->firstWhere('voucher', $code)['code'] ?? null) === 'voucher_not_combinable') {
+            array_pop($others);
+            $cart->vouchers = [...$others, $code];
+            $view = CartView::for($cart, $context);
+        }
         if (! in_array($code, $view->state->appliedCodes, true)) {
             $cart->vouchers = $previousCodes;
             $cart->vouchers_declined = $previousDeclined;

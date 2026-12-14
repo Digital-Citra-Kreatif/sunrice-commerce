@@ -389,11 +389,12 @@ The partial gets `$vouchers` (`Promotions\Vouchers\StoreVoucher` objects with `l
 `minimum()`, `text()`, `conditions()`, `expiry()`, `code`, `name`, `terms`, `type`), `$product`,
 `$compact`, `$limit` and `$id`. Style it with `.commerce-vouchers`, `.commerce-voucher-badge`
 (modifier per type, such as `--free_shipping`; `__label`, `__min`), `.commerce-voucher` in the
-dialog and the `--commerce-voucher` and `--commerce-voucher-shipping` colours; keep
-`data-commerce-dialog-open` and `data-commerce-voucher-open` (rows: `.commerce-voucher__offer`,
-`.commerce-voucher__summary`). Each row is `partials.voucher-row` (0.6.99), the same partial the cart's
-and checkout's "See store vouchers" list uses (there with a muted `.commerce-voucher__state` on the
-right: "Applied", "Spend Rp450.000 more"), so overriding it restyles both.
+dialog and the `--commerce-voucher-*` tokens (0.6.142: `--commerce-voucher-badge`, `-bg`, `-border`,
+`-value`, `-radius`…, [theming.md](theming.md#design-tokens)); keep `data-commerce-dialog-open` and
+`data-commerce-voucher-open` (tickets: `.commerce-voucher__body`, `__offer`, `__summary`). Each ticket is
+`partials.voucher-row`, the same partial the cart's and checkout's "See store vouchers" list uses (there
+with a status line `.commerce-voucher__note` — "Applied", "Add Rp450.000 more to use" — and a stub with
+Use / Remove), so overriding it restyles both.
 
 ## commerce::cart
 

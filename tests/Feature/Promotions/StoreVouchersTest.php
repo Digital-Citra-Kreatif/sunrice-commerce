@@ -245,7 +245,7 @@ it('renders badges and the details popup on the product page', function () {
         ->not->toContain('Otomatis');
 });
 
-it('sums a voucher up in one short line, key conditions first (0.6.96)', function () {
+it('sums a voucher up in one short line, key conditions first (0.6.96; the minimum spend only there since 0.6.142)', function () {
     voucherProduct();
     storeVoucher(['code' => 'WELCOME10', 'name' => 'Welcome', 'description' => 'Long terms.', 'type' => 'percent', 'value' => 1000,
         'max_discount' => 1000000, 'audience' => 'first_order', 'usage_limit_per_customer' => 1]);
@@ -255,12 +255,13 @@ it('sums a voucher up in one short line, key conditions first (0.6.96)', functio
     $doc = HTMLDocument::createFromString($this->get('/products/kursi?deferred=1')->assertOk()->getContent(), LIBXML_NOERROR);
     $rows = [];
     foreach ($doc->querySelectorAll('.commerce-voucher') as $voucher) {
-        // Just the offer and the summary line.
-        expect($voucher->querySelectorAll('*')->length)->toBeLessThanOrEqual(2);
+        // Just the ticket's body with the offer and the summary line (no stub or button on the product page).
+        expect($voucher->querySelectorAll('*')->length)->toBeLessThanOrEqual(3)
+            ->and($voucher->querySelector('.commerce-voucher__stub, button'))->toBeNull();
         $rows[trim($voucher->querySelector('.commerce-voucher__offer')->textContent)] = trim((string) $voucher->querySelector('.commerce-voucher__summary')?->textContent);
     }
     expect($rows)->toBe(['Diskon 10% s.d. Rp1JT' => 'Khusus pesanan pertama · Maks. diskon Rp1.000.000 · Sekali per pelanggan',
-        'Gratis Ongkir Min. Rp5JT' => 'Min. belanja Rp5.000.000', 'Diskon Rp5RB' => '']);
+        'Gratis Ongkir' => 'Min. belanja Rp5.000.000', 'Diskon Rp5RB' => '']);
 
     app()->setLocale('en');
     $byOffer = collect(app(StoreVouchers::class)->listed())->mapWithKeys(fn (StoreVoucher $v) => [$v->code => $v->summary()])->all();
