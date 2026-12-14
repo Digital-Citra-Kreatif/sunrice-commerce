@@ -11,6 +11,7 @@ use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Orders\Models\Shipment;
 use Sunrice\Commerce\Orders\OrderProgress;
+use Sunrice\Commerce\Storefront\Patterns;
 
 /*
  * The order page's layout (0.6.111): compact header, step tracker, the cart's line grouping with photos, the totals
@@ -206,4 +207,21 @@ it('lays My Account → order out as a main column and a side column with the su
         ->and($page->querySelector('.commerce-account-order__main #account-order-delivery'))->not->toBeNull()
         ->and($page->querySelector('.commerce-account-order__side .commerce-account-order__summary .commerce-order-facts__number dd')->textContent)->toBe($order->displayNumber())
         ->and($page->querySelector('.commerce-account-order__side .commerce-account-order__actions'))->not->toBeNull();
+});
+
+it('drops the Shipments section, heading and all, with the order-shipments pattern off (0.6.141)', function () {
+    $order = orderPageOrder();
+    actAsOwnerOf($order);
+    Shipment::query()->create(['order_id' => $order->id, 'courier' => 'jne', 'tracking_number' => 'JNE1', 'status' => 'shipped', 'shipped_at' => now(),
+        'items' => [['order_item_id' => $order->items->first()->id, 'quantity' => 1]]]);
+
+    $this->get($order->url())->assertOk()->assertSee('data-commerce-order-shipments', false)->assertSee('JNE1');
+    $this->get("/account/orders/{$order->id}")->assertOk()->assertSee('data-commerce-order-shipments', false)->assertSee('JNE1');
+
+    config(['commerce.storefront.order_shipments' => false]);
+    expect(Patterns::disabled())->toContain('order-shipments');
+    foreach ([$order->url(), "/account/orders/{$order->id}"] as $url) {
+        $this->get($url)->assertOk()->assertDontSee('data-commerce-order-shipments', false)->assertDontSee('JNE1')
+            ->assertDontSee('commerce-order-shipments-title', false)->assertDontSee('account-order-shipments', false);
+    }
 });

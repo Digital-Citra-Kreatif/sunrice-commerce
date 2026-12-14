@@ -280,6 +280,9 @@ return [
         // 0.6.141: the order pages' Loyalty points card (partials.order-points; loyalty module): "You earned 858 points
         // from this transaction" (or will, once completed), the points the order used, and any given or taken back.
         'order_points' => (bool) env('COMMERCE_ORDER_POINTS', true),
+        // 0.6.141: the order page's and My Account → order's Shipments section (order.shipments, partials.order-shipments):
+        // each parcel with courier, tracking, carrier update, dates and its items. Off for a theme that shows its own.
+        'order_shipments' => (bool) env('COMMERCE_ORDER_SHIPMENTS', true),
         // Where <x-commerce::free-shipping-progress> shows ("Add Rp… more for free shipping"), from the
         // store's free shipping methods and free-shipping vouchers: the cart's order summary (the
         // cart.summary_before_totals slot), the mini-cart drawer's footer, the checkout summary and

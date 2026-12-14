@@ -206,3 +206,8 @@ test('the order pages lay out in a main and a side column from tokens, the side 
     assert.match(css, /\.commerce-shipment \{[^}]*padding: var\(--commerce-shipment-space, 20px\) 0; border-top: 1px solid var\(--commerce-line\)/);
     assert.match(css, /\.commerce-shipment__facts \{[^}]*var\(--commerce-shipment-fact-width, 180px\)/);
 });
+
+test('the order pages\' Shipments section hides with its switch (pattern order-shipments)', () => {
+    const css = readFileSync(new URL('../../stubs/theme/commerce.css', import.meta.url), 'utf8');
+    assert.match(css, /\[data-commerce-disable~="order-shipments"\] \[data-commerce-order-shipments\][^{]*\{ display: none; \}/);
+});

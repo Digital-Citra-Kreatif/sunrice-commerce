@@ -1257,6 +1257,7 @@ form.commerce-checkout > :not(.commerce-checkout__main):not(.commerce-checkout__
 .commerce-order-points__worth + p { margin-top: 6px !important; }
 .commerce-order-points__balance { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px !important; padding-top: 10px; border-top: 1px solid var(--commerce-line); }
 [data-commerce-disable~="order-points"] [data-commerce-order-points], html[data-commerce-disable~="order-points"] [data-commerce-order-points] { display: none; }
+[data-commerce-disable~="order-shipments"] [data-commerce-order-shipments], html[data-commerce-disable~="order-shipments"] [data-commerce-order-shipments] { display: none; }
 .commerce-order-lines { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--commerce-line); }
 .commerce-order-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--commerce-line); font-size: 14px; }
 .commerce-order-line__thumb { display: block; width: 64px; aspect-ratio: 4 / 5; background: var(--commerce-surface); overflow: hidden; }

@@ -44,6 +44,7 @@ class Patterns
         'bundle-picker' => 'bundle_picker',
         'map-pin' => 'map_pins',
         'order-points' => 'order_points',
+        'order-shipments' => 'order_shipments',
     ];
 
     /** Whether a pattern is on (`commerce.storefront.<key>`, on unless set to false). */

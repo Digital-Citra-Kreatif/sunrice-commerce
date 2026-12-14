@@ -28,10 +28,10 @@
                     @include($L::view('partials.order-items'), ['order' => $order, 'thumbnails' => $thumbnails ?? []])
                 </section>
                 {{-- 0.6.141: each parcel in full, in its own section: status, courier, tracking, dates and what is in it. --}}
-                @php($parcels = $order->isPickup() ? [] : app(\Sunrice\Commerce\Orders\ShipmentDetails::class)->for($order, false))
+                @php($parcels = $order->isPickup() || ! \Sunrice\Commerce\Storefront\Patterns::enabled('order-shipments') ? [] : app(\Sunrice\Commerce\Orders\ShipmentDetails::class)->for($order, false))
                 @if ($parcels !== [])
                     @php($shipped = app(\Sunrice\Commerce\Orders\ShipmentDetails::class)->progress($order))
-                    <section class="commerce-account-order__box commerce-account-order__shipments" aria-labelledby="account-order-shipments">
+                    <section class="commerce-account-order__box commerce-account-order__shipments" data-commerce-order-shipments aria-labelledby="account-order-shipments">
                         <header class="commerce-order__box-head">
                             <h2 id="account-order-shipments">{{ __('commerce::checkout.order.shipments') }}</h2>
                             @if ($shipped)<p class="commerce-order__box-note">{{ __('commerce::checkout.order.units_shipped', ['shipped' => $shipped['shipped'], 'total' => $shipped['total']]) }}</p>@endif

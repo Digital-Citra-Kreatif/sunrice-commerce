@@ -9,6 +9,7 @@ use Sunrice\Commerce\Orders\Actions\CreateShipment;
 use Sunrice\Commerce\Orders\Actions\UpdateShipment;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Orders\Models\OrderItem;
 use Sunrice\Commerce\Orders\ShipmentDetails;
 use Sunrice\Commerce\Payments\Actions\RecordPaymentResult;
 use Sunrice\Commerce\Payments\PaymentResult;
@@ -95,4 +96,13 @@ it('reads a carrier status as words: ours for the statuses we know, others human
     expect(ShipmentDetails::carrierStatus('in_transit'))->toBe(__('commerce::orders.shipment_status.in_transit'))
         ->and(ShipmentDetails::carrierStatus('dropping_off'))->toBe('Dropping off')
         ->and(ShipmentDetails::carrierStatus('Arrived at sorting center'))->toBe('Arrived at sorting center');
+});
+
+it('leaves refunded units out of what is left to ship', function () {
+    $order = makeOrder(['status' => 'processing', 'payment_status' => 'paid']);
+    $line = OrderItem::query()->create(['order_id' => $order->id, 'name' => 'Mug', 'quantity' => 3, 'refunded_quantity' => 1,
+        'fulfilled_quantity' => 2, 'requires_shipping' => true, 'unit_price' => 1000, 'regular_unit_price' => 1000, 'subtotal' => 3000, 'total' => 3000]);
+
+    expect($line->unfulfilled())->toBe(0)
+        ->and(app(ShipmentDetails::class)->progress($order->fresh()))->toBe(['shipped' => 2, 'total' => 2, 'left' => 0]);
 });

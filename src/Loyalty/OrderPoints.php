@@ -47,7 +47,8 @@ class OrderPoints
         if ($credited !== null) {
             $state = 'earned';
             $earn = (int) $credited;
-        } elseif ($active && ! $guest && ! $order->isQuote() && ! in_array($order->status, self::CLOSED, true)) {
+        } elseif ($active && ! $guest && ! $order->isQuote() && ! in_array($order->status, [...self::CLOSED, OrderStatus::COMPLETED], true)) {
+            // A completed order without credited points (completed while loyalty was off) will never earn: no promise.
             $earn = $this->loyalty->earnable($order);
             $state = $earn > 0 ? 'pending' : 'none';
         }

@@ -105,10 +105,11 @@ class ShipmentDetails
     {
         $order->loadMissing('items');
         $lines = $order->items->whereNull('parent_id')->where('requires_shipping', true);
-        $total = (int) $lines->sum('quantity');
+        // Refunded units are neither shipped nor left: "2 of 2" after one of three was refunded before dispatch.
+        $total = (int) $lines->sum(fn (OrderItem $line) => max(0, $line->quantity - $line->refunded_quantity));
         $shipped = (int) $lines->sum('fulfilled_quantity');
 
-        return ['shipped' => $shipped, 'total' => $total, 'left' => max(0, $total - $shipped)];
+        return ['shipped' => $shipped, 'total' => max($total, $shipped), 'left' => (int) $lines->sum(fn (OrderItem $line) => $line->unfulfilled())];
     }
 
     /** A parcel status in words ("In transit"); a pickup hand-over says "Picked up". */

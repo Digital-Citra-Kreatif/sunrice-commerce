@@ -475,7 +475,9 @@ class OrdersController extends Controller
                 ])->all(),
                 'shipping_progress' => $order->needsShipping() ? app(ShipmentDetails::class)->progress($order) : null,
                 // What the order earned or will earn, the points it used and any given or taken back (Loyalty\OrderPoints).
-                'loyalty' => app(OrderPoints::class)->for($order),
+                // The customer's wallet balance only for staff who manage loyalty, as on the customer page.
+                'loyalty' => ($points = app(OrderPoints::class)->for($order)) !== null && ! $request->user()?->can('commerce.loyalty.manage')
+                    ? [...$points, 'balance' => null] : $points,
                 'refunds' => $order->refunds->map(fn ($r) => ['id' => $r->id, 'amount' => $f($r->amount), 'reason' => $r->reason, 'restock' => $r->restock,
                     // pending: waiting for the payment provider (stale: settle it by hand); failed: no money went back.
                     'status' => $r->status, 'stale' => $r->isStale(),

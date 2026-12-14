@@ -110,3 +110,24 @@ it('keeps the balance to the signed-in customer, says nothing for guests or with
     actingAsSuperAdmin();
     $this->get("/admin/commerce/orders/{$order->id}")->assertInertia(fn ($p) => $p->where('order.loyalty', null));
 });
+
+it('shows the customer\'s balance on the admin order only to staff who manage loyalty', function () {
+    $order = completed(placeWithPoints());
+
+    actingAsUserWith(['commerce.orders.view'], 'viewer@example.com');
+    $this->get("/admin/commerce/orders/{$order->id}")->assertOk()->assertInertia(fn ($p) => $p
+        ->where('order.loyalty.earn', 5000)->where('order.loyalty.balance', null));
+
+    actingAsUserWith(['commerce.orders.view', 'commerce.loyalty.manage'], 'loyalty@example.com');
+    $this->get("/admin/commerce/orders/{$order->id}")->assertOk()->assertInertia(fn ($p) => $p->where('order.loyalty.balance', 5000));
+});
+
+it('promises nothing for an order completed while loyalty was off', function () {
+    app(ToggleFeature::class)->handle('loyalty', false);
+    $order = completed(placeWithPoints());
+    app(ToggleFeature::class)->handle('loyalty', true);
+
+    // It will never be completed again, so no "once the order is completed".
+    expect($order->meta('loyalty.earned'))->toBeNull()
+        ->and(app(OrderPoints::class)->for($order->fresh()))->toBeNull();
+});
