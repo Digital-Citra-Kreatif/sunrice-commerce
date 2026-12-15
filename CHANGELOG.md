@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.148 (2026-12-15)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
+
+### Fixed
+
+- **Guests tapping Checkout while a cart or voucher update was still in flight could land on My Account (`/account/orders`) instead of `/checkout` after signing in.** Changing a quantity or removing a line in the cart flyout (`PATCH`/`DELETE /commerce/api/cart/items/{item}`), adding to cart (`POST /commerce/api/cart/items`), opening the flyout (`GET /commerce/api/cart`), or updating quantities/vouchers in place on `/cart` ran Laravel's `StartSession`, which unconditionally wrote its pre-checkout session snapshot back at the end of the request—even after the browser aborted the fetch on navigation—erasing `account.intended`. `GET /commerce/api/cart` now uses `Http\Middleware\ReadOnlySession`, and the mutating cart and voucher routes use `Http\Middleware\MergeSessionChanges`, which skips saving when nothing persistent changed and reloads and merges only the request's diff when a session write is needed (new guest sessions, pending voucher link cleanup, non-JS redirect flash data).
+
 ## 0.6.147 (2026-12-15)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.

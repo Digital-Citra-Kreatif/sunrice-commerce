@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Sunrice\Commerce\Http\Controllers\Storefront;
+use Sunrice\Commerce\Http\Middleware\MergeSessionChanges;
 use Sunrice\Commerce\Http\Middleware\OrderViewer;
 use Sunrice\Commerce\Storefront\StoreAccount;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
@@ -37,11 +38,13 @@ Route::get(StorefrontRoutes::path('flash_sale').'/{sale}', [Storefront\FlashSale
 Route::middleware(['commerce.feature:cart', 'commerce.noindex'])->prefix(StorefrontRoutes::path('cart'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CartController::class, 'show'])->name('commerce.cart'.$suffix);
     Route::post('items', [Storefront\CartController::class, 'add'])->middleware([ProtectAgainstSpam::class, 'throttle:commerce-cart'])->name('commerce.cart.add'.$suffix);
-    Route::patch('items/{item}', [Storefront\CartController::class, 'update'])->whereNumber('item')->middleware('throttle:commerce-cart')->name('commerce.cart.update'.$suffix);
-    Route::delete('items/{item}', [Storefront\CartController::class, 'remove'])->whereNumber('item')->middleware('throttle:commerce-cart')->name('commerce.cart.remove'.$suffix);
+    Route::withoutMiddleware(StartSession::class)->middleware(MergeSessionChanges::class)->group(function () use ($suffix): void {
+        Route::patch('items/{item}', [Storefront\CartController::class, 'update'])->whereNumber('item')->middleware('throttle:commerce-cart')->name('commerce.cart.update'.$suffix);
+        Route::delete('items/{item}', [Storefront\CartController::class, 'remove'])->whereNumber('item')->middleware('throttle:commerce-cart')->name('commerce.cart.remove'.$suffix);
+        Route::post('vouchers', [Storefront\CartController::class, 'applyVoucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.cart.voucher'.$suffix);
+        Route::delete('vouchers/{code}', [Storefront\CartController::class, 'removeVoucher'])->middleware('throttle:commerce-cart')->name('commerce.cart.voucher.remove'.$suffix);
+    });
     Route::post('points', [Storefront\CartController::class, 'usePoints'])->middleware(['commerce.feature:loyalty', 'sunrice.account.auth', 'sunrice.account.verified', 'throttle:commerce-cart'])->name('commerce.cart.points'.$suffix);
-    Route::post('vouchers', [Storefront\CartController::class, 'applyVoucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.cart.voucher'.$suffix);
-    Route::delete('vouchers/{code}', [Storefront\CartController::class, 'removeVoucher'])->middleware('throttle:commerce-cart')->name('commerce.cart.voucher.remove'.$suffix);
     Route::get('restore/{token}', Storefront\CartRestoreController::class)->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:commerce-cart')->name('commerce.cart.restore'.$suffix);
 });
 
