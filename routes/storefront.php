@@ -16,6 +16,7 @@ use Spatie\Honeypot\ProtectAgainstSpam;
 use Sunrice\Commerce\Http\Controllers\Storefront;
 use Sunrice\Commerce\Http\Middleware\MergeSessionChanges;
 use Sunrice\Commerce\Http\Middleware\OrderViewer;
+use Sunrice\Commerce\Http\Middleware\ReadOnlySession;
 use Sunrice\Commerce\Storefront\StoreAccount;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 
@@ -32,7 +33,8 @@ Route::get(StorefrontRoutes::path('flash_sale').'/_clock', [Storefront\FlashSale
     ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, ValidateCsrfToken::class])
     ->middleware(['commerce.noindex', 'throttle:commerce-search'])->name('commerce.flash-sale.clock'.$suffix);
 Route::post(StorefrontRoutes::path('flash_sale').'/{sale}/remind', [Storefront\FlashSaleController::class, 'remind'])->whereNumber('sale')
-    ->middleware(['commerce.feature:flash_sales', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-stock-alerts'])->name('commerce.flash-sale.remind'.$suffix);
+    ->withoutMiddleware(StartSession::class)
+    ->middleware([MergeSessionChanges::class, 'commerce.feature:flash_sales', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-stock-alerts'])->name('commerce.flash-sale.remind'.$suffix);
 Route::get(StorefrontRoutes::path('flash_sale').'/{sale}', [Storefront\FlashSaleController::class, 'show'])->name('commerce.flash-sale.show'.$suffix);
 
 Route::middleware(['commerce.feature:cart', 'commerce.noindex'])->prefix(StorefrontRoutes::path('cart'))->group(function () use ($suffix): void {
@@ -50,25 +52,31 @@ Route::middleware(['commerce.feature:cart', 'commerce.noindex'])->prefix(Storefr
 
 Route::middleware(['commerce.feature:wishlist', 'commerce.noindex'])->prefix(StorefrontRoutes::path('wishlist'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\WishlistController::class, 'show'])->name('commerce.wishlist'.$suffix);
-    Route::post('items', [Storefront\WishlistController::class, 'add'])->middleware('throttle:commerce-cart')->name('commerce.wishlist.add'.$suffix);
-    Route::delete('items/{product}', [Storefront\WishlistController::class, 'remove'])->whereNumber('product')->middleware('throttle:commerce-cart')->name('commerce.wishlist.remove'.$suffix);
-    Route::post('share', [Storefront\WishlistController::class, 'share'])->middleware('throttle:commerce-cart')->name('commerce.wishlist.share'.$suffix);
+    Route::withoutMiddleware(StartSession::class)->middleware(MergeSessionChanges::class)->group(function () use ($suffix): void {
+        Route::post('items', [Storefront\WishlistController::class, 'add'])->middleware('throttle:commerce-cart')->name('commerce.wishlist.add'.$suffix);
+        Route::delete('items/{product}', [Storefront\WishlistController::class, 'remove'])->whereNumber('product')->middleware('throttle:commerce-cart')->name('commerce.wishlist.remove'.$suffix);
+        Route::post('share', [Storefront\WishlistController::class, 'share'])->middleware('throttle:commerce-cart')->name('commerce.wishlist.share'.$suffix);
+    });
     Route::get('shared/{token}', [Storefront\WishlistController::class, 'shared'])->name('commerce.wishlist.shared'.$suffix);
 });
 
 Route::middleware(['commerce.feature:compare', 'commerce.noindex'])->prefix(StorefrontRoutes::path('compare'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CompareController::class, 'show'])->name('commerce.compare'.$suffix);
-    Route::post('items', [Storefront\CompareController::class, 'add'])->middleware('throttle:commerce-cart')->name('commerce.compare.add'.$suffix);
-    Route::delete('items/{product}', [Storefront\CompareController::class, 'remove'])->whereNumber('product')->middleware('throttle:commerce-cart')->name('commerce.compare.remove'.$suffix);
+    Route::withoutMiddleware(StartSession::class)->middleware(MergeSessionChanges::class)->group(function () use ($suffix): void {
+        Route::post('items', [Storefront\CompareController::class, 'add'])->middleware('throttle:commerce-cart')->name('commerce.compare.add'.$suffix);
+        Route::delete('items/{product}', [Storefront\CompareController::class, 'remove'])->whereNumber('product')->middleware('throttle:commerce-cart')->name('commerce.compare.remove'.$suffix);
+    });
 });
 
 // Visitors sign in and come back to checkout with their cart.
 Route::middleware(['commerce.feature:checkout', 'commerce.noindex', StoreAccount::middleware(), 'sunrice.account.verified'])->prefix(StorefrontRoutes::path('checkout'))->group(function () use ($suffix): void {
     Route::get('/', [Storefront\CheckoutController::class, 'show'])->name('commerce.checkout'.$suffix);
     Route::post('/', [Storefront\CheckoutController::class, 'submit'])->middleware('throttle:commerce-checkout')->name('commerce.checkout.submit'.$suffix);
-    Route::post('location', Storefront\CheckoutLocationController::class)->middleware('throttle:commerce-checkout-location')->name('commerce.checkout.location'.$suffix);
-    Route::post('refresh', [Storefront\CheckoutController::class, 'refresh'])->middleware('throttle:commerce-cart')->name('commerce.checkout.refresh'.$suffix);
-    Route::post('voucher', [Storefront\CheckoutController::class, 'voucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.checkout.voucher'.$suffix);
+    Route::withoutMiddleware(StartSession::class)->middleware(MergeSessionChanges::class)->group(function () use ($suffix): void {
+        Route::post('location', Storefront\CheckoutLocationController::class)->middleware('throttle:commerce-checkout-location')->name('commerce.checkout.location'.$suffix);
+        Route::post('refresh', [Storefront\CheckoutController::class, 'refresh'])->middleware('throttle:commerce-cart')->name('commerce.checkout.refresh'.$suffix);
+        Route::post('voucher', [Storefront\CheckoutController::class, 'voucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.checkout.voucher'.$suffix);
+    });
 });
 
 // Back from a payment gateway, perhaps in another browser (an e-wallet app): the payment is checked for anyone,
@@ -98,14 +106,16 @@ Route::middleware(['commerce.feature:manual_payments', 'commerce.noindex', Store
 Route::get(StorefrontRoutes::path('reviews').'/{product}', [Storefront\ReviewsController::class, 'index'])->whereNumber('product')
     ->middleware('commerce.feature:reviews')->name('commerce.reviews.index'.$suffix);
 Route::get(StorefrontRoutes::path('reviews').'/{product}/list', [Storefront\ReviewsController::class, 'list'])->whereNumber('product')
-    ->middleware('commerce.feature:reviews')->name('commerce.reviews.list'.$suffix);
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, ValidateCsrfToken::class])
+    ->middleware([ReadOnlySession::class, 'commerce.feature:reviews'])->name('commerce.reviews.list'.$suffix);
 Route::post(StorefrontRoutes::path('reviews').'/{product}', [Storefront\ReviewsController::class, 'store'])->whereNumber('product')
     ->middleware(['commerce.feature:reviews', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-reviews'])->name('commerce.reviews.store'.$suffix);
 
 Route::get(StorefrontRoutes::path('feeds').'/products.xml', Storefront\FeedController::class)
     ->middleware(['commerce.feature:product_feeds', 'throttle:commerce-feeds'])->name('commerce.feeds.products'.$suffix);
 Route::post(StorefrontRoutes::path('stock_alerts'), [Storefront\StockAlertsController::class, 'store'])
-    ->middleware(['commerce.feature:stock_alerts', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-stock-alerts'])->name('commerce.stock-alerts.store'.$suffix);
+    ->withoutMiddleware(StartSession::class)
+    ->middleware([MergeSessionChanges::class, 'commerce.feature:stock_alerts', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-stock-alerts'])->name('commerce.stock-alerts.store'.$suffix);
 
 // Downloads keep working while the digital module is off: what was bought stays available.
 Route::get(StorefrontRoutes::path('downloads').'/{token}', Storefront\DownloadController::class)
