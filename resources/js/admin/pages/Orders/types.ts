@@ -3,7 +3,10 @@ import type { PaymentConfirmation } from '../../components/PaymentConfirmationDi
 export interface OrderItemRow {
     id: number; name: string; variant_title: string | null; sku: string | null; options: Record<string, string> | null; details: string[];
     quantity: number; fulfilled_quantity: number; refunded_quantity: number; unfulfilled: number; requires_shipping: boolean;
-    unit_price: number; unit_price_formatted: string; regular_unit_price: string | null; price_source: { type: string; label: string };
+    unit_price: number; unit_price_formatted: string; regular_unit_price: string | null;
+    /** regular − sale price over the whole line, when the line was on sale; else null. */
+    saving?: string | null; price_source: { type: string; label: string };
+    /** subtotal: quantity × unit price (the line amount, adding up to the order subtotal); discount: the line's share of the order's discounts, which the totals list; total: subtotal − discount. */
     subtotal: string; discount: string | null; total: string; product_href: string | null;
     components: Array<{ name: string; sku: string | null; quantity: number; piece: string }>;
     /** Tells this line from another of the same product and variant ("Flash sale price"), else null. */

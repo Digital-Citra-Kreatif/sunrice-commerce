@@ -439,6 +439,8 @@ class OrdersController extends Controller
                     'unfulfilled' => $i->unfulfilled(), 'requires_shipping' => $i->requires_shipping,
                     'unit_price' => $i->unit_price, 'unit_price_formatted' => $f($i->unit_price),
                     'regular_unit_price' => $i->regular_unit_price > $i->unit_price ? $f($i->regular_unit_price) : null,
+                    // What the sale price took off the line (regular − sale price, times the quantity), shown as "Save …".
+                    'saving' => $i->regular_unit_price > $i->unit_price ? $f(($i->regular_unit_price - $i->unit_price) * $i->quantity) : null,
                     'price_source' => $this->priceSource($i), 'subtotal' => $f($i->subtotal),
                     'discount' => $i->discount_total > 0 ? $f($i->discount_total) : null, 'total' => $f($i->total),
                     'product_href' => $i->entry_id !== null ? "cms/collections/products/entries/{$i->entry_id}" : null,

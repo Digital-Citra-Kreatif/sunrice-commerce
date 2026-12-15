@@ -11,6 +11,7 @@ import { LoyaltyCard, ShipmentsCard, loyaltySummary } from './cards';
 import type { OrderItemRow, OrderPageProps, PinThumbnail } from './types';
 import { formatDateTime } from '../../lib/dates';
 import { orderBadges } from '../../lib/orderBadges';
+import { orderLineBadges } from '../../lib/orderLine';
 
 // In the store's zone with its name ("6 Dec 2026, 19:41 WIB"), not the device's.
 const dateTime = (iso: string | null) => formatDateTime(iso);
@@ -111,7 +112,7 @@ export default function OrderShow(props: OrderPageProps) {
             <CardFolds page="orders" initial={props.collapsed}>
             <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]">
                 <div className="cm:grid cm:content-start cm:gap-6">
-                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: count(units) })} · ${order.totals.total}`} contentClassName="cm:grid cm:gap-5">
+                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: count(units) })} · ${order.totals.total}`} contentClassName="cm:grid cm:grid-cols-[minmax(0,1fr)] cm:gap-5">
                         <ul className="cm:divide-y cm:divide-border">
                             {order.items.map((item) => <ItemRow key={item.id} item={item} withPhotos={withPhotos} shipped={order.fulfillment_status !== 'not_required'} />)}
                         </ul>
@@ -327,20 +328,21 @@ function Row({ label, value, muted, strong }: { label: string; value: string; mu
 /**
  * One order line, named as everywhere else (Cart\LineSummary): the name, then on their own small
  * muted lines the variant, the line's details (a gift card's recipient and message, a
- * personalisation) and a set's pieces, then SKU · price as the smallest line. The line total leads
- * the right column with "qty × unit price" muted under it. A line that shares product and variant
- * with another (a flash allowance split) carries its twin label, as in Add shipment.
+ * personalisation), a set's pieces and the SKU, then small badges: where a price other than the
+ * regular one came from (flash sale, bulk price, set by staff…), how much of the line has shipped
+ * and how much was refunded. On the right "qty × unit price" (the regular price struck through
+ * and "Save …" when it was on sale), then the line amount last: quantity × unit price, so the lines
+ * add up to the Subtotal. The order's vouchers and points are not split into the lines; the totals
+ * list them. A line that shares product and variant with another (a flash allowance split) carries
+ * its twin label, as in Add shipment.
  */
 function ItemRow({ item, withPhotos, shipped }: { item: OrderItemRow; withPhotos: boolean; shipped: boolean }) {
     const { Link } = inertia;
-    const priceLabel = item.price_source.label && item.price_source.label !== item.twin_label ? item.price_source.label : null;
-    const meta = [
-        item.sku ? t('SKU :sku', { sku: item.sku }) : null,
-        priceLabel,
-        item.requires_shipping && shipped ? t('shipped :done/:total', { done: item.fulfilled_quantity, total: item.quantity }) : null,
-        item.refunded_quantity > 0 ? t('refunded :count', { count: item.refunded_quantity }) : null,
-    ].filter((part): part is string => !!part);
+    const badges = orderLineBadges(item, shipped);
+    const priceLabel = badges.priceSource;
+    const shipping = badges.shipping && { tone: badges.shipping.tone, label: badges.shipping.state === 'none' ? t('Not shipped') : t('Shipped :done/:total', { done: badges.shipping.done, total: badges.shipping.total }) };
     const twinIsDetails = item.twin_label !== null && item.twin_label === item.details.join(', ');
+    const hasBadges = priceLabel !== null || shipping !== null || item.refunded_quantity > 0;
 
     return (
         <li className="cm:flex cm:gap-3 cm:py-4 cm:first:pt-0 cm:last:pb-0" data-line={item.id}>
@@ -358,18 +360,29 @@ function ItemRow({ item, withPhotos, shipped }: { item: OrderItemRow; withPhotos
                     {item.variant_title && <p className="cm:text-[13px] cm:leading-snug cm:text-muted-foreground">{item.variant_title}</p>}
                     {item.details.map((detail) => <p key={detail} className="cm:text-[13px] cm:leading-snug cm:text-muted-foreground cm:[overflow-wrap:anywhere]">{detail}</p>)}
                     {item.components.length > 0 && (
-                        <ul className="cm:grid cm:gap-0.5 cm:text-[13px] cm:leading-snug cm:text-muted-foreground">
+                        <ul className="cm:grid cm:gap-0.5 cm:text-[13px] cm:leading-snug cm:text-muted-foreground" aria-label={t('In this set')}>
                             {item.components.map((c, i) => <li key={i} className="cm:flex cm:gap-1.5"><span className="cm:tabular-nums">{c.quantity}×</span><span className="cm:min-w-0">{c.piece}</span></li>)}
                         </ul>
                     )}
-                    {meta.length > 0 && <p className="cm:pt-0.5 cm:text-xs cm:leading-snug cm:text-muted-foreground">{meta.join(' · ')}</p>}
+                    {item.sku && <p className="cm:text-xs cm:leading-snug cm:text-muted-foreground cm:[overflow-wrap:anywhere]" data-line-sku>{t('SKU :sku', { sku: item.sku })}</p>}
+                    {hasBadges && (
+                        <p className="cm:flex cm:flex-wrap cm:gap-1.5 cm:pt-1" data-line-badges>
+                            {priceLabel && <span className="cm:rounded-full cm:border cm:px-2 cm:py-px cm:text-xs cm:text-muted-foreground" data-line-price-source>{priceLabel}</span>}
+                            {shipping && <span data-line-shipping><StatusBadge tone={shipping.tone}>{shipping.label}</StatusBadge></span>}
+                            {item.refunded_quantity > 0 && <span data-line-refunded><StatusBadge tone="error">{t('Refunded :count', { count: item.refunded_quantity })}</StatusBadge></span>}
+                        </p>
+                    )}
                 </div>
-                <div className="cm:flex cm:flex-row-reverse cm:items-baseline cm:justify-between cm:gap-3 cm:sm:flex-col cm:sm:items-end cm:sm:justify-start cm:sm:gap-1">
-                    <p className="cm:font-medium cm:tabular-nums cm:whitespace-nowrap">{item.total}</p>
-                    <p className="cm:text-xs cm:text-muted-foreground cm:tabular-nums cm:sm:text-right">
-                        <span className="cm:whitespace-nowrap">{item.quantity} × {item.regular_unit_price && <><del>{item.regular_unit_price}</del> </>}{item.unit_price_formatted}</span>
-                        {item.discount && <span className="cm:block">−{item.discount}</span>}
+                <div className="cm:flex cm:flex-wrap cm:items-end cm:justify-between cm:gap-x-3 cm:gap-y-1 cm:sm:flex-nowrap cm:sm:flex-col cm:sm:items-end cm:sm:justify-start cm:sm:gap-0.5">
+                    <p className="cm:grid cm:gap-0.5 cm:text-xs cm:text-muted-foreground cm:tabular-nums cm:sm:justify-items-end" data-line-price>
+                        <span className="cm:flex cm:flex-wrap cm:gap-x-1 cm:sm:justify-end">
+                            <span className="cm:whitespace-nowrap">{item.quantity} ×</span>
+                            {item.regular_unit_price && <del className="cm:whitespace-nowrap" aria-label={t('Regular price')}>{item.regular_unit_price}</del>}
+                            <span className="cm:whitespace-nowrap">{item.unit_price_formatted}</span>
+                        </span>
+                        {item.saving && <span className="cm:whitespace-nowrap cm:text-emerald-700 cm:dark:text-emerald-400" data-line-saving>{t('Save :amount', { amount: item.saving })}</span>}
                     </p>
+                    <p className="cm:ml-auto cm:font-medium cm:tabular-nums cm:whitespace-nowrap cm:sm:pt-1" data-line-amount>{item.subtotal}</p>
                 </div>
             </div>
         </li>

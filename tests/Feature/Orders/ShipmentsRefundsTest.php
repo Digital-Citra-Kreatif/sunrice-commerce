@@ -139,3 +139,16 @@ it('labels lines of the same variant and lists set pieces for the shipment dialo
         ->where('order.items.3.components.0.piece', 'Senja Sofa · Terracotta / 3-Seater')
         ->where('order.items.3.components.1.piece', 'Lembah Coffee Table · Travertine'));
 });
+
+it('sends what a sale took off each line, and nothing for lines at the regular price', function () {
+    actingAsUserWith(['commerce.orders.view']);
+    $order = makeOrder(['status' => 'processing', 'payment_status' => 'paid']);
+    $order->items()->create(['name' => 'Kala Lounge Chair', 'sku' => 'K1', 'quantity' => 2, 'unit_price' => 4650000, 'regular_unit_price' => 5250000,
+        'subtotal' => 9300000, 'discount_total' => 65440, 'total' => 9234560, 'price_source' => ['type' => 'base']]);
+    $order->items()->create(['name' => 'Lembah Coffee Table', 'sku' => 'L1', 'quantity' => 1, 'unit_price' => 5400000, 'regular_unit_price' => 5400000,
+        'subtotal' => 5400000, 'total' => 5400000, 'price_source' => ['type' => 'base']]);
+
+    $this->get("/admin/commerce/orders/{$order->id}")->assertOk()->assertInertia(fn ($page) => $page
+        ->where('order.items.0.saving', 'Rp1.200.000')->where('order.items.0.subtotal', 'Rp9.300.000')
+        ->where('order.items.1.saving', null));
+});
