@@ -14,6 +14,7 @@ use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -242,9 +243,13 @@ class CommerceServiceProvider extends PackageServiceProvider
         app()->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\ApplyVoucherLink::class);
         EncryptCookies::except(Promotions\Vouchers\VoucherLinks::COOKIE);
         // Shopping events for the data layer (docs/tracking.md): recorded per request, handed to commerce.js in
-        // JSON answers or through the session + the plain `commerce_track` flag cookie; connector origins join the CSP.
+        // JSON answers or through the cache + the plain `commerce_track` flag cookie; connector origins join the CSP.
         $this->app->scoped(Tracking\Tracker::class);
-        app()->make(HttpKernel::class)->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
+        $kernel = app()->make(HttpKernel::class);
+        // ReadOnlySession replaces StartSession on background read-only routes, so it must occupy the
+        // same middleware priority slot (right after EncryptCookies / AddQueuedCookiesToResponse).
+        $kernel->addToMiddlewarePriorityAfter(StartSession::class, Http\Middleware\ReadOnlySession::class);
+        $kernel->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
         EncryptCookies::except(Tracking\Tracker::COOKIE);
         Tracking\RecordTrackingEvents::register();
         // Smaller storefront HTML (Http\Middleware\CompactHtml, commerce.storefront.compact_html): last in the group, so

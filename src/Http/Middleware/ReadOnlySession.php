@@ -31,17 +31,19 @@ class ReadOnlySession
 
         $session = $this->manager->driver();
         $id = $request->cookies->get($session->getName());
+        $session->flush();
 
         if (is_string($id) && $id !== '') {
             $session->setId($id);
             $session->setRequestOnHandler($request);
-            $session->flush();
             $session->start();
-            $request->setLaravelSession($session);
-        } elseif (app()->runningUnitTests() && $session->all() !== []) {
             $request->setLaravelSession($session);
         }
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            $session->flush();
+        }
     }
 }
