@@ -1,4 +1,4 @@
-import { j as a, b as e, c as y, t, R as g, i as S, F as m, a as P } from "./main-D3-CB_K-.js";
+import { j as a, b as e, c as y, t, R as g, i as S, F as m, a as P } from "./main-DTjICguI.js";
 function T({ url: r, pdf: o, alt: h, compact: c = !1 }) {
   const { Button: d } = y;
   return o ? /* @__PURE__ */ a("span", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-2", "data-proof": "pdf", children: [

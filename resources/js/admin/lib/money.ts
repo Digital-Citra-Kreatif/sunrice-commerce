@@ -17,6 +17,11 @@ export function setMoneyFormat(format: Partial<MoneyFormat> | undefined): void {
     current = { ...defaultFormat, ...(format ?? {}) };
 }
 
+/** The store's currency format, e.g. for an amount field's "Rp" prefix. */
+export function moneyFormat(): MoneyFormat {
+    return current;
+}
+
 /** 150000 (minor units) → "Rp150.000". */
 export function formatMoney(amount: number, format: MoneyFormat = current): string {
     const negative = amount < 0;
