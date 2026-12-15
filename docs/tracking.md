@@ -154,8 +154,9 @@ Pages carry no tracking data, so the whole-page cache and the HTML budget are un
 - **Server events** are recorded by `Tracking\Tracker` while the request runs (`Tracking\Events` builds
   them). A JSON answer to commerce.js (cart add, quantity, wishlist) carries them in its `track` key.
   Any other answer (the cart and checkout pages, a redirect after a form post or after placing an
-  order) keeps them in the session and sets the `commerce_track` cookie (value `1`, no data);
-  commerce.js sees it on the next page and fetches them once from `GET /commerce/api/track/events`.
+  order) keeps them in the cache (keyed by a per-session token) and sets the `commerce_track`
+  cookie (value `1`, no data); commerce.js sees it on the next page and fetches them once from
+  `GET /commerce/api/track/events` without writing back to the session.
   So a purchase is sent once, even if the order page is reloaded or opened again.
 
 Record your own server event from a store or package:

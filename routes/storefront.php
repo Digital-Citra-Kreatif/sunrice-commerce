@@ -7,7 +7,11 @@ declare(strict_types=1);
  * Registered by StorefrontRoutes::localized(); $suffix is '' or '.locale'.
  */
 
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Sunrice\Commerce\Http\Controllers\Storefront;
 use Sunrice\Commerce\Http\Middleware\OrderViewer;
@@ -24,6 +28,7 @@ Route::get(StorefrontRoutes::path('brands'), Storefront\BrandsController::class)
 Route::get(StorefrontRoutes::path('flash_sale'), [Storefront\FlashSaleController::class, 'index'])->name('commerce.flash-sale'.$suffix);
 // 0.6.43: the server's clock for countdowns (no slug has an underscore), and "Remind me".
 Route::get(StorefrontRoutes::path('flash_sale').'/_clock', [Storefront\FlashSaleController::class, 'clock'])
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, ValidateCsrfToken::class])
     ->middleware(['commerce.noindex', 'throttle:commerce-search'])->name('commerce.flash-sale.clock'.$suffix);
 Route::post(StorefrontRoutes::path('flash_sale').'/{sale}/remind', [Storefront\FlashSaleController::class, 'remind'])->whereNumber('sale')
     ->middleware(['commerce.feature:flash_sales', 'commerce.noindex', ProtectAgainstSpam::class, 'throttle:commerce-stock-alerts'])->name('commerce.flash-sale.remind'.$suffix);

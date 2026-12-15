@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Notification;
+use Sunrice\Account\Notifications\LoginCodeNotification;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Orders\Models\Order;
@@ -162,4 +165,79 @@ it('keeps no personal data in any event', function () {
 
     $json = json_encode(pendingEvents());
     expect($json)->not->toContain('rina')->not->toContain('Sarijadi')->not->toContain('7890');
+});
+
+it('does not overwrite account.intended when track/events overlaps with a checkout redirect', function () {
+    Notification::fake();
+    cartWith([[$this->mug, 1]]);
+    $this->get('/cart')->assertOk()->assertCookie(Tracker::COOKIE, '1', false);
+
+    $session = app('session.store');
+    $sessionId = $session->getId();
+    $sessionCookie = $session->getName();
+    $handler = $session->getHandler();
+    $intended = url('/checkout');
+
+    // Simulate a concurrent GET /checkout writing account.intended to the session store
+    // while GET /commerce/api/track/events is in flight resolving view_cart.
+    $inner = app(Events::class);
+    $this->app->instance(Events::class, new class($inner, $handler, $sessionId, $intended) extends Events
+    {
+        public function __construct(
+            private readonly Events $inner,
+            private readonly SessionHandlerInterface $handler,
+            private readonly string $sessionId,
+            private readonly string $intended,
+        ) {}
+
+        public function deferred(array $marker): array
+        {
+            $stored = @unserialize((string) $this->handler->read($this->sessionId));
+            $stored = is_array($stored) ? $stored : [];
+            Arr::set($stored, 'account.intended', $this->intended);
+            $this->handler->write($this->sessionId, serialize($stored));
+
+            return $this->inner->deferred($marker);
+        }
+    });
+
+    $response = $this->withCredentials()->withCookie($sessionCookie, $sessionId)->getJson('/commerce/api/track/events')->assertOk();
+    expect(array_column($response->json('track'), 'event'))->toBe(['view_cart']);
+    $response->assertCookieMissing($sessionCookie);
+
+    $after = @unserialize((string) $handler->read($sessionId));
+    expect(Arr::get(is_array($after) ? $after : [], 'account.intended'))->toBe($intended);
+
+    // Completing sign-in with an emailed code lands back on /checkout, not /account.
+    $email = 'race-shopper@example.com';
+    $this->withCookie($sessionCookie, $sessionId)->post('/account/login/code', ['email' => $email])
+        ->assertRedirect('/account/login/code');
+    $code = null;
+    Notification::assertSentOnDemand(LoginCodeNotification::class, function (LoginCodeNotification $n) use (&$code): bool {
+        $code = $n->code;
+
+        return true;
+    });
+    $this->withCookie($sessionCookie, $sessionId)->post('/account/login/code/check', ['code' => $code])
+        ->assertRedirect($intended);
+});
+
+it('still sends direct /account/login sign-ins to the account page and keeps background reads session-safe', function () {
+    Notification::fake();
+    $sessionCookie = app('session.store')->getName();
+
+    foreach (['/commerce/api/track/items?p=1', '/commerce/api/regions', '/flash-sale/_clock'] as $url) {
+        $this->getJson($url)->assertOk()->assertCookieMissing($sessionCookie);
+    }
+
+    $email = 'direct-shopper@example.com';
+    $this->get('/account/login')->assertOk();
+    $this->post('/account/login/code', ['email' => $email])->assertRedirect('/account/login/code');
+    $code = null;
+    Notification::assertSentOnDemand(LoginCodeNotification::class, function (LoginCodeNotification $n) use (&$code): bool {
+        $code = $n->code;
+
+        return true;
+    });
+    $this->post('/account/login/code/check', ['code' => $code])->assertRedirect(url('/account'));
 });
