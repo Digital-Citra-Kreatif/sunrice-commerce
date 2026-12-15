@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.147 (2026-12-15)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
+
+### Fixed
+
+- **Guests tapping Checkout from the bag could land on My Account (`/account/orders`) instead of `/checkout` after signing in.** Opening `/cart` queued a deferred `view_cart` tracking event in the session, which `commerce.js` fetched asynchronously from `GET /commerce/api/track/events`. When a shopper tapped Checkout while that request was still in flight, `GET /checkout` saved `account.intended` and redirected to `/account/login`, and `GET /commerce/api/track/events` then finished and saved its pre-checkout session snapshot over it, erasing `account.intended`. Pending tracking events now live in the cache (keyed by a per-session token), and background read-only storefront endpoints (`track/events`, `track/items`, `sets`, `product-search/count`, `regions`, `search-log`, `flash-sale/_clock`) no longer write back to the session (`Http\Middleware\ReadOnlySession`).
+
 ## 0.6.146 (2026-12-15)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (admin files changed). Nothing to migrate.
