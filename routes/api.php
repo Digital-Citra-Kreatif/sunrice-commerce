@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Sunrice\Commerce\Http\Controllers\Api;
 use Sunrice\Commerce\Http\Middleware\JsonResponseHeaders;
+use Sunrice\Commerce\Http\Middleware\MergeSessionChanges;
 use Sunrice\Commerce\Http\Middleware\ReadOnlySession;
 use Sunrice\Commerce\Storefront\StorefrontRoutes;
 
@@ -47,12 +48,17 @@ Route::prefix(StorefrontRoutes::path('api'))->middleware(JsonResponseHeaders::cl
         ->middleware([ReadOnlySession::class, 'commerce.noindex', 'throttle:commerce-tracking'])->name('commerce.api.track.events'.$suffix);
 
     Route::middleware(['commerce.feature:cart', 'throttle:commerce-cart', 'commerce.noindex'])->group(function () use ($suffix, $noSessionWrite): void {
-        Route::get('cart', [Api\CartApiController::class, 'show'])->name('commerce.api.cart'.$suffix);
-        Route::post('cart/items', [Api\CartApiController::class, 'add'])->name('commerce.api.cart.add'.$suffix);
-        Route::patch('cart/items/{item}', [Api\CartApiController::class, 'update'])->whereNumber('item')->name('commerce.api.cart.update'.$suffix);
-        Route::delete('cart/items/{item}', [Api\CartApiController::class, 'remove'])->whereNumber('item')->name('commerce.api.cart.remove'.$suffix);
-        Route::post('cart/vouchers', [Api\CartApiController::class, 'applyVoucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.api.cart.voucher'.$suffix);
-        Route::delete('cart/vouchers/{code}', [Api\CartApiController::class, 'removeVoucher'])->name('commerce.api.cart.voucher.remove'.$suffix);
+        Route::get('cart', [Api\CartApiController::class, 'show'])
+            ->withoutMiddleware($noSessionWrite)
+            ->middleware(ReadOnlySession::class)
+            ->name('commerce.api.cart'.$suffix);
+        Route::withoutMiddleware(StartSession::class)->middleware(MergeSessionChanges::class)->group(function () use ($suffix): void {
+            Route::post('cart/items', [Api\CartApiController::class, 'add'])->name('commerce.api.cart.add'.$suffix);
+            Route::patch('cart/items/{item}', [Api\CartApiController::class, 'update'])->whereNumber('item')->name('commerce.api.cart.update'.$suffix);
+            Route::delete('cart/items/{item}', [Api\CartApiController::class, 'remove'])->whereNumber('item')->name('commerce.api.cart.remove'.$suffix);
+            Route::post('cart/vouchers', [Api\CartApiController::class, 'applyVoucher'])->middleware(['commerce.feature:vouchers', 'throttle:commerce-voucher'])->name('commerce.api.cart.voucher'.$suffix);
+            Route::delete('cart/vouchers/{code}', [Api\CartApiController::class, 'removeVoucher'])->name('commerce.api.cart.voucher.remove'.$suffix);
+        });
         // 0.6.75: the sets holding a piece, per variant of it, for its page's Add set to cart (product.bundles).
         Route::get('sets/{product}', Api\BundleSetsController::class)
             ->withoutMiddleware($noSessionWrite)

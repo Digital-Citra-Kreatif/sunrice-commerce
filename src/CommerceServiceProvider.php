@@ -246,9 +246,10 @@ class CommerceServiceProvider extends PackageServiceProvider
         // JSON answers or through the cache + the plain `commerce_track` flag cookie; connector origins join the CSP.
         $this->app->scoped(Tracking\Tracker::class);
         $kernel = app()->make(HttpKernel::class);
-        // ReadOnlySession replaces StartSession on background read-only routes, so it must occupy the
-        // same middleware priority slot (right after EncryptCookies / AddQueuedCookiesToResponse).
+        // ReadOnlySession and MergeSessionChanges replace StartSession on background routes, so they
+        // must occupy the same middleware priority slot (right after EncryptCookies / AddQueuedCookiesToResponse).
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, Http\Middleware\ReadOnlySession::class);
+        $kernel->addToMiddlewarePriorityAfter(StartSession::class, Http\Middleware\MergeSessionChanges::class);
         $kernel->appendMiddlewareToGroup('web', Http\Middleware\DeliverTrackingEvents::class);
         EncryptCookies::except(Tracking\Tracker::COOKIE);
         Tracking\RecordTrackingEvents::register();
