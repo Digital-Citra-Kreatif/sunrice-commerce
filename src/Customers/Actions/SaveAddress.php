@@ -73,19 +73,28 @@ class SaveAddress
         }
 
         return DB::transaction(function () use ($customer, $address, $input, $values, $reuse): Address {
+            // One save per customer at a time, locked before any plain read: two first addresses saved together
+            // would both find an empty address book and both become the default.
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
             if ($reuse) {
-                Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
                 $existing = $customer->addresses()->where($values)->orderBy('id')->first();
                 if ($existing !== null) {
                     return $existing;
                 }
             }
+            // The defaults may have moved since the caller read it; a stale flag would count as unchanged and not be written.
+            $address?->refresh();
 
             $first = $customer->addresses()->doesntExist();
             foreach (['default_shipping', 'default_billing'] as $flag) {
                 $values[$flag] = $first || (bool) ($input[$flag] ?? false);
-                if ($values[$flag]) {
-                    $customer->addresses()->when($address !== null, fn ($q) => $q->whereKeyNot($address->id))->update([$flag => false]);
+                if ($values[$flag] && ! $first) {
+                    // By id: an update by customer_id also locks the gap after the customer's addresses, where other
+                    // customers' first addresses go (with none to update, two of them deadlocked on MySQL).
+                    $ids = $customer->addresses()->where($flag, true)->when($address !== null, fn ($q) => $q->whereKeyNot($address->id))->pluck('id');
+                    if ($ids->isNotEmpty()) {
+                        Address::query()->whereKey($ids->all())->update([$flag => false]);
+                    }
                 }
             }
             $address ??= new Address(['customer_id' => $customer->id]);

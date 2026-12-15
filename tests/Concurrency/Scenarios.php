@@ -18,7 +18,10 @@ use Sunrice\Commerce\Checkout\Actions\PlaceOrder;
 use Sunrice\Commerce\Checkout\CheckoutData;
 use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\CommerceServiceProvider;
+use Sunrice\Commerce\Customers\Actions\SaveAddress;
 use Sunrice\Commerce\Customers\CurrentCustomer;
+use Sunrice\Commerce\Customers\Models\Address;
+use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Loyalty\Wallet;
 use Sunrice\Commerce\Orders\Actions\MarkOrderPaid;
 use Sunrice\Commerce\Orders\Actions\RecordRefund;
@@ -202,5 +205,22 @@ final class Scenarios
     public static function creditBonus(array $a): int
     {
         return app(Wallet::class)->credit((int) $a['customer'], (int) $a['points'], 'bonus', reference: $a['reference']);
+    }
+
+    /**
+     * An address saved to the address book. Each worker waits just before
+     * the insert (or update), so all of them are between reading the address
+     * book and writing to it at the same time.
+     *
+     * @param  array{customer: int, input: array<string, mixed>, address?: int}  $a  @return int the address id
+     */
+    public static function saveAddress(array $a): int
+    {
+        Address::saving(function (): void {
+            usleep(300_000);
+        });
+        $address = isset($a['address']) ? Address::query()->findOrFail((int) $a['address']) : null;
+
+        return app(SaveAddress::class)->handle(Customer::query()->findOrFail((int) $a['customer']), $a['input'], $address)->id;
     }
 }
