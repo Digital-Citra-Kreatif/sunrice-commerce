@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.146 (2026-12-15)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (admin files changed). Nothing to migrate.
+
+### Changed
+
+- **The order page's Items card reads line by line.** Each line shows "qty × unit price" and then its amount last, in bold: quantity × unit price, so the lines add up to the Subtotal. A line no longer shows its share of the order's discount as an unlabelled "−Rp87.605", nor takes it off its amount (so the lines didn't add up); the totals under the lines list the discounts, as before. A line bought on sale shows the regular price struck through and **Save Rp1.200.000** ("Hemat …"); "Regular price" ("Harga normal") is no longer printed on every line. A price from elsewhere (flash sale, bulk price, set by staff, quoted) is a small label.
+- **Shipping and refunds are per-line badges,** not words in the SKU line: **Shipped 1/1** (green), **Shipped 3/6** (partly, blue), **Not shipped** (grey), **Refunded 1** ("Dikirim 1/1", "Belum dikirim", "Dikembalikan 1"). The SKU has its own line under a set's pieces.
+- The card no longer runs past the screen on phones (390px): a sale line's prices wrap and the amount stays on the right.
+- Order page props: each item has `saving` (regular − sale price × quantity, formatted; null when not on sale). `subtotal`, `discount` and `total` are unchanged.
+
 ## 0.6.145 (2026-12-15)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
