@@ -186,7 +186,10 @@ class CheckoutController
         // "Request a quote" (Online store mode, when offered): the same cart as a quote request. A cart with
         // a price on request can only be one, whichever button sent it.
         $placing = in_array($request->input('action'), ['place', 'request_quote'], true);
-        $quote = $placing && ($request->input('action') === 'request_quote' || CartView::for($cart, $data->context())->state->onRequest())
+        // Offered first: a store without quote requests doesn't calculate the cart here only to ignore the answer
+        // (PlaceOrder calculates it again, under its locks).
+        $quote = $placing && $this->mode()->quoteOffered()
+            && ($request->input('action') === 'request_quote' || CartView::for($cart, $data->context())->state->onRequest())
             && $this->mode()->requestQuote();
         if ($request->input('action') !== 'place' && ! $quote) {
             $section = in_array($request->input('action'), ['update_points', 'remove_points'], true) ? '#checkout-points' : '#shipping';

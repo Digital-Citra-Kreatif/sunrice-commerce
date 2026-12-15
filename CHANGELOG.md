@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.145 (2026-12-15)
+
+Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
+
+### Fixed
+
+- **First-time customers checking out at the same moment could deadlock on MySQL and MariaDB.** Saving a customer's first address cleared the default flags of their other addresses with an update that matched nothing, which locks the end of the address table; two first-time customers then blocked each other's insert. Orders were retried, which cost time, and under load some failed with a server error. `SaveAddress` now updates only the addresses that hold the default, by id, and nothing for a first address.
+- **Two addresses saved at once by the same customer could both become the default** (or, when the default moved meanwhile, leave none). `SaveAddress` now always locks the customer first and reads the address again under that lock.
+
+### Changed
+
+- **Placing an order calculates the cart once less.** Checkout calculated the whole cart to see whether it had to be a quote request before checking whether the store takes quote requests at all. Stores that don't offer them skip that calculation; quote requests work as before.
+
 ## 0.6.143 (2026-12-15)
 
 Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (admin files changed). Nothing to migrate.

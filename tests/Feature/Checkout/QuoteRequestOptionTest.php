@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Spatie\Permission\Models\Role;
 use Sunrice\Commerce\Checkout\CheckoutMode;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Pricing\PricingContext;
+use Sunrice\Commerce\Promotions\Vouchers\AutoVouchers;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Workbench\App\Models\User;
 
@@ -67,4 +69,67 @@ it('offers quote requests only when switched on, and with roles only to those cu
     app()->forgetScopedInstances();
     expect(app(CheckoutMode::class)->quoteOffered())->toBeFalse()
         ->and(app(CheckoutMode::class)->quotesPossible())->toBeTrue();
+});
+
+/** Counts the cart calculations (CartView::for) of the next requests; true: made while placing the order. @return ArrayObject<int, bool> */
+function countCartCalculations(): ArrayObject
+{
+    $calls = new ArrayObject;
+    app()->extend(AutoVouchers::class, fn (AutoVouchers $inner) => new class($inner, $calls) extends AutoVouchers
+    {
+        /** @param  ArrayObject<int, bool>  $calls */
+        public function __construct(private AutoVouchers $inner, private ArrayObject $calls) {}
+
+        public function enabled(): bool
+        {
+            return $this->inner->enabled();
+        }
+
+        public function calculate(array $lines, PricingContext $ctx, array $entered, array $declined = []): array
+        {
+            $this->calls->append($ctx->placing);
+
+            return $this->inner->calculate($lines, $ctx, $entered, $declined);
+        }
+    });
+
+    return $calls;
+}
+
+it('calculates the cart once for an order, under the locks, when quotes are not offered', function () {
+    $cart = cartWith([[$this->mug, 1]]);
+    $input = checkoutInput();
+    $hash = seenHash($cart, $input);
+    $calls = countCartCalculations();
+
+    $this->post('/checkout', [...$input, 'totals_hash' => $hash, 'action' => 'place'])->assertRedirectContains('/order/');
+    expect($calls->getArrayCopy())->toBe([true])
+        ->and(Order::query()->sole()->type)->toBe('order')
+        ->and(app(CheckoutMode::class)->quoteRequested())->toBeFalse();
+});
+
+it('looks for a price on request before placing when quotes are offered', function () {
+    offerQuotes(['quote_requests' => 'everyone']);
+    $cart = cartWith([[$this->mug, 1]]);
+    $input = checkoutInput();
+    $hash = seenHash($cart, $input);
+    $calls = countCartCalculations();
+
+    $this->post('/checkout', [...$input, 'totals_hash' => $hash, 'action' => 'place'])->assertRedirectContains('/order/');
+    expect($calls->getArrayCopy())->toBe([false, true])
+        // Only a quote request switches the checkout to one.
+        ->and(app(CheckoutMode::class)->quoteRequested())->toBeFalse();
+});
+
+it('makes every checkout a quote in Quotation mode, calculating the cart once', function () {
+    app(StoreSettings::class)->saveSection('general', ['selling_mode' => 'quote']);
+    app()->forgetScopedInstances();
+    $cart = cartWith([[$this->mug, 1]]);
+    $input = checkoutInput();
+    $hash = seenHash($cart, $input);
+    $calls = countCartCalculations();
+
+    $this->post('/checkout', [...$input, 'totals_hash' => $hash, 'action' => 'place'])->assertRedirectContains('/quote/');
+    expect($calls->getArrayCopy())->toBe([true])
+        ->and(Order::query()->sole()->type)->toBe('quote');
 });

@@ -70,6 +70,9 @@ session id itself (`guestAddToCart`). Add a scenario method to `Scenarios` for a
 | … a single-use code once | 8 shoppers check out with the same batch code at once: one order gets it, one redemption |
 | … flash sale allowance across one account's carts | per-customer limit 1, 4 carts at once: all 4 bought, 1 at the sale price, 3 at the regular price, 1 sold |
 | … sells the last sets | a set of six chairs whose finish the buyer picks, six of each finish, 8 checkouts at once picking both: 2 orders, both finishes at 0, 12 chairs on the orders' component lines |
+| `AddressRaceTest` saves the first addresses | 8 customers without an address save one at once, in the address book and while placing an order: no deadlock, one default shipping and billing address each |
+| … moves the defaults of returning customers | 4 customers move their defaults while 4 others save a first address: no deadlock, one default each |
+| … one customer saves several addresses | 4 saves by one customer at once: 4 addresses, one default |
 | `CartAndWalletRaceTest` counts every tap | 8 taps of Add to cart: one line, quantity 8 |
 | … a guest's parallel first taps | 8 taps before any cart cookie: one cart, one line, quantity 8 |
 | … never adds more than the stock | stock 3, 8 taps: 3 in the cart |
@@ -89,6 +92,10 @@ session id itself (`guestAddToCart`). Add a scenario method to `Scenarios` for a
   upsert (`Sequences::next`) or `INSERT IGNORE` on a unique key followed by a locking read (a new
   guest cart: `CartManager::create()` derives the token from the session, so parallel first adds
   name the same cart).
+- **Update a customer's rows by id, not by `customer_id`.** An `UPDATE … WHERE customer_id = ?` also
+  locks the gap where that customer's next row goes, and matches nothing for a new customer, whose gap
+  every other new customer shares: both then insert and deadlock. `SaveAddress` locks the customer
+  row, reads the ids to change and updates those.
 - **Never catch a deadlock inside a nested transaction.** MySQL has already rolled the whole
   transaction back; the code would carry on in autocommit. Let it reach the outer
   `DB::transaction(…, 3)`, which retries.
