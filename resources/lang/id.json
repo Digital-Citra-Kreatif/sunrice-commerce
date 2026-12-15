@@ -2427,5 +2427,19 @@
     "Pickups": "Pengambilan",
     "restocked": "stok dikembalikan",
     "Download": "Unduh",
-    "Open the proof full size": "Buka bukti ukuran penuh"
+    "Open the proof full size": "Buka bukti ukuran penuh",
+    "Remove one: :item": "Kurangi satu: :item",
+    "Add one: :item": "Tambah satu: :item",
+    "Enter the amount you returned.": "Masukkan jumlah dana yang dikembalikan.",
+    "At most :amount can be refunded.": "Maksimal :amount yang bisa dikembalikan.",
+    "Only :count can be returned.": "Hanya :count yang bisa diretur.",
+    "Up to :amount can be refunded.": "Bisa dikembalikan hingga :amount.",
+    "Refund the full amount": "Kembalikan jumlah penuh",
+    "None selected": "Belum ada yang dipilih",
+    ":count can be returned": ":count bisa diretur",
+    ":count already refunded": ":count sudah dikembalikan",
+    "Choose the items that came back first.": "Pilih dulu barang yang dikembalikan.",
+    "Adds the returned units back to the product stock.": "Menambahkan unit yang diretur kembali ke stok produk.",
+    "Reason (optional)": "Alasan (opsional)",
+    "For example: arrived damaged, customer changed their mind": "Misalnya: barang rusak saat tiba, pelanggan berubah pikiran"
 }

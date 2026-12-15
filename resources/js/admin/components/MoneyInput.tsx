@@ -1,9 +1,10 @@
 import { React, ui } from '../lib/sunrice';
-import { formatMoney, parseMoney } from '../lib/money';
+import { formatMoney, moneyFormat, parseMoney } from '../lib/money';
 
 /**
  * An amount in minor units, typed as the store writes it ("150.000");
- * shown formatted, without the symbol, when not focused.
+ * shown formatted, without the symbol, when not focused. `symbol` shows the store's currency
+ * ("Rp") inside the field, on the side the store writes it.
  */
 export function MoneyInput({
     value,
@@ -12,6 +13,8 @@ export function MoneyInput({
     placeholder,
     allowNull = true,
     invalid,
+    symbol = false,
+    describedBy,
 }: {
     value: number | null | undefined;
     onChange: (value: number | null) => void;
@@ -19,6 +22,8 @@ export function MoneyInput({
     placeholder?: string;
     allowNull?: boolean;
     invalid?: boolean;
+    symbol?: boolean;
+    describedBy?: string;
 }) {
     const { Input } = ui;
     const display = (v: number | null | undefined) => (v === null || v === undefined ? '' : formatMoney(v).replace(/^[^\d-]+|[^\d]+$/g, ''));
@@ -29,13 +34,18 @@ export function MoneyInput({
         if (!focused) setText(display(value));
     }, [value, focused]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    return (
+    const format = moneyFormat();
+    const pad = { [format.position === 'left' ? 'paddingLeft' : 'paddingRight']: `calc(${format.symbol.length}ch + 1.25rem)` };
+    const input = (
         <Input
             id={id}
             inputMode="decimal"
             value={text}
             placeholder={placeholder}
             aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            className={symbol ? 'cm:tabular-nums' : undefined}
+            style={symbol ? pad : undefined}
             onFocus={() => setFocused(true)}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                 setText(e.target.value);
@@ -47,5 +57,16 @@ export function MoneyInput({
                 setText(display(value));
             }}
         />
+    );
+
+    if (!symbol) {
+        return input;
+    }
+
+    return (
+        <div className="cm:relative">
+            <span aria-hidden="true" className={`cm:pointer-events-none cm:absolute cm:inset-y-0 cm:flex cm:items-center cm:text-sm cm:text-muted-foreground ${format.position === 'left' ? 'cm:left-3' : 'cm:right-3'}`}>{format.symbol}</span>
+            {input}
+        </div>
     );
 }

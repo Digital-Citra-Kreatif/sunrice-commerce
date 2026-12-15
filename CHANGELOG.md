@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.143 (2026-12-15)
+
+Update with `composer update sunrice/commerce`, then `php artisan commerce:publish-assets` (admin files changed). Nothing to migrate.
+
+### Fixed
+
+- **The admin Refund dialog was hard to use on a phone.** Under "Items returned" each quantity field sized to its label, so the fields didn't line up; long names wrapped with the variant glued on with a dot ("Senja Sofa · Terracotta Linen / 3-Seater"); nothing said how many could come back; and a long order stretched the dialog. Each line is now one row: the photo (as on the order page), the name, the variant as a muted line underneath, "N can be returned" (and "N already refunded"), and a fixed-width − / + stepper that can't go below 0 or above what can be returned. Lines already fully refunded are left out, a long list scrolls inside the dialog, and the heading counts what's selected. A typed quantity over the limit says so before anything is sent.
+- **Amount** shows the store currency ("Rp") in the field, says how much can still be refunded, and has **Refund the full amount** once you change it; an amount over the limit is caught in the dialog. **Reason (optional)** is a text area (255 characters). **Put the returned items back in stock** waits until an item comes back (it was sent with nothing to restock), and the reason is trimmed.
+
+### Added
+
+- `MoneyInput` (`api.components`) takes `symbol` (shows the store currency inside the field, on the side the store writes it) and `describedBy` ([extending.md](docs/extending.md)); `moneyFormat()` in `lib/money.ts` returns the store's currency format. The Refund dialog's arithmetic lives in `lib/refunds.ts` (`returnableLines`, `stepQuantity`, `amountProblem`, `refundPayload`).
+
 ## 0.6.142 (2026-12-14)
 
 Update with `composer update sunrice/commerce`, then `php artisan sunrice:assets` and clear the full-page cache. Nothing to migrate. Theme copies of `partials.voucher-offers` and `partials.voucher-row` keep rendering (rows without buttons); copy the new ones for the Use buttons and the ticket look.
