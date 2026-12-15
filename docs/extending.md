@@ -574,6 +574,17 @@ script with `Sunrice::registerAdminScript()`.
 Line charts accept `interpolation="linear"` for straight segments between points. `KpiCard` accepts
 an optional `className` on the card container.
 
+`MoneyInput` edits an amount in minor units: `value` (number or `null`), `onChange(value)`, and
+optional `id`, `placeholder`, `allowNull` (default `true`; empty is `null`, else `0`), `invalid`
+(sets `aria-invalid`), `symbol` (default `false`; shows the store currency, e.g. "Rp", inside the
+field on the side the store writes it) and `describedBy` (the input's `aria-describedby`, for a hint
+or error under it):
+
+```tsx
+<MoneyInput id="amount" symbol value={amount} onChange={setAmount} invalid={!!error} describedBy="amount-hint" />
+<p id="amount-hint">{error ?? t('Up to :amount', { amount: api.formatMoney(max) })}</p>
+```
+
 `AdminCard` is the panel's card with a header that can fold it:
 
 ```tsx

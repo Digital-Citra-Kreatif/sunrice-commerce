@@ -11,7 +11,7 @@ Update with `composer update sunrice/commerce`, then `php artisan commerce:publi
 
 ### Added
 
-- `MoneyInput` takes `symbol` (shows the store currency inside the field, on the side the store writes it) and `describedBy`; `moneyFormat()` in `lib/money.ts` returns the store's currency format. The Refund dialog's arithmetic lives in `lib/refunds.ts` (`returnableLines`, `stepQuantity`, `amountProblem`, `refundPayload`).
+- `MoneyInput` (`api.components`) takes `symbol` (shows the store currency inside the field, on the side the store writes it) and `describedBy` ([extending.md](docs/extending.md)); `moneyFormat()` in `lib/money.ts` returns the store's currency format. The Refund dialog's arithmetic lives in `lib/refunds.ts` (`returnableLines`, `stepQuantity`, `amountProblem`, `refundPayload`).
 
 ## 0.6.142 (2026-12-14)
 
