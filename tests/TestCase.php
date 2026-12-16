@@ -6,8 +6,11 @@ namespace Sunrice\Commerce\Tests;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Laravel\Socialite\SocialiteServiceProvider;
+use Orchestra\Testbench\Attributes\ResetRefreshDatabaseState;
 use Orchestra\Testbench\TestCase as Orchestra;
+use PDO;
 use Spatie\Honeypot\HoneypotServiceProvider;
 use Sunrice\Account\AccountServiceProvider;
 use Sunrice\Admin\AdminServiceProvider;
@@ -27,20 +30,58 @@ class TestCase extends Orchestra
      */
     public static ?string $isolatedBasePath = null;
 
+    /**
+     * Per-worker isolated skeleton when running under ParaTest (TEST_TOKEN set), so
+     * parallel workers never share storage/, compiled views, bootstrap/cache, config/,
+     * resources/ or public/.
+     */
+    protected static ?string $workerBasePath = null;
+
+    protected static function parallelToken(): ?string
+    {
+        $token = $_SERVER['TEST_TOKEN'] ?? $_ENV['TEST_TOKEN'] ?? getenv('TEST_TOKEN');
+
+        return (is_string($token) || is_int($token)) && (string) $token !== '' ? (string) $token : null;
+    }
+
     protected function getApplicationBasePath()
     {
-        return static::$isolatedBasePath ?? parent::getApplicationBasePath();
+        if (static::$isolatedBasePath !== null) {
+            return static::$isolatedBasePath;
+        }
+
+        if (($token = static::parallelToken()) !== null) {
+            if (static::$workerBasePath === null) {
+                $base = static::createIsolatedSkeleton('commerce-worker-'.$token.'-'.getmypid());
+                static::$workerBasePath = $base;
+                register_shutdown_function(static function () use ($base): void {
+                    (new Filesystem)->deleteDirectory($base);
+                });
+            }
+
+            return static::$workerBasePath;
+        }
+
+        return parent::getApplicationBasePath();
     }
 
     /**
-     * A copy of testbench's skeleton with writable resources/, public/ and config/:
-     * set it before a file's tests and remove it after.
+     * A copy of testbench's skeleton with writable resources/, public/, config/,
+     * storage/ and bootstrap/cache/: set it before a file's tests and remove it after.
      */
     public static function isolateAppFolder(): string
     {
+        return static::$isolatedBasePath = static::createIsolatedSkeleton('commerce-app-'.getmypid().'-'.bin2hex(random_bytes(4)));
+    }
+
+    protected static function createIsolatedSkeleton(string $prefix): string
+    {
         $skeleton = static::applicationBasePath();
-        $base = sys_get_temp_dir().'/commerce-app-'.getmypid().'-'.bin2hex(random_bytes(4));
+        $base = sys_get_temp_dir().'/'.$prefix;
+        $files = new Filesystem;
+        $files->deleteDirectory($base);
         mkdir($base);
+
         foreach (scandir($skeleton) ?: [] as $entry) {
             if ($entry === '.' || $entry === '..') {
                 continue;
@@ -60,17 +101,48 @@ class TestCase extends Orchestra
 
                 continue;
             }
+            if ($entry === 'bootstrap') {
+                mkdir("{$base}/bootstrap");
+                foreach (scandir("{$skeleton}/bootstrap") ?: [] as $child) {
+                    if ($child === '.' || $child === '..') {
+                        continue;
+                    }
+                    if ($child === 'cache') {
+                        mkdir("{$base}/bootstrap/cache");
+
+                        continue;
+                    }
+                    symlink("{$skeleton}/bootstrap/{$child}", "{$base}/bootstrap/{$child}");
+                }
+                $files->ensureDirectoryExists("{$base}/bootstrap/cache");
+
+                continue;
+            }
+            if ($entry === 'storage') {
+                foreach ([
+                    'app/public',
+                    'framework/cache/data',
+                    'framework/sessions',
+                    'framework/testing',
+                    'framework/views',
+                    'logs',
+                ] as $dir) {
+                    $files->ensureDirectoryExists("{$base}/storage/{$dir}");
+                }
+
+                continue;
+            }
             if ($entry === 'config') {
-                (new Filesystem)->copyDirectory("{$skeleton}/config", "{$base}/config");
+                $files->copyDirectory("{$skeleton}/config", "{$base}/config");
 
                 continue;
             }
 
             symlink("{$skeleton}/{$entry}", "{$base}/{$entry}");
         }
-        (new Filesystem)->ensureDirectoryExists("{$base}/config");
+        $files->ensureDirectoryExists("{$base}/config");
 
-        return static::$isolatedBasePath = $base;
+        return $base;
     }
 
     public static function removeIsolatedAppFolder(): void
@@ -105,6 +177,51 @@ class TestCase extends Orchestra
         $app['config']->set('inertia.testing.ensure_pages_exist', false);
         // Tests read the templates' own HTML; CompactHtmlTest switches the compaction on where it's tested.
         $app['config']->set('commerce.storefront.compact_html', false);
+        $app['config']->set('view.compiled', $app->storagePath('framework/views'));
+
+        $connection = (string) $app['config']->get('database.default');
+        if (($token = static::parallelToken()) !== null && in_array($connection, ['mysql', 'mariadb', 'pgsql'], true)) {
+            $database = (string) $app['config']->get("database.connections.{$connection}.database");
+            if ($database !== '' && ! str_ends_with($database, "_test_{$token}")) {
+                $app['config']->set("database.connections.{$connection}.database", "{$database}_test_{$token}");
+            }
+        }
+    }
+
+    /**
+     * Keep the migrated SQLite :memory: PDO cached across tests in the same
+     * process. Testbench resets RefreshDatabaseState after every test and test
+     * class for in-memory SQLite, which re-runs all migrations ~1,800 times.
+     */
+    protected function setUpInteractsWithMigrations(): void
+    {
+        //
+    }
+
+    protected function tearDownInteractsWithMigrations(): void
+    {
+        if (\count($this->cachedTestMigratorProcessors) > 0 && static::usesRefreshDatabaseTestingConcern()) {
+            ResetRefreshDatabaseState::run();
+        }
+
+        foreach ($this->cachedTestMigratorProcessors as $migrator) {
+            $migrator->rollback();
+        }
+    }
+
+    /**
+     * Roll back any dangling transaction on a cached SQLite :memory: PDO before
+     * reusing it (e.g. if a previous test called Connection::setPdo(), which
+     * resets Laravel's transaction counter without rolling back the PDO).
+     */
+    protected function beforeRefreshingDatabase()
+    {
+        foreach ($this->connectionsToTransact() as $name) {
+            $pdo = RefreshDatabaseState::$inMemoryConnections[$name] ?? null;
+            if ($pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        }
     }
 
     /**

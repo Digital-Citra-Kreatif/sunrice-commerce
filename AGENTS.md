@@ -24,7 +24,7 @@
 - Do not implement anything listed under "Out of scope for v1" in `SPEC.md`.
 - Update `docs/` and `CHANGELOG.md` when adding developer-facing API.
 - Do not commit `vendor/`, `node_modules/`, or `.env`. Do commit compiled admin assets in `dist/`.
-- Tests run in parallel workers that share testbench's app folder: a test that writes into `resources/` or `public/` (publishing templates…) isolates itself with `TestCase::isolateAppFolder()` in `beforeAll` and `removeIsolatedAppFolder()` in `afterAll`.
+- Parallel workers (`vendor/bin/pest --parallel`) each get an isolated skeleton/storage/views folder and, on MySQL/PostgreSQL, their own `${DB_DATABASE}_test_${TEST_TOKEN}` database (pre-create `commerce_test_1..N` when running `--parallel` locally against MySQL/PostgreSQL). A test that writes into `resources/`, `public/` or `config/` (publishing templates/assets…) should still isolate itself with `TestCase::isolateAppFolder()` in `beforeAll` and `removeIsolatedAppFolder()` in `afterAll` so it doesn't leak to later tests in the same worker.
 
 ## Conventions
 

@@ -8,6 +8,10 @@ use Sunrice\Cms\CmsServiceProvider;
 use Sunrice\Commerce\Commerce as CommerceManager;
 use Sunrice\Commerce\CommerceServiceProvider;
 use Sunrice\Commerce\Facades\Commerce;
+use Sunrice\Commerce\Tests\TestCase;
+
+beforeAll(fn () => TestCase::isolateAppFolder());
+afterAll(fn () => TestCase::removeIsolatedAppFolder());
 
 it('loads next to the panel and the CMS', function () {
     expect(app()->getProviders(AdminServiceProvider::class))->not->toBeEmpty()

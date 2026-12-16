@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Dom\HTMLDocument;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Features\Actions\ToggleFeature;
@@ -13,13 +14,19 @@ use Sunrice\Commerce\Reviews\ProductRating;
 use Sunrice\Commerce\Settings\SettingsRegistry;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Storefront\Patterns;
+use Sunrice\Commerce\Tests\TestCase;
 use Workbench\App\Models\User;
 
 // The product page shows the newest catalog.reviews_on_product approved reviews (default 5); with more, a
 // "See all reviews (N)" link goes to the reviews page (/reviews/{product}, 10 a page) and, with commerce.js,
 // opens the All reviews dialog, which loads the pages from /reviews/{product}/list.
 
+beforeAll(fn () => TestCase::isolateAppFolder());
+afterAll(fn () => TestCase::removeIsolatedAppFolder());
+
 beforeEach(function () {
+    File::ensureDirectoryExists(public_path('vendor/commerce/theme'));
+    File::put(public_path('vendor/commerce/theme/commerce.js'), '');
     // The reviews as the page renders them in place (deferred-sections is covered by DeferredSectionsTest).
     config(['commerce.storefront.deferred_sections' => false]);
     checkoutStore(['price' => 50000]);
