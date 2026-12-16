@@ -13,6 +13,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, sqlite3, pdo_sqlite, mysqlnd, pdo_mysql, pgsql, pdo_pgsql, gd, intl
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Lint
+        run: composer lint
+
+      - name: Analyse
+        run: composer analyse
+
   tests:
     runs-on: ubuntu-latest
 
@@ -86,14 +106,28 @@ jobs:
         if: matrix.account != ''
         run: composer update sunrice/account --no-interaction --prefer-dist --with "sunrice/account:${{ matrix.account }}"
 
-      - name: Lint
-        run: composer lint
+      - name: Create parallel test databases (mysql)
+        if: matrix.db == 'mysql'
+        run: |
+          php -r '
+            $pdo = new PDO("mysql:host=127.0.0.1;port=3306", "root", "root", [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            for ($i = 1; $i <= 4; $i++) {
+                $pdo->exec("CREATE DATABASE IF NOT EXISTS `commerce_test_{$i}`");
+            }
+          '
 
-      - name: Analyse
-        run: composer analyse
+      - name: Create parallel test databases (pgsql)
+        if: matrix.db == 'pgsql'
+        run: |
+          php -r '
+            $pdo = new PDO("pgsql:host=127.0.0.1;port=5432;dbname=commerce", "postgres", "postgres", [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            for ($i = 1; $i <= 4; $i++) {
+                $pdo->exec("CREATE DATABASE \"commerce_test_{$i}\"");
+            }
+          '
 
       - name: Test
-        run: composer test
+        run: vendor/bin/pest --parallel --processes=4
 
   # Real races on MySQL: parallel PHP processes against one database (docs/testing-concurrency.md).
   concurrency:
