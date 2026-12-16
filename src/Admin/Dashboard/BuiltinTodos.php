@@ -36,7 +36,7 @@ final class BuiltinTodos
             'priority' => 20,
             'count' => DB::table('commerce_orders')->where('type', 'order')->whereNull('deleted_at')->where('status', OrderStatus::PROCESSING)
                 ->whereIn('fulfillment_status', [OrderStatus::UNFULFILLED, OrderStatus::PARTIALLY_SHIPPED])->count(),
-            'href' => 'commerce/orders?filters[status]=processing&filters[fulfillment]=unfulfilled',
+            'href' => 'commerce/orders?filters[type]=order&filters[status]=processing&filters[fulfillment]=unfulfilled,partially_shipped',
         ] : null);
 
         $cards->addTodo('quotes', fn (mixed $user) => $active('orders') && $user->can('commerce.quotes.respond') ? [

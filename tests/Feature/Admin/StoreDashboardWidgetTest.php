@@ -79,10 +79,10 @@ it('shows honest sales context on quiet days, zero-base days, and busy days', fu
     expect(StoreCard::data($manager)['delta'])->toBe('Same as yesterday')
         ->and(StoreCard::data($manager)['trend'])->toBeNull();
 
-    // Down vs yesterday.
+    // Still below yesterday (in-progress day): show neutral yesterday amount, no red negative percentage.
     DB::table('commerce_stats_daily')->where('date', '2026-03-09')->update(['total_sales' => 500000]);
-    expect(StoreCard::data($manager)['delta'])->toBe('-25% vs yesterday')
-        ->and(StoreCard::data($manager)['trend'])->toBe('down');
+    expect(StoreCard::data($manager)['delta'])->toBe('Yesterday: Rp500.000')
+        ->and(StoreCard::data($manager)['trend'])->toBeNull();
 
     // First sales after Rp0 yesterday: no percentage when base is zero.
     DB::table('commerce_stats_daily')->where('date', '2026-03-09')->update(['total_sales' => 0]);
@@ -165,7 +165,7 @@ it('lists non-zero to-dos most urgent first with low stock less prominent and hi
         ->and($todo['rows'][1])->toMatchArray([
             'title' => 'Orders to ship',
             'meta' => 'Action needed · Ready to pack and ship',
-            'url' => 'commerce/orders?filters[status]=processing&filters[fulfillment]=unfulfilled',
+            'url' => 'commerce/orders?filters[type]=order&filters[status]=processing&filters[fulfillment]=unfulfilled,partially_shipped',
             'badge' => '2',
             'tone' => 'warning',
         ])
@@ -302,4 +302,32 @@ it('keeps dashboard widget queries cheap (1 for sales, at most 5 for built-in to
 
     expect($salesQueries)->toBe(1)
         ->and($todoQueries)->toBeLessThanOrEqual(5);
+});
+
+it('opens the exact counted orders from the Orders to ship link including partially shipped orders', function () {
+    $unfulfilled = makeOrder(['status' => 'processing', 'fulfillment_status' => 'unfulfilled', 'total' => 50000]);
+    $partial = makeOrder(['status' => 'processing', 'fulfillment_status' => 'partially_shipped', 'total' => 75000]);
+    makeOrder(['status' => 'processing', 'fulfillment_status' => 'shipped', 'total' => 90000]);
+    makeOrder(['status' => 'pending', 'fulfillment_status' => 'unfulfilled', 'total' => 40000]);
+
+    $manager = actingAsUserWith(['commerce.dashboard.view', 'commerce.orders.view']);
+    $row = collect(StoreCard::todoData($manager)['rows'])->firstWhere('title', 'Orders to ship');
+
+    expect($row)->not->toBeNull()
+        ->and($row['badge'])->toBe('2');
+
+    // Following the row's link lists both the unfulfilled and partially shipped orders.
+    $this->get('/admin/'.$row['url'])->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('rows.total', 2)
+        ->has('rows.data', 2)
+        ->where('rows.data', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all() === collect([$unfulfilled->id, $partial->id])->sort()->values()->all()));
+
+    // Single-value Shipping filter links keep working as before.
+    $this->get('/admin/commerce/orders?filters[status]=processing&filters[fulfillment]=unfulfilled')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('rows.total', 1)->where('rows.data.0.id', $unfulfilled->id));
+
+    $this->get('/admin/commerce/orders?filters[status]=processing&filters[fulfillment]=partially_shipped')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('rows.total', 1)->where('rows.data.0.id', $partial->id));
 });

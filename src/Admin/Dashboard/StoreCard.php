@@ -196,24 +196,27 @@ final class StoreCard
 
     /**
      * Compare today's sales against yesterday without dividing by zero or
-     * showing an alarming -100% on a quiet day.
+     * showing a red negative percentage while today is still in progress.
      *
      * @return array{0: string|null, 1: 'up'|'down'|null}
      */
     private static function comparison(int $today, int $yesterday, MoneyFormatter $money): array
     {
-        if ($today !== 0 && $yesterday > 0) {
+        if ($today > 0 && $yesterday > 0) {
+            if ($today > $yesterday) {
+                $abs = ($today - $yesterday) / $yesterday * 100;
+                $pct = $abs < 1
+                    ? '<1'
+                    : ($abs < 10 ? rtrim(rtrim(number_format($abs, 1, '.', ''), '0'), '.') : (string) (int) round($abs));
+
+                return [__('+:pct% vs yesterday', ['pct' => $pct]), 'up'];
+            }
+
             if ($today === $yesterday) {
                 return [__('Same as yesterday'), null];
             }
-            $abs = abs(($today - $yesterday) / $yesterday * 100);
-            $pct = $abs < 1
-                ? '<1'
-                : ($abs < 10 ? rtrim(rtrim(number_format($abs, 1, '.', ''), '0'), '.') : (string) (int) round($abs));
 
-            return $today > $yesterday
-                ? [__('+:pct% vs yesterday', ['pct' => $pct]), 'up']
-                : [__('-:pct% vs yesterday', ['pct' => $pct]), 'down'];
+            return [__('Yesterday: :amount', ['amount' => $money->format($yesterday)]), null];
         }
 
         if ($today > 0 && $yesterday === 0) {
@@ -221,7 +224,12 @@ final class StoreCard
         }
 
         if ($yesterday !== 0) {
-            $trend = $today === 0 ? null : ($today > $yesterday ? 'up' : ($today < $yesterday ? 'down' : null));
+            $trend = match (true) {
+                $today === 0 => null,
+                $today < 0 && $today < $yesterday => 'down',
+                $today > $yesterday => 'up',
+                default => null,
+            };
 
             return [__('Yesterday: :amount', ['amount' => $money->format($yesterday)]), $trend];
         }

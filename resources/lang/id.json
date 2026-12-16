@@ -2451,7 +2451,6 @@
     "All caught up — nothing needs your attention.": "Semua beres — tidak ada yang perlu ditangani.",
     "Same as yesterday": "Sama dengan kemarin",
     "+:pct% vs yesterday": "+:pct% dibanding kemarin",
-    "-:pct% vs yesterday": "-:pct% dibanding kemarin",
     "Up from :amount yesterday": "Naik dari :amount kemarin",
     "Yesterday: :amount": "Kemarin: :amount",
     ":amount last 7 days": ":amount 7 hari terakhir",

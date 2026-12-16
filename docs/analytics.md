@@ -334,7 +334,7 @@ The to-dos and recent orders follow their own permissions (above). Shop Manager 
 
 Users with `commerce.dashboard.view` get two widgets on Sunrice's main admin dashboard (loaded together in one deferred request):
 
-- **Today's sales** (`commerce.store`, shown while `analytics` is on): today's total sales in the store's timezone (`commerce.timezone`), compared honestly with yesterday (omitting percentages when yesterday's sales are zero or today has no sales yet), with today's order count and the last 7 days' sales underneath.
+- **Today's sales** (`commerce.store`, shown while `analytics` is on): today's total sales in the store's timezone (`commerce.timezone`), compared honestly with yesterday (showing a neutral `Yesterday: …` while today is still below yesterday, and an upward percentage only once today passes a positive yesterday — never dividing by zero, while preserving negative refund-heavy totals), with today's order count and the last 7 days' sales underneath.
 - **Store to-do** (`commerce.store-todo`): each non-zero action item from `DashboardCards::todo()` as its own linked row to the filtered admin list, ordered most urgent first (payment confirmations, orders to ship, quote requests, missed campaigns, extension items, then low-stock variants toned down as neutral). Zero-count items are hidden, permissions are checked per item, and an empty list shows a calm caught-up state.
 
 Extensions adding entries with `DashboardCards::addTodo()` continue to appear in **Store to-do** and may optionally return `detail`, `tone` (`neutral`, `success`, `warning`, `danger`), and `priority` (lower comes first; default `50`, above low stock's `90`).
