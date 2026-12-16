@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.149 (2026-12-16)
+
 Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
 
 ### Changed
