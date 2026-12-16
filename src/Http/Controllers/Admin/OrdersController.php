@@ -807,7 +807,14 @@ class OrdersController extends Controller
             ->filter('type', fn (Builder $q, mixed $v) => $q->where('type', $v))
             ->filter('status', fn (Builder $q, mixed $v) => $q->where('status', $v))
             ->filter('payment', fn (Builder $q, mixed $v) => $q->where('payment_status', $v))
-            ->filter('fulfillment', fn (Builder $q, mixed $v) => $q->where('fulfillment_status', $v))
+            ->filter('fulfillment', function (Builder $q, string $v): void {
+                $values = array_values(array_filter(array_map('trim', explode(',', $v)), fn (string $s): bool => $s !== ''));
+                if (count($values) > 1) {
+                    $q->whereIn('fulfillment_status', $values);
+                } elseif ($values !== []) {
+                    $q->where('fulfillment_status', $values[0]);
+                }
+            })
             ->filter('payment_method', fn (Builder $q, mixed $v) => $q->where('payment_method', $v))
             ->filter('shipping_method', fn (Builder $q, mixed $v) => $q->where('shipping_method->method', $v))
             ->filter('channel', fn (Builder $q, mixed $v) => $q->where('channel', $v))

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
+
+### Changed
+
+- **The Sunrice admin dashboard now shows two focused Store widgets instead of a single crowded tile.**
+  - **Today's sales** (`commerce.store`, shown while `analytics` is on) labels today's sales figure in the store's timezone, compares it honestly with yesterday (showing a neutral `Yesterday: …` while today is still below yesterday, an upward percentage only once today passes a positive yesterday, and preserving negative net totals when refunds exceed sales), and shows today's order count alongside the last 7 days' sales in a single query.
+  - **Store to-do** (`commerce.store-todo`) lists each non-zero action item as its own linked row to the already filtered admin list, ordered most urgent first (payment confirmations, orders to ship, quote requests, missed campaigns, extension to-dos, and low-stock variants with lower visual weight), hides zero-count items, respects per-item permissions, and shows a calm caught-up state when nothing needs doing. The **Orders to ship** link now filters `fulfillment=unfulfilled,partially_shipped` so partially shipped orders counted in the badge also appear in the opened list (while single-value fulfillment filters continue to work as before).
+  - Extension entries registered via `DashboardCards::addTodo()` keep working and may optionally provide `detail`, `tone`, and `priority`.
+
+### Fixed
+
+- **The Store dashboard widget no longer mixes Indonesian and English.** `StoreCard` previously bypassed `AdminWords::say()` for to-do labels (leaving English strings from `BuiltinTodos` next to translated order counts). Every widget title, link label, empty state, sales comparison, and to-do row now translates cleanly into the user's panel language (English and Indonesian).
+
 ## 0.6.148 (2026-12-15)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
