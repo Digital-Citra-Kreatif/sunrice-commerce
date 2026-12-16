@@ -88,6 +88,22 @@ it('shows honest sales context on quiet days, zero-base days, and busy days', fu
     DB::table('commerce_stats_daily')->where('date', '2026-03-09')->update(['total_sales' => 0]);
     expect(StoreCard::data($manager)['delta'])->toBe('Up from Rp0 yesterday')
         ->and(StoreCard::data($manager)['trend'])->toBe('up');
+
+    // Refunds exceeding sales over the last 7 days: preserve negative total instead of showing "No sales".
+    DB::table('commerce_stats_daily')->delete();
+    DB::table('commerce_stats_daily')->insert([
+        'date' => '2026-03-10',
+        'orders' => 0,
+        'total_sales' => -150000,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    expect(StoreCard::data($manager))->toBe([
+        'value' => '-Rp150.000',
+        'delta' => 'Yesterday: Rp0',
+        'trend' => 'down',
+        'description' => '0 orders today · -Rp150.000 last 7 days',
+    ]);
 });
 
 it('uses the store timezone for today and yesterday', function () {

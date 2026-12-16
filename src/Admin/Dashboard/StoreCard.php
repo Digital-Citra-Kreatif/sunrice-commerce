@@ -101,7 +101,7 @@ final class StoreCard
 
         [$delta, $trend] = self::comparison($todaySales, $yesterdaySales, $money);
         $ordersText = trans_choice(':count order today|:count orders today', $summary['today_orders']);
-        $weekText = $weekSales > 0
+        $weekText = $weekSales !== 0
             ? __(':amount last 7 days', ['amount' => $money->format($weekSales)])
             : __('No sales in the last 7 days');
 
@@ -202,7 +202,7 @@ final class StoreCard
      */
     private static function comparison(int $today, int $yesterday, MoneyFormatter $money): array
     {
-        if ($today > 0 && $yesterday > 0) {
+        if ($today !== 0 && $yesterday > 0) {
             if ($today === $yesterday) {
                 return [__('Same as yesterday'), null];
             }
@@ -220,8 +220,14 @@ final class StoreCard
             return [__('Up from :amount yesterday', ['amount' => $money->format(0)]), 'up'];
         }
 
-        if ($today === 0 && $yesterday > 0) {
-            return [__('Yesterday: :amount', ['amount' => $money->format($yesterday)]), null];
+        if ($yesterday !== 0) {
+            $trend = $today === 0 ? null : ($today > $yesterday ? 'up' : ($today < $yesterday ? 'down' : null));
+
+            return [__('Yesterday: :amount', ['amount' => $money->format($yesterday)]), $trend];
+        }
+
+        if ($today < 0) {
+            return [__('Yesterday: :amount', ['amount' => $money->format(0)]), 'down'];
         }
 
         return [null, null];
