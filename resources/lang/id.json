@@ -2444,5 +2444,22 @@
     "Choose the items that came back first.": "Pilih dulu barang yang dikembalikan.",
     "Adds the returned units back to the product stock.": "Menambahkan unit yang diretur kembali ke stok produk.",
     "Reason (optional)": "Alasan (opsional)",
-    "For example: arrived damaged, customer changed their mind": "Misalnya: barang rusak saat tiba, pelanggan berubah pikiran"
+    "For example: arrived damaged, customer changed their mind": "Misalnya: barang rusak saat tiba, pelanggan berubah pikiran",
+    "Today's sales": "Penjualan hari ini",
+    "Store dashboard": "Dasbor toko",
+    "Store to-do": "Tugas toko",
+    "All caught up — nothing needs your attention.": "Semua beres — tidak ada yang perlu ditangani.",
+    "Same as yesterday": "Sama dengan kemarin",
+    "+:pct% vs yesterday": "+:pct% dibanding kemarin",
+    "-:pct% vs yesterday": "-:pct% dibanding kemarin",
+    "Up from :amount yesterday": "Naik dari :amount kemarin",
+    "Yesterday: :amount": "Kemarin: :amount",
+    ":amount last 7 days": ":amount 7 hari terakhir",
+    "No sales in the last 7 days": "Belum ada penjualan 7 hari terakhir",
+    "Urgent · Verify bank transfers": "Mendesak · Cek transfer masuk",
+    "Action needed · Ready to pack and ship": "Perlu tindakan · Siap dikemas dan dikirim",
+    "Action needed · Customer waiting for a reply": "Perlu tindakan · Pelanggan menunggu balasan",
+    "Action needed · Scheduled send was missed": "Perlu tindakan · Jadwal kirim terlewat",
+    "Inventory · Restock when ready": "Stok · Isi ulang saat siap",
+    "Open store": "Buka toko"
 }

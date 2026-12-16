@@ -8,7 +8,6 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
 use Sunrice\Account\AccountPlugin;
 use Sunrice\Admin\Assets\PluginBundle;
 use Sunrice\Admin\BasePlugin;
-use Sunrice\Admin\Dashboard\Widget;
 use Sunrice\Admin\Navigation\NavigationItem;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Permissions\Permission;
@@ -73,9 +72,7 @@ final class CommercePlugin extends BasePlugin
             ->module('admin.js')->style('admin.css')->pages('Commerce/')
             // The Product data and other field inputs in the CMS's editors.
             ->extends('Cms/'));
-        $panel->widgets(Widget::stat('commerce.store')->title('Store')->icon('shopping-bag')->link('commerce', 'Store dashboard')
-            ->sort(10)->permission('commerce.dashboard.view')
-            ->data(fn (Authorizable $user): array => StoreCard::data($user)));
+        $panel->widgets(...StoreCard::widgets());
         // The store's money format, for the admin's money inputs and figures.
         $panel->share('commerce', fn (): array => [
             'currency' => (array) app(StoreSettings::class)->get('general.currency', []),

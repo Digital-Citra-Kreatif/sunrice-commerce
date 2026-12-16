@@ -60,7 +60,7 @@ class DashboardCards
     }
 
     /**
-     * A to-do: the closure returns {label, count, href} or null (nothing to do or not allowed).
+     * A to-do: the closure returns {label, count, href, detail?, tone?, priority?} or null (nothing to do or not allowed).
      *
      * @param  Closure(mixed): ?array<string, mixed>  $card
      */
@@ -78,7 +78,11 @@ class DashboardCards
     /** @return array<int, array<string, mixed>> */
     public function todo(mixed $user): array
     {
-        return array_values(array_filter($this->resolve($this->todo, $user), fn (array $t) => ($t['count'] ?? 1) > 0));
+        $items = array_values(array_filter($this->resolve($this->todo, $user), fn (array $t) => ($t['count'] ?? 1) > 0));
+        // Lower priority number comes first; equal priorities keep registration order (PHP usort is stable since 8.0).
+        usort($items, fn (array $a, array $b): int => (int) ($a['priority'] ?? 50) <=> (int) ($b['priority'] ?? 50));
+
+        return $items;
     }
 
     /**
