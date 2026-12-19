@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Inventory;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Sunrice\Commerce\Catalog\Bundles;
@@ -103,6 +104,7 @@ class DatabaseInventory implements Inventory
      */
     protected function explode(array $lines): array
     {
+        (new Collection(array_column($lines, 0)))->loadMissing('product');
         $out = [];
         foreach ($lines as $line) {
             [$variant, $qty] = $line;
@@ -138,6 +140,10 @@ class DatabaseInventory implements Inventory
     /** @param  array<int, array{0: Variant, 1: int, 2: int}>  $changes */
     protected function afterChanges(array $changes): void
     {
+        if ($changes === []) {
+            return;
+        }
+
         $products = [];
         $events = [];
         foreach ($changes as [$variant, $before, $after]) {
@@ -159,20 +165,25 @@ class DatabaseInventory implements Inventory
             }
             $products[$variant->product_id] = $variant->product;
         }
-        foreach ($products as $product) {
-            app(PriceIndex::class)->refreshStock($product);
+        // A large order can have thousands of sibling variants. Load fresh stock in
+        // batches without replacing relations on the caller's products.
+        foreach (array_chunk($products, 50) as $batch) {
+            $fresh = new Collection(array_map(fn (Product $product) => $product->withoutRelations(), $batch));
+            $fresh->load('activeVariants');
+            foreach ($fresh as $product) {
+                app(PriceIndex::class)->refreshStock($products[$product->id], $product->activeVariants);
+            }
+            unset($fresh);
         }
         // Bundles made of these variants may have changed availability too.
         $bundleIds = BundleItem::query()->whereIn('variant_id', array_map(fn ($c) => $c[0]->id, $changes))->pluck('product_id')->unique();
-        foreach (Product::query()->whereIn('id', $bundleIds)->get() as $bundle) {
+        foreach (Product::query()->findMany($bundleIds) as $bundle) {
             app(PriceIndex::class)->refreshStock($bundle);
         }
-        if ($events !== []) {
-            DB::afterCommit(function () use ($events): void {
-                foreach ($events as [$class, $variant, $before, $after]) {
-                    $class::dispatch($variant, $before, $after);
-                }
-            });
-        }
+        DB::afterCommit(function () use ($events): void {
+            foreach ($events as [$class, $variant, $before, $after]) {
+                $class::dispatch($variant, $before, $after);
+            }
+        });
     }
 }
