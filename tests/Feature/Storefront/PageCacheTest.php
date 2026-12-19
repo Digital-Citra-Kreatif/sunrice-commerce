@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Spatie\ResponseCache\Events\ResponseCacheHitEvent;
+use Spatie\ResponseCache\ResponseCacheServiceProvider;
 use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Site\Page;
 use Sunrice\Cms\Site\PageCache as SitePageCache;
@@ -21,6 +23,9 @@ use Workbench\App\Models\User;
 use function Pest\Laravel\get;
 
 beforeEach(function () {
+    if (class_exists(ResponseCacheServiceProvider::class)) {
+        config(['sunrice-cms.cache.pages' => true, 'responsecache.cache.store' => 'array']);
+    }
     $this->mug = checkoutStore();
 });
 
@@ -105,3 +110,31 @@ it('moves kept pages on to a new version when a product sells out or comes back 
     app(Inventory::class)->adjust(Variant::query()->findOrFail($this->mug->id), 3, set: true);
     expect($cache->version(SiteCache::PAGES))->toBeGreaterThan($soldOut);
 })->skip(fn () => ! SitePageCache::enabled() || ! SiteCache::enabled(), 'Needs the full-page cache (spatie/laravel-responsecache)');
+
+it('retires warm pages when product lifetimes change, even when switching back', function () {
+    Event::fake([ResponseCacheHitEvent::class]);
+    $hits = 0;
+    foreach ([[300, false], [300, true], [10, false], [10, true], [0, false], [0, false], [300, false], [300, true]] as [$ttl, $hit]) {
+        config(['commerce.cache.product_pages_ttl' => $ttl]);
+        get('/products/mug')->assertOk();
+        $hits += (int) $hit;
+        expect(Event::dispatched(ResponseCacheHitEvent::class)->count())->toBe($hits);
+    }
+})->skip(fn () => ! SitePageCache::enabled(), 'Needs the full-page cache');
+
+it('rebuilds a warm page after the final unit sells and after release', function () {
+    Event::fake([ResponseCacheHitEvent::class]);
+    $visit = function (int $hits) {
+        get('/products/mug')->assertOk();
+        expect(Event::dispatched(ResponseCacheHitEvent::class)->count())->toBe($hits);
+    };
+    $visit(0);
+    $visit(1);
+    $lines = [[$this->mug, 5]];
+    app(Inventory::class)->reserve($lines);
+    $visit(1);
+    $visit(2);
+    app(Inventory::class)->release($lines);
+    $visit(2);
+    $visit(3);
+})->skip(fn () => ! SitePageCache::enabled(), 'Needs the full-page cache');

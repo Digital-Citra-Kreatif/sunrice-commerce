@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Storefront;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Sunrice\Cms\Site\Page;
 use Sunrice\Cms\Site\PageCache as SitePageCache;
 use Sunrice\Cms\Support\SiteCache;
@@ -40,7 +41,8 @@ final class PageCache
                 // Asked before the page's key is made: the listing filters tell kept pages apart.
                 self::keyFilters();
 
-                return ! self::cacheable($request, $page);
+                return ! self::cacheable($request, $page)
+                    || ($page === null && ! self::currentLifetime());
             })
             ->lifetimeUsing(fn (Request $request, ?Page $page): ?int => self::showsProducts($request, $page) ? self::productPagesTtl() : null)
             // 0.6.43: no kept page outlives the next flash sale start or end, so prices, badges and the home
@@ -108,6 +110,31 @@ final class PageCache
             Page::TERM => in_array($page->term?->term?->taxonomy?->handle, $taxonomies, true),
             default => false,
         };
+    }
+
+    /**
+     * Before lookup even a CMS home page could show a product. Retire the
+     * previous pages once per policy change, including a switch back to a
+     * former lifetime. Never mark the policy current before the version moves.
+     */
+    private static function currentLifetime(): bool
+    {
+        $cache = app(SiteCache::class);
+        $store = $cache->store();
+        $key = 'sunrice-commerce:product-pages-ttl';
+        $ttl = 'seconds:'.self::productPagesTtl();
+        if ($store->get($key) === $ttl) {
+            return true;
+        }
+
+        $cache->changed('commerce.product_pages_ttl', SiteCache::PAGES);
+        $current = false;
+        DB::afterCommit(function () use ($store, $key, $ttl, &$current): void {
+            $current = $store->forever($key, $ttl);
+        });
+
+        // Inside an outer transaction the old namespace may still be visible.
+        return $current;
     }
 
     public static function productPagesTtl(): int
