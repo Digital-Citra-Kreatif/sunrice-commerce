@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.6.152 (2026-12-19)
+
+- Monitor a database queue with `php artisan commerce:queue-status`. It reports ready jobs, the oldest wait, expired reservations and recorded failures without replaying jobs. See the [command reference](docs/commands.md) for alert thresholds and recovery.
+- Add a 20-buyer stock contention case and report median and p95 timings in the [catalog and checkout benchmark](docs/testing-concurrency.md).
+
+No migration or asset publication is required for this update.
+
 ## 0.6.151 (2026-12-19)
 
 Update with `composer update sunrice/commerce` and restart long-running queue workers. No migrations or asset publication required.
