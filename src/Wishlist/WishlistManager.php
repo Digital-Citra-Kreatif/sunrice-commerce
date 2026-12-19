@@ -35,12 +35,22 @@ class WishlistManager
 
     protected ?Wishlist $wishlist = null;
 
+    private ?string $owner = null;
+
+    private bool $missing = false;
+
     public function current(bool $create = false): ?Wishlist
     {
+        $user = commerce_customer();
+        $owner = $user === null ? 'guest' : 'user:'.$user->getAuthIdentifier();
+        if ($this->owner !== $owner) {
+            $this->owner = $owner;
+            $this->wishlist = null;
+            $this->missing = false;
+        }
         if ($this->wishlist !== null) {
             return $this->wishlist;
         }
-        $user = commerce_customer();
         if ($user !== null) {
             $customer = Customer::forUser($user);
             if ($customer->exists) {
@@ -103,6 +113,7 @@ class WishlistManager
             throw new CartException(__('commerce::storefront.availability.not_published'), 'not_published');
         }
         $wishlist = $this->current(create: true);
+        $wishlist->unsetRelation('items');
 
         // One heart at a time per wishlist: the check, the limit and the insert see each other's rows.
         return DB::transaction(function () use ($wishlist, $productId, $variantId): WishlistItem {
@@ -121,12 +132,20 @@ class WishlistManager
 
     public function remove(int $productId, ?int $variantId = null): void
     {
-        $this->current()?->items()->where('product_id', $productId)->where('variant_key', $variantId ?? 0)->delete();
+        $this->current()?->unsetRelation('items')->items()->where('product_id', $productId)->where('variant_key', $variantId ?? 0)->delete();
     }
 
     public function has(int $productId): bool
     {
-        return $this->current()?->items->contains('product_id', $productId) ?? false;
+        // Only card reads reuse a miss. Creation and removal still resolve current storage.
+        $user = commerce_customer();
+        if ($this->missing && $this->wishlist === null && $user !== null && $this->owner === 'user:'.$user->getAuthIdentifier()) {
+            return false;
+        }
+        $wishlist = $this->current();
+        $this->missing = $wishlist === null;
+
+        return $wishlist?->items->contains('product_id', $productId) ?? false;
     }
 
     /** Turn the share link on or off; returns the wishlist. */
@@ -141,6 +160,8 @@ class WishlistManager
     /** At sign-in: the guest wishlist's items join the customer's (within the limit). */
     public function merge(Wishlist $guest, Customer $customer): Wishlist
     {
+        $this->wishlist = null;
+        $this->missing = false;
         $target = Wishlist::query()->where('customer_id', $customer->id)->first();
         if ($target === null) {
             $guest->forceFill(['customer_id' => $customer->id, 'token' => null])->save();
