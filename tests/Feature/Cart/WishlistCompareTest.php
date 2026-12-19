@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Sunrice\Cms\Actions\Entries\CreateTranslation;
 use Sunrice\Commerce\Catalog\Actions\ScaffoldStore;
 use Sunrice\Commerce\Catalog\Models\Product;
@@ -183,4 +184,31 @@ it('compares products whose translation ids differ from their entry ids', functi
 
     $this->post('/compare/items', ['product' => Product::query()->where('entry_id', $jam->id)->value('id')]);
     $this->get('/compare')->assertOk()->assertSee('Jam')->assertSee('Rp30.000');
+});
+
+it('looks up a missing wishlist only once across signed-in product cards and refreshes after writes', function () {
+    $first = buyer();
+    Customer::forUser($first);
+    $manager = app(WishlistManager::class);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    foreach (range(1, 24) as $id) {
+        expect($manager->has($id))->toBeFalse();
+    }
+    $queries = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'commerce_wishlists'));
+    DB::disableQueryLog();
+    expect($queries)->toHaveCount(1)
+        ->and(Wishlist::query()->count())->toBe(0);
+
+    $manager->add($this->mugId);
+    expect($manager->has($this->mugId))->toBeTrue();
+    $manager->add($this->teaId);
+    expect($manager->has($this->teaId))->toBeTrue();
+    $manager->remove($this->teaId);
+    expect($manager->has($this->teaId))->toBeFalse();
+
+    buyer('second@example.com');
+    expect($manager->has($this->mugId))->toBeFalse();
+    auth('account')->setUser($first);
+    expect($manager->has($this->mugId))->toBeTrue();
 });
