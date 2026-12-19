@@ -48,10 +48,11 @@ beforeEach(function () {
     $sale->items()->create(['product_id' => Variant::query()->where('sku', 'B1-m-biru')->value('product_id'), 'discount_type' => 'percent_off', 'discount_value' => 1000]);
 });
 
-/** @return array{0: float, 1: int} median milliseconds and queries of one run */
-function benchmark(Closure $run, int $times = 5): array
+/** @return array{0: float, 1: int, 2: float} median milliseconds, last query count and p95 milliseconds */
+function benchmark(Closure $run): array
 {
     $ms = [];
+    $times = min(100, max(5, (int) env('COMMERCE_BENCH_RUNS', 5)));
     $queries = 0;
     foreach (range(1, $times) as $i) {
         app()->forgetScopedInstances();
@@ -66,7 +67,7 @@ function benchmark(Closure $run, int $times = 5): array
     }
     sort($ms);
 
-    return [$ms[intdiv(count($ms), 2)], $queries];
+    return [($ms[intdiv($times - 1, 2)] + $ms[intdiv($times, 2)]) / 2, $queries, $ms[(int) ceil($times * 0.95) - 1]];
 }
 
 it('times building views for 24 products with 100 variants each, and a 200-line cart', function () {
@@ -89,7 +90,7 @@ it('times building views for 24 products with 100 variants each, and a 200-line 
         'GET /checkout (200 lines)' => benchmark(fn () => $this->get('/checkout')->assertOk()),
         'GET /products/kaos-1' => benchmark(fn () => $this->get('/products/kaos-1')->assertOk()),
     ];
-    foreach ($results as $label => [$ms, $queries]) {
-        fwrite(STDERR, sprintf("%-42s %9.1f ms %5d queries\n", $label, $ms, $queries));
+    foreach ($results as $label => [$ms, $queries, $p95]) {
+        fwrite(STDERR, sprintf("%-42s median %9.1f ms %5d queries p95 %9.1f ms\n", $label, $ms, $queries, $p95));
     }
 })->group('benchmark');

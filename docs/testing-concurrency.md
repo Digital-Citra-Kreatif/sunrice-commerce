@@ -102,3 +102,20 @@ session id itself (`guestAddToCart`). Add a scenario method to `Scenarios` for a
 - **Re-price, don't refuse, when a limit runs out under you.** A flash sale allowance used by another
   cart meanwhile makes the line fall back to the regular price with a notice; the totals check then
   asks the shopper to confirm the new total (`CheckoutChanged`).
+
+### Repeatable catalog and checkout profile
+
+Run this separately from the multi-process database tests, on an idle machine
+with the default in-memory SQLite test configuration.
+
+```sh
+COMMERCE_BENCH=1 COMMERCE_BENCH_RUNS=20 vendor/bin/pest tests/Feature/Catalog/ProductViewBenchmarkTest.php
+```
+
+Compare the same PHP version, database, hardware and sample size. This reports
+the median, nearest-rank p95 and last query count for each operation on 2,400
+variants and a 200-line cart. The default five samples are for quick checks.
+Use 20–100 for comparisons. The HTTP requests run inside Laravel, excluding
+network and browser time. Run CheckoutRaceTest separately against a disposable
+database to check that 20 shoppers competing for five units place exactly five
+orders, with five units deducted once.
