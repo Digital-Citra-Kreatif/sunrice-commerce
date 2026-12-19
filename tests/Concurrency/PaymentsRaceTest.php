@@ -96,3 +96,19 @@ it('never refunds more than was paid, nor restocks twice', function () {
         ->and((int) DB::table('commerce_refunds')->where('order_id', $order->id)->sum('amount'))->toBeLessThanOrEqual($order->paid_total)
         ->and($this->mug->fresh()->stock_quantity)->toBeLessThanOrEqual(20);
 });
+
+it('creates only one hosted page for competing starts of the same draft', function () {
+    $order = raceOrder();
+    $order->update(['type' => 'checkout', 'deleted_at' => now(), 'expires_at' => now()->addHour(), 'payment_method' => 'fake_redirect']);
+    $payment = $order->payments()->sole();
+    $payment->update(['method' => 'fake_redirect', 'reference' => null, 'instructions' => null, 'meta' => ['checkout_session' => true]]);
+
+    $results = $this->race(array_fill(0, 5, ['openHostedPage', ['order' => $order->id]]));
+
+    $payment->refresh();
+    expect($this->unexpected($results, ['CheckoutRefused']))->toBe([])
+        ->and(collect($results)->sum('result'))->toBe(1)
+        ->and($payment->reference)->not->toBeNull()
+        ->and($payment->instructions['url'])->toBe('https://redirect.example/'.$payment->reference)
+        ->and($payment->meta)->not->toHaveKey('checkout_opening');
+});

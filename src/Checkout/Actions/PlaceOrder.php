@@ -161,18 +161,28 @@ class PlaceOrder
 
         // 12. A hosted session holds the checkout snapshot. The order is placed when payment starts.
         if ($order->type === ResolveCheckoutSession::TYPE) {
-            [$locked, $start] = DB::transaction(function () use ($order): array {
+            // The standard redirect gateway claims the draft itself. Keep custom start()
+            // implementations under the original lock unless they share that protocol.
+            $driver = $this->payments->get((string) $order->payment_method);
+            $startSession = function () use ($order): array {
                 $locked = Order::withTrashed()->whereKey($order->id)->lockForUpdate()->first();
                 $payment = $locked?->payment();
 
                 return [$locked, $locked?->type === ResolveCheckoutSession::TYPE && $payment !== null
                     ? app(StartPayment::class)->handle($locked, $payment)
                     : null];
-            });
+            };
+            if ($driver instanceof GatewayMethod && (new \ReflectionMethod($driver, 'start'))->getDeclaringClass()->getName() === GatewayMethod::class) {
+                $payment = $order->payment();
+                $start = $payment !== null ? app(StartPayment::class)->handle($order, $payment) : null;
+                $locked = $order->fresh();
+            } else {
+                [$locked, $start] = DB::transaction($startSession);
+            }
             if ($locked !== null && $locked->type !== ResolveCheckoutSession::TYPE) {
                 return new PlacedOrder($locked, $completion->afterPlaced($locked), false);
             }
-            if ($start?->kind !== 'redirect' || blank($start->url)) {
+            if ($locked === null || $start?->kind !== 'redirect' || blank($start->url)) {
                 app(ResolveCheckoutSession::class)->releaseUnopened($order);
 
                 // No answer from the gateway (StartPayment reported it): say so, so the shopper picks another method or tries again.

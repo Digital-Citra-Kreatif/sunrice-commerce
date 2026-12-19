@@ -123,7 +123,10 @@ class ResolveCheckoutSession
                 return $locked;
             }
 
-            if ($onlyUnopened && $locked->payment()?->reference !== null) {
+            $payment = $locked->payments()->reorder('id', 'desc')->lockForUpdate()->first();
+            // A killed worker cannot publish its URL. Expiry can reclaim an abandoned draft.
+            $opening = isset($payment->meta['checkout_opening']) && ! $locked->expires_at?->isPast();
+            if ($opening || ($onlyUnopened && $payment?->reference !== null)) {
                 throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
             }
             app(ReleaseReservations::class)->release($locked, cancelPayments: false);

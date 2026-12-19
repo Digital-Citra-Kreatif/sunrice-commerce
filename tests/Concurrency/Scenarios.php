@@ -223,4 +223,12 @@ final class Scenarios
 
         return app(SaveAddress::class)->handle(Customer::query()->findOrFail((int) $a['customer']), $a['input'], $address)->id;
     }
+
+    public static function openHostedPage(array $a): int
+    {
+        $draft = Order::onlyTrashed()->findOrFail($a['order']);
+        app(FakeRedirectGateway::class)->start($draft, $draft->payments()->sole());
+
+        return FakeRedirectGateway::$created;
+    }
 }
