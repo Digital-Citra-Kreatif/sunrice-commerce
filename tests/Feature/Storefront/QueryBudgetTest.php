@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Sunrice\Admin\Media\Media;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Commerce\Catalog\Models\Variant;
+use Sunrice\Commerce\Catalog\ProductView;
+use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\PriceRules\PriceRule;
 
@@ -224,4 +226,50 @@ it('loads variant gallery images in a bounded number of queries', function () {
     };
 
     expect($measure(8, 'Eight colours'))->toBe($measure(2, 'Two colours'))->toBeLessThanOrEqual(2);
+});
+
+it('bounds rendering work by distinct products and variants on large carts', function () {
+    buyer();
+    $views = $prices = 0;
+    ProductViewFactory::extendUsing(function (ProductView $view) use (&$views): ProductView {
+        $views++;
+
+        return $view;
+    });
+    ProductViewFactory::adjustPricesUsing(function (Variant $variant, int $price) use (&$prices): int {
+        $prices++;
+
+        return $price;
+    });
+    $values = $variants = [];
+    foreach (range(1, 12) as $size) {
+        $values[] = ['id' => "s{$size}", 'label' => "Size {$size}"];
+        $variants[] = ['id' => "v{$size}", 'options' => ['size' => "s{$size}"], 'price' => 15000 + $size];
+    }
+    foreach (range(1, 4) as $i) {
+        publishProduct(['type' => 'variable', 'options' => [['id' => 'size', 'name' => 'Size', 'values' => $values]],
+            'variants' => array_map(fn ($v) => [...$v, 'sku' => "BUDGET-{$i}-".$v['id']], $variants),
+        ], title: "Budget shirt {$i}");
+    }
+    $lines = Variant::query()->where('sku', 'like', 'BUDGET-%')->orderBy('id')->get();
+    expect($lines)->toHaveCount(48);
+    $baseline = [];
+    foreach ([2, 4] as $products) {
+        $cart = cartWith($lines->take(12 * $products)->map(fn ($v) => [$v, 1])->all());
+        $cart->update(['checkout' => checkoutInput()]);
+        foreach (['/cart', '/checkout'] as $url) {
+            $this->get($url)->assertOk();
+            $views = $prices = 0;
+            $queries = queriesFor(fn () => $this->get($url)->assertOk()->assertSee('Budget shirt 1'));
+            $baseline[$url] ??= $queries;
+            // One view per distinct product. Each variant can be priced once plus
+            // one default price per product, even across a cart pagination boundary.
+            expect($queries)->toBeLessThanOrEqual($baseline[$url])->toBeLessThanOrEqual($url === '/cart' ? 30 : 35)
+                ->and($views)->toBe($products)
+                ->and($prices)->toBeGreaterThan(0)->toBeLessThanOrEqual(13 * $products);
+        }
+        $cart->items()->delete();
+        $cart->delete();
+        $this->flushSession();
+    }
 });
