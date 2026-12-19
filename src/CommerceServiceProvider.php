@@ -121,6 +121,8 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->scoped(Catalog\BundleComponents::class);
         $this->app->singleton(Catalog\ProductViewHooks::class);
         $this->app->scoped(Promotions\PriceRules\RuleMatcher::class);
+        $this->app->scoped(Promotions\TierLadder::class);
+        $this->app->scoped(Taxes\TaxDisplay::class);
         $this->app->scoped(Promotions\FlashSales\ActiveSales::class);
         $this->app->scoped(Promotions\TargetMatcher::class);
         $this->app->scoped(Loyalty\EarnRules::class);
@@ -588,6 +590,13 @@ class CommerceServiceProvider extends PackageServiceProvider
                 return $price;
             }
             $product = $variant->product;
+            // A quantity break above one cannot change a card's unit price.
+            // Leave unloaded tiers and any audience rules to the normal matcher.
+            if ($product->relationLoaded('tiers')
+                && ! app(Promotions\PriceRules\RuleMatcher::class)->hasRules()
+                && ! $product->tiers->contains(fn (Catalog\Models\PriceTier $tier) => $tier->min_qty <= 1)) {
+                return $price;
+            }
             $base = $product->isBundle() ? app()->make(Catalog\Bundles::class)->price($product, $variant) : (int) $variant->price;
             $single = app()->make(Promotions\TierLadder::class)->singleUnitPrice($product, $variant, Pricing\PricingContext::current(), $base);
 

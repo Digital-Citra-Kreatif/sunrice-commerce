@@ -39,9 +39,12 @@ class TaxDisplay
     public function price(int $amount, ?string $taxClass = null): int
     {
         $direction = $this->direction();
+        if ($direction === 0 || $amount <= 0) {
+            return $amount;
+        }
         /** @var TaxCalculator $calculator */
         $calculator = app(TaxCalculator::class);
-        if ($direction === 0 || $amount <= 0 || ! $calculator instanceof TableRateTaxCalculator) {
+        if (! $calculator instanceof TableRateTaxCalculator) {
             return $amount;
         }
 

@@ -328,6 +328,8 @@ class ProductViewFactory
             $regular = $priced ? $this->regularPrice($product, $v) : null;
             $quantity = ! $product->isBundle() && $v->track_stock ? (int) $v->stock_quantity : null;
 
+            $low = $this->lowStock($statuses[$i], $quantity, $v);
+
             return [
                 'id' => $v->id,
                 'uid' => $v->uid,
@@ -347,9 +349,9 @@ class ProductViewFactory
                 'stock' => $statuses[$i],
                 // What the stock line says for this variant ("Only 2 left"), as catalog.show_stock allows.
                 'stock_message' => $this->stockMessage($statuses[$i], $quantity, $v),
-                'low_stock' => $this->lowStock($statuses[$i], $quantity, $v),
+                'low_stock' => $low,
                 // The count a low stock line names ("Only 2 left"), else null: the quantity's limit message stays quiet when it would repeat it.
-                'low_count' => $this->lowStock($statuses[$i], $quantity, $v) ? $quantity : null,
+                'low_count' => $low ? $quantity : null,
                 'min_qty' => $v->minOrderQuantity(),
                 'max_qty' => $v->maxOrderQuantity(),
                 // The most one add can take: max_qty, or less when tracked stock without backorders runs lower.
