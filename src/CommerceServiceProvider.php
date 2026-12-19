@@ -714,6 +714,7 @@ class CommerceServiceProvider extends PackageServiceProvider
             Console\TickCommand::class,
             Console\PruneCommand::class,
             Console\DoctorCommand::class,
+            Console\QueueStatusCommand::class,
             Console\SyncProductsCommand::class,
             Console\ScaffoldCommand::class,
             Console\StatsCommand::class,

@@ -242,3 +242,23 @@ vendor/bin/testbench commerce:stats --rebuild
 Seeding time and database size vary with the database and machine. Start with smaller
 `LOADTEST_*` counts for a quick run. Point the workbench at PostgreSQL or MySQL with the usual
 `DB_*` variables in the environment.
+
+## `commerce:queue-status`
+
+
+Run `php artisan commerce:doctor` for the worker and scheduler heartbeats.
+For each database queue, also poll
+`php artisan commerce:queue-status --connection=database --queue=default --max-wait=600`.
+This reads the configured jobs and failed jobs tables for the whole queue, including other plugins.
+It reports ready count, oldest wait since availability in seconds, expired reservations
+and retained failures. Exit 1 indicates a wait at or above the limit, an expired
+reservation or a recorded failure. Treat any nonzero exit as requiring inspection.
+Delayed jobs do not count until due. A healthy sample cannot prove workers are running.
+Database failure logging is required. Use the queue backend's monitor for Redis.
+
+On alert, inspect worker logs and `php artisan queue:failed` privately. Check the
+worker's queue name and timeout against retry_after. Before retrying, reconcile
+payments, bookings and notifications with provider records. A timeout can follow
+a successful delivery. Fix the cause, retry only a confirmed safe job with
+`php artisan queue:retry <id>`, and verify its outcome and the next sample.
+Do not bulk replay or flush the failure history to silence an alert.
