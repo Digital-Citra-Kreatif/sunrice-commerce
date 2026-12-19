@@ -14,6 +14,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductView;
 use Sunrice\Commerce\Catalog\ProductViewFactory;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
+use Sunrice\Commerce\Taxes\TaxDisplay;
 
 /*
  * A view's picker rows (ProductView::$variants) are built the first time
@@ -185,4 +186,17 @@ it('builds preview rows from the draft options', function () {
     $live = commerce_product(Entry::query()->find($entry->id));
 
     expect(collect($live->variants)->firstWhere('uid', 'm-blue'))->toMatchArray(['options' => ['size' => 'm', 'color' => 'blue'], 'price' => 109000]);
+});
+
+it('reuses pricing services and skips one-unit matching for bulk-only tiers', function () {
+    $entry = publishProduct(colourShirt(['tiers' => [['min_qty' => 10, 'type' => 'percent_off', 'value' => 1000]]]), title: 'Bulk shirt');
+    app()->forgetScopedInstances();
+    $resolutions = 0;
+    app()->resolving(TaxDisplay::class, function () use (&$resolutions) {
+        $resolutions++;
+    });
+    $view = commerce_product($entry);
+    expect($view->price['from'])->toBe(99000)
+        ->and($view->variants[0]['tiers'][1]['amount'])->toBe(89100)
+        ->and($resolutions)->toBe(1);
 });

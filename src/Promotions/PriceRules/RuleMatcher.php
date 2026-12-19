@@ -33,6 +33,12 @@ class RuleMatcher
     /** @var array<string, array<int, int>> rule key => its terms with their descendants */
     protected array $expanded = [];
 
+    /** Enabled rules, before checking dates, targets or the current audience. */
+    public function hasRules(): bool
+    {
+        return $this->rules()->isNotEmpty();
+    }
+
     /** @return Collection<int, PriceRule> rules active now, with targets */
     public function active(PricingContext $ctx): Collection
     {
