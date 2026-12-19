@@ -79,12 +79,14 @@ it('times building views for 24 products with 100 variants each, and a 200-line 
         ->flatMap(fn ($variants) => $variants->take(9))->take(200)->map(fn ($v) => [$v, 1])->values()->all());
     expect($cart->items()->count())->toBe(200);
 
+    buyer(); // Checkout must render the order summary, not a sign-in redirect.
     $results = [
         'listing views (24 x 100)' => benchmark(fn () => app(ProductViewFactory::class)->forEntries($entries)),
         'listing views + read every variant row' => benchmark(fn () => array_map(fn ($v) => count($v->variants), app(ProductViewFactory::class)->forEntries($entries))),
         'cart view (200 lines)' => benchmark(fn () => CartView::for($cart->fresh())),
         'GET /products (24 cards)' => benchmark(fn () => $this->get('/products')->assertOk()),
         'GET /cart (200 lines)' => benchmark(fn () => $this->get('/cart')->assertOk()),
+        'GET /checkout (200 lines)' => benchmark(fn () => $this->get('/checkout')->assertOk()),
         'GET /products/kaos-1' => benchmark(fn () => $this->get('/products/kaos-1')->assertOk()),
     ];
     foreach ($results as $label => [$ms, $queries]) {
