@@ -397,3 +397,16 @@ payment starts or Commerce confirms the shopper can return to editing.
 - A verified pending, awaiting-confirmation, or paid result promotes the snapshot to a numbered
   order. The browser return, checkout page, and webhooks can all reconcile the payment.
   `commerce:tick` reconciles overdue reservations using the gateway's payment deadline.
+
+By default, `commerce:tick` checks overdue hosted checkout sessions inline. For slow providers,
+start a worker on a dedicated queue (for example `php artisan queue:work --queue=payment-checks`)
+and set `COMMERCE_SESSION_EXPIRY_QUEUE=payment-checks` with an asynchronous queue connection.
+If you published the config, add `payments.session_expiry_queue` to `config/commerce.php`.
+A sync connection keeps inline processing. Monitor the queue since reservations stay held
+until a worker confirms the result. Clear the setting to return to inline checks after draining it.
+
+The scheduler reads IDs in groups of 100. Each job rechecks the deadline and draft state before
+contacting the provider. Use a shared cache supporting atomic locks across schedulers and workers.
+Duplicate dispatches and overlapping workers have separate 15-minute locks. Keep provider and
+worker timeouts below that interval and the worker timeout below the queue retry interval.
+An inconclusive payment check keeps the reservation for the next tick.

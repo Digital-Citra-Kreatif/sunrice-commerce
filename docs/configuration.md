@@ -222,6 +222,7 @@ See [webhooks.md](webhooks.md).
 
 | Key | Default | |
 | --- | --- | --- |
+| `payments.session_expiry_queue` | `null` (`COMMERCE_SESSION_EXPIRY_QUEUE`) | Optional queue for overdue [hosted checkout sessions](payments.md#hosted-checkout-sessions). Leave unset for inline processing. |
 | `payments.proof_disk` | `local` | Where payment proofs are stored (private) |
 | `payments.proof_max_kb` | `5120` | Largest proof upload |
 | `payments.proof_retention_days` | `365` | Proofs older than this are deleted by `commerce:prune` |
