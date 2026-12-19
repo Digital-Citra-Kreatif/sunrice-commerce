@@ -484,6 +484,8 @@ return [
     */
 
     'payments' => [
+        // Optional worker queue for overdue hosted checkouts. Inline by default.
+        'session_expiry_queue' => env('COMMERCE_SESSION_EXPIRY_QUEUE'),
         'proof_disk' => 'local',
         'proof_max_kb' => 5120,
         'proof_retention_days' => 365,

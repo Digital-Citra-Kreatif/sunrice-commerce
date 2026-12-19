@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Sunrice\Commerce\Cart\Models\Cart;
 use Sunrice\Commerce\Checkout\CheckoutRefused;
+use Sunrice\Commerce\Checkout\Jobs\ExpireCheckoutSession;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Events\OrderPlaced;
 use Sunrice\Commerce\Orders\Listeners\ReleaseReservations;
@@ -134,15 +135,24 @@ class ResolveCheckoutSession
 
     public function expire(): void
     {
-        Order::onlyTrashed()->where('type', self::TYPE)->where('expires_at', '<=', now())->orderBy('id')
-            ->chunkById(100, function ($drafts): void {
-                foreach ($drafts as $draft) {
-                    try {
-                        $this->handle($draft);
-                    } catch (CheckoutRefused) {
-                        // The gateway did not confirm it was safe to release the reservation. Retry next tick.
-                    }
+        $due = Order::onlyTrashed()->where('type', self::TYPE)->where('expires_at', '<=', now())->orderBy('id');
+        $queue = config('commerce.payments.session_expiry_queue');
+        if (is_string($queue) && trim($queue) !== '' && config('queue.default') !== 'sync') {
+            foreach ($due->select('id')->lazyById(100) as $draft) {
+                ExpireCheckoutSession::dispatch($draft->id)->onQueue(trim($queue));
+            }
+
+            return;
+        }
+
+        $due->chunkById(100, function ($drafts): void {
+            foreach ($drafts as $draft) {
+                try {
+                    $this->handle($draft);
+                } catch (CheckoutRefused) {
+                    // The gateway did not confirm it was safe to release the reservation. Retry next tick.
                 }
-            });
+            }
+        });
     }
 }

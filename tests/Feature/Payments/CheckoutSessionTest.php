@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
+use Sunrice\Commerce\Checkout\Jobs\ExpireCheckoutSession;
 use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Orders\Events\OrderPlaced;
 use Sunrice\Commerce\Orders\Expiry;
@@ -159,4 +161,41 @@ it('places a paid draft once when the webhook never comes and the shopper never 
         ->and(Order::query()->sole()->number)->not->toBeNull()
         ->and(CheckoutSessionGateway::$cancellations)->toBe(0);
     Event::assertDispatchedTimes(OrderPlaced::class, 1);
+});
+
+it('queues overdue sessions once and rechecks the deadline before calling the gateway', function () {
+    Queue::fake();
+    config(['commerce.payments.session_expiry_queue' => 'payment-checks', 'queue.default' => 'database']);
+    $resolver = app(ResolveCheckoutSession::class);
+    $this->draft->update(['expires_at' => now()->subMinute()]);
+    $resolver->expire();
+    $resolver->expire();
+    Queue::assertPushedOn('payment-checks', ExpireCheckoutSession::class);
+    Queue::assertPushed(ExpireCheckoutSession::class, 1);
+    $job = Queue::pushed(ExpireCheckoutSession::class)->first();
+    expect(CheckoutSessionGateway::$cancellations)->toBe(0);
+    $this->draft->update(['expires_at' => now()->addHour()]);
+    $job->handle($resolver);
+    expect(CheckoutSessionGateway::$cancellations)->toBe(0);
+    $this->draft->update(['expires_at' => now()->subMinute()]);
+    CheckoutSessionGateway::$cancelled = false;
+    $job->handle($resolver);
+    expect($this->mug->fresh()->stock_quantity)->toBe(4);
+    CheckoutSessionGateway::$checkoutStatus = 'paid';
+    $job->handle($resolver);
+    $job->handle($resolver);
+    expect(Order::query()->sole()->payment_status)->toBe('paid')
+        ->and(CheckoutSessionGateway::$cancellations)->toBe(1);
+    Event::assertDispatchedTimes(OrderPlaced::class, 1);
+});
+
+it('still expires inline by default and releases only once after cancellation', function () {
+    Queue::fake();
+    $this->draft->update(['expires_at' => now()->subMinute()]);
+    app(ResolveCheckoutSession::class)->expire();
+    app(ResolveCheckoutSession::class)->expire();
+    Queue::assertNotPushed(ExpireCheckoutSession::class);
+    expect(CheckoutSessionGateway::$cancellations)->toBe(1)
+        ->and($this->mug->fresh()->stock_quantity)->toBe(5)
+        ->and($this->voucher->fresh()->times_used)->toBe(0);
 });
