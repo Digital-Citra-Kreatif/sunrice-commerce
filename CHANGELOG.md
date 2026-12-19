@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.6.150 (2026-12-19)
+
+Update with `composer update sunrice/commerce` and restart long-running queue workers. No migrations or asset publication required.
+
+### Changed
+
+- Catalog pages reuse tax and tier pricing services within each request and avoid redundant work when rendering variant choices.
+- Inventory reservations and releases load products and active variants in batches while retaining stock checks.
+- Marketing jobs fetch campaign messages in batches and still check consent for each recipient immediately before sending.
+
+### Fixed
+
+- Changing the product page cache lifetime now invalidates cached storefront pages, including CMS pages with product cards.
+
+### Added
+
+- Stores can move expired hosted checkout checks to a queue. Inline processing remains the default. Before setting `COMMERCE_SESSION_EXPIRY_QUEUE`, configure a worker and shared locks as described in [Payments](docs/payments.md).
+
+### Maintenance
+
+- Added Composer audits, scheduled dependency checks and Laravel integration checks before tagging. Updated Vite to 7.3.8 and parallelized test runs.
+
 ## 0.6.149 (2026-12-16)
 
 Update with `composer update sunrice/commerce`. Nothing to migrate, no assets to publish.
