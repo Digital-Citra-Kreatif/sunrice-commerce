@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\PermissionRegistrar;
@@ -117,4 +118,38 @@ it('refuses to adjust a variant whose stock is not tracked', function () {
     expect(fn () => app(AdjustStock::class)->handle($variant, 5))
         ->toThrow(ValidationException::class)
         ->and($variant->fresh()->track_stock)->toBeFalse();
+});
+
+it('batches product and active variant reads on reserve and release', function (int $count, int $batches) {
+    $lines = Variant::factory()->count($count)->tracked(100)->create()->map(fn ($v) => [$v, 1])->all();
+    foreach (['reserve', 'release'] as $method) {
+        foreach ($lines as [$variant]) {
+            $variant->unsetRelation('product');
+        }
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            app(Inventory::class)->$method($lines);
+            $queries = collect(DB::getQueryLog())->pluck('query');
+        } finally {
+            DB::disableQueryLog();
+        }
+        expect($queries->filter(fn ($sql) => preg_match('/^select .* from .commerce_products./i', $sql)))->toHaveCount(1)
+            ->and($queries->filter(fn ($sql) => preg_match('/^select .* from .commerce_variants.*product_id/i', $sql)))->toHaveCount($batches);
+    }
+    expect(StockMovement::query()->count())->toBe(2 * $count);
+})->with([[10, 1], [51, 2]]);
+
+it('indexes fresh active siblings without changing the caller’s loaded relation', function () {
+    $a = Variant::factory()->tracked(1)->create();
+    $b = Variant::factory()->tracked(1)->create();
+    Variant::factory()->for($a->product)->tracked(3)->create(['active' => false]);
+    Variant::factory()->for($b->product)->tracked(3)->create();
+    $loaded = $a->product->activeVariants;
+    app(Inventory::class)->reserve([[$a, 1], [$b, 1]]);
+    expect($a->product->fresh()->in_stock)->toBeFalse()
+        ->and($b->product->fresh()->in_stock)->toBeTrue()
+        ->and($a->product->activeVariants)->toBe($loaded);
+    app(Inventory::class)->release([[$a, 1], [$b, 1]]);
+    expect($a->product->fresh()->in_stock)->toBeTrue();
 });
