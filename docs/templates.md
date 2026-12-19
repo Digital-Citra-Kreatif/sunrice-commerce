@@ -889,7 +889,9 @@ On Sunrice versions with full-page cache control, you can keep Sunrice's full-pa
   the one an anonymous visitor sees: no one is shown another shopper's cart count or account.
 - **Product, shop and product term pages**, and any page that shows a product (a products block on
   the home page), are cached for anonymous visitors for `commerce.cache.product_pages_ttl` seconds
-  (default 300; `0` leaves them out). They're cleared at once when a product sells out, runs low or
+  (default 300, `0` leaves them out). The first cacheable visit after a lifetime change
+  invalidates the CMS page cache, since any page can contain product cards. Other cache
+  areas stay intact. Product pages are cleared at once when a product sells out, runs low or
   comes back in stock, when a product is saved, and when pricing rules or flash sales change or a
   flash sale starts or ends, or a voucher listed on product pages changes or gets used up. A stock count shown on the page ("Only 3 left") and a pricing rule
   that starts or ends on a schedule catch up within the lifetime. Prices, stock and the totals check

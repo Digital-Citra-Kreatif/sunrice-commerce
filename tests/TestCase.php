@@ -12,6 +12,7 @@ use Orchestra\Testbench\Attributes\ResetRefreshDatabaseState;
 use Orchestra\Testbench\TestCase as Orchestra;
 use PDO;
 use Spatie\Honeypot\HoneypotServiceProvider;
+use Spatie\ResponseCache\ResponseCacheServiceProvider;
 use Sunrice\Account\AccountServiceProvider;
 use Sunrice\Admin\AdminServiceProvider;
 use Sunrice\Cms\CmsServiceProvider;
@@ -157,6 +158,7 @@ class TestCase extends Orchestra
     {
         return [
             AdminServiceProvider::class,
+            ...(class_exists(ResponseCacheServiceProvider::class) ? [ResponseCacheServiceProvider::class] : []),
             CmsServiceProvider::class,
             HoneypotServiceProvider::class,
             SocialiteServiceProvider::class,

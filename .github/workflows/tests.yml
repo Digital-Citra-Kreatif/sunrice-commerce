@@ -33,6 +33,11 @@ jobs:
       - name: Analyse
         run: composer analyse
 
+      - name: Check the optional full-page cache in Testbench
+        run: |
+          composer require --dev 'spatie/laravel-responsecache:^8.4' --no-interaction --prefer-dist
+          vendor/bin/pest tests/Feature/Storefront/PageCacheTest.php --fail-on-skipped
+
   tests:
     runs-on: ubuntu-latest
 
