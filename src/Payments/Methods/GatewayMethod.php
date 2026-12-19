@@ -10,6 +10,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Sunrice\Commerce\Admin\SchemaForm;
+use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
+use Sunrice\Commerce\Checkout\CheckoutRefused;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Payments\Actions\NoteAmountMismatch;
 use Sunrice\Commerce\Payments\Contracts\HandlesReturn;
@@ -60,27 +62,92 @@ abstract class GatewayMethod extends PaymentMethodBase implements HandlesReturn,
     /** Sends the customer to the gateway; a payment that already has a page keeps it. */
     public function start(Order $order, Payment $payment): PaymentStart
     {
-        $url = DB::transaction(function () use ($order, $payment): string {
-            /** @var Payment $locked */
-            $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+        $draft = $order->type === ResolveCheckoutSession::TYPE;
+        $result = DB::transaction(function () use ($order, $payment, $draft): array|string {
+            if ($draft) {
+                $order = Order::onlyTrashed()->whereKey($order->id)->where('type', ResolveCheckoutSession::TYPE)->lockForUpdate()->first();
+                if ($order === null || $order->expires_at?->isPast()) {
+                    throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+                }
+            }
+            $locked = Payment::query()->where('order_id', $order->id)->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $existing = $locked->instructions['url'] ?? null;
             if (is_string($existing) && $existing !== '' && $locked->reference !== null) {
                 return $existing;
             }
             $reference = Str::limit((string) preg_replace('/[^A-Za-z0-9]/', '', $order->displayNumber()), 30, '').'-'.$payment->id.'-'.Str::lower(Str::random(4));
-            $created = $this->createPayment($order, $locked, $reference);
-            $locked->forceFill([
-                'reference' => $reference,
-                'instructions' => ['amount' => $locked->amount, 'instructions' => $this->instructionsText($order->locale), 'url' => $created['url'],
-                    'deadline' => $locked->expires_at?->toIso8601String()],
-                'meta' => [...(array) $locked->meta, ...($created['meta'] ?? []), 'sandbox' => $this->sandbox()],
-            ])->save();
+            if ($draft) {
+                if ($locked->method !== $this->id() || $locked->reference !== null || isset($locked->meta['checkout_opening']) || $locked->status !== 'pending') {
+                    throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+                }
+                // Only the claimant may publish the URL. Until then the shopper has no
+                // redirect and expiry can reclaim a draft if the worker disappears.
+                $locked->meta = [...(array) $locked->meta, 'checkout_opening' => $reference];
+                if (! $locked->save()) {
+                    throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+                }
 
-            return $created['url'];
+                return [$order, $locked, $reference];
+            }
+
+            return $this->savePage($order, $locked, $reference, $this->createPayment($order, $locked, $reference));
         });
+        if (is_array($result)) {
+            [$snapshot, $attempt, $reference] = $result;
+            $created = null;
+            try {
+                $created = $this->createPayment($snapshot, $attempt, $reference);
+            } finally {
+                $url = $this->finishCheckout($snapshot, $attempt, $reference, $created);
+            }
+            if ($url === null) {
+                throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+            }
+        } else {
+            $url = $result;
+        }
         $payment->refresh();
 
         return PaymentStart::redirect($url);
+    }
+
+    /** @param array{url: string, meta?: array<string, mixed>}|null $created */
+    private function finishCheckout(Order $order, Payment $payment, string $reference, ?array $created): ?string
+    {
+        return DB::transaction(function () use ($order, $payment, $reference, $created): ?string {
+            $draft = Order::onlyTrashed()->whereKey($order->id)->where('type', ResolveCheckoutSession::TYPE)->lockForUpdate()->first();
+            $locked = Payment::query()->where('order_id', $order->id)->whereKey($payment->id)->lockForUpdate()->first();
+            if ($draft === null || $locked === null || ($locked->meta['checkout_opening'] ?? null) !== $reference
+                || $locked->reference !== null || $locked->status !== 'pending' || $locked->amount !== $payment->amount || $locked->method !== $payment->method) {
+                throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+            }
+            $meta = (array) $locked->meta;
+            unset($meta['checkout_opening']);
+            $locked->meta = $meta;
+            if ($created === null || blank($created['url']) || $draft->expires_at?->isPast()) {
+                $locked->saveOrFail();
+
+                return null;
+            }
+
+            return $this->savePage($draft, $locked, $reference, $created);
+        });
+    }
+
+    /** @param array{url: string, meta?: array<string, mixed>} $created */
+    private function savePage(Order $order, Payment $locked, string $reference, array $created): string
+    {
+        $locked->forceFill([
+            'reference' => $reference,
+            'instructions' => ['amount' => $locked->amount, 'instructions' => $this->instructionsText($order->locale), 'url' => $created['url'],
+                'deadline' => $locked->expires_at?->toIso8601String()],
+            'meta' => [...(array) $locked->meta, ...($created['meta'] ?? []), 'sandbox' => $this->sandbox()],
+        ]);
+        if (! $locked->save()) {
+            throw new CheckoutRefused(__('commerce::checkout.errors.payment_status'));
+        }
+
+        return $created['url'];
     }
 
     /** The customer is back: ask the gateway rather than trust the query string. */

@@ -398,6 +398,15 @@ payment starts or Commerce confirms the shopper can return to editing.
   order. The browser return, checkout page, and webhooks can all reconcile the payment.
   `commerce:tick` reconciles overdue reservations using the gateway's payment deadline.
 
+For hosted drafts using the standard `GatewayMethod::start()`, Commerce records a claim on
+the payment, releases its own database locks, then calls `createPayment()`. The provider
+must return the URL to Commerce and leave delivery to the storefront. Commerce publishes
+that URL only after checking the draft and claim again. A competing submission can reuse
+a saved URL but cannot open another page while creation is in progress. If the process
+dies before it saves the URL, the reservation stays until draft expiry. Keep the scheduler
+running. Custom start implementations and payments on placed orders retain their locking
+behavior. A transaction opened by the calling application still spans the gateway call.
+
 By default, `commerce:tick` checks overdue hosted checkout sessions inline. For slow providers,
 start a worker on a dedicated queue (for example `php artisan queue:work --queue=payment-checks`)
 and set `COMMERCE_SESSION_EXPIRY_QUEUE=payment-checks` with an asynchronous queue connection.

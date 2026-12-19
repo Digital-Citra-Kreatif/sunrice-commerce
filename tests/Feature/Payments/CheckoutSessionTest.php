@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Sunrice\Commerce\Checkout\Actions\ResolveCheckoutSession;
+use Sunrice\Commerce\Checkout\CheckoutRefused;
 use Sunrice\Commerce\Checkout\Jobs\ExpireCheckoutSession;
 use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Orders\Events\OrderPlaced;
@@ -27,6 +29,20 @@ class CheckoutSessionGateway extends FakeRedirectGateway implements StartsChecko
 
     public static int $cancellations = 0;
 
+    public static int $depth;
+
+    public static ?Closure $during = null;
+
+    protected function createPayment(Order $order, Payment $payment, string $reference): array
+    {
+        self::$depth = DB::transactionLevel();
+        if (self::$during !== null) {
+            (self::$during)($order, $payment);
+        }
+
+        return parent::createPayment($order, $payment, $reference);
+    }
+
     public function checkoutStatus(Payment $payment): ?PaymentResult
     {
         return static::$checkoutStatus === null ? null : new PaymentResult(static::$checkoutStatus, null, $payment->reference);
@@ -41,6 +57,7 @@ class CheckoutSessionGateway extends FakeRedirectGateway implements StartsChecko
 }
 
 beforeEach(function () {
+    CheckoutSessionGateway::$during = null;
     $this->withoutMiddleware(ValidateCsrfToken::class);
     config(['honeypot.enabled' => false]);
     $this->mug = checkoutStore();
@@ -198,4 +215,63 @@ it('still expires inline by default and releases only once after cancellation', 
     expect(CheckoutSessionGateway::$cancellations)->toBe(1)
         ->and($this->mug->fresh()->stock_quantity)->toBe(5)
         ->and($this->voucher->fresh()->times_used)->toBe(0);
+});
+
+it('opens the hosted page without a Commerce transaction and reuses it', function () {
+    expect(CheckoutSessionGateway::$depth)->toBe(DB::transactionLevel());
+    $gateway = app(CheckoutSessionGateway::class);
+    $payment = $this->draft->payment();
+    $before = CheckoutSessionGateway::$created;
+    expect($gateway->start($this->draft, $payment)->url)->toBe($payment->instructions['url'])
+        ->and(CheckoutSessionGateway::$created)->toBe($before);
+});
+
+it('blocks duplicate creation and release while a hosted page is opening', function () {
+    $gateway = app(CheckoutSessionGateway::class);
+    $payment = $this->draft->payment();
+    $payment->update(['reference' => null, 'instructions' => null]);
+    $before = CheckoutSessionGateway::$created;
+    CheckoutSessionGateway::$during = function (Order $draft, Payment $payment) use ($gateway) {
+        CheckoutSessionGateway::$during = null;
+        expect(fn () => $gateway->start($draft, $payment))->toThrow(CheckoutRefused::class);
+        expect(fn () => app(ResolveCheckoutSession::class)->releaseUnopened($draft))->toThrow(CheckoutRefused::class);
+    };
+    $start = $gateway->start($this->draft, $payment);
+    expect(CheckoutSessionGateway::$created)->toBe($before + 1)
+        ->and($start->url)->toBe($payment->fresh()->instructions['url'])
+        ->and($this->mug->fresh()->stock_quantity)->toBe(4);
+});
+
+it('discards a late page when expiry has reclaimed an abandoned start', function () {
+    $payment = $this->draft->payment();
+    $payment->update(['reference' => null, 'instructions' => null]);
+    CheckoutSessionGateway::$during = function (Order $draft) {
+        $this->travelTo($draft->expires_at->copy()->addMinute());
+        app(ResolveCheckoutSession::class)->expire();
+    };
+    expect(fn () => app(CheckoutSessionGateway::class)->start($this->draft, $payment))->toThrow(CheckoutRefused::class)
+        ->and(Order::withTrashed()->count())->toBe(0)
+        ->and($this->voucher->fresh()->times_used)->toBe(0)
+        ->and($this->mug->fresh()->stock_quantity)->toBe(5);
+});
+
+it('clears a failed start so an unopened checkout can release its stock', function () {
+    $payment = $this->draft->payment();
+    $payment->update(['reference' => null, 'instructions' => null]);
+    CheckoutSessionGateway::$during = function () {
+        throw new RuntimeException('Gateway offline');
+    };
+    expect(fn () => app(CheckoutSessionGateway::class)->start($this->draft, $payment))->toThrow(RuntimeException::class, 'Gateway offline');
+    app(ResolveCheckoutSession::class)->releaseUnopened($this->draft);
+    expect($this->mug->fresh()->stock_quantity)->toBe(5);
+});
+
+it('will not publish a page over a different payment attempt', function () {
+    $payment = $this->draft->payment();
+    $payment->update(['reference' => null, 'instructions' => null]);
+    CheckoutSessionGateway::$during = function (Order $draft, Payment $attempt) {
+        $attempt->fresh()->update(['reference' => 'another', 'instructions' => ['url' => 'another-url']]);
+    };
+    expect(fn () => app(CheckoutSessionGateway::class)->start($this->draft, $payment))->toThrow(CheckoutRefused::class)
+        ->and($payment->fresh()->instructions['url'])->toBe('another-url');
 });
