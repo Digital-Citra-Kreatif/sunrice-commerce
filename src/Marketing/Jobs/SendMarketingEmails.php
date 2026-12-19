@@ -45,7 +45,7 @@ class SendMarketingEmails implements ShouldQueue
         if ($campaign === null || ! app(Features::class)->active('marketing') || in_array($campaign->status, ['cancelled', 'paused'], true)) {
             // Left queued: a paused automation's emails go when it is resumed.
             if ($campaign !== null && $campaign->status === 'cancelled') {
-                CampaignSend::query()->whereIn('id', $this->sendIds)->where('status', 'queued')->update(['status' => 'skipped', 'error' => 'Cancelled']);
+                CampaignSend::query()->where('campaign_id', $campaign->id)->whereIn('id', $this->sendIds)->where('status', 'queued')->update(['status' => 'skipped', 'error' => 'Cancelled']);
             }
 
             return;
@@ -63,14 +63,26 @@ class SendMarketingEmails implements ShouldQueue
         $mailer = config('commerce.marketing.mailer');
         $previous = App::getLocale();
         try {
+            // Dispatcher bounds the batch. Only read the queued envelopes together,
+            // never the consent or frequency cap that may change between recipients.
+            $queued = CampaignSend::query()->where('campaign_id', $campaign->id)
+                ->whereIn('id', $this->sendIds)->where('status', 'queued')->get()->keyBy('id');
             foreach ($this->sendIds as $id) {
-                // Claim it: only one worker moves a row out of "queued".
-                if (CampaignSend::query()->whereKey($id)->where('status', 'queued')->update(['status' => 'sending']) !== 1) {
+                $send = $queued->get($id);
+                if ($send === null) {
                     continue;
                 }
-                $send = CampaignSend::query()->with('customer')->findOrFail($id);
+                // The claim still decides ownership, even on a retry or overlapping batch.
+                $claimed = CampaignSend::query()->whereKey($id)->where('campaign_id', $campaign->id)
+                    ->where('token', $send->token)->where('email', $send->email)->where('customer_id', $send->customer_id)
+                    ->where('status', 'queued')->update(['status' => 'sending']);
+                if ($claimed !== 1) {
+                    continue;
+                }
+                $send->setAttribute('status', 'sending')->syncOriginalAttribute('status');
                 $context = (array) $send->context;
-                $customer = $send->customer ?? Customer::query()->where('email', $send->email)->first();
+                $customer = $send->customer_id === null ? null : $send->customer()->first();
+                $customer ??= Customer::query()->where('email', $send->email)->first();
                 if (! Consent::allows($customer, (bool) ($context['ticked'] ?? false))) {
                     $send->forceFill(['status' => 'skipped', 'error' => 'No longer accepts marketing'])->save();
 

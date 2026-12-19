@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
@@ -354,4 +355,37 @@ it('keeps smart tags in the links of the email\'s text', function () {
     $message = app(MessageBuilder::class)->build($campaign, null, 'ana@example.com', 'id', '', [], track: false);
 
     expect($message['html'])->toContain('href="'.url('/account').'"')->not->toContain('javascript:');
+});
+
+it('reads queued sends together but honours a withdrawal and a competing claim during delivery', function () {
+    Queue::fake();
+    foreach (range(1, 5) as $number) {
+        marketingCustomer("batch{$number}@example.com");
+    }
+    $campaign = marketingCampaign();
+    app(LaunchCampaign::class)->handle($campaign);
+    app()->call([new StartCampaign($campaign->id), 'handle']);
+    $batch = Queue::pushed(SendMarketingEmails::class)->first();
+    $sends = CampaignSend::query()->orderBy('id')->get();
+    CampaignSend::updated(function (CampaignSend $send) use ($sends) {
+        if ($send->is($sends[0])) {
+            Customer::query()->whereKey($sends[1]->customer_id)->update(['accepts_marketing' => false]);
+            CampaignSend::query()->whereKey($sends[2]->id)->update(['status' => 'sending']);
+        }
+    });
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    try {
+        app()->call([$batch, 'handle']);
+        $reads = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => preg_match('/^select .* from .commerce_campaign_sends./i', $sql));
+    } finally {
+        DB::disableQueryLog();
+    }
+    app()->call([$batch, 'handle']);
+    Mail::assertSent(MarketingMail::class, 3);
+    expect($sends[1]->fresh()->status)->toBe('skipped')
+        ->and($sends[2]->fresh()->status)->toBe('sending')
+        ->and($campaign->fresh()->sent_count)->toBe(3)
+        ->and($reads->count())->toBeLessThanOrEqual(2);
 });
