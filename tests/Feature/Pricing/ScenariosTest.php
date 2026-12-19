@@ -14,6 +14,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Pricing\Calculator;
 use Sunrice\Commerce\Pricing\PricingContext;
 use Sunrice\Commerce\Promotions\PriceRules\PriceRule;
+use Sunrice\Commerce\Promotions\PriceRules\RuleMatcher;
 use Workbench\App\Models\User;
 
 /*
@@ -147,4 +148,25 @@ it('expands a category rule\'s terms once per request, not once per line', funct
     expect(array_combine(array_keys($variants), array_map(fn ($line) => $line->unitPrice, array_values($state->lines))))
         ->toEqual(['MUG' => 45000, 'TEA' => 18000, 'PEN' => 4500, 'CUP' => 27000])
         ->and($reads)->toBe(1);
+});
+
+it('preloads rule targets once per calculation even when providers are resolved per line', function () {
+    $variants = seedPricingProducts(['A' => 10000, 'B' => 12000]);
+    PriceRule::query()->create(['name' => 'Promo', 'scope' => 'all', 'active' => true, 'tiers' => [['min_qty' => 1, 'type' => 'percent_off', 'value' => 1000]]]);
+    $matcher = new class extends RuleMatcher
+    {
+        public int $passes = 0;
+
+        public function preloadFor(array $entryIds): void
+        {
+            $this->passes++;
+            parent::preloadFor($entryIds);
+        }
+    };
+    app()->instance(RuleMatcher::class, $matcher);
+    foreach ([1, 2] as $pass) {
+        $state = app(Calculator::class)->calculate([[$variants['A'], 1], [$variants['B'], 1]], PricingContext::current());
+        expect($matcher->passes)->toBe($pass)
+            ->and($state->totals['subtotal'])->toBe(19800);
+    }
 });

@@ -20,19 +20,17 @@ use Sunrice\Commerce\Promotions\Tiers;
  */
 class PriceRulePrice implements PriceCandidateProvider
 {
-    /** @var array<int, true> the calculation whose lines' terms are loaded (once per calculation, not per line) */
-    protected array $preloaded = [];
-
     public function __construct(protected Features $features, protected RuleMatcher $matcher) {}
 
     public function candidates(CalcLine $line, CalculationState $state): iterable
     {
-        if (! $this->features->active('pricing_rules')) {
+        if (! $this->features->active('pricing_rules') || ! $this->matcher->hasRules()) {
             return;
         }
-        if (! isset($this->preloaded[spl_object_id($state)])) {
-            $this->matcher->preload(array_map(fn (CalcLine $l) => (int) $l->product()->entry_id, array_values($state->lines)));
-            $this->preloaded = [spl_object_id($state) => true];
+        // Providers are resolved for each line. Keep the batch marker on this calculation only.
+        if (! isset($state->data['price_rule_targets_loaded'])) {
+            $this->matcher->preloadFor(array_map(fn (CalcLine $l) => (int) $l->product()->entry_id, array_values($state->lines)));
+            $state->data['price_rule_targets_loaded'] = true;
         }
         $best = null;
         foreach ($this->matcher->for($line->variant, $state->ctx) as $rule) {
