@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.6.151 (2026-12-19)
+
+Update with `composer update sunrice/commerce` and restart long-running queue workers. No migrations or asset publication required.
+
+### Changed
+
+- Cart and checkout prepare pricing rule targets once per calculation and skip unnecessary category and brand lookups.
+- Signed-in shoppers with no wishlist now need one wishlist lookup per request across product cards. Adding or removing a product refreshes the saved state.
+- Hosted checkout using the standard redirect gateway releases Commerce database locks while the provider creates the payment page. Concurrent submissions cannot open the same draft twice. Late responses cannot replace a newer attempt. If a worker stops before saving the redirect, the scheduled expiry check can reclaim the reservation. See [Payments](docs/payments.md).
+
+### Testing
+
+- Added query and rendering limits for large carts and checkout, a signed-in checkout benchmark, and a concurrent payment start test.
+
 ## 0.6.150 (2026-12-19)
 
 Update with `composer update sunrice/commerce` and restart long-running queue workers. No migrations or asset publication required.
