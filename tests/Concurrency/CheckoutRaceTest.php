@@ -59,6 +59,7 @@ it('sells the last units once when many carts check out together', function (int
 })->with([
     'the last unit, 10 buyers' => [1, 10],
     '3 units, 12 buyers' => [3, 12],
+    '5 units, 20 buyers' => [5, 20],
 ]);
 
 it('numbers the first orders of a new day and their invoices once each', function () {
