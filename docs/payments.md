@@ -217,12 +217,12 @@ account; without an order key it goes to My Account → Orders.
 | Amount | Required, whole amount |
 | Transfer date | Required, not in the future |
 | Account paid into | Required when the method has accounts |
-| Proof | An image (jpg, png, webp) or PDF up to `commerce.payments.proof_max_kb` (5,120 KB); required when confirmation is `required` |
+| Proof | An image (jpg, png, webp; not animated, up to 16 million pixels) or PDF up to `commerce.payments.proof_max_kb` (5,120 KB); required when confirmation is `required` |
 | Note | Optional |
 
 The form has a honeypot, a rate limit of 10 an hour per order and IP, and a captcha when Sunrice
 has one configured. Proofs are stored on the private `commerce.payments.proof_disk` (images are
-re-encoded with PHP GD or Imagick before saving) and deleted by `commerce:prune` after `proof_retention_days` (365).
+checked before they are unpacked, then re-encoded with PHP GD or Imagick: upright, and at most 6 million pixels) and deleted by `commerce:prune` after `proof_retention_days` (365).
 Staff with `commerce.payments.verify` open them at `admin/commerce/confirmations/{id}/proof`: images inline,
 PDFs as a download with `Content-Security-Policy: sandbox`, or inline (still sandboxed) with `?view=1` so the
 browser's PDF viewer shows them. They stream through `Support\FileStream`, so they open on

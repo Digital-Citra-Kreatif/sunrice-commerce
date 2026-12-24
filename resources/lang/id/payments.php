@@ -30,6 +30,7 @@ return [
         'account' => 'Ditransfer ke',
         'proof' => 'Bukti pembayaran',
         'proof_invalid_image' => 'Gambar tidak bisa dibaca. Pilih gambar lain atau unggah PDF.',
+        'proof_image_too_large' => 'Resolusi gambar terlalu besar. Kirim tangkapan layar atau gambar yang lebih kecil, atau unggah PDF.',
         'proof_pdf_required' => 'Unggahan gambar sedang tidak tersedia. Unggah PDF.',
         'proof_help' => 'Foto, tangkapan layar atau PDF, maksimal 5 MB.',
         'note' => 'Catatan',
