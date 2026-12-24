@@ -30,6 +30,7 @@ return [
         'account' => 'Paid into',
         'proof' => 'Proof of payment',
         'proof_invalid_image' => 'The image could not be read. Choose another image or upload a PDF.',
+        'proof_image_too_large' => 'The image has too many pixels. Send a screenshot or a smaller image, or upload a PDF.',
         'proof_pdf_required' => 'Image uploads are unavailable. Upload a PDF instead.',
         'proof_help' => 'A photo, screenshot or PDF, up to 5 MB.',
         'note' => 'Note',

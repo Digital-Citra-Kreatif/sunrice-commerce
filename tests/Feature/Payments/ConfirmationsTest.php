@@ -15,6 +15,7 @@ use Sunrice\Commerce\Payments\Events\PaymentConfirmationSubmitted;
 use Sunrice\Commerce\Payments\Models\PaymentConfirmation;
 use Sunrice\Commerce\Payments\ProofFiles;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Commerce\Tests\Fixtures\ProofImages;
 
 beforeEach(function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
@@ -137,3 +138,33 @@ it('rejects an unreadable image without storing a proof or changing the payment'
         ->and(PaymentConfirmation::query()->exists())->toBeFalse()
         ->and($this->order->fresh()->payment_status)->toBe('unpaid');
 });
+
+it('takes a picture whatever it is called, and shows it to staff as what it is', function (string $format, string $extension) {
+    confirmPayment($this->order, proof: ProofImages::upload('bukti.png', ProofImages::image($format, 300, 200)))->assertRedirect($this->order->url());
+    $confirmation = PaymentConfirmation::query()->sole();
+    expect($confirmation->proof_path)->toEndWith(".{$extension}")
+        ->and($this->order->fresh()->payment_status)->toBe('awaiting_confirmation');
+
+    actingAsUserWith(['commerce.payments.verify']);
+    $response = $this->get("/admin/commerce/confirmations/{$confirmation->id}/proof")->assertOk()->assertHeader('Content-Type', "image/{$format}");
+    expect(getimagesizefromstring($response->streamedContent()))->toMatchArray([0 => 300, 1 => 200, 'mime' => "image/{$format}"]);
+})->with([['jpeg', 'jpg'], ['png', 'png'], ['webp', 'webp']])->skip(! extension_loaded('gd'), 'Needs GD to make the pictures.');
+
+it('refuses a picture that isn\'t safe to unpack in the customer\'s language, and leaves the order unpaid', function (string $prefix, string $tooLarge, string $invalid) {
+    foreach ([
+        [ProofImages::plainPng(4248, 4000), $tooLarge],
+        [ProofImages::animatedWebp(), $invalid],
+        [ProofImages::unclearJpeg(), $invalid],
+        [ProofImages::progressiveJpeg(51), $invalid],
+    ] as [$bytes, $message]) {
+        $this->post("{$prefix}/confirm-payment", ['order' => $this->order->order_key, 'sender_name' => 'Rina', 'amount' => $this->order->total, 'transferred_at' => now()->toDateString(),
+            'account' => 0, 'proof' => ProofImages::upload('proof.jpg', $bytes)])->assertRedirect()->assertSessionHasErrors(['proof' => $message]);
+    }
+
+    expect(Storage::disk('local')->allFiles('commerce/proofs'))->toBeEmpty()
+        ->and(PaymentConfirmation::query()->exists())->toBeFalse()
+        ->and($this->order->fresh()->payment_status)->toBe('unpaid');
+})->with([
+    'Indonesian' => ['', 'Resolusi gambar terlalu besar. Kirim tangkapan layar atau gambar yang lebih kecil, atau unggah PDF.', 'Gambar tidak bisa dibaca. Pilih gambar lain atau unggah PDF.'],
+    'English' => ['/en', 'The image has too many pixels. Send a screenshot or a smaller image, or upload a PDF.', 'The image could not be read. Choose another image or upload a PDF.'],
+])->skip(! extension_loaded('gd'), 'Needs GD to make the pictures.');

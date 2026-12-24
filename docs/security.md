@@ -135,7 +135,9 @@ Kept pages are only the anonymous visitor's version:
 
 ## Uploads and downloads
 
-- Payment proofs: JPG, PNG, WebP or PDF up to `commerce.payments.proof_max_kb` (5 MB). Images are
+- Payment proofs: JPG, PNG, WebP or PDF up to `commerce.payments.proof_max_kb` (5 MB). The type
+  comes from the content. An image's size is checked before it is unpacked (up to 16 million pixels),
+  Imagick draws it within a memory limit and without the disk, and it is
   re-encoded (metadata and anything hidden in the file dropped); all are stored under a random name
   on a private disk (`commerce.payments.proof_disk`) and shown only to staff who can verify payments.
 - Product CSV import: preview first, applied only with the preview's token by the staff member

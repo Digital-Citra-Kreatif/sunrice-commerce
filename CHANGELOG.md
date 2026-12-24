@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Security
+
+- Payment proof images are checked before they are unpacked, so a small file can't take more memory or disk than the server has. An image may have up to 16 million pixels. Animated WebP, and JPEG or PNG files that aren't built as they should be, are refused with a message on the form, and the order stays unpaid. While Imagick draws a proof it has a memory limit and uses no disk; servers with only GD apply the same checks.
+
+### Changed
+
+- Payment proof images are turned upright and those over 6 million pixels are made smaller, by area, so long screenshots stay readable. JPG, PNG and WebP keep their type, and stored proofs are not touched.
+- `Payments\ProofFiles::store()` takes the type from the file's content only. A project that calls it directly with a type the form doesn't accept, such as GIF, now gets the validation error.
+- Add the message `commerce::payments.confirm.proof_image_too_large` in English and Indonesian.
+
+Update with `composer update sunrice/commerce` and restart long-running queue workers. No migrations or asset publication required.
+
 ## 0.6.153 (2026-12-24)
 
 - `composer update` and `php artisan sunrice:assets` no longer stop with `Undefined constant "GLOB_BRACE"` while publishing the theme, on PHP builds without that constant (musl, Alpine and some others).
