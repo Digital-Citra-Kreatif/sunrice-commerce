@@ -125,7 +125,9 @@ it('refuses what it can\'t read safely, and stores nothing', function (string $d
 ]);
 
 it('refuses another type when only the image is drawn again', function (string $driver) {
-    expect(fn () => proofFiles($driver)->reencode(ProofImages::upload('proof.jpg', ProofImages::image('gif', 10, 10)), 'jpg'))
+    $files = proofFiles($driver);
+
+    expect(fn () => $files->reencode(ProofImages::upload('proof.jpg', ProofImages::image('gif', 10, 10)), 'jpg'))
         ->toThrow(ValidationException::class, __('commerce::payments.confirm.proof_invalid_image'));
 })->with('drivers');
 
