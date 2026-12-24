@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.153 (2026-12-24)
+
+- `composer update` and `php artisan sunrice:assets` no longer stop with `Undefined constant "GLOB_BRACE"` while publishing the theme, on PHP builds without that constant (musl, Alpine and some others).
+
+Update with `composer update sunrice/commerce`. No migration is required.
+
 ## 0.6.152 (2026-12-19)
 
 - Monitor a database queue with `php artisan commerce:queue-status`. It reports ready jobs, the oldest wait, expired reservations and recorded failures without replaying jobs. See the [command reference](docs/commands.md) for alert thresholds and recovery.

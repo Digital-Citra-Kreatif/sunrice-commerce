@@ -149,3 +149,13 @@ it('warns again once the hour has passed, in the same long-lived process (an Oct
 
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'missing their theme'))->twice();
 });
+
+it('works on PHP builds without GLOB_BRACE', function () {
+    // CI's PHP has the constant, so a use of it fails only on a store's server (musl, Alpine). Comments don't count.
+    $uses = array_filter(
+        File::allFiles(dirname(__DIR__, 3).'/src'),
+        fn (SplFileInfo $file): bool => $file->getExtension() === 'php' && str_contains(php_strip_whitespace($file->getPathname()), 'GLOB_BRACE'),
+    );
+
+    expect(array_map(fn (SplFileInfo $file): string => $file->getPathname(), array_values($uses)))->toBe([]);
+});

@@ -112,7 +112,9 @@ final class ThemeAssets
     /** Writes gzip (and Brotli) copies of the scripts and stylesheets in a folder, where older than the file. */
     public static function precompress(string $directory): void
     {
-        foreach (glob(rtrim($directory, '/').'/*.{css,js}', GLOB_BRACE) ?: [] as $path) {
+        // Not GLOB_BRACE: some PHP builds (musl, Alpine) don't have it.
+        $files = rtrim($directory, '/').'/*.';
+        foreach ([...(glob($files.'css') ?: []), ...(glob($files.'js') ?: [])] as $path) {
             $copies = ['gz' => fn (string $data): string|false => gzencode($data, 9)];
             if (function_exists('brotli_compress')) {
                 $copies['br'] = fn (string $data): string|false => brotli_compress($data, 11);
