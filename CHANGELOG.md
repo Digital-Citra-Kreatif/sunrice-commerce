@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.154 (2026-12-24)
+
 ### Security
 
 - Payment proof images are checked before they are unpacked, so a small file can't take more memory or disk than the server has. An image may have up to 16 million pixels. Animated WebP, and JPEG or PNG files that aren't built as they should be, are refused with a message on the form, and the order stays unpaid. While Imagick draws a proof it has a memory limit and uses no disk; servers with only GD apply the same checks.
