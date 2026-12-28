@@ -2,7 +2,7 @@
 
 Sunrice Commerce turns a Sunrice CMS site into a store. It needs PHP 8.4+, Laravel 13 and
 SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
-`sunrice/account` (0.3.11 or newer in 0.3) with Commerce. The admin bundle is prebuilt.
+`sunrice/account` (0.3.16 or newer in 0.3) with Commerce. The admin bundle is prebuilt.
 
 ## Contents
 
@@ -207,6 +207,9 @@ database adds write contention to ordinary storefront traffic. Move those servic
 available. Set `APP_DEBUG=false` on public deployments.
 
 ## Mail
+
+Composer installs `sunrice/notifications` (`^0.1`) with Commerce. Enable PHP's DOM
+extension and follow the [migration and tenant setup](emails.md#upgrade-and-deployment).
 
 Customers get order emails and sign-in codes by email, and nobody can check out without signing
 in, so configure a real mailer in `.env` (`MAIL_MAILER`, `MAIL_HOST`…). With the `log` mailer the

@@ -13,6 +13,7 @@ use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Checkout\Actions\PlaceOrder;
 use Sunrice\Commerce\Checkout\CheckoutData;
 use Sunrice\Commerce\Database\Seeders\CommerceRolesSeeder;
+use Sunrice\Commerce\Digital\Actions\ManageGrant;
 use Sunrice\Commerce\Digital\Models\DownloadGrant;
 use Sunrice\Commerce\Documents\Documents;
 use Sunrice\Commerce\Facades\Commerce;
@@ -182,6 +183,18 @@ it('delivers downloads as attachments when small, links when large, and not by e
         return true;
     });
     expect($order->events()->where('type', 'email')->where('message', 'like', '%Downloads%')->exists())->toBeTrue();
+
+    Notification::fake();
+    $valid = DownloadGrant::query()->where('download_file_id', $small->id)->sole();
+    DownloadGrant::query()->whereKeyNot($valid->id)->update(['expires_at' => now()->subDay()]);
+    app(ManageGrant::class)->resend($valid, Actor::admin());
+    Notification::assertSentOnDemand(StoreEmail::class, fn (StoreEmail $mail) => $mail->key === 'downloads_ready'
+        && array_column($mail->context['grants'], 'id') === [$valid->id]);
+
+    Notification::fake();
+    $valid->update(['downloads_remaining' => 0]);
+    app(ManageGrant::class)->resend($valid, Actor::admin());
+    Notification::assertNothingSent();
 
     // Account-only delivery: no files or links in the email.
     $ebook->product->forceFill(['delivery' => ['modes' => ['account']]])->save();

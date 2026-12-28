@@ -100,7 +100,8 @@ pin to that major version.
 | `spatie/laravel-honeypot` `^4.7` | Public forms (same as Sunrice) | C6.2 |
 | `spatie/simple-excel` `^3.10` | CSV exports (same as Sunrice) | C8.6 |
 | `intervention/image` `^3.0` | Re-encoding payment proof images (the version the panel requires) | C9.3 |
-| `sunrice/account` `^0.2.2` | Customer accounts: sign-in, registration, emailed codes, Google, My Account (requires PHP 8.4) | C7.1 |
+| `sunrice/account` `^0.3.16` | Customer accounts: sign-in, registration, emailed codes, Google, My Account (requires PHP 8.4) | C7.1 |
+| `sunrice/notifications` `^0.1` | Transactional email rules, encrypted queued delivery and tenant-scoped history | 3a6653e7debe |
 | `barryvdh/laravel-dompdf` `^3.1` | PDF invoices, packing slips, quotations | C11.1 |
 
 **Composer — require-dev**: `orchestra/testbench` `^11.0`, `pestphp/pest` `^4.0`,

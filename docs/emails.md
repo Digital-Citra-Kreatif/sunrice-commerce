@@ -13,6 +13,7 @@ and text changed per language, without touching code.
 - [Copies of customer emails](#copies-of-customer-emails)
 - [Attachments](#attachments)
 - [Languages](#languages)
+- [Notification rules](#notification-rules)
 - [Delivery](#delivery)
 - [Customizing templates](#customizing-templates)
 - [Design](#design)
@@ -256,14 +257,75 @@ After payment, **Payment received** sends it again as the receipt.
 
   Texts set in Settings → Store → Emails win over the translations.
 
+## Notification rules
+
+Commerce registers each store email with [Sunrice Notifications](https://github.com/Digital-Citra-Kreatif/sunrice-notifications).
+The key is `commerce.<email>`, for example `commerce.order_received`. The existing subscriber
+translates order, stock and payment events into the same typed `EmailEvent` used by direct
+`Notifier::send()` and `sendTo()` calls. Register an extension email on every web and worker
+process. No second listener or manual dispatch is needed.
+
+**Settings → Store → Emails** remains the source of the store's switches, translations,
+recipients, copies and attachment preferences. The module and store switches gate every rule.
+**Settings → Email notifications** adds conditions and copy overrides. Grant
+`notifications.manage` only to trusted editors. A rule can use the existing customer or
+staff provider for its event. It cannot redirect a message to another address or role.
+Staff addresses and roles stay in Commerce. Account authentication and bulk campaigns keep
+their own delivery paths.
+
+- Edit the system rule to change one message. The editor shows the built-in base copy.
+  Each unchanged field inherits the merchant translation or the matching Commerce state at
+  delivery. The rich body replaces the opening paragraph. The Blade part, actions, order
+  details, footer and theme still come from Commerce. Leaving the system file selection at
+  its default inherits the store's choice. Changing it selects the listed kinds.
+- A custom rule sends an additional message for each match. Switch off the system rule in
+  **Email notifications** to replace it with conditional rules. Leave the store switch on.
+  The editor preview uses fictional data and the shared preview frame. Use Commerce's
+  preview to inspect the store layout and a staging order to verify the complete result.
+- Conditions use typed values. For example, choose `total_minor >= 100000` and `paid = false`
+  with “all” to match unpaid orders worth at least Rp100.000 in IDR. The numeric total is
+  zero while prices are pending. Insert `{total}` for the formatted amount. Private links,
+  codes, notes, proofs, addresses and download tokens stay out of the variable list.
+
+**Panduan singkat**
+
+Buka **Pengaturan → Notifikasi email**, pilih notifikasi pesanan,
+lalu sesuaikan syarat dan isi pesan. Gunakan **Pratinjau** untuk memeriksa teks.
+Jika Anda hanya ingin mengubah pesan yang sudah ada, sunting notifikasi sistem agar
+pelanggan tidak menerima dua email.
+
+### Upgrade and deployment
+
+1. Update Commerce to install Notifications as described in
+   [installation](installation.md#mail). Keep the existing app key. Drain old workers before
+   switching producers. Run `php artisan migrate --force` for the package's `sn_rules` and
+   `sn_deliveries` tables. Commerce settings stay in place. No backfill or replay is needed.
+2. On a multi-tenant host, bind a scoped `Sunrice\Notifications\Context` before use.
+   Return the trusted tenant ID from `tenant()`. In `run()`, enter the matching database,
+   mailer, user and settings scopes and restore the previous scopes in a finally block.
+   The default context is for one store only. Apply migrations on each applicable database.
+3. Enable `Sunrice\Notifications\NotificationsPlugin` in the admin panel for the editor
+   if plugin discovery is disabled. Run `php artisan sunrice:assets` and restart queue
+   workers. Verify a staging order and an opted-in reminder with a capture mailer.
+4. Keep history for the desired deduplication period. Retry only pending or failed
+   deliveries after fixing the cause. Investigate sending or uncertain deliveries with
+   the mail provider before considering any manual resend. For rollback, drain the new
+   jobs before reverting code and keep the tables and key intact.
+
 ## Delivery
 
-Store emails are Laravel notifications:
+Sunrice Notifications handles the queue and delivery history. Commerce renders a Laravel
+notification in the recipient's language.
 
-- `Notifications\Notifier` checks the module and the switch, finds the recipients, and sends one
-  `Notifications\StoreEmail` per address, in that recipient's language.
-- `StoreEmail` is **queued** (`ShouldQueue`), so run a queue worker
-  ([installation.md](installation.md#run-the-scheduler-and-a-queue-worker)).
+- `Notifications\Notifier` resolves the audience. For each matching rule the package
+  encrypts the delivery data and queues a job after commit. It deduplicates by tenant,
+  event, occurrence, rule and normalized address. Use a stable `occurrence_id` in the
+  context when retrying a direct call. Omit it for an intentional new send. The notifier
+  returns the number of distinct destinations newly queued.
+- The worker reloads records under the original tenant and checks eligibility, including
+  staff roles, customer addresses, reminder deadlines and promotional consent. It skips
+  stale deliveries and sends `StoreEmail` synchronously after the package claims the row.
+  [Run a queue worker](installation.md#run-the-scheduler-and-a-queue-worker).
 - Each email about an order is noted on the order's timeline ("Order received email sent"),
   visible to the customer for customer emails and internal for staff emails.
 - Customer emails have the store email as Reply-To.

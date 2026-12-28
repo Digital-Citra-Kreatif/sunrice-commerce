@@ -51,6 +51,7 @@ class SendStockAlerts
                         $page = ($pages[$alert->product->entry_id] ?? collect())->sortByDesc(fn (EntryTranslation $t) => $t->locale === $alert->locale)->first();
                         try {
                             $sent += $this->notifier->sendTo('back_in_stock', $alert->email, (string) ($alert->locale ?? ''), $alert->variant, [
+                                'alert_id' => $alert->id,
                                 'product' => trim((string) $page?->title.($alert->variant->title !== '' ? ' — '.$alert->variant->title : '')),
                                 // The product page opened on the variant that is back (?variant=<uid>, as the feed links it).
                                 'url' => $page?->url() !== null
