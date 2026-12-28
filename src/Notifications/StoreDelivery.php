@@ -80,8 +80,9 @@ final class StoreDelivery
         if ($order && $order->customer_id !== $payload['customer']) {
             return null;
         }
-        foreach ($context['grants'] ?? [] as $grant) {
-            if ($grant->refusal() !== null) {
+        if (isset($context['grants'])) {
+            $context['grants'] = array_values(array_filter($context['grants'], static fn (DownloadGrant $grant) => $grant->refusal() === null));
+            if ($context['grants'] === []) {
                 return null;
             }
         }
