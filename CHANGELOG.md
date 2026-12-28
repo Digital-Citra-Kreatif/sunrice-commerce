@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Commerce now requires Account 0.3.16 or newer in 0.3 for the
+  [email verification fix](https://github.com/Digital-Citra-Kreatif/sunrice-account/security/advisories/GHSA-m732-9qwm-8cq8).
 - Transactional store emails now use Sunrice Notifications for typed rules, encrypted
   after-commit delivery and tenant-scoped history. Existing store settings, templates
   and extensions remain in use. Direct sends can provide `occurrence_id` for retries.
