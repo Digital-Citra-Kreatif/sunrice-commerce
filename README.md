@@ -4,8 +4,7 @@ An e-commerce package for [Sunrice CMS](https://github.com/Digital-Citra-Kreatif
 
 ## Quick start
 
-For the unreleased Commerce checkout, follow the [Notifications setup](docs/installation.md#mail)
-before installing dependencies. For the stable release in a Laravel 13 app, run the following commands.
+In a Laravel 13 app:
 
 ```bash
 composer require sunrice/commerce:^0.6

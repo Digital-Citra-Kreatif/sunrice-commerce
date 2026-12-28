@@ -19,7 +19,7 @@
         "sunrice/account": "^0.3.11",
         "sunrice/admin": "^0.8",
         "sunrice/cms": "^0.8",
-        "sunrice/notifications": "^0.1@dev"
+        "sunrice/notifications": "^0.1"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",

@@ -296,7 +296,7 @@ pelanggan tidak menerima dua email.
 
 ### Upgrade and deployment
 
-1. Install the compatible Notifications package in the host application as described in
+1. Update Commerce to install Notifications as described in
    [installation](installation.md#mail). Keep the existing app key. Drain old workers before
    switching producers. Run `php artisan migrate --force` for the package's `sn_rules` and
    `sn_deliveries` tables. Commerce settings stay in place. No backfill or replay is needed.

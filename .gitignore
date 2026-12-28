@@ -2,8 +2,6 @@ vendor/
 node_modules/
 .phpunit.cache/
 composer.lock
-/integration.json
-/integration.lock
 workbench/database/*.sqlite
 .env
 .phpunit.result.cache

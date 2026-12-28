@@ -25,9 +25,7 @@ jobs:
           extensions: mbstring, dom, sqlite3, pdo_sqlite, mysqlnd, pdo_mysql, pgsql, pdo_pgsql, gd, intl
 
       - name: Install dependencies
-        run: |
-          composer config --global repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
-          composer install --no-interaction --prefer-dist
+        run: composer install --no-interaction --prefer-dist
 
       - name: Lint
         run: composer lint
@@ -108,9 +106,7 @@ jobs:
           echo "DB_PASSWORD=postgres" >> $GITHUB_ENV
 
       - name: Install dependencies
-        run: |
-          composer config --global repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
-          composer install --no-interaction --prefer-dist
+        run: composer install --no-interaction --prefer-dist
 
       - name: Use sunrice/account ${{ matrix.account }}
         if: matrix.account != ''
@@ -170,9 +166,7 @@ jobs:
           extensions: mbstring, dom, sqlite3, pdo_sqlite, mysqlnd, pdo_mysql, gd, intl
 
       - name: Install dependencies
-        run: |
-          composer config --global repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
-          composer install --no-interaction --prefer-dist
+        run: composer install --no-interaction --prefer-dist
 
       - name: Concurrency tests
         run: vendor/bin/pest tests/Concurrency
@@ -202,7 +196,6 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          composer config --global repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
           composer install --no-interaction --prefer-dist
           npm run test:e2e:install
 

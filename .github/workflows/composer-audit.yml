@@ -31,8 +31,6 @@ jobs:
           coverage: none
       - name: Resolve dependencies when no lockfile is committed
         if: hashFiles('composer.lock') == ''
-        run: |
-          composer config --global repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
-          composer update --no-install --no-scripts --no-plugins --no-interaction --no-progress --no-audit
+        run: composer update --no-install --no-scripts --no-plugins --no-interaction --no-progress --no-audit
       - name: Audit locked packages including development dependencies
         run: composer audit --locked --no-plugins --no-scripts --no-interaction

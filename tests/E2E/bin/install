@@ -69,8 +69,7 @@ ENV
 "$composer" config repositories.sunrice-commerce \
     "{\"type\":\"path\",\"url\":\"$commerce\",\"options\":{\"symlink\":true,\"versions\":{\"sunrice/commerce\":\"$version\"}}}"
 "$composer" config repositories.sunrice-starter path "$starter"
-"$composer" config repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
-"$composer" require "sunrice/commerce:$version" 'sunrice/account:^0.3' 'sunrice/notifications:^0.1@dev' \
+"$composer" require "sunrice/commerce:$version" 'sunrice/account:^0.3' \
     digital-citra-kreatif/sunrice-commerce-starter:@dev --no-interaction --quiet -W
 
 cp "$starter/demo/stubs/User.php" app/Models/User.php
