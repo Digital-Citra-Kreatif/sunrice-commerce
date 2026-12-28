@@ -20,6 +20,8 @@ use Sunrice\Commerce\Promotions\Actions\SendFlashSaleReminders;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSale;
 use Sunrice\Commerce\Promotions\FlashSales\FlashSaleReminder;
 use Sunrice\Commerce\Settings\StoreSettings;
+use Sunrice\Notifications\Context;
+use Sunrice\Notifications\Deliver;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
@@ -146,6 +148,8 @@ it('marks a campaign missed when the queue worker reaches it too late, but not w
     app()->call([new StartCampaign($late->id), 'handle']);
     app()->call([new StartCampaign($late->id), 'handle']);
     expect($late->fresh())->status->toBe('missed')->recipients_count->toBe(0);
+    // The staff notice now runs inside the shared queue job, which Queue::fake() holds.
+    Queue::pushed(Deliver::class)->sole()->handle(app(Context::class));
     Notification::assertSentOnDemandTimes(StoreEmail::class, 1);
 
     $onTime = lateCampaign(0);

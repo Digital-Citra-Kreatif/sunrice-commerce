@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Notifications;
 
+use Sunrice\Notifications\Registry;
+
 /** The emails the store can send (Commerce::registerEmail() adds a package's). */
 class Emails
 {
@@ -55,6 +57,9 @@ class Emails
 
     public function register(EmailDefinition $email): void
     {
+        if (! isset($this->emails[$email->key]) && app()->resolved(Registry::class)) {
+            app(Registry::class)->register(EmailEvent::definition($email));
+        }
         $this->emails[$email->key] = $email;
     }
 

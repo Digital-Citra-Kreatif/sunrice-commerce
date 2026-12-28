@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Notifications;
 
-use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Features\Features;
+use Sunrice\Commerce\Marketing\Consent;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\Timeline;
+use Sunrice\Commerce\Promotions\FlashSales\FlashSaleReminder;
+use Sunrice\Commerce\StockAlerts\Models\StockAlert;
 use Sunrice\Commerce\Support\Staff;
+use Sunrice\Notifications\Engine;
 
 /**
  * Sends a store email (ARCHITECTURE.md §19): checks the module and the
@@ -40,13 +43,9 @@ class Notifier
         $variant = $subject instanceof Variant ? $subject : null;
 
         $recipients = $email->audience === 'staff' ? $this->staff($key) : $this->customerRecipient($order, $customer);
-        foreach ($recipients as $address => $locale) {
-            Notification::route('mail', $address)->notify(
-                (new StoreEmail($key, $order, $customer, $variant, $context, $locale))->locale($locale)
-            );
-        }
+        $recipients = $this->dispatch(new StoreEmail($key, $order, $customer, $variant, $context, reset($recipients) ?: Locales::default()), array_keys($recipients));
         if ($order !== null && $recipients !== []) {
-            $this->timeline->record($order, 'email', Timeline::text('commerce::emails.sent', ['email' => $email->label]), ['email' => $key, 'to' => array_keys($recipients)],
+            $this->timeline->record($order, 'email', Timeline::text('commerce::emails.sent', ['email' => $email->label]), ['email' => $key, 'to' => $recipients],
                 Actor::system(), $email->audience === 'customer' ? 'customer' : 'internal');
         }
 
@@ -68,9 +67,50 @@ class Notifier
             return 0;
         }
         $locale = $locale !== '' ? $locale : Locales::default();
-        Notification::route('mail', $address)->notify((new StoreEmail($key, null, null, $variant, $context, $locale))->locale($locale));
 
-        return 1;
+        return count($this->dispatch(new StoreEmail($key, null, null, $variant, $context, $locale), [$address], true));
+    }
+
+    /**
+     * @param  list<string>  $addresses
+     * @return list<string>
+     */
+    private function dispatch(StoreEmail $mail, array $addresses, bool $direct = false): array
+    {
+        $addresses = array_values(array_filter($addresses, static fn (string $address): bool => strlen($address) <= 254 && filter_var($address, FILTER_VALIDATE_EMAIL) !== false && ! str_ends_with(strtolower($address), '@invalid.local')));
+        if ($addresses === []) {
+            return [];
+        }
+        $event = new EmailEvent($mail, $addresses, $direct);
+        app(Engine::class)->dispatch(EmailEvent::key($mail->key), $event);
+
+        return array_keys($event->queued);
+    }
+
+    public function eligible(StoreEmail $mail, string $address, bool $direct): bool
+    {
+        $email = $this->emails->get($mail->key);
+        if ($email === null || ! $this->settings->enabled($mail->key) || ($email->feature !== null && ! $this->features->active($email->feature))) {
+            return false;
+        }
+        if ($mail->key === 'points_expiring' && (! Consent::allows($mail->customer) || $mail->customer?->email !== $address)) {
+            return false;
+        }
+        if ($direct) {
+            return match ($mail->key) {
+                'gift_card_received' => ($card = $mail->context['gift_card'] ?? null) && $card->redeemable() && strtolower((string) $card->recipient_email) === $address,
+                'back_in_stock' => ! isset($mail->context['alert_id']) || StockAlert::query()->whereKey($mail->context['alert_id'])
+                    ->where('variant_id', $mail->variant?->id)->where('email', $address)->whereNotNull('notified_at')->exists(),
+                'flash_sale_reminder' => ! isset($mail->context['reminder_id']) || FlashSaleReminder::query()->whereKey($mail->context['reminder_id'])
+                    ->where('flash_sale_id', $mail->context['sale_id'])->where('email', $address)->whereNotNull('notified_at')->exists(),
+                default => true,
+            };
+        }
+        if ($email->audience === 'staff') {
+            return isset($this->staff($mail->key)[$address]);
+        }
+
+        return isset($this->customerRecipient($mail->order, $mail->customer)[$address]);
     }
 
     /** @return array<string, string> email => locale */

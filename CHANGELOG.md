@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Transactional store emails now use Sunrice Notifications for typed rules, encrypted
+  after-commit delivery and tenant-scoped history. Existing store settings, templates
+  and extensions remain in use. Direct sends can provide `occurrence_id` for retries.
+- Install the [Notifications dependency](docs/installation.md#mail), migrate, publish
+  panel assets and restart workers. See [the upgrade guide](docs/emails.md#upgrade-and-deployment).
+
 ## 0.6.154 (2026-12-24)
 
 ### Security

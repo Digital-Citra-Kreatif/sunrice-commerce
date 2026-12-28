@@ -17,6 +17,7 @@ use Sunrice\Account\AccountServiceProvider;
 use Sunrice\Admin\AdminServiceProvider;
 use Sunrice\Cms\CmsServiceProvider;
 use Sunrice\Commerce\CommerceServiceProvider;
+use Sunrice\Notifications\NotificationsServiceProvider;
 use Workbench\App\Models\User;
 use Workbench\App\Providers\AdminPanelProvider;
 
@@ -163,6 +164,7 @@ class TestCase extends Orchestra
             HoneypotServiceProvider::class,
             SocialiteServiceProvider::class,
             AccountServiceProvider::class,
+            NotificationsServiceProvider::class,
             CommerceServiceProvider::class,
             AdminPanelProvider::class,
         ];

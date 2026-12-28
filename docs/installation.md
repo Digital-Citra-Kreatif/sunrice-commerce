@@ -20,7 +20,8 @@ SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
 
 ## Install
 
-In a Laravel 13 app:
+For the unreleased notification integration, first follow the [temporary Composer setup](#mail).
+The stable release installs in a Laravel 13 app with these commands.
 
 ```bash
 composer require sunrice/commerce:^0.6
@@ -207,6 +208,23 @@ database adds write contention to ordinary storefront traffic. Move those servic
 available. Set `APP_DEBUG=false` on public deployments.
 
 ## Mail
+
+The notification integration needs `sunrice/notifications` 0.1 with the provider-only
+routing and custom delivery hooks, plus PHP's DOM extension. Until the first stable
+release, use the public repository once its integrated `main` branch is available.
+Composer ignores repositories declared by dependencies, so add the repository and
+development stability flag to the host project before updating Commerce.
+
+```bash
+composer config repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
+composer require 'sunrice/notifications:^0.1@dev' --no-update
+composer update sunrice/commerce sunrice/notifications --with-all-dependencies
+```
+
+For a fresh host, require Commerce and Notifications together. The integrated branch must
+alias `dev-main` to `0.1.x-dev`. After a compatible 0.1 release, pin `^0.1` in both projects
+and remove the VCS entry once Packagist serves it. Validate a clean install without path
+repositories before releasing Commerce. Follow the [migration and tenant setup](emails.md#upgrade-and-deployment).
 
 Customers get order emails and sign-in codes by email, and nobody can check out without signing
 in, so configure a real mailer in `.env` (`MAIL_MAILER`, `MAIL_HOST`…). With the `log` mailer the

@@ -29,6 +29,12 @@ final class MailText
         return new HtmlString(strtr(e(is_scalar($value) || $value instanceof \Stringable ? (string) $value : ''), self::MAP));
     }
 
+    /** Only for sanitized rich text. Keep the allowed HTML but never interpret Markdown links. */
+    public static function rich(string $html): HtmlString
+    {
+        return new HtmlString(strtr($html, self::MAP));
+    }
+
     /** An escaped text (escape(), fill()) back to plain text: an email's preview line, which is printed escaped once more. */
     public static function plain(HtmlString|string $html): string
     {

@@ -33,6 +33,7 @@ use Sunrice\Commerce\Payments\Models\Payment;
 use Sunrice\Commerce\Payments\PaymentRecheck;
 use Sunrice\Commerce\Payments\PaymentResult;
 use Sunrice\Commerce\Wishlist\WishlistManager;
+use Sunrice\Notifications\NotificationsServiceProvider;
 use Workbench\App\Commerce\FakeRedirectGateway;
 use Workbench\App\Commerce\TestTransfer;
 use Workbench\App\Models\User;
@@ -52,6 +53,7 @@ final class Scenarios
         HoneypotServiceProvider::class,
         SocialiteServiceProvider::class,
         AccountServiceProvider::class,
+        NotificationsServiceProvider::class,
         CommerceServiceProvider::class,
         AdminPanelProvider::class,
     ];

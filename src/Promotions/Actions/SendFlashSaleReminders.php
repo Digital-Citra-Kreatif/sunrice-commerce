@@ -48,6 +48,7 @@ class SendFlashSaleReminders
                     try {
                         $sent += $this->notifier->sendTo('flash_sale_reminder', $reminder->email, $locale, null, [
                             // Checked again when the queue sends it: not once the sale has ended (StoreEmail::shouldSend()).
+                            'reminder_id' => $reminder->id,
                             'sale_id' => $reminder->sale->id,
                             'send_before' => $reminder->sale->ends_at->toIso8601String(),
                             'sale' => $reminder->sale->name,

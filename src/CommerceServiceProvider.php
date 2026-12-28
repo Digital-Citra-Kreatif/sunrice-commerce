@@ -36,6 +36,7 @@ use Sunrice\Cms\Events\ContentChanged;
 use Sunrice\Cms\Events\EntryDeleted;
 use Sunrice\Cms\Events\EntryPublished;
 use Sunrice\Cms\Site\Page;
+use Sunrice\Notifications\Registry;
 
 class CommerceServiceProvider extends PackageServiceProvider
 {
@@ -141,6 +142,11 @@ class CommerceServiceProvider extends PackageServiceProvider
         $this->app->bindIf(Documents\DocumentRenderer::class, Documents\DompdfRenderer::class);
         $this->app->singleton(Payments\PaymentRegistry::class);
         $this->app->singleton(Notifications\Emails::class);
+        $this->app->resolving(Registry::class, static function (Registry $registry): void {
+            foreach (app(Notifications\Emails::class)->all() as $email) {
+                $registry->register(Notifications\EmailEvent::definition($email));
+            }
+        });
         $this->app->singleton(Marketing\Automations\Triggers::class);
         $this->app->singleton(Notifications\Templates::class);
         $this->app->singleton(Checkout\CheckoutFields::class);

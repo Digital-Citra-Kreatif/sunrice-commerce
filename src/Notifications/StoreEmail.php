@@ -6,6 +6,7 @@ namespace Sunrice\Commerce\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
@@ -30,6 +31,7 @@ use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\MailText;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\StoreTime;
+use Sunrice\Notifications\RichText;
 use Throwable;
 
 /**
@@ -95,7 +97,7 @@ class StoreEmail extends Notification implements ShouldQueue
         $data = $this->data();
         $settings = app(EmailSettings::class);
         $mail = (new MailMessage)
-            ->subject($settings->text($this->key, 'subject', $this->lang, $data['replace'], $data['states']))
+            ->subject($this->overrides['subject'] ?? $settings->text($this->key, 'subject', $this->lang, $data['replace'], $data['states']))
             ->markdown(app(Templates::class)->frameView(), $data)
             ->theme(app(Templates::class)->themeView());
         // A promotional email (points expiring soon) carries one-click unsubscribe headers, like marketing emails.
@@ -105,7 +107,11 @@ class StoreEmail extends Notification implements ShouldQueue
                 $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
             });
         }
-        if (($copies = $settings->copies($this->key)) !== []) {
+        $copies = $settings->copies($this->key);
+        if ($notifiable instanceof AnonymousNotifiable) {
+            $copies = array_diff($copies, [(string) $notifiable->routeNotificationFor('mail')]);
+        }
+        if ($copies !== []) {
             $mail->bcc($copies);
         }
         $replyTo = app(StoreSettings::class)->get('general.email');
@@ -113,23 +119,19 @@ class StoreEmail extends Notification implements ShouldQueue
             $mail->replyTo($replyTo, commerce_store_name());
         }
 
-        return $this->attach($mail, $settings->attachments($this->key));
+        return $this->attach($mail, $this->files ?? $settings->attachments($this->key));
     }
 
-    /** @return array<string, mixed> what the views receive */
-    public function data(): array
+    /** @return array<string,mixed> */
+    public function replacements(?StockFacts $stock = null): array
     {
-        $settings = app(EmailSettings::class);
         $money = app(MoneyFormatter::class);
-        $states = $this->states();
-        $staff = $this->isStaff();
-        $stock = in_array($this->key, ['staff_low_stock', 'staff_out_of_stock'], true) && $this->variant !== null
-            ? StockFacts::for($this->variant, $this->context, $this->lang, pace: $this->key === 'staff_low_stock') : null;
         $payment = $this->pendingPayment();
         $instructions = (array) ($payment->instructions ?? []);
         $shipment = $this->context['shipment'] ?? null;
         $card = $this->context['gift_card'] ?? null;
-        $replace = [
+
+        return [
             'store' => commerce_store_name(),
             'number' => $this->order?->displayNumber() ?? '',
             'name' => $this->order->customer_name ?? $this->customer?->realName() ?? '',
@@ -163,6 +165,47 @@ class StoreEmail extends Notification implements ShouldQueue
             'who' => $this->key === 'staff_order_cancelled' ? (string) __('commerce::emails.staff_order_cancelled.by.'.$this->cancelledBy(), [], $this->lang) : '',
             'sender' => (string) ($this->context['confirmation']->sender_name ?? ''),
         ];
+    }
+
+    /** @var array<string,string|HtmlString> */
+    private array $overrides = [];
+
+    /** @var list<string>|null */
+    private ?array $files = null;
+
+    /**
+     * @param  array<string,string>  $copy
+     * @param  array<string,mixed>  $values
+     * @param  list<string>|null  $files
+     */
+    public function applyRule(array $copy, array $values, ?array $files): void
+    {
+        $this->files = $files;
+        $tags = [];
+        foreach ($values as $name => $value) {
+            $tags['{'.$name.'}'] = is_bool($value) ? ($value ? ($this->lang === 'id' ? 'Ya' : 'Yes') : ($this->lang === 'id' ? 'Tidak' : 'No')) : (string) $value;
+        }
+        foreach ($copy as $part => $text) {
+            $line = strtr($text, $tags);
+            $this->overrides[$part] = match ($part) {
+                'body' => MailText::rich(strtr(RichText::clean($text), array_map('e', $tags))),
+                'heading' => MailText::escape($line),
+                default => trim((string) preg_replace('/[\x00-\x1f\x7f]+/', ' ', $line)),
+            };
+        }
+    }
+
+    /** @return array<string, mixed> what the views receive */
+    public function data(): array
+    {
+        $settings = app(EmailSettings::class);
+        $states = $this->states();
+        $staff = $this->isStaff();
+        $stock = in_array($this->key, ['staff_low_stock', 'staff_out_of_stock'], true) && $this->variant !== null
+            ? StockFacts::for($this->variant, $this->context, $this->lang, pace: $this->key === 'staff_low_stock') : null;
+        $payment = $this->pendingPayment();
+        $instructions = (array) ($payment->instructions ?? []);
+        $replace = $this->replacements($stock);
         $text = fn (string $part): \Closure => fn (array $values): string => $settings->text($this->key, $part, $this->lang, $values, $states);
         $intro = MailText::fill($text('intro'), $replace);
         $preheader = MailText::fill($text('preheader'), $replace);
@@ -180,9 +223,9 @@ class StoreEmail extends Notification implements ShouldQueue
             'stock' => $stock,
             'payment' => $payment,
             // Markdown in the email: the values (a shopper's name…) can't add links or formatting (MailText).
-            'heading' => MailText::fill($text('heading'), $replace),
+            'heading' => $this->overrides['heading'] ?? MailText::fill($text('heading'), $replace),
             'greeting' => $staff ? null : $this->greeting(),
-            'intro' => $intro,
+            'intro' => $this->overrides['body'] ?? $intro,
             'action' => $this->action($settings, $replace, $states, $stock, $instructions),
             'secondary' => $this->secondary($settings, $replace, $states, $stock, $instructions),
             'help' => $staff ? null : self::help($this->lang),
@@ -193,7 +236,7 @@ class StoreEmail extends Notification implements ShouldQueue
             // next fact; else the opening line); whether a frame of the site's own (an override of emails/store,
             // Commerce::emailTemplate()) needs the old mail theme (Templates::legacyFrame()).
             'mailFrame' => app(MailFrames::class)->frame($this->lang),
-            'preheader' => MailText::plain((string) $preheader !== '' ? $preheader : $intro),
+            'preheader' => $this->overrides['preheader'] ?? MailText::plain((string) $preheader !== '' ? $preheader : $intro),
             'legacyFrame' => app(Templates::class)->legacyFrame(),
         ];
     }
