@@ -211,7 +211,8 @@ available. Set `APP_DEBUG=false` on public deployments.
 
 The notification integration needs `sunrice/notifications` 0.1 with the provider-only
 routing and custom delivery hooks, plus PHP's DOM extension. Until the first stable
-release, use the public repository once its integrated `main` branch is available.
+release, use the [public GitHub repository](https://github.com/Digital-Citra-Kreatif/sunrice-notifications).
+Its `main` branch has the Composer alias `0.1.x-dev`.
 Composer ignores repositories declared by dependencies, so add the repository and
 development stability flag to the host project before updating Commerce.
 
@@ -221,10 +222,25 @@ composer require 'sunrice/notifications:^0.1@dev' --no-update
 composer update sunrice/commerce sunrice/notifications --with-all-dependencies
 ```
 
-For a fresh host, require Commerce and Notifications together. The integrated branch must
-alias `dev-main` to `0.1.x-dev`. After a compatible 0.1 release, pin `^0.1` in both projects
-and remove the VCS entry once Packagist serves it. Validate a clean install without path
-repositories before releasing Commerce. Follow the [migration and tenant setup](emails.md#upgrade-and-deployment).
+For a fresh host, configure the repository first and require Commerce and
+`sunrice/notifications:^0.1@dev` together. Check the resolved Git reference with
+`composer show sunrice/notifications` and commit the host application's lock file.
+Follow the [migration and tenant setup](emails.md#upgrade-and-deployment).
+
+For a checkout of Commerce itself, use a temporary manifest to keep the package
+manifest free of application repositories. Run these commands in a clean checkout.
+
+```bash
+cp composer.json integration.json
+COMPOSER=integration.json composer config repositories.sunrice-notifications vcs https://github.com/Digital-Citra-Kreatif/sunrice-notifications.git
+COMPOSER=integration.json composer install --prefer-dist
+COMPOSER=integration.json composer show sunrice/notifications
+COMPOSER_PROCESS_TIMEOUT=0 composer test -- --parallel --processes=4
+```
+
+Keep `integration.json` and `integration.lock` out of version control. When a compatible
+0.1 release is on Packagist, change both requirements to `^0.1`, remove the temporary VCS
+configuration from hosts, CI and the browser test installer, and verify a clean install.
 
 Customers get order emails and sign-in codes by email, and nobody can check out without signing
 in, so configure a real mailer in `.env` (`MAIL_MAILER`, `MAIL_HOST`…). With the `log` mailer the
