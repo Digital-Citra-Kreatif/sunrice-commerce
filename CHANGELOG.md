@@ -16,6 +16,9 @@
   computer's. A webhook that was switched off after failures has a red label.
 - Long amounts fit their card in reports, "QRIS" keeps its capitals on the Payments page,
   and product import says "1 row can't be used".
+- A webhook's signing secret is shown once, after creating or renewing it, with a Copy button;
+  later its page shows the last four characters. **Renew** replaces the "New signing secret"
+  switch in the form. Existing webhooks keep their secret. Recent deliveries stand in a table.
 
 ## 0.6.154 (2026-12-24)
 

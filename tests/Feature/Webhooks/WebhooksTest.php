@@ -174,18 +174,62 @@ it('lets staff with the permission manage endpoints, with a generated secret', f
     $this->post('/admin/commerce/settings/webhooks', ['values' => ['name' => 'Warehouse', 'url' => 'https://hooks.example.test/w', 'events' => ['shipment.created'], 'active' => true]])->assertRedirect();
     $webhook = Webhook::query()->sole();
     expect($webhook->secret)->toStartWith('whsec_')->and($webhook->events)->toBe(['shipment.created']);
-    $this->get("/admin/commerce/settings/webhooks/{$webhook->id}/edit")->assertOk()->assertSee($webhook->secret);
-
-    $secret = $webhook->secret;
-    $this->put("/admin/commerce/settings/webhooks/{$webhook->id}", ['values' => ['name' => 'Warehouse', 'url' => 'https://hooks.example.test/w', 'events' => ['shipment.created'], 'active' => true, 'rotate_secret' => true]])->assertRedirect();
-    expect($webhook->fresh()->secret)->not->toBe($secret);
-
     config(['commerce.webhooks.allow_private' => false]);
     $this->put("/admin/commerce/settings/webhooks/{$webhook->id}", ['values' => ['name' => 'Warehouse', 'url' => 'https://10.0.0.5/w', 'events' => ['shipment.created'], 'active' => true]])
         ->assertSessionHasErrors('values.url');
 
     $this->delete("/admin/commerce/settings/webhooks/{$webhook->id}")->assertRedirect();
     expect(Webhook::query()->count())->toBe(0);
+});
+
+it('shows a signing secret once, after it is made or renewed', function () {
+    actingAsSuperAdmin();
+    $this->post('/admin/commerce/settings/webhooks', ['values' => ['name' => 'Warehouse', 'url' => 'https://hooks.example.test/w', 'events' => ['shipment.created'], 'active' => true]])->assertRedirect();
+    $webhook = Webhook::query()->sole();
+    $secret = $webhook->secret;
+    $page = "/admin/commerce/settings/webhooks/{$webhook->id}";
+    expect(json_encode(session()->all()))->not->toContain($secret);
+
+    // The page itself never holds it, not even right after creating: props stay in the browser's history.
+    $this->get("{$page}/edit")->assertOk()->assertDontSee($secret)
+        ->assertInertia(fn ($p) => $p->where('webhook.secret.ending', substr($secret, -4))->where('webhook.secret.unseen', true));
+    $this->postJson("{$page}/secret")->assertOk()->assertExactJson(['secret' => $secret])->assertHeader('Cache-Control', 'no-store, private');
+    $this->postJson("{$page}/secret")->assertGone()->assertDontSee($secret);
+    $this->get("{$page}/edit")->assertDontSee($secret)->assertInertia(fn ($p) => $p->where('webhook.secret.unseen', false));
+
+    // Saving the form keeps the secret.
+    $this->put($page, ['values' => ['name' => 'Warehouse 2', 'url' => 'https://hooks.example.test/w', 'events' => ['shipment.created'], 'active' => true]])->assertRedirect();
+    expect($webhook->fresh()->secret)->toBe($secret);
+
+    $new = $this->postJson("{$page}/secret/renew")->assertOk()->json('secret');
+    expect($new)->toStartWith('whsec_')->not->toBe($secret)->and($webhook->fresh()->secret)->toBe($new);
+    $this->postJson("{$page}/secret")->assertGone();
+    $this->get("{$page}/edit")->assertDontSee($new)->assertInertia(fn ($p) => $p->where('webhook.secret.ending', substr($new, -4)));
+    expect(json_encode(DB::table('sunrice_activity')->get()))->not->toContain($secret)->not->toContain($new);
+});
+
+it('keeps an unseen signing secret from other staff, and renewing from who may not manage webhooks', function () {
+    $webhook = webhookEndpoint(['order.placed']);
+    actingAsSuperAdmin();
+    $this->postJson("/admin/commerce/settings/webhooks/{$webhook->id}/secret")->assertGone();
+
+    actingAsUserWith(['commerce.dashboard.view'], 'viewer@example.test');
+    $this->postJson("/admin/commerce/settings/webhooks/{$webhook->id}/secret")->assertForbidden();
+    $this->postJson("/admin/commerce/settings/webhooks/{$webhook->id}/secret/renew")->assertForbidden();
+    expect($webhook->fresh()->secret)->toBe('whsec_test');
+});
+
+it('lists recent deliveries with what happened to them', function () {
+    $webhook = webhookEndpoint(['order.placed']);
+    placeWebhookOrder();
+    WebhookDelivery::query()->create(['uuid' => (string) Str::uuid(), 'webhook_id' => $webhook->id, 'event' => 'order.paid', 'payload' => [], 'status' => 'failed', 'attempts' => 7, 'response_status' => 503, 'error' => 'The endpoint answered 503.']);
+    actingAsSuperAdmin();
+
+    $this->get("/admin/commerce/settings/webhooks/{$webhook->id}/edit")->assertOk()->assertInertia(fn ($p) => $p
+        ->has('webhook.deliveries', 2)
+        ->where('webhook.deliveries.0.event', 'Order paid')->where('webhook.deliveries.0.status', 'Failed')
+        ->where('webhook.deliveries.0.detail', 'The endpoint answered 503.')->where('webhook.deliveries.0.attempts', 7)
+        ->where('webhook.deliveries.1.status', 'Delivered'));
 });
 
 it('prunes old deliveries', function () {

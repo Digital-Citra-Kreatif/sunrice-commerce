@@ -17,7 +17,8 @@ is paid, a warehouse when it is placed, an automation tool when stock runs out. 
 ## Endpoints
 
 Each endpoint has a name, a URL, the events it receives and a **signing secret** (`whsec_…`), made
-when it is saved and shown on its page. "New signing secret" replaces the secret; update the
+when it is saved and shown **once**, right after that: copy it to the receiving end then. Later its
+page shows only the last four characters. **Renew** makes a new secret, also shown once; update the
 receiving end right away, since deliveries are signed with the new one from then on.
 
 Deliveries need a queue worker (see [installation.md](installation.md#run-the-scheduler-and-a-queue-worker)):
@@ -111,6 +112,7 @@ for `commerce.webhooks.keep_days` (30) days; `commerce:prune` removes older ones
   refused when the endpoint is saved and again before each delivery, after the host is resolved;
   the delivery then connects to the address that was checked, so an endpoint can't reach the
   server's own network. `commerce.webhooks.allow_private` lifts this for development only.
-- The signing secret is stored encrypted and shown only to staff with `commerce.settings.webhooks`.
+- The signing secret is stored encrypted. Staff with `commerce.settings.webhooks` see it once, when it
+  is made or renewed; after that the server doesn't send it to the browser again.
 - Bodies hold customers' names, emails, phone numbers and addresses: send them only to systems you
   trust with that data.

@@ -170,6 +170,8 @@ Route::prefix('commerce')->name('commerce.')->withoutMiddleware(SubstituteBindin
         Route::post('settings/webhooks', [Admin\WebhooksController::class, 'store'])->name('settings.webhooks.store');
         Route::get('settings/webhooks/{webhook}/edit', [Admin\WebhooksController::class, 'edit'])->whereNumber('webhook')->name('settings.webhooks.edit');
         Route::put('settings/webhooks/{webhook}', [Admin\WebhooksController::class, 'update'])->whereNumber('webhook')->name('settings.webhooks.update');
+        Route::post('settings/webhooks/{webhook}/secret', [Admin\WebhooksController::class, 'secret'])->whereNumber('webhook')->name('settings.webhooks.secret');
+        Route::post('settings/webhooks/{webhook}/secret/renew', [Admin\WebhooksController::class, 'renewSecret'])->whereNumber('webhook')->name('settings.webhooks.secret.renew');
         Route::delete('settings/webhooks/{webhook}', [Admin\WebhooksController::class, 'destroy'])->whereNumber('webhook')->name('settings.webhooks.destroy');
         Route::get('settings/features', [Admin\FeaturesController::class, 'index'])->name('settings.features');
         Route::put('settings/features/{feature}', [Admin\FeaturesController::class, 'update'])->name('settings.features.update');
