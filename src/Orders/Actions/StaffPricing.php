@@ -24,7 +24,7 @@ use Sunrice\Commerce\Support\MoneyFormatter;
 class StaffPricing
 {
     /**
-     * @param  array<int, array{variant_id: int|string, quantity: int|string, unit_price?: int|string|null, item_id?: int|string|null, frozen?: int, frozen_source?: string, bundle?: array<int|string, int|string>|null}>  $lines
+     * @param  array<int, array{variant_id: int|string, quantity: int|string, unit_price?: int|string|null, item_id?: int|string|null, frozen?: int, frozen_source?: string|array{type: string, id?: int|string|null, label?: string|null}, bundle?: array<int|string, int|string>|null}>  $lines
      * @param  array{shipping?: array{label: string, cost: int}, discount?: array{label: string, amount: int}}  $overrides
      * @param  array<string, mixed>|null  $destination
      * @param  array<string, mixed>|null  $billing

@@ -246,3 +246,15 @@ it('says the limit on the product page and carries the allowance for the live su
         ->getContent();
     expect($html)->toContain('&quot;flash&quot;:{&quot;items&quot;:{&quot;'.$this->item->id.'&quot;:2}');
 });
+
+it('saves an edited order whose items were bought in a flash sale: they keep their price and their sale', function () {
+    $order = placeSplitMugs(3);
+    actingAsSuperAdmin();
+    $lines = $order->items->map(fn ($item) => ['item_id' => $item->id, 'variant_id' => $item->variant_id, 'quantity' => $item->unit_price === 20000 ? 1 : 2, 'unit_price' => null])->all();
+    $this->put("/admin/commerce/orders/{$order->id}", ['lines' => $lines])->assertRedirect()->assertSessionHasNoErrors();
+
+    $sale = $order->items()->where('unit_price', 20000)->sole();
+    expect($sale->quantity)->toBe(1)->and($sale->flash_sale_item_id)->toBe($this->item->id)
+        ->and($sale->price_source['type'])->toBe('flash_sale')
+        ->and($order->items()->where('unit_price', 50000)->sole()->flash_sale_item_id)->toBeNull();
+});

@@ -151,7 +151,8 @@ class CreateManualOrder
                 $order->forceFill(['expires_at' => $paid ? null : $deadline])->save();
             }
 
-            return $order;
+            // With the columns the database fills (nothing paid or refunded yet), for who hears about it.
+            return $order->refresh();
         });
 
         DB::afterCommit(fn () => OrderPlaced::dispatch($order));
