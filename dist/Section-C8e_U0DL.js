@@ -1,4 +1,4 @@
-import { m as c, R as g, c as t, J as u, y, d, t as i } from "./main-D4lGpoEA.js";
+import { m as c, R as g, c as t, J as u, y, d, t as i } from "./main-BpGCN7dO.js";
 function S({ section: e, sections: r, form: a, parent: n }) {
   const s = c.settingsSections()[e.key], [o, m] = g.useState(!1);
   return /* @__PURE__ */ t(
