@@ -44,7 +44,18 @@ test('an empty list names what it lists', () => {
 });
 
 test('the first column names the row: always shown, and the row itself is no link', () => {
-    assert.match(table, /column === props\.columns\[0\] \|\| shown\.includes/);
     assert.match(table, /props\.columns\.slice\(1\)\.map/);
     assert.doesNotMatch(table, /router\.visit\(href\)/);
+});
+
+test('a list shows the columns a person chose, and the trash all of its own', async () => {
+    const { shownColumns } = await lib('lib/table.ts');
+    const columns = ['number', 'customer', 'total'].map((key) => ({ key }));
+    const keys = (saved, chosen) => shownColumns(columns, saved, chosen).map((column) => column.key);
+    // The first column names the row: always there.
+    assert.deepEqual(keys(['total'], undefined), ['number', 'total']);
+    assert.deepEqual(keys(['total'], ['customer']), ['number', 'customer']);
+    // The trash offers no choice, whatever was hidden in the list before it.
+    assert.deepEqual(keys(undefined, ['number']), ['number', 'customer', 'total']);
+    assert.match(table, /shownColumns\(props\.columns, choosable \? props\.visibleColumns : undefined, chosen\)/);
 });

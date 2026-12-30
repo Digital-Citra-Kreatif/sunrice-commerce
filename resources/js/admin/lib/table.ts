@@ -27,3 +27,10 @@ export function cellText(value: unknown): string {
 
     return String(value);
 }
+
+/** The columns a list shows: those chosen here, else those saved; all of them on a page that offers no choice (the trash). The first names the row: always there. */
+export function shownColumns<C extends { key: string }>(columns: C[], saved: string[] | undefined, chosen: string[] | undefined): C[] {
+    const keys = saved && (chosen ?? saved);
+
+    return keys ? columns.filter((column, index) => index === 0 || keys.includes(column.key)) : columns;
+}

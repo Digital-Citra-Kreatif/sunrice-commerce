@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { inertia, panelLocale, t } from '../lib/sunrice';
-import { cellText, PER_PAGE, tableQuery, type TableMeta } from '../lib/table';
+import { cellText, PER_PAGE, shownColumns, tableQuery, type TableMeta } from '../lib/table';
 import { formatNumber } from '../lib/numbers';
 import { formatDateTime, storeTimeZone } from '../lib/dates';
 import { relativeDays } from '../lib/relative';
@@ -79,15 +79,15 @@ export function DataTable(props: DataTableProps) {
     const loading = useListLoading(props.only);
     // With visibleColumns, the user picks the columns (Columns menu), kept per user under tableKey. The first names the row: always there.
     const choosable = props.visibleColumns !== undefined && props.tableKey !== undefined;
-    const [shown, setShown] = React.useState<string[] | undefined>(props.visibleColumns);
+    const [chosen, setChosen] = React.useState<string[]>();
+    const columns = shownColumns(props.columns, choosable ? props.visibleColumns : undefined, chosen);
+    const isShown = (column: Column) => columns.includes(column);
     const preferences = useTablePreferences(props.tableKey ?? 'commerce-table', choosable ? { columns: props.visibleColumns } : null);
-    const isShown = (column: Column) => !shown || column === props.columns[0] || shown.includes(column.key);
     const toggleColumn = (key: string, on: boolean) => {
         const next = props.columns.filter((c) => (c.key === key ? on : isShown(c))).map((c) => c.key);
-        setShown(next);
+        setChosen(next);
         void preferences.setColumns(next);
     };
-    const columns = props.columns.filter(isShown);
     const trashed = props.trash?.on === true;
     const bulk = (props.bulkActions ?? []).length > 0 && props.bulkUrl !== undefined;
     const ids = rows.data.map((r) => r.id).filter((id): id is number | string => id !== undefined);
