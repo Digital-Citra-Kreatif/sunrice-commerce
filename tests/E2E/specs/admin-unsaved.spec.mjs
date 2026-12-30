@@ -7,8 +7,8 @@ const SKU = 'FS-CHR01-IVBO';
 test('an order, its note and its emails: nothing lost, nothing sent by accident', async ({ page, request }, testInfo) => {
     test.setTimeout(120_000);
     const email = shopper(testInfo, 'unsaved');
-    const mails = async () => (await (await request.get('/_e2e/mail', { params: { to: email } })).json());
-    const sent = async () => { const all = await mails(); return (all.data ?? all).length; };
+    // Payment link emails only: the order's own arrive in the meantime.
+    const sent = async () => (await (await request.get('/_e2e/mail', { params: { to: email } })).json()).filter((m) => /^Pay for your order/.test(m.subject)).length;
     const leaving = page.getByRole('alertdialog');
     const leave = () => page.locator('a[href$="/admin/commerce/orders"]:visible').first().click();
     await setVariant(request, SKU, { stock: 50 });
@@ -45,7 +45,6 @@ test('an order, its note and its emails: nothing lost, nothing sent by accident'
     await note.press('Control+s');
     await expect(timeline.filter({ hasText: 'Call before delivery' })).toBeVisible();
     await expect(note).toHaveValue('');
-    const before = await sent();
     await note.fill('Your order is packed');
     await page.getByRole('checkbox', { name: 'Send to the customer' }).click();
     await expect(page.getByRole('button', { name: 'Send note' })).toBeVisible();
@@ -65,11 +64,11 @@ test('an order, its note and its emails: nothing lost, nothing sent by accident'
     await expect(leaving).toContainText(`Rina Wulandari (${email})`);
     await leaving.getByRole('button', { name: 'Cancel' }).click();
     await expect(leaving).toBeHidden();
-    expect(await sent()).toBe(before);
+    expect(await sent()).toBe(0);
     await menu.click();
     await page.getByRole('menuitem', { name: 'Send payment link' }).click();
     await leaving.getByRole('button', { name: 'Send payment link' }).click();
-    await expect.poll(sent).toBe(before + 1);
+    await expect.poll(sent).toBe(1);
 
     // Editing its products: Ctrl+S saves, once, and leaving afterwards doesn't ask.
     await page.goto(`${orderUrl}/edit`);
