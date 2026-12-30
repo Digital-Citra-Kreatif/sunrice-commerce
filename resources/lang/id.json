@@ -2515,7 +2515,7 @@
     "option": "opsi",
     "days": "hari",
     "to": "sampai",
-    "Permanently delete :name?": "Hapus permanen :name?",
+    "Permanently delete :name?": "Hapus :name secara permanen?",
     "Clear filters": "Bersihkan filter",
     "Deleted": "Dihapus",
     "The trash is empty.": "Tempat sampah kosong.",
