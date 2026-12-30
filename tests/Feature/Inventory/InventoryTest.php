@@ -74,7 +74,9 @@ it('adjusts stock from the inventory page with permissions and history', functio
     $variant = Variant::factory()->tracked(3)->create();
     $user = actingAsUserWith(['commerce.inventory.view']);
 
-    $this->get('/admin/commerce/inventory')->assertOk();
+    // Long product names wrap, so the row's menu stays in view.
+    $this->get('/admin/commerce/inventory')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('columns', fn ($columns) => collect($columns)->firstWhere('key', 'product_title')['wrap'] === true));
     $this->post("/admin/commerce/inventory/{$variant->id}/adjust", ['mode' => 'add', 'quantity' => 5, 'reason' => 'manual'])->assertForbidden();
 
     $user->roles->first()->givePermissionTo('commerce.inventory.adjust');
