@@ -742,3 +742,13 @@ describe('Shop → Loyalty (tabs)', function () {
         $this->get('/admin/commerce')->assertInertia(fn ($p) => $p->where('navigation', fn ($nav) => ! collect($nav)->flatMap(fn ($g) => $g['items'])->contains('key', 'commerce-loyalty')));
     });
 });
+
+it('lists a dated loyalty rule in a column that lets the page name the zone', function () {
+    config(['commerce.timezone' => 'Asia/Jakarta']);
+    actingAsSuperAdmin();
+    loyaltyRule(['name' => 'Double points', 'type' => 'multiplier', 'multiplier' => 2, 'dates' => ['start' => '2026-10-19T14:30:00', 'end' => null]]);
+
+    $this->get('/admin/commerce/loyalty/earning')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('rules.rows.data.0.summary', fn ($line) => str_ends_with($line, '19 Oct 2026, 14:30'))
+        ->where('rules.columns', fn ($columns) => collect($columns)->firstWhere('key', 'summary')['type'] === 'datetime'));
+});

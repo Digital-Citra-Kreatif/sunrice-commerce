@@ -220,7 +220,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     )}
                 </>}
             >
-                {campaign.status === 'scheduled' && <StoreTimeNote className="cm:mt-1.5" />}
+                {['scheduled', 'missed'].includes(campaign.status) && <StoreTimeNote className="cm:mt-1.5" />}
             </PageHeader>
 
             {edit.notice(save)}

@@ -1,4 +1,4 @@
-import { i as A, u as H, m as M, j as c, c as e, P, t as a, d as U, b as l, S as E, n as Y, K as q, E as w, o as I, q as X, r as G, h as j, f as J, v as V, p as W } from "./main-CU0ioYBL.js";
+import { i as A, u as H, m as M, j as c, c as e, P, t as a, d as U, b as l, S as E, n as Y, K as q, E as w, o as I, q as X, r as G, h as j, f as J, v as V, p as W } from "./main-D4lGpoEA.js";
 const O = { pending: "warning", on_hold: "warning", processing: "info", completed: "ok", cancelled: "error", refunded: "neutral", failed: "error" }, D = (m) => /* @__PURE__ */ new Date(`${m}T00:00:00`), Q = (m) => D(m).toLocaleDateString(V(W()), { day: "numeric", month: "short" }), Z = new Intl.DateTimeFormat(V(W()), { day: "numeric", month: "short", year: "numeric" }), F = (m, s) => Z.formatRange(D(m), D(s));
 function ee({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: $, kpis: g, sales: k, topProducts: C, noResultSearches: b, todo: S, widgets: T, recentOrders: n }) {
   const { Card: t, CardContent: o, CardHeader: i, CardTitle: h, CardDescription: _, Button: f } = U, { Link: u } = A;
