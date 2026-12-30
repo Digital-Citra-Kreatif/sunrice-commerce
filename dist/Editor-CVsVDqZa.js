@@ -1,8 +1,8 @@
-import { R as i, t as e, j as c, d as ee, c as t, B as nt, i as le, u as ct, a as rt, b, e as at, g as st, P as it, F as oe, S as lt, k as ot, h as me, D as mt, G as dt, H as ut, x as Re, l as de, T as ht } from "./main-DvbFJ4f3.js";
-import { I as F } from "./InputError-CNu2jDo9.js";
-import { S as gt } from "./StoreTimeNote-BNJanFsg.js";
-import { u as pt } from "./following-CpO6FI5m.js";
-import { g as ft, u as vt, s as bt, M as xt, a as yt, d as je, b as ue, i as wt } from "./MissedNotice-Bm9nKhF8.js";
+import { R as i, t as e, j as c, d as ee, c as t, B as nt, i as le, u as ct, a as rt, b, e as at, g as st, P as it, F as oe, S as lt, k as ot, h as me, D as mt, G as dt, H as ut, x as Re, l as de, T as ht } from "./main-BaqK6El0.js";
+import { I as F } from "./InputError-VBm1Bjgk.js";
+import { S as gt } from "./StoreTimeNote-B2HdVQnR.js";
+import { u as pt } from "./following-TNj8dpGd.js";
+import { g as ft, u as vt, s as bt, M as xt, a as yt, d as je, b as ue, i as wt } from "./MissedNotice-zMCLK2mQ.js";
 function Nt({ tags: r, onPick: g }) {
   const { Card: _, CardContent: d, CardHeader: p, CardTitle: x, CardDescription: y } = ee, [D, $] = i.useState(null), [I, P] = i.useState(""), u = i.useRef(null);
   i.useEffect(() => () => {
@@ -205,7 +205,7 @@ function Et({ campaign: r, locales: g, mainLocale: _, rules: d, tags: p, trigger
           /* @__PURE__ */ t(m, { onClick: se, disabled: ne, children: ne ? e("Saving…") : e("Save") }),
           !v && /* @__PURE__ */ t(m, { variant: "default", disabled: !Te, title: Te ? void 0 : e("Save first"), onClick: () => M(!0), children: e("Send…") })
         ] }),
-        children: r.status === "scheduled" && /* @__PURE__ */ t(gt, { className: "cm:mt-1.5" })
+        children: ["scheduled", "missed"].includes(r.status) && /* @__PURE__ */ t(gt, { className: "cm:mt-1.5" })
       }
     ),
     J.notice(se),

@@ -51,7 +51,7 @@ class LoyaltyRulesController extends Controller
             'createLabel' => 'New rule',
             ...$this->tableProps('commerce-loyalty-rules', $table, [
                 new Column('name', 'Name', sortable: true),
-                new Column('summary', 'Earns'),
+                new Column('summary', 'Earns', type: 'datetime'),
                 new Column('priority', 'Priority', sortable: true, type: 'number'),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $rule) => $rule instanceof LoyaltyRule ? [

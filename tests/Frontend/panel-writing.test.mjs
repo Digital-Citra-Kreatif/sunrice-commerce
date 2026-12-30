@@ -32,3 +32,7 @@ test('staff never read a command to run', () => {
     // One word for the trash.
     assert.deepEqual(Object.values(lines).filter((text) => /(?<!tempat )\bsampah\b/i.test(text)), []);
 });
+
+test('a campaign that shows when it goes or was due names the store\'s zone', () => {
+    assert.match(source('pages/Marketing/Editor.tsx'), /\['scheduled', 'missed'\]\.includes\(campaign\.status\) && <StoreTimeNote/);
+});

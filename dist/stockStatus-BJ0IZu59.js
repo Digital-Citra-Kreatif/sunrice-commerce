@@ -1,4 +1,4 @@
-import { t as o } from "./main-DvbFJ4f3.js";
+import { t as o } from "./main-BaqK6El0.js";
 function c(t) {
   return { in_stock: o("In stock"), out_of_stock: o("Out of stock"), backorder: o("On backorder") }[t] ?? t.replace(/_/g, " ");
 }
