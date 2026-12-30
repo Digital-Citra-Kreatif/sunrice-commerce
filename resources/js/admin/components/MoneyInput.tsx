@@ -15,6 +15,7 @@ export function MoneyInput({
     invalid,
     symbol = false,
     describedBy,
+    label,
 }: {
     value: number | null | undefined;
     onChange: (value: number | null) => void;
@@ -24,6 +25,8 @@ export function MoneyInput({
     invalid?: boolean;
     symbol?: boolean;
     describedBy?: string;
+    /** Its name for screen readers, where no visible label points at it (a table's cell). */
+    label?: string;
 }) {
     const { Input } = ui;
     const display = (v: number | null | undefined) => (v === null || v === undefined ? '' : formatMoney(v).replace(/^[^\d-]+|[^\d]+$/g, ''));
@@ -39,6 +42,7 @@ export function MoneyInput({
     const input = (
         <Input
             id={id}
+            aria-label={label}
             inputMode="decimal"
             value={text}
             placeholder={placeholder}

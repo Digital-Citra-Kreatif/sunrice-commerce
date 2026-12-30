@@ -49,15 +49,15 @@ export function UnitInput({ id, value, onChange, unit, placeholder }: { id?: str
     );
 }
 
-export function TextInput({ id, value, onChange, placeholder, onBlur }: { id?: string; value: string | null; onChange: (v: string | null) => void; placeholder?: string; onBlur?: () => void }) {
+export function TextInput({ id, value, onChange, placeholder, onBlur, label }: { id?: string; label?: string; value: string | null; onChange: (v: string | null) => void; placeholder?: string; onBlur?: () => void }) {
     const { Input } = ui;
 
-    return <Input id={id} value={value ?? ''} placeholder={placeholder} onBlur={onBlur}
+    return <Input id={id} aria-label={label} value={value ?? ''} placeholder={placeholder} onBlur={onBlur}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value === '' ? null : e.target.value)} />;
 }
 
-export function Money({ id, value, onChange, nullable = true, placeholder }: { id?: string; value: number | null; onChange: (v: number | null) => void; nullable?: boolean; placeholder?: string }) {
-    return <MoneyInput id={id} value={value} allowNull={nullable} onChange={onChange} placeholder={placeholder} />;
+export function Money({ id, value, onChange, nullable = true, placeholder, label }: { id?: string; label?: string; value: number | null; onChange: (v: number | null) => void; nullable?: boolean; placeholder?: string }) {
+    return <MoneyInput id={id} label={label} value={value} allowNull={nullable} onChange={onChange} placeholder={placeholder} />;
 }
 
 export function Toggle({ id, label, checked, onChange, hint, disabled = false }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }) {

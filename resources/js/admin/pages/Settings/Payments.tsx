@@ -31,8 +31,8 @@ export default function Payments({ sections, methods, instanceTypes }: Props) {
                                     </div>
                                     <div className="cm:flex cm:items-center cm:gap-2">
                                         {!m.active && <StatusBadge>{t('Off')}</StatusBadge>}
-                                        <Button variant="ghost" size="sm" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(m.key, 'up')}>↑</Button>
-                                        <Button variant="ghost" size="sm" aria-label={t('Move down')} disabled={i === methods.length - 1} onClick={() => move(m.key, 'down')}>↓</Button>
+                                        <Button variant="ghost" size="sm" aria-label={t('Move :name up', { name: m.title })} disabled={i === 0} onClick={() => move(m.key, 'up')}>↑</Button>
+                                        <Button variant="ghost" size="sm" aria-label={t('Move :name down', { name: m.title })} disabled={i === methods.length - 1} onClick={() => move(m.key, 'down')}>↓</Button>
                                         <Switch checked={m.active} aria-label={t(':name active', { name: m.title })}
                                             onCheckedChange={(on: boolean) => router.put(adminUrl(`commerce/settings/payments/${m.key}/active`), { active: on }, { preserveScroll: true })} />
                                     </div>

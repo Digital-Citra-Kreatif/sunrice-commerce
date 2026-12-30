@@ -1,5 +1,5 @@
-import { d as P, u as T, a as u, t, R as p, j as n, b as e, P as E, c as g, r as R, i as b, v as U, q, S as B } from "./main-BcZ45yw3.js";
-import { D } from "./DataTable-Dtrnzuz1.js";
+import { d as P, u as T, a as u, t, R as p, j as n, b as e, P as E, c as g, q as R, i as b, r as U, o as q, S as B } from "./main-YsXNeseV.js";
+import { D } from "./DataTable-DaNUiNjI.js";
 const N = "commerce-loyalty-form", j = {
   earning: "What completed orders earn: the default rate, and rules for some products, dates or customer roles.",
   spending: "How customers use their points at checkout.",
@@ -8,7 +8,7 @@ const N = "commerce-loyalty-form", j = {
   customers: "What customers have to spend. Open one to see their history or add or take points.",
   "gift-cards": "Codes customers redeem for loyalty points in My Account → Points: bought with a gift card product, or made here."
 };
-function W({ tab: r, tabs: s, form: c, defaultRate: i, rules: l, check: m, emails: o, customers: h, giftCards: d }) {
+function W({ tab: r, tabs: s, form: c, defaultRate: i, rules: l, check: o, emails: m, customers: h, giftCards: d }) {
   const { Button: f } = g;
   P();
   const y = s.find((v) => v.key === r);
@@ -35,8 +35,8 @@ function W({ tab: r, tabs: s, form: c, defaultRate: i, rules: l, check: m, email
         description: t("Exceptions to the default rate (:rate): a rate rule gives the products it covers another rate; a multiplier rule (double points) multiplies what they earn. Of several rules of a kind, the highest priority wins.", { rate: i ?? "" })
       }
     ),
-    r === "earning" && m && /* @__PURE__ */ e(F, { url: m.url, roles: m.roles }),
-    r === "expiry" && o && o.length > 0 && /* @__PURE__ */ e(H, { emails: o }),
+    r === "earning" && o && /* @__PURE__ */ e(F, { url: o.url, roles: o.roles }),
+    r === "expiry" && m && m.length > 0 && /* @__PURE__ */ e(H, { emails: m }),
     r === "customers" && h && /* @__PURE__ */ e(k, { table: h, prop: "customers", searchPlaceholder: t("Search name or email…") })
   ] });
 }
@@ -65,37 +65,37 @@ function k({ table: r, prop: s, searchPlaceholder: c }) {
       ...r,
       only: [s, "flash", "errors"],
       searchPlaceholder: c,
-      rowHref: (m) => m.href ? u(m.href) : null,
+      rowHref: (o) => o.href ? u(o.href) : null,
       emptyAction: r.createUrl ? /* @__PURE__ */ e(i, { asChild: !0, variant: "outline", size: "sm", children: /* @__PURE__ */ e(l, { href: u(r.createUrl), children: r.createLabel ?? t("New") }) }) : void 0,
-      renderCell: (m, o) => o.type === "badge" && m[o.key] != null ? /* @__PURE__ */ e(B, { tone: m[`${o.key}_tone`] ?? "neutral", children: String(m[o.key]) }) : void 0
+      renderCell: (o, m) => m.type === "badge" && o[m.key] != null ? /* @__PURE__ */ e(B, { tone: o[`${m.key}_tone`] ?? "neutral", children: String(o[m.key]) }) : void 0
     }
   );
 }
 function w({ title: r, description: s, table: c, prop: i }) {
-  const { Button: l } = g, { Link: m } = b;
+  const { Button: l } = g, { Link: o } = b;
   return /* @__PURE__ */ n("section", { className: "cm:grid cm:gap-3", "aria-label": r, children: [
     /* @__PURE__ */ n("div", { className: "cm:flex cm:flex-wrap cm:items-end cm:justify-between cm:gap-3", children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:max-w-3xl cm:gap-1", children: [
         /* @__PURE__ */ e("h2", { className: "cm:text-base cm:font-semibold", children: r }),
         s && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-muted-foreground", children: s })
       ] }),
-      c.createUrl && /* @__PURE__ */ e(l, { asChild: !0, size: "sm", children: /* @__PURE__ */ e(m, { href: u(c.createUrl), children: c.createLabel ?? t("New") }) })
+      c.createUrl && /* @__PURE__ */ e(l, { asChild: !0, size: "sm", children: /* @__PURE__ */ e(o, { href: u(c.createUrl), children: c.createLabel ?? t("New") }) })
     ] }),
     /* @__PURE__ */ e(k, { table: c, prop: i })
   ] });
 }
 function C({ title: r, description: s, children: c }) {
-  const { Card: i, CardHeader: l, CardTitle: m, CardDescription: o, CardContent: h } = g;
+  const { Card: i, CardHeader: l, CardTitle: o, CardDescription: m, CardContent: h } = g;
   return /* @__PURE__ */ n(i, { children: [
     /* @__PURE__ */ n(l, { children: [
-      /* @__PURE__ */ e(m, { children: r }),
-      s && /* @__PURE__ */ e(o, { children: s })
+      /* @__PURE__ */ e(o, { children: r }),
+      s && /* @__PURE__ */ e(m, { children: s })
     ] }),
     /* @__PURE__ */ e(h, { children: c })
   ] });
 }
 function F({ url: r, roles: s }) {
-  const { Input: c, Label: i } = g, [l, m] = p.useState(""), [o, h] = p.useState(""), [d, f] = p.useState(null), [y, x] = p.useState(!1);
+  const { Input: c, Label: i } = g, [l, o] = p.useState(""), [m, h] = p.useState(""), [d, f] = p.useState(null), [y, x] = p.useState(!1);
   return p.useEffect(() => {
     const a = l.trim();
     if (a.length < 2) {
@@ -103,13 +103,13 @@ function F({ url: r, roles: s }) {
       return;
     }
     const v = new AbortController(), S = window.setTimeout(() => {
-      x(!0), q(`${u(r)}?${new URLSearchParams({ q: a, role: o })}`, { signal: v.signal }).then((L) => f(L.data)).catch(() => {
+      x(!0), q(`${u(r)}?${new URLSearchParams({ q: a, role: m })}`, { signal: v.signal }).then((L) => f(L.data)).catch(() => {
       }).finally(() => x(!1));
     }, 300);
     return () => {
       window.clearTimeout(S), v.abort();
     };
-  }, [l, o, r]), /* @__PURE__ */ e(C, { title: t("Check a product"), description: t("What a product earns today at its regular price, and which setting or rule decides it."), children: /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-4", children: [
+  }, [l, m, r]), /* @__PURE__ */ e(C, { title: t("Check a product"), description: t("What a product earns today at its regular price, and which setting or rule decides it."), children: /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-4", children: [
     /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-3 cm:sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]", children: [
       /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1.5", children: [
         /* @__PURE__ */ e(i, { htmlFor: "loyalty-check-q", children: t("Product") }),
@@ -121,7 +121,7 @@ function F({ url: r, roles: s }) {
             value: l,
             autoComplete: "off",
             placeholder: t("Search product name or SKU…"),
-            onChange: (a) => m(a.target.value)
+            onChange: (a) => o(a.target.value)
           }
         )
       ] }),
@@ -131,7 +131,7 @@ function F({ url: r, roles: s }) {
           "select",
           {
             id: "loyalty-check-role",
-            value: o,
+            value: m,
             onChange: (a) => h(a.target.value),
             className: "cm:h-9 cm:w-full cm:rounded-md cm:border cm:border-input cm:bg-transparent cm:px-3 cm:text-sm cm:shadow-xs cm:focus-visible:ring-[3px] cm:focus-visible:ring-ring/50 cm:focus-visible:outline-none cm:dark:bg-input/30",
             children: [

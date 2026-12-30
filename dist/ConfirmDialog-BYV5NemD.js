@@ -1,4 +1,4 @@
-import { R as r, t as f, b as s, c as k, j as d } from "./main-BcZ45yw3.js";
+import { R as r, t as f, b as s, c as k, j as d } from "./main-YsXNeseV.js";
 function E(t, e = {}) {
   if (typeof t != "string")
     return { ...e, ...t, title: t.title || e.title || "" };
@@ -63,5 +63,6 @@ function j() {
   return [D, O];
 }
 export {
+  B as f,
   j as u
 };

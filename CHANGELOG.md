@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Inventory: each row has a "…" menu with **Adjust stock** and **Edit product**, so stock can be
+  adjusted with the keyboard, and the product's name opens the product.
+- Tick boxes, Remove, Move up/down, and the quantity, price and SKU boxes in tables have the name
+  of what they act on for screen readers.
+
 ## 0.6.155 (2026-12-30)
 
 - Commerce now requires Account 0.3.16 or newer in 0.3 for the

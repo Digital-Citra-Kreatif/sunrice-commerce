@@ -3,7 +3,7 @@ import { inertia, t } from '../lib/sunrice';
 import { cellText, PER_PAGE, SEARCH_DEBOUNCE_MS, searchChange, tableQuery, type TableMeta } from '../lib/table';
 import { distinctBadges } from '../lib/orderBadges';
 import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, SearchIcon, XIcon } from './Icons';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, MoreHorizontalIcon, SearchIcon, XIcon } from './Icons';
 
 const { router, Link } = inertia;
 import * as Ui from '../shims/ui';
@@ -38,6 +38,8 @@ export interface DataTableProps {
     rowHref?: (row: any) => string | null; // eslint-disable-line @typescript-eslint/no-explicit-any
     onRowClick?: (row: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
     renderCell?: (row: any, column: Column) => React.ReactNode | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
+    /** The row's "…" menu, in a last column: links (`href`) and actions. No items: no menu. */
+    rowMenu?: (row: any) => Array<{ label: string; href?: string; onSelect?: () => void }>; // eslint-disable-line @typescript-eslint/no-explicit-any
     /** Under "Nothing here yet." when the list is empty and unfiltered (the page's New button). */
     emptyAction?: React.ReactNode;
     /** A table inside a bigger page (a voucher's codes): reload only these props when searching, filtering or paging. */
@@ -61,7 +63,7 @@ const INLINE_FILTERS = 3;
 export function DataTable(props: DataTableProps) {
     const { Input, Button, Card, Checkbox, Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
         Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
-        DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuCheckboxItem,
+        DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuItem,
         Popover, PopoverTrigger, PopoverContent } = ui;
     const { meta, rows } = props;
     const [search, setSearch] = React.useState(meta.search ?? '');
@@ -128,7 +130,11 @@ export function DataTable(props: DataTableProps) {
             </SelectContent>
         </Select>
     );
-    const span = columns.length + (bulk ? 1 : 0);
+    // What a row is called in its controls' names: its first column, whichever columns are shown.
+    const nameOf = (row: Row) => cellText(row[props.columns[0]!.key]);
+    const menus = rows.data.map((row) => props.rowMenu?.(row) ?? []);
+    const hasMenus = menus.some((items) => items.length > 0);
+    const span = columns.length + (bulk ? 1 : 0) + (hasMenus ? 1 : 0);
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-4">
@@ -229,6 +235,7 @@ export function DataTable(props: DataTableProps) {
                                         ) : column.label}
                                     </TableHead>
                                 ))}
+                                {hasMenus && <TableHead className="cm:w-8"><span className="cm:sr-only">{t('Actions')}</span></TableHead>}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -249,12 +256,12 @@ export function DataTable(props: DataTableProps) {
                                         className={[open ? 'cm:cursor-pointer' : '', props.rowClassName?.(row) ?? ''].join(' ').trim() || undefined}
                                         onClick={open ? (e: React.MouseEvent) => {
                                             // Links, buttons and checkboxes inside the row do their own thing.
-                                            if ((e.target as HTMLElement).closest('a, button, input, label, [role="checkbox"]')) return;
+                                            if ((e.target as HTMLElement).closest('a, button, input, label, [role="checkbox"], [role="menu"]')) return;
                                             open();
                                         } : undefined}>
                                         {bulk && (
                                             <TableCell>
-                                                {id !== undefined && <Checkbox aria-label={t('Select row')} checked={selected.includes(id)}
+                                                {id !== undefined && <Checkbox aria-label={t('Select :name', { name: nameOf(row) })} checked={selected.includes(id)}
                                                     onCheckedChange={(on: boolean) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)))} />}
                                             </TableCell>
                                         )}
@@ -276,6 +283,22 @@ export function DataTable(props: DataTableProps) {
                                                 </TableCell>
                                             );
                                         })}
+                                        {hasMenus && (
+                                            <TableCell>
+                                                {menus[index]!.length > 0 && (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button type="button" variant="ghost" size="icon" className="cm:size-8" aria-label={t('Actions for :title', { title: nameOf(row) })}><MoreHorizontalIcon /></Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            {menus[index]!.map((item) => item.href
+                                                                ? <DropdownMenuItem key={item.label} asChild><Link href={item.href}>{item.label}</Link></DropdownMenuItem>
+                                                                : <DropdownMenuItem key={item.label} onSelect={item.onSelect}>{item.label}</DropdownMenuItem>)}
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                )}
+                                            </TableCell>
+                                        )}
                                     </TableRow>
                                 );
                             })}

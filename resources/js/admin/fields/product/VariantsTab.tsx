@@ -163,22 +163,23 @@ export function VariantsTab(tab: TabProps) {
                             <TableBody>
                                 {value.variants.map((variant, i) => {
                                     const stock = live?.variants[variant.id];
+                                    const name = variantTitle(value.options, variant, termTitles);
 
                                     return (
                                         <React.Fragment key={variant.id}>
                                             <TableRow className={variant.active ? '' : 'cm:opacity-60'}>
-                                                <TableCell className="cm:font-medium cm:whitespace-nowrap">{variantTitle(value.options, variant, termTitles)}</TableCell>
-                                                <TableCell className="cm:min-w-36"><SkuInput value={variant.sku} entryId={entryId} onChange={(sku) => updateVariant(i, { sku })} /></TableCell>
-                                                <TableCell className="cm:min-w-32"><Money value={variant.price} placeholder={t('On request')} onChange={(price) => updateVariant(i, { price })} /></TableCell>
-                                                <TableCell className="cm:min-w-32"><Money value={variant.compare_at_price} onChange={(compare_at_price) => updateVariant(i, { compare_at_price })} /></TableCell>
+                                                <TableCell className="cm:font-medium cm:whitespace-nowrap">{name}</TableCell>
+                                                <TableCell className="cm:min-w-36"><SkuInput label={t('SKU of :name', { name })} value={variant.sku} entryId={entryId} onChange={(sku) => updateVariant(i, { sku })} /></TableCell>
+                                                <TableCell className="cm:min-w-32"><Money label={t('Price of :name', { name })} value={variant.price} placeholder={t('On request')} onChange={(price) => updateVariant(i, { price })} /></TableCell>
+                                                <TableCell className="cm:min-w-32"><Money label={t('Compare-at price of :name', { name })} value={variant.compare_at_price} onChange={(compare_at_price) => updateVariant(i, { compare_at_price })} /></TableCell>
                                                 {config.features.inventory && (
                                                     <TableCell className="cm:whitespace-nowrap cm:text-sm">
                                                         {variant.track_stock ? (stock?.stock_quantity ?? variant.initial_stock ?? 0) : <StatusBadge>{variant.stock_status.replace('_', ' ')}</StatusBadge>}
                                                     </TableCell>
                                                 )}
-                                                <TableCell><Switch checked={variant.active} aria-label={t('Sell this variant')} onCheckedChange={(active: boolean) => updateVariant(i, { active })} /></TableCell>
+                                                <TableCell><Switch checked={variant.active} aria-label={t('Sell :name', { name })} onCheckedChange={(active: boolean) => updateVariant(i, { active })} /></TableCell>
                                                 <TableCell>
-                                                    <Button type="button" variant="ghost" size="sm" aria-expanded={open === variant.id} onClick={() => setOpen(open === variant.id ? null : variant.id)}>
+                                                    <Button type="button" variant="ghost" size="sm" aria-expanded={open === variant.id} aria-label={open === variant.id ? t('Close :name', { name }) : t('More about :name', { name })} onClick={() => setOpen(open === variant.id ? null : variant.id)}>
                                                         {open === variant.id ? t('Close') : t('More')}
                                                     </Button>
                                                 </TableCell>

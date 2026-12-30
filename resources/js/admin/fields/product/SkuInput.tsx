@@ -2,7 +2,7 @@ import { React, adminUrl, fetchJson, t } from '../../lib/sunrice';
 import { TextInput } from './controls';
 
 /** A SKU field that checks, when left, whether another product uses it. */
-export function SkuInput({ id, value, onChange, entryId }: { id?: string; value: string | null; onChange: (v: string | null) => void; entryId: number | null }) {
+export function SkuInput({ id, value, onChange, entryId, label }: { id?: string; label?: string; value: string | null; onChange: (v: string | null) => void; entryId: number | null }) {
     const [taken, setTaken] = React.useState<string | null>(null);
     const check = () => {
         if (!value) return setTaken(null);
@@ -14,7 +14,7 @@ export function SkuInput({ id, value, onChange, entryId }: { id?: string; value:
 
     return (
         <div className="cm:grid cm:gap-1">
-            <TextInput id={id} value={value} onChange={(v) => { setTaken(null); onChange(v); }} onBlur={check} />
+            <TextInput id={id} label={label} value={value} onChange={(v) => { setTaken(null); onChange(v); }} onBlur={check} />
             {taken && <p className="cm:text-xs cm:text-destructive">{t('Already used by :product.', { product: taken })}</p>}
         </div>
     );
