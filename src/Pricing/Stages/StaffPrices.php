@@ -26,7 +26,9 @@ class StaffPrices implements CalculationStage
             $price = max(0, (int) $line->meta['unit_price']);
             $line->regularUnitPrice = max($line->regularUnitPrice, $price);
             $line->unitPrice = $price;
-            $line->priceSource = ['type' => (string) ($line->meta['price_source'] ?? 'manual')];
+            // A kept price keeps where it came from, a flash sale with its item.
+            $source = $line->meta['price_source'] ?? 'manual';
+            $line->priceSource = is_array($source) ? $source : ['type' => (string) $source];
             $line->onSale = false;
         }
     }

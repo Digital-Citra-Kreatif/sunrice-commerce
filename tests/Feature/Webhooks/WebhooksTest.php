@@ -72,6 +72,17 @@ it('sends a signed JSON body for each event an endpoint listens to', function ()
     });
 });
 
+it('sends an order made by staff, with nothing paid or refunded yet', function () {
+    $hook = webhookEndpoint(['order.placed']);
+    actingAsSuperAdmin();
+    $this->post('/admin/commerce/orders', ['email' => 'rina@example.com', 'name' => 'Rina', 'lines' => [['variant_id' => $this->mug->id, 'quantity' => 1]],
+        'payment_status' => 'unpaid'])->assertRedirect()->assertSessionHasNoErrors();
+
+    $order = $hook->deliveries()->sole()->payload['data']['order'];
+    expect(Order::query()->sole()->channel)->toBe('admin')
+        ->and($order['paid']['amount'])->toBe(0)->and($order['refunded']['amount'])->toBe(0);
+});
+
 it('sends nothing to endpoints that are off or listen to other events, or while the module is off', function () {
     webhookEndpoint(['order.completed']);
     webhookEndpoint(['order.placed'], ['active' => false]);

@@ -69,6 +69,13 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
     useUnsavedChanges(form.isDirty, save);
     const [confirm, confirmDialog] = useConfirm();
     const post = (path: string) => router.post(adminUrl(`${base}/${path}`), {}, { preserveScroll: true });
+    const contact = customer.name ? `${customer.name} (${customer.email})` : customer.email;
+    const sendPasswordReset = async () => {
+        if (await confirm({ title: t('Are you sure?'), description: t('Email :customer a link to choose a new password?', { customer: contact }), confirmLabel: t('Send the link') })) post('password-reset');
+    };
+    const markVerified = async () => {
+        if (await confirm({ title: t('Are you sure?'), description: t('Mark the email of :customer as verified? Only do this when you know the address is theirs: the welcome email goes there, and past orders made with it join their account.', { customer: contact }), confirmLabel: t('Mark email verified') })) post('verify');
+    };
     const copy = (text: string) => { void navigator.clipboard?.writeText(text).then(() => toast.success(t('Copied'))); };
     const label = (role: string) => roleLabels?.[role] ?? role;
     const tiers = (account?.roles ?? []).filter((role) => roleOptions.includes(role));
@@ -76,8 +83,8 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
     const menu: HeaderMenuItem[] = [
         ...(orders && orders.total > 0 ? [{ label: t('View all orders'), href: adminUrl(orders.url) }] : []),
         ...(loyalty ? [{ label: t('Adjust points'), href: adminUrl(loyalty.url) }] : []),
-        ...(account && can.edit ? [{ label: t('Send a password reset link'), onSelect: () => post('password-reset') }] : []),
-        ...(account && can.edit && !account.email_verified ? [{ label: t('Mark email verified'), onSelect: () => post('verify') }] : []),
+        ...(account && can.edit ? [{ label: t('Send a password reset link'), onSelect: sendPasswordReset }] : []),
+        ...(account && can.edit && !account.email_verified ? [{ label: t('Mark email verified'), onSelect: markVerified }] : []),
         ...(can.delete && !customer.anonymized ? [{ label: t('Remove personal data…'), destructive: true, group: t('Delete'), onSelect: async () => {
             if (await confirm({ title: t('Remove this customer\'s personal data?'), description: t('Name, email, phone and addresses are deleted; orders keep their amounts. This can\'t be undone.'), confirmLabel: t('Remove for good'), destructive: true })) post('anonymize');
         } }] : []),
@@ -302,8 +309,8 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                                 </dl>
                                 {can.edit && (
                                     <div className="cm:mt-4 cm:flex cm:flex-wrap cm:gap-2">
-                                        <Button type="button" variant="outline" size="sm" onClick={() => post('password-reset')}>{t('Send a password reset link')}</Button>
-                                        {!account.email_verified && <Button type="button" variant="outline" size="sm" onClick={() => post('verify')}>{t('Mark email verified')}</Button>}
+                                        <Button type="button" variant="outline" size="sm" onClick={sendPasswordReset}>{t('Send a password reset link')}</Button>
+                                        {!account.email_verified && <Button type="button" variant="outline" size="sm" onClick={markVerified}>{t('Mark email verified')}</Button>}
                                     </div>
                                 )}
                             </AdminCard>

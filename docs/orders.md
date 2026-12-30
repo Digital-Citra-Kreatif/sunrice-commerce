@@ -228,6 +228,11 @@ Actions, each with its permission:
 | Price a quote | `commerce.quotes.respond` | Requested or Quoted quotes. |
 | Preview as customer (⋮ menu) | `commerce.orders.view` | Always. Opens the customer's own order page, read-only: see [Staff preview](#staff-preview). |
 
+Send payment link, Mark ready for pickup, Mark completed and a download's Resend and Revoke ask
+first, naming the customer. An unsent note, and unsaved changes in the order and quote editors, are
+asked about before leaving. Ctrl/Cmd+S adds an internal note and saves an edit; it never places an
+order, sends a quote or note, or tells the customer about a change.
+
 ## Manual orders
 
 Staff create an order for a customer, for example from a chat (`commerce.orders.create`,

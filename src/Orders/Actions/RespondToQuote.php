@@ -28,7 +28,7 @@ class RespondToQuote
     public function __construct(protected StaffPricing $pricing, protected OrderStateMachine $states, protected Timeline $timeline) {}
 
     /**
-     * @param  array<int, array{variant_id: int|string, quantity: int|string, unit_price?: int|string|null, item_id?: int|string|null, frozen?: int, frozen_source?: string}>  $lines
+     * @param  array<int, array{variant_id: int|string, quantity: int|string, unit_price?: int|string|null, item_id?: int|string|null, frozen?: int, frozen_source?: string|array{type: string, id?: int|string|null, label?: string|null}}>  $lines
      * @param  array{label: string, cost: int}|null  $shipping
      * @param  array{label: string, amount: int}|null  $discount
      *
@@ -54,7 +54,7 @@ class RespondToQuote
                 if ($item !== null && ! isset($line['unit_price'])) {
                     $line['variant_id'] = (int) $item->variant_id;
                     $line['frozen'] = $item->unit_price;
-                    $line['frozen_source'] = $item->price_source['type'] ?? 'base';
+                    $line['frozen_source'] = $item->price_source ?? 'base';
                 }
             }
             unset($line);

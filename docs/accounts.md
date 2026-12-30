@@ -260,7 +260,8 @@ only with its permission). Below it:
 - **Addresses**: saved addresses with their default labels and a link to the map pin, read-only.
 - **Cart and wishlist**: what's in their active cart and the 6 newest wishlist items.
 - **Profile** (name, phone, marketing consent, staff note) and **Customer roles**, saved with one
-  Save button; leaving with unsaved changes asks first.
+  Save button; leaving with unsaved changes asks first. Sending a password reset link and marking
+  the email verified ask first too.
 - **Account**: email verified (with the date), created, last sign-in (with how: password, emailed
   code, Google…) and the ways they can sign in. The last sign-in is kept on the customer record
   (`meta.last_sign_in`, `Customers\Listeners\RecordLastSignIn`) from Commerce 0.6.115 on: older

@@ -22,6 +22,7 @@ type Preview = { lines: Array<{ variant_id: number; unit_price_formatted: string
 /** Shop → Orders → New order, and editing an unpaid order's lines. */
 export default function OrderEditor({ mode, order, paymentMethods, canOverride, canMarkPaid = false, variantsUrl, previewUrl, submitUrl }: Props) {
     const { Card, CardContent, CardHeader, CardTitle, Button, Input, Label, Checkbox, Textarea } = ui;
+    const useUnsavedChanges = (ui as unknown as { useUnsavedChanges: (dirty: boolean, save?: () => void) => void }).useUnsavedChanges;
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Orders'), href: adminUrl('commerce/orders') },
         ...(order ? [{ label: order.number, href: adminUrl(`commerce/orders/${order.id}`) }] : []), { label: mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote') : t('Edit items') }]);
@@ -67,20 +68,27 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
         setResults([]);
     };
     const setLine = (index: number, patch: Partial<Line>) => form.setData('lines', form.data.lines.map((l, i) => (i === index ? { ...l, ...patch } : l)));
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
+    // Set at once (processing follows only when the request starts), so one order or quote is sent once.
+    const sending = React.useRef(false);
+    const save = () => {
+        if (sending.current || form.data.lines.length === 0) return;
+        sending.current = true;
         form.transform((data: typeof form.data) => {
             const payload = { ...data, lines: data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })) } as Record<string, unknown>;
             // A discount by hand needs the permission; shipping may be set by anyone, not below the store's cheapest rate.
             if (!canOverride) delete payload.discount;
             return payload;
         });
-        mode === 'create' ? form.post(adminUrl(submitUrl)) : form.put(adminUrl(submitUrl));
+        const options = { onFinish: () => { sending.current = false; } };
+        mode === 'create' ? form.post(adminUrl(submitUrl), options) : form.put(adminUrl(submitUrl), options);
     };
+    // Ctrl/Cmd+S only saves: placing an order, sending a quote and telling the customer take the button.
+    const onlySaves = mode === 'quote' ? !form.data.send : mode === 'edit' && !form.data.notify;
+    useUnsavedChanges(form.isDirty, onlySaves ? save : undefined);
     const priceOf = (variantId: number) => preview?.lines.find((l) => l.variant_id === variantId);
 
     return (
-        <form onSubmit={submit} className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl">
+        <form onSubmit={(e: React.FormEvent) => { e.preventDefault(); save(); }} className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl">
             <PageHeader title={mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote :number', { number: order?.number ?? '' }) : t('Edit :number', { number: order?.number ?? '' })}
                 description={mode === 'edit' ? t('Existing lines keep their price; new lines use today\'s price. The stock difference is reserved or given back.')
                     : mode === 'quote' ? t('For :customer. Set the prices, shipping and discount, then send it.', { customer: order?.customer ?? '' }) : t('An order for a customer, from a chat or a call.')} />

@@ -72,6 +72,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
         { label: campaign.id ? campaign.name : t('New') },
     ]);
 
+    const useUnsavedChanges = (ui as unknown as { useUnsavedChanges: (dirty: boolean, save?: () => void) => void }).useUnsavedChanges;
     const form = inertia.useForm({
         name: campaign.name,
         trigger: campaign.trigger ?? '',
@@ -134,14 +135,19 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     const side = React.useRef<HTMLDivElement>(null);
     const sideSticks = useFitsViewport(side, SIDE_TOP);
 
+    // Set at once (processing follows only when the request starts), so two quick saves make one campaign.
+    const sending = React.useRef(false);
     const save = () => {
-        const options = { preserveScroll: true, onError: () => toast.error(t('Check the highlighted fields.')) };
+        if (sending.current) return;
+        sending.current = true;
+        const options = { preserveScroll: true, onError: () => toast.error(t('Check the highlighted fields.')), onFinish: () => { sending.current = false; } };
         if (campaign.id) {
             form.put(adminUrl(`commerce/marketing/${campaign.id}`), options);
         } else {
             form.post(adminUrl(automation ? 'commerce/marketing/automations' : 'commerce/marketing/campaigns'), options);
         }
     };
+    useUnsavedChanges(isDirty, save);
 
     const draftPayload = () => ({ content: data.content, audience: data.audience, voucher_code: data.voucher_code, locale, trigger: automation ? data.trigger : undefined });
     const loadPreview = () => {
@@ -452,7 +458,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
 
                     {campaign.id && (
                         <div className="cm:flex cm:flex-wrap cm:gap-2">
-                            <Button type="button" variant="ghost" size="sm" onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/duplicate`))}>{t('Duplicate')}</Button>
+                            <Button type="button" variant="ghost" size="sm" disabled={isDirty} title={isDirty ? t('Save first') : undefined} onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/duplicate`))}>{t('Duplicate')}</Button>
                             <Button type="button" variant="ghost" size="sm" className="cm:text-destructive"
                                 onClick={async () => {
                                     if (await confirm({ title: t('Delete ":name"?', { name: campaign.name }), description: t('Its results go too. This can\'t be undone.'), confirmLabel: t('Delete'), destructive: true })) router.delete(adminUrl(`commerce/marketing/${campaign.id}`));
