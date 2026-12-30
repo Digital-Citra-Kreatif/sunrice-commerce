@@ -12,7 +12,7 @@ const load = async (path) => {
 };
 const { tableQuery, cellText } = await load('table.ts');
 const { optionsOf, errorsUnder, numberValue, isShown, selectValue, fromSelect, toSelect, summaryValues, words } = await load('fields.ts');
-const { toLocal, fromLocal, formatDateTime, formatDate, otherStoreTime, setStoreTimeZone } = await load('dates.ts');
+const { toLocal, fromLocal, formatDateTime, formatDate, otherStoreTime, sameClock, setStoreTimeZone } = await load('dates.ts');
 
 const meta = { search: 'mug', sort: 'code', direction: 'asc', filters: { kind: 'code', empty: '' }, perPage: 25 };
 
@@ -184,6 +184,9 @@ test('shows admin times in the store\'s zone not the device\'s, as a date and a 
     assert.equal(otherStoreTime('Asia/Jakarta'), null);
     assert.equal(otherStoreTime('Asia/Pontianak'), null);
     assert.deepEqual(otherStoreTime('Europe/Paris'), { city: 'Jakarta', label: 'WIB' });
+    // Morocco moves its clock for Ramadan only: the same in January and July, not in between.
+    assert.equal(sameClock('Africa/Casablanca', 'Africa/Lagos', 2026), false);
+    assert.equal(sameClock('Asia/Jakarta', 'Asia/Pontianak', 2026), true);
     assert.equal(formatDateTime(null), '—');
     assert.equal(toLocal('2026-12-13T15:00:00Z', 'Asia/Jakarta'), '2026-12-13T22:00');
     setStoreTimeZone();

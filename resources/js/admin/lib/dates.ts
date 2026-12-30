@@ -75,11 +75,12 @@ export function storeTimeZone(): string | undefined {
     return store.timeZone;
 }
 
-/** Whether two zones always read the same clock (Asia/Jakarta and Asia/Pontianak do), checked in January and July. */
+/** Whether two zones read the same clock all year (Asia/Jakarta and Asia/Pontianak do), checked every week: some move theirs for a month only. */
 export function sameClock(a: string, b: string, year = new Date().getFullYear()): boolean {
-    const clock = (timeZone: string, month: number) => new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'short', timeStyle: 'short' }).format(Date.UTC(year, month, 15, 12));
+    if (a === b) return true;
+    const [one, other] = [a, b].map((timeZone) => new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'short', timeStyle: 'short' }));
 
-    return a === b || [0, 6].every((month) => clock(a, month) === clock(b, month));
+    return Array.from({ length: 53 }, (_, week) => Date.UTC(year, 0, 1 + week * 7, 12)).every((at) => one.format(at) === other.format(at));
 }
 
 /** The store's zone for people when the device's own clock differs: { city: "Jakarta", label: "WIB" }; null when both read the same. */

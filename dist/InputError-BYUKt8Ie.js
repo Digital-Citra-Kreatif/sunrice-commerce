@@ -1,4 +1,4 @@
-import { c } from "./main-BaqK6El0.js";
+import { c } from "./main-B3DbN54_.js";
 function n({ message: r, id: t }) {
   return r ? /* @__PURE__ */ c("p", { id: t, className: "cm:text-sm cm:text-destructive", children: r }) : null;
 }

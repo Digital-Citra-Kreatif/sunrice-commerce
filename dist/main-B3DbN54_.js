@@ -8,7 +8,7 @@ function Xe() {
 }
 const Ne = " ";
 function re(e, t = Y) {
-  const n = e < 0, c = Math.abs(Math.round(e)), s = 10 ** t.decimals, i = Math.floor(c / s).toString().replace(/\B(?=(\d{3})+(?!\d))/g, t.thousands), o = t.decimals > 0 ? t.decimal + String(c % s).padStart(t.decimals, "0") : "", p = i + o, l = t.space ? Ne : "", d = t.position === "left" ? `${t.symbol}${l}${p}` : `${p}${l}${t.symbol}`;
+  const n = e < 0, c = Math.abs(Math.round(e)), s = 10 ** t.decimals, a = Math.floor(c / s).toString().replace(/\B(?=(\d{3})+(?!\d))/g, t.thousands), o = t.decimals > 0 ? t.decimal + String(c % s).padStart(t.decimals, "0") : "", p = a + o, l = t.space ? Ne : "", d = t.position === "left" ? `${t.symbol}${l}${p}` : `${p}${l}${t.symbol}`;
   return n ? `-${d}` : d;
 }
 const Ye = new Intl.NumberFormat(typeof document < "u" && document.documentElement.lang !== "" ? document.documentElement.lang : void 0, { notation: "compact", maximumFractionDigits: 2 });
@@ -23,10 +23,10 @@ function ke(e, t = Y) {
   let n = e.replace(t.symbol, "").replace(/\s/g, "");
   const c = n.startsWith("-");
   n = n.replace(/^-/, "").split(t.thousands).join("");
-  const [s, i = ""] = n.split(t.decimal);
-  if (!/^\d*$/.test(s) || !/^\d*$/.test(i) || s + i === "")
+  const [s, a = ""] = n.split(t.decimal);
+  if (!/^\d*$/.test(s) || !/^\d*$/.test(a) || s + a === "")
     return null;
-  const o = Number(s || "0") * 10 ** t.decimals + Number(i.padEnd(t.decimals, "0").slice(0, t.decimals) || "0");
+  const o = Number(s || "0") * 10 ** t.decimals + Number(a.padEnd(t.decimals, "0").slice(0, t.decimals) || "0");
   return c ? -o : o;
 }
 const W = {
@@ -73,7 +73,7 @@ function Je() {
 const k = globalThis.Sunrice?.modules?.react;
 if (!k)
   throw new Error("[commerce] This script needs the Sunrice admin panel (window.Sunrice.modules is missing).");
-const et = k.Activity, tt = k.Children, nt = k.Component, rt = k.Fragment, ct = k.Profiler, st = k.PureComponent, ot = k.StrictMode, at = k.Suspense, it = k.ViewTransition, lt = k.act, mt = k.addTransitionType, dt = k.cache, ut = k.cacheSignal, pt = k.captureOwnerStack, gt = k.cloneElement, ht = k.createContext, ft = k.createElement, bt = k.createRef, yt = k.forwardRef, vt = k.isValidElement, xt = k.lazy, Ct = k.memo, wt = k.startTransition, St = k.unstable_useCacheRefresh, Nt = k.use, kt = k.useActionState, Tt = k.useCallback, $t = k.useContext, Mt = k.useDebugValue, Et = k.useDeferredValue, _t = k.useEffect, Dt = k.useEffectEvent, Lt = k.useId, Pt = k.useImperativeHandle, It = k.useInsertionEffect, At = k.useLayoutEffect, Ft = k.useMemo, Rt = k.useOptimistic, Ot = k.useReducer, ae = k.useRef, me = k.useState, jt = k.useSyncExternalStore, zt = k.useTransition, Vt = k.version, Ht = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const et = k.Activity, tt = k.Children, nt = k.Component, rt = k.Fragment, ct = k.Profiler, st = k.PureComponent, ot = k.StrictMode, at = k.Suspense, it = k.ViewTransition, lt = k.act, mt = k.addTransitionType, dt = k.cache, ut = k.cacheSignal, pt = k.captureOwnerStack, ht = k.cloneElement, gt = k.createContext, ft = k.createElement, bt = k.createRef, yt = k.forwardRef, vt = k.isValidElement, xt = k.lazy, Ct = k.memo, wt = k.startTransition, St = k.unstable_useCacheRefresh, Nt = k.use, kt = k.useActionState, Tt = k.useCallback, $t = k.useContext, Mt = k.useDebugValue, Et = k.useDeferredValue, _t = k.useEffect, Dt = k.useEffectEvent, Lt = k.useId, Pt = k.useImperativeHandle, It = k.useInsertionEffect, At = k.useLayoutEffect, Ft = k.useMemo, Rt = k.useOptimistic, Ot = k.useReducer, ae = k.useRef, me = k.useState, jt = k.useSyncExternalStore, zt = k.useTransition, Vt = k.version, Ht = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   Activity: et,
   Children: tt,
@@ -89,8 +89,8 @@ const et = k.Activity, tt = k.Children, nt = k.Component, rt = k.Fragment, ct = 
   cache: dt,
   cacheSignal: ut,
   captureOwnerStack: pt,
-  cloneElement: gt,
-  createContext: ht,
+  cloneElement: ht,
+  createContext: gt,
   createElement: ft,
   createRef: bt,
   default: k,
@@ -148,7 +148,7 @@ I.useRemember;
 const m = globalThis.Sunrice?.modules?.["@imajiner/admin-sdk/ui"];
 if (!m)
   throw new Error("[commerce] This script needs the Sunrice admin panel (window.Sunrice.modules is missing).");
-const Gt = m.Badge, Kt = m.Button, Qt = m.Card, Xt = m.CardContent, Yt = m.CardDescription, Jt = m.CardFooter, en = m.CardHeader, tn = m.cardSummary, nn = m.CardTitle, rn = m.Checkbox, cn = m.CodeEditor, sn = m.CollapsibleCard, on = m.CollapsibleCardGroup, an = m.Command, ln = m.CommandEmpty, mn = m.CommandGroup, dn = m.CommandInput, un = m.CommandItem, pn = m.CommandList, gn = m.CommandSeparator, hn = m.DatePicker, fn = m.DeveloperHelp, bn = m.Dialog, yn = m.DialogContent, vn = m.DialogDescription, xn = m.DialogFooter, Cn = m.DialogHeader, wn = m.DialogTitle, Sn = m.DialogTrigger, Nn = m.DropdownMenu, kn = m.DropdownMenuCheckboxItem, Tn = m.DropdownMenuContent, $n = m.DropdownMenuItem, Mn = m.DropdownMenuLabel, En = m.DropdownMenuSeparator, _n = m.DropdownMenuTrigger, Dn = m.FormSections, Ln = m.Input, Pn = m.KeptEditsNotice, In = m.Label, An = m.LanguageTabs, Fn = m.LinkAttributes, Rn = m.LinkSourcePicker, On = m.ListFooter, jn = m.MediaPickerInput, zn = m.moveItem, Vn = m.NothingMatches, Hn = m.PageHeader, Bn = m.Popover, Un = m.PopoverAnchor, Wn = m.PopoverContent, qn = m.PopoverTrigger, Zn = m.registerCommandSource, Gn = m.RichTextEditor, Kn = m.SearchInput, Qn = m.Select, Xn = m.SelectContent, Yn = m.SelectItem, Jn = m.SelectTrigger, er = m.SelectValue, tr = m.Separator, nr = m.SettingsLayout, rr = m.SettingsNav, cr = m.Skeleton, sr = m.SortableHandle, or = m.SortableList, ar = m.Switch, ir = m.Table, lr = m.TableBody, mr = m.TableCell, dr = m.TableHead, ur = m.TableHeader, pr = m.TableRow, gr = m.Tabs, hr = m.TabsContent, fr = m.TabsList, br = m.TabsTrigger, yr = m.Textarea, vr = m.Tooltip, xr = m.TooltipContent, Cr = m.TooltipTrigger, wr = m.toast, Sr = m.TrashBanner, Nr = m.TrashHint, kr = m.TrashTitle, Te = m.useBreadcrumbs, Tr = m.useEditLock, $r = m.useTablePreferences, Mr = m.useUnsavedChanges, Er = m.ViewingNotice, de = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const Gt = m.Badge, Kt = m.Button, Qt = m.Card, Xt = m.CardContent, Yt = m.CardDescription, Jt = m.CardFooter, en = m.CardHeader, tn = m.cardSummary, nn = m.CardTitle, rn = m.Checkbox, cn = m.CodeEditor, sn = m.CollapsibleCard, on = m.CollapsibleCardGroup, an = m.Command, ln = m.CommandEmpty, mn = m.CommandGroup, dn = m.CommandInput, un = m.CommandItem, pn = m.CommandList, hn = m.CommandSeparator, gn = m.DatePicker, fn = m.DeveloperHelp, bn = m.Dialog, yn = m.DialogContent, vn = m.DialogDescription, xn = m.DialogFooter, Cn = m.DialogHeader, wn = m.DialogTitle, Sn = m.DialogTrigger, Nn = m.DropdownMenu, kn = m.DropdownMenuCheckboxItem, Tn = m.DropdownMenuContent, $n = m.DropdownMenuItem, Mn = m.DropdownMenuLabel, En = m.DropdownMenuSeparator, _n = m.DropdownMenuTrigger, Dn = m.FormSections, Ln = m.Input, Pn = m.KeptEditsNotice, In = m.Label, An = m.LanguageTabs, Fn = m.LinkAttributes, Rn = m.LinkSourcePicker, On = m.ListFooter, jn = m.MediaPickerInput, zn = m.moveItem, Vn = m.NothingMatches, Hn = m.PageHeader, Bn = m.Popover, Un = m.PopoverAnchor, Wn = m.PopoverContent, qn = m.PopoverTrigger, Zn = m.registerCommandSource, Gn = m.RichTextEditor, Kn = m.SearchInput, Qn = m.Select, Xn = m.SelectContent, Yn = m.SelectItem, Jn = m.SelectTrigger, er = m.SelectValue, tr = m.Separator, nr = m.SettingsLayout, rr = m.SettingsNav, cr = m.Skeleton, sr = m.SortableHandle, or = m.SortableList, ar = m.Switch, ir = m.Table, lr = m.TableBody, mr = m.TableCell, dr = m.TableHead, ur = m.TableHeader, pr = m.TableRow, hr = m.Tabs, gr = m.TabsContent, fr = m.TabsList, br = m.TabsTrigger, yr = m.Textarea, vr = m.Tooltip, xr = m.TooltipContent, Cr = m.TooltipTrigger, wr = m.toast, Sr = m.TrashBanner, Nr = m.TrashHint, kr = m.TrashTitle, Te = m.useBreadcrumbs, Tr = m.useEditLock, $r = m.useTablePreferences, Mr = m.useUnsavedChanges, Er = m.ViewingNotice, de = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   Badge: Gt,
   Button: Kt,
@@ -168,8 +168,8 @@ const Gt = m.Badge, Kt = m.Button, Qt = m.Card, Xt = m.CardContent, Yt = m.CardD
   CommandInput: dn,
   CommandItem: un,
   CommandList: pn,
-  CommandSeparator: gn,
-  DatePicker: hn,
+  CommandSeparator: hn,
+  DatePicker: gn,
   DeveloperHelp: fn,
   Dialog: bn,
   DialogContent: yn,
@@ -220,8 +220,8 @@ const Gt = m.Badge, Kt = m.Button, Qt = m.Card, Xt = m.CardContent, Yt = m.CardD
   TableHead: dr,
   TableHeader: ur,
   TableRow: pr,
-  Tabs: gr,
-  TabsContent: hr,
+  Tabs: hr,
+  TabsContent: gr,
   TabsList: fr,
   TabsTrigger: br,
   Textarea: yr,
@@ -240,19 +240,19 @@ const Gt = m.Badge, Kt = m.Button, Qt = m.Card, Xt = m.CardContent, Yt = m.CardD
   useEditLock: Tr,
   useTablePreferences: $r,
   useUnsavedChanges: Mr
-}, Symbol.toStringTag, { value: "Module" })), he = 3, $e = () => window.Sunrice, w = Ht, R = de, J = {
+}, Symbol.toStringTag, { value: "Module" })), ge = 3, $e = () => window.Sunrice, w = Ht, R = de, J = {
   router: Wt,
   Link: Ut,
   Head: Bt,
   usePage: Zt,
   useForm: qt
 }, Ic = R.toast, _r = Te;
-function h(e, t) {
+function g(e, t) {
   const n = typeof window < "u" && typeof window.Sunrice?.t == "function" ? window.Sunrice.t(e, t) : null;
   if (typeof n == "string")
     return n;
   let c = e;
-  for (const s of Object.keys(t ?? {}).sort((i, o) => o.length - i.length))
+  for (const s of Object.keys(t ?? {}).sort((a, o) => o.length - a.length))
     c = c.replaceAll(`:${s}`, String(t?.[s] ?? ""));
   return c;
 }
@@ -274,32 +274,32 @@ async function ce(e, t = {}) {
 }
 function Dr(e) {
   const t = $e();
-  if (t.version !== he)
-    throw new Error(`[commerce] This bundle was built for admin runtime ${he}, but the panel runs ${t.version}. Update sunrice/commerce.`);
+  if (t.version !== ge)
+    throw new Error(`[commerce] This bundle was built for admin runtime ${ge}, but the panel runs ${t.version}. Update sunrice/commerce.`);
   for (const [n, c] of Object.entries(e))
     t.registerPageLoader(n, c);
 }
 const Lr = {
-  "Commerce/Confirmations/Index": () => import("./Index-DP5Dg1Za.js"),
-  "Commerce/Customers/Show": () => import("./Show-G1PZNtmr.js"),
-  "Commerce/Dashboard": () => import("./Dashboard-UNeBX8k0.js"),
-  "Commerce/Inventory/Index": () => import("./Index-4i0uP-MR.js"),
-  "Commerce/Loyalty/Section": () => import("./Section-Cs-usSfL.js"),
-  "Commerce/Loyalty/Show": () => import("./Show-Bwb5jk3s.js"),
-  "Commerce/Marketing/Editor": () => import("./Editor-CVsVDqZa.js"),
-  "Commerce/Marketing/Report": () => import("./Report-aatLyVx0.js"),
-  "Commerce/Orders/Editor": () => import("./Editor-Sheff4Tm.js"),
-  "Commerce/Orders/Show": () => import("./Show-C7S6D8xi.js"),
-  "Commerce/Products/Index": () => import("./Index-Duhhh25z.js"),
-  "Commerce/Products/Import": () => import("./Import-Co71QDpt.js"),
-  "Commerce/Reports/Show": () => import("./Show-7bMdfRoa.js"),
-  "Commerce/Settings/Section": () => import("./Section-BinJEJaw.js"),
-  "Commerce/Settings/Emails": () => import("./Emails-BVFkf2CU.js"),
-  "Commerce/Settings/Features": () => import("./Features-3WEdiJT7.js"),
-  "Commerce/Settings/Payments": () => import("./Payments-Dzv_xQx-.js"),
-  "Commerce/Settings/Shipping": () => import("./Shipping-CA68qRkm.js"),
-  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-MVF0PqjY.js"),
-  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-BaB7qi4B.js")
+  "Commerce/Confirmations/Index": () => import("./Index-B83MIdAq.js"),
+  "Commerce/Customers/Show": () => import("./Show-DQu1kBC6.js"),
+  "Commerce/Dashboard": () => import("./Dashboard-DgZByT64.js"),
+  "Commerce/Inventory/Index": () => import("./Index-CUElJYcW.js"),
+  "Commerce/Loyalty/Section": () => import("./Section-62X-IDVz.js"),
+  "Commerce/Loyalty/Show": () => import("./Show-Dh6JV2-I.js"),
+  "Commerce/Marketing/Editor": () => import("./Editor-CxqBNvRE.js"),
+  "Commerce/Marketing/Report": () => import("./Report-BSSSslO9.js"),
+  "Commerce/Orders/Editor": () => import("./Editor-Cn0Zh0ZE.js"),
+  "Commerce/Orders/Show": () => import("./Show-CcqziqpL.js"),
+  "Commerce/Products/Index": () => import("./Index-BUwGDdqr.js"),
+  "Commerce/Products/Import": () => import("./Import-B8lo3G1S.js"),
+  "Commerce/Reports/Show": () => import("./Show-C4eEMgUa.js"),
+  "Commerce/Settings/Section": () => import("./Section-Gg_ySrZa.js"),
+  "Commerce/Settings/Emails": () => import("./Emails-e4SG7IKD.js"),
+  "Commerce/Settings/Features": () => import("./Features-bbw-9_IW.js"),
+  "Commerce/Settings/Payments": () => import("./Payments-VcMp1S5Z.js"),
+  "Commerce/Settings/Shipping": () => import("./Shipping-CFxqB9Dt.js"),
+  "Commerce/Shared/SchemaForm": () => import("./SchemaForm-Zj4yuHFf.js"),
+  "Commerce/Shared/ResourceIndex": () => import("./ResourceIndex-DWMFcqqp.js")
 };
 function Pr() {
   Dr(Lr);
@@ -315,9 +315,9 @@ function _e(e, t) {
   if (!n) return !0;
   const c = "rules" in n ? n.rules : [n];
   if (c.length === 0) return !0;
-  const s = c.map((i) => {
-    const o = t?.[i.field], p = o != null && o !== "" && o !== !1 && !(Array.isArray(o) && o.length === 0), l = (Array.isArray(o) ? o : [o]).map(fe).includes(fe(i.value));
-    return i.operator === "equals" ? l : i.operator === "not_equals" ? !l : i.operator === "filled" ? p : !p;
+  const s = c.map((a) => {
+    const o = t?.[a.field], p = o != null && o !== "" && o !== !1 && !(Array.isArray(o) && o.length === 0), l = (Array.isArray(o) ? o : [o]).map(fe).includes(fe(a.value));
+    return a.operator === "equals" ? l : a.operator === "not_equals" ? !l : a.operator === "filled" ? p : !p;
   });
   return "rules" in n && n.match === "any" ? s.includes(!0) : !s.includes(!1);
 }
@@ -354,18 +354,18 @@ const Rr = /* @__PURE__ */ new Set(["toggle", "password", "secret", "commerce_ta
 function pe(e, t, n = {}, c = String) {
   if (!t || typeof t != "object" || Array.isArray(t)) return [];
   const s = { ...n, ...t };
-  return e.filter((i) => _e(i, s) && !Rr.has(i.type) && !i.config?.secret).flatMap((i) => {
-    const o = t[i.handle];
-    if (i.type === "group") return pe(i.fields ?? [], o, s, c);
-    if (i.type === "commerce_region") {
-      const g = o && typeof o == "object" ? o.label : null;
-      return typeof g == "string" && g !== "" ? [g] : [];
+  return e.filter((a) => _e(a, s) && !Rr.has(a.type) && !a.config?.secret).flatMap((a) => {
+    const o = t[a.handle];
+    if (a.type === "group") return pe(a.fields ?? [], o, s, c);
+    if (a.type === "commerce_region") {
+      const h = o && typeof o == "object" ? o.label : null;
+      return typeof h == "string" && h !== "" ? [h] : [];
     }
-    const p = typeof i.config?.summary_prefix == "string" ? i.config.summary_prefix : "", l = typeof i.config?.summary_suffix == "string" ? i.config.summary_suffix : "", d = i.type === "commerce_money" && typeof o == "number" ? c(o) : o;
-    if (i.type === "commerce_money" || (p || l) && o !== null && o !== void 0 && o !== "")
+    const p = typeof a.config?.summary_prefix == "string" ? a.config.summary_prefix : "", l = typeof a.config?.summary_suffix == "string" ? a.config.summary_suffix : "", d = a.type === "commerce_money" && typeof o == "number" ? c(o) : o;
+    if (a.type === "commerce_money" || (p || l) && o !== null && o !== void 0 && o !== "")
       return [d == null || d === "" ? d : `${p}${String(d)}${l}`];
-    if (i.type === "select" || i.type === "commerce_choices") {
-      const g = ue(i), S = (N) => g.find((b) => b.value === String(N))?.label ?? N;
+    if (a.type === "select" || a.type === "commerce_choices") {
+      const h = ue(a), S = (N) => h.find((b) => b.value === String(N))?.label ?? N;
       return [Array.isArray(o) ? o.map(S).join(", ") : o == null ? o : S(o)];
     }
     return [o];
@@ -429,9 +429,9 @@ function zr(e, t) {
 function Vr(e) {
   return (Array.isArray(e) ? e : typeof e == "string" ? e.split(",") : []).map((n) => String(n).trim()).filter((n) => n !== "");
 }
-function Ie({ field: e, value: t, onChange: n, errors: c, id: s, describedBy: i }) {
-  const { Button: o, Popover: p, PopoverAnchor: l, PopoverContent: d, PopoverTrigger: g, Command: S, CommandEmpty: N, CommandInput: b, CommandItem: f, CommandList: y } = R, x = e.config ?? {}, $ = ue(e), C = x.creatable !== !1, M = x.uppercase === !0, a = Vr(t), [v, E] = w.useState(!1), [_, A] = w.useState(""), O = (T) => $.find((H) => H.value === T), D = (T) => O(T)?.label ?? T, L = (T) => $.filter((H) => H.label.toLowerCase() === D(T).toLowerCase()).length > 1, P = zr(_, M), F = P === "" || $.some((T) => T.value.toLowerCase() === P.toLowerCase() || T.label.toLowerCase() === P.toLowerCase()), B = (T) => n(a.includes(T) ? a.filter((H) => H !== T) : [...a, T]), Z = () => {
-    P !== "" && !a.includes(P) && n([...a, P]), A("");
+function Ie({ field: e, value: t, onChange: n, errors: c, id: s, describedBy: a }) {
+  const { Button: o, Popover: p, PopoverAnchor: l, PopoverContent: d, PopoverTrigger: h, Command: S, CommandEmpty: N, CommandInput: b, CommandItem: f, CommandList: y } = R, x = e.config ?? {}, $ = ue(e), C = x.creatable !== !1, M = x.uppercase === !0, i = Vr(t), [v, E] = w.useState(!1), [_, A] = w.useState(""), O = (T) => $.find((H) => H.value === T), D = (T) => O(T)?.label ?? T, L = (T) => $.filter((H) => H.label.toLowerCase() === D(T).toLowerCase()).length > 1, P = zr(_, M), F = P === "" || $.some((T) => T.value.toLowerCase() === P.toLowerCase() || T.label.toLowerCase() === P.toLowerCase()), B = (T) => n(i.includes(T) ? i.filter((H) => H !== T) : [...i, T]), Z = () => {
+    P !== "" && !i.includes(P) && n([...i, P]), A("");
   };
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-2", children: [
     /* @__PURE__ */ u(p, { open: v, onOpenChange: (T) => {
@@ -442,21 +442,21 @@ function Ie({ field: e, value: t, onChange: n, errors: c, id: s, describedBy: i 
         "cm:focus-within:ring-2 cm:focus-within:ring-ring",
         c?.[""] && "cm:border-destructive"
       ), children: [
-        a.map((T) => /* @__PURE__ */ u("span", { className: "cm:inline-flex cm:items-center cm:gap-1 cm:rounded cm:bg-muted cm:py-0.5 cm:pr-1 cm:pl-2 cm:text-xs cm:font-medium", children: [
+        i.map((T) => /* @__PURE__ */ u("span", { className: "cm:inline-flex cm:items-center cm:gap-1 cm:rounded cm:bg-muted cm:py-0.5 cm:pr-1 cm:pl-2 cm:text-xs cm:font-medium", children: [
           D(T),
           L(T) && O(T)?.hint && /* @__PURE__ */ r("span", { className: "cm:font-normal cm:text-muted-foreground", children: O(T)?.hint }),
           /* @__PURE__ */ r(
             "button",
             {
               type: "button",
-              "aria-label": h("Remove :name", { name: D(T) }),
+              "aria-label": g("Remove :name", { name: D(T) }),
               className: "cm:rounded cm:p-0.5 cm:hover:bg-background cm:focus-visible:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring",
               onClick: () => B(T),
               children: /* @__PURE__ */ r(Pe, { className: "cm:size-3" })
             }
           )
         ] }, T)),
-        /* @__PURE__ */ r(g, { asChild: !0, children: /* @__PURE__ */ u(
+        /* @__PURE__ */ r(h, { asChild: !0, children: /* @__PURE__ */ u(
           "button",
           {
             id: s,
@@ -464,31 +464,31 @@ function Ie({ field: e, value: t, onChange: n, errors: c, id: s, describedBy: i 
             role: "combobox",
             "aria-expanded": v,
             "aria-invalid": !!c?.[""],
-            "aria-describedby": i,
+            "aria-describedby": a,
             className: "cm:flex cm:min-w-24 cm:flex-1 cm:items-center cm:justify-between cm:gap-2 cm:self-stretch cm:px-1 cm:text-left cm:focus-visible:outline-none",
             children: [
-              /* @__PURE__ */ r("span", { className: "cm:text-muted-foreground", children: a.length === 0 ? String(x.placeholder ?? h("Choose…")) : h("Add…") }),
+              /* @__PURE__ */ r("span", { className: "cm:text-muted-foreground", children: i.length === 0 ? String(x.placeholder ?? g("Choose…")) : g("Add…") }),
               /* @__PURE__ */ r("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", className: "cm:size-4 cm:shrink-0 cm:opacity-50", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ r("path", { d: "m7 15 5 5 5-5M7 9l5-5 5 5" }) })
             ]
           }
         ) })
       ] }) }),
       /* @__PURE__ */ r(d, { className: "cm:w-(--radix-popover-trigger-width) cm:min-w-64 cm:p-0", align: "start", children: /* @__PURE__ */ u(S, { children: [
-        /* @__PURE__ */ r(b, { placeholder: typeof x.input_placeholder == "string" ? x.input_placeholder : h(C ? "Search or add…" : "Search…"), value: _, onValueChange: A }),
+        /* @__PURE__ */ r(b, { placeholder: typeof x.input_placeholder == "string" ? x.input_placeholder : g(C ? "Search or add…" : "Search…"), value: _, onValueChange: A }),
         /* @__PURE__ */ u(y, { children: [
-          /* @__PURE__ */ r(N, { children: C && $.length === 0 ? h("Type to add.") : h(C && P !== "" ? "Not in the list." : "Nothing found.") }),
-          C && !F && !a.includes(P) && /* @__PURE__ */ r(f, { value: `__add ${P}`, keywords: [_], onSelect: Z, children: /* @__PURE__ */ r("span", { className: "cm:truncate", children: h("Add “:value”", { value: P }) }) }),
-          [...$, ...a.filter((T) => !$.some((H) => H.value === T)).map((T) => ({ value: T, label: T }))].map((T) => /* @__PURE__ */ u(f, { value: `${T.label} ${T.hint ?? ""} ${T.value}`, onSelect: () => {
+          /* @__PURE__ */ r(N, { children: C && $.length === 0 ? g("Type to add.") : g(C && P !== "" ? "Not in the list." : "Nothing found.") }),
+          C && !F && !i.includes(P) && /* @__PURE__ */ r(f, { value: `__add ${P}`, keywords: [_], onSelect: Z, children: /* @__PURE__ */ r("span", { className: "cm:truncate", children: g("Add “:value”", { value: P }) }) }),
+          [...$, ...i.filter((T) => !$.some((H) => H.value === T)).map((T) => ({ value: T, label: T }))].map((T) => /* @__PURE__ */ u(f, { value: `${T.label} ${T.hint ?? ""} ${T.value}`, onSelect: () => {
             B(T.value), A("");
           }, children: [
-            /* @__PURE__ */ r("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", className: V("cm:size-4", a.includes(T.value) ? "cm:opacity-100" : "cm:opacity-0"), fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ r("path", { d: "M20 6 9 17l-5-5" }) }),
+            /* @__PURE__ */ r("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", className: V("cm:size-4", i.includes(T.value) ? "cm:opacity-100" : "cm:opacity-0"), fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ r("path", { d: "M20 6 9 17l-5-5" }) }),
             /* @__PURE__ */ r("span", { className: "cm:truncate", children: T.label }),
             T.hint && /* @__PURE__ */ r("span", { className: "cm:ml-auto cm:shrink-0 cm:pl-3 cm:text-xs cm:text-muted-foreground", children: T.hint })
           ] }, T.value))
         ] })
       ] }) })
     ] }),
-    a.length > 1 && /* @__PURE__ */ r("div", { children: /* @__PURE__ */ r(o, { type: "button", variant: "ghost", size: "sm", className: "cm:h-7 cm:px-2 cm:text-xs", onClick: () => n([]), children: h("Clear all") }) })
+    i.length > 1 && /* @__PURE__ */ r("div", { children: /* @__PURE__ */ r(o, { type: "button", variant: "ghost", size: "sm", className: "cm:h-7 cm:px-2 cm:text-xs", onClick: () => n([]), children: g("Clear all") }) })
   ] });
 }
 const Ae = { g: 1, kg: 1e3, mm: 1, cm: 10, m: 1e3 };
@@ -561,8 +561,9 @@ function Yc() {
   return q.timeZone;
 }
 function Wr(e, t, n = (/* @__PURE__ */ new Date()).getFullYear()) {
-  const c = (s, i) => new Intl.DateTimeFormat("en-GB", { timeZone: s, dateStyle: "short", timeStyle: "short" }).format(Date.UTC(n, i, 15, 12));
-  return e === t || [0, 6].every((s) => c(e, s) === c(t, s));
+  if (e === t) return !0;
+  const [c, s] = [e, t].map((a) => new Intl.DateTimeFormat("en-GB", { timeZone: a, dateStyle: "short", timeStyle: "short" }));
+  return Array.from({ length: 53 }, (a, o) => Date.UTC(n, 0, 1 + o * 7, 12)).every((a) => c.format(a) === s.format(a));
 }
 function Jc(e = new Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const t = q.timeZone;
@@ -573,17 +574,17 @@ function Jc(e = new Intl.DateTimeFormat().resolvedOptions().timeZone) {
   }
   return { city: t.includes("/") ? t.split("/").pop().replace(/_/g, " ") : null, label: q.label ?? t };
 }
-function ge() {
+function he() {
   const { props: e } = J.usePage(), t = e.commerce ?? {};
   return Qe(t.currency), Hr(t.units), Br(t.timezone, t.timezone_label, Me()), t;
 }
 function Oe({ value: e, onChange: t, id: n }) {
-  const { Input: c, Label: s } = R, { timezone: i, timezone_label: o } = ge(), p = o ? ` (${o})` : "", l = { start: e?.start ?? null, end: e?.end ?? null };
+  const { Input: c, Label: s } = R, { timezone: a, timezone_label: o } = he(), p = o ? ` (${o})` : "", l = { start: e?.start ?? null, end: e?.end ?? null };
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1.5", children: [
     /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-3 cm:sm:grid-cols-2", children: [
       /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ u(s, { htmlFor: `${n}-start`, children: [
-          h("Starts"),
+          g("Starts"),
           p
         ] }),
         /* @__PURE__ */ r(
@@ -591,14 +592,14 @@ function Oe({ value: e, onChange: t, id: n }) {
           {
             id: `${n}-start`,
             type: "datetime-local",
-            value: le(l.start, i),
+            value: le(l.start, a),
             onChange: (d) => t({ ...l, start: ye(d.target.value) })
           }
         )
       ] }),
       /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ u(s, { htmlFor: `${n}-end`, children: [
-          h("Ends"),
+          g("Ends"),
           p
         ] }),
         /* @__PURE__ */ r(
@@ -606,41 +607,41 @@ function Oe({ value: e, onChange: t, id: n }) {
           {
             id: `${n}-end`,
             type: "datetime-local",
-            value: le(l.end, i),
+            value: le(l.end, a),
             onChange: (d) => t({ ...l, end: ye(d.target.value) })
           }
         )
       ] })
     ] }),
-    i && /* @__PURE__ */ r("p", { className: "cm:text-xs cm:text-muted-foreground", "data-store-timezone": !0, children: h("Store time: :zone, as the shop shows it.", { zone: o && o !== i ? `${o} (${i.replace(/_/g, " ")})` : i.replace(/_/g, " ") }) })
+    a && /* @__PURE__ */ r("p", { className: "cm:text-xs cm:text-muted-foreground", "data-store-timezone": !0, children: g("Store time: :zone, as the shop shows it.", { zone: o && o !== a ? `${o} (${a.replace(/_/g, " ")})` : a.replace(/_/g, " ") }) })
   ] });
 }
 function je({ name: e, onClick: t }) {
   const { Button: n } = R;
-  return /* @__PURE__ */ r(n, { type: "button", size: "icon", variant: "ghost", className: "cm:size-8 cm:shrink-0", title: h("Remove"), "aria-label": h("Remove :name", { name: e }), onClick: t, children: /* @__PURE__ */ r(Pe, {}) });
+  return /* @__PURE__ */ r(n, { type: "button", size: "icon", variant: "ghost", className: "cm:size-8 cm:shrink-0", title: g("Remove"), "aria-label": g("Remove :name", { name: e }), onClick: t, children: /* @__PURE__ */ r(Pe, {}) });
 }
 function qr({ field: e, id: t, value: n, errors: c, onChange: s }) {
-  const { MediaPickerInput: i, SortableList: o, SortableHandle: p } = R, l = Array.isArray(n) ? n : [], [d, g] = w.useState({}), [S, N] = w.useState(!1), b = l.filter((x) => !d[x]).join(","), f = typeof e.config?.max == "number" ? e.config.max : null;
+  const { MediaPickerInput: a, SortableList: o, SortableHandle: p } = R, l = Array.isArray(n) ? n : [], [d, h] = w.useState({}), [S, N] = w.useState(!1), b = l.filter((x) => !d[x]).join(","), f = typeof e.config?.max == "number" ? e.config.max : null;
   w.useEffect(() => {
     if (!b) return;
     const x = new AbortController(), $ = new URLSearchParams();
     return b.split(",").forEach((C) => $.append("ids[]", C)), ce(`${K("media/picker")}?${$}`, { signal: x.signal }).then(({ items: C }) => {
-      x.signal.aborted || (g((M) => ({ ...M, ...Object.fromEntries(C.map((a) => [a.id, a])) })), N(!1));
+      x.signal.aborted || (h((M) => ({ ...M, ...Object.fromEntries(C.map((i) => [i.id, i])) })), N(!1));
     }).catch(() => {
       x.signal.aborted || N(!0);
     }), () => x.abort();
   }, [b]);
-  const y = (x) => d[x]?.title || d[x]?.filename || h("Image #:id", { id: x });
+  const y = (x) => d[x]?.title || d[x]?.filename || g("Image #:id", { id: x });
   return /* @__PURE__ */ u("div", { id: t, className: "cm:grid cm:gap-3", children: [
     l.length > 0 && /* @__PURE__ */ r(o, { items: l, getId: String, getLabel: y, onReorder: s, className: "cm:grid cm:gap-2", children: (x, { handle: $ }) => /* @__PURE__ */ u("div", { className: "cm:flex cm:min-w-0 cm:items-center cm:gap-3 cm:rounded-md cm:border cm:bg-card cm:p-2", children: [
-      /* @__PURE__ */ r(p, { ...$, label: h("Move :name", { name: y(x) }) }),
+      /* @__PURE__ */ r(p, { ...$, label: g("Move :name", { name: y(x) }) }),
       d[x]?.thumbnail && /* @__PURE__ */ r("img", { src: d[x].thumbnail, alt: "", className: "cm:size-10 cm:rounded cm:object-cover" }),
       /* @__PURE__ */ r("span", { className: "cm:min-w-0 cm:flex-1 cm:truncate cm:text-sm", children: y(x) }),
-      l[0] === x && /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: h("Cover") }),
+      l[0] === x && /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: g("Cover") }),
       /* @__PURE__ */ r(je, { name: y(x), onClick: () => s(l.filter((C) => C !== x)) })
     ] }) }),
     (f === null || l.length < f) && /* @__PURE__ */ r(
-      i,
+      a,
       {
         id: t ? `${t}-picker` : void 0,
         value: null,
@@ -651,7 +652,7 @@ function qr({ field: e, id: t, value: n, errors: c, onChange: s }) {
         onChange: (x) => s(Array.from(/* @__PURE__ */ new Set([...l, ...x ?? []])))
       }
     ),
-    S && /* @__PURE__ */ r("p", { role: "status", className: "cm:text-sm cm:text-muted-foreground", children: h("Image previews could not be loaded.") })
+    S && /* @__PURE__ */ r("p", { role: "status", className: "cm:text-sm cm:text-muted-foreground", children: g("Image previews could not be loaded.") })
   ] });
 }
 function ze({
@@ -660,14 +661,14 @@ function ze({
   id: n,
   placeholder: c,
   allowNull: s = !0,
-  invalid: i,
+  invalid: a,
   symbol: o = !1,
   describedBy: p,
   label: l
 }) {
-  const { Input: d } = R, g = (C) => C == null ? "" : re(C).replace(/^[^\d-]+|[^\d]+$/g, ""), [S, N] = w.useState(g(e)), [b, f] = w.useState(!1);
+  const { Input: d } = R, h = (C) => C == null ? "" : re(C).replace(/^[^\d-]+|[^\d]+$/g, ""), [S, N] = w.useState(h(e)), [b, f] = w.useState(!1);
   w.useEffect(() => {
-    b || N(g(e));
+    b || N(h(e));
   }, [e, b]);
   const y = Xe(), x = { [y.position === "left" ? "paddingLeft" : "paddingRight"]: `calc(${y.symbol.length}ch + 1.25rem)` }, $ = /* @__PURE__ */ r(
     d,
@@ -677,7 +678,7 @@ function ze({
       inputMode: "decimal",
       value: S,
       placeholder: c,
-      "aria-invalid": i || void 0,
+      "aria-invalid": a || void 0,
       "aria-describedby": p,
       className: o ? "cm:tabular-nums" : void 0,
       style: o ? x : void 0,
@@ -688,7 +689,7 @@ function ze({
         (M !== null || C.target.value.trim() === "") && t(M);
       },
       onBlur: () => {
-        f(!1), N(g(e));
+        f(!1), N(h(e));
       }
     }
   );
@@ -698,7 +699,7 @@ function ze({
   ] }) : $;
 }
 function Ve({ field: e, value: t, onChange: n, errors: c, id: s }) {
-  return ge(), /* @__PURE__ */ r(
+  return he(), /* @__PURE__ */ r(
     ze,
     {
       id: s,
@@ -730,7 +731,7 @@ function Qr(e) {
   }), oe);
 }
 function He({ field: e, value: t, onChange: n, errors: c, id: s }) {
-  const { Button: i, Input: o } = R, p = (e.config ?? {}).map ?? {}, [l, d] = w.useState(!1), [g, S] = w.useState(!1), [N, b] = w.useState(!1), f = w.useRef(null), y = w.useRef(null), x = Gr(t);
+  const { Button: a, Input: o } = R, p = (e.config ?? {}).map ?? {}, [l, d] = w.useState(!1), [h, S] = w.useState(!1), [N, b] = w.useState(!1), f = w.useRef(null), y = w.useRef(null), x = Gr(t);
   return w.useEffect(() => {
     if (!l || !f.current || !p.script) return;
     let $ = !1;
@@ -742,7 +743,7 @@ function He({ field: e, value: t, onChange: n, errors: c, id: s }) {
       googleKey: p.google_key,
       centre: x ?? [-2.5, 118],
       zoom: x ? 17 : 5,
-      markerLabel: h("Store pin")
+      markerLabel: g("Store pin")
     })).then((C) => {
       if ($) {
         C.destroy();
@@ -767,149 +768,149 @@ function He({ field: e, value: t, onChange: n, errors: c, id: s }) {
           onChange: ($) => n($.target.value === "" ? null : $.target.value)
         }
       ),
-      p.script && /* @__PURE__ */ r(i, { type: "button", variant: "outline", size: "sm", "aria-expanded": l, onClick: () => d(!l), children: h(l ? "Close map" : "Pick on map") }),
-      x && /* @__PURE__ */ r("a", { className: "cm:text-sm cm:underline cm:underline-offset-4", href: `https://www.google.com/maps/search/?api=1&query=${x.join(",")}`, target: "_blank", rel: "noopener noreferrer", children: h("Open in Google Maps") })
+      p.script && /* @__PURE__ */ r(a, { type: "button", variant: "outline", size: "sm", "aria-expanded": l, onClick: () => d(!l), children: g(l ? "Close map" : "Pick on map") }),
+      x && /* @__PURE__ */ r("a", { className: "cm:text-sm cm:underline cm:underline-offset-4", href: `https://www.google.com/maps/search/?api=1&query=${x.join(",")}`, target: "_blank", rel: "noopener noreferrer", children: g("Open in Google Maps") })
     ] }),
     l && /* @__PURE__ */ u("div", { className: "cm:space-y-2", children: [
-      /* @__PURE__ */ r("p", { className: "cm:text-xs cm:text-muted-foreground", children: h(g ? "The map couldn't load. Type the point instead." : "Drag the pin or click the map. Keyboard: focus the map and move the pin with the arrow keys.") }),
-      /* @__PURE__ */ r("div", { ref: f, role: "region", "aria-label": h("Map"), className: "cm:h-80 cm:overflow-hidden cm:rounded-md cm:border" }),
+      /* @__PURE__ */ r("p", { className: "cm:text-xs cm:text-muted-foreground", children: g(h ? "The map couldn't load. Type the point instead." : "Drag the pin or click the map. Keyboard: focus the map and move the pin with the arrow keys.") }),
+      /* @__PURE__ */ r("div", { ref: f, role: "region", "aria-label": g("Map"), className: "cm:h-80 cm:overflow-hidden cm:rounded-md cm:border" }),
       /* @__PURE__ */ u("div", { className: "cm:flex cm:gap-2", children: [
-        /* @__PURE__ */ r(i, { type: "button", size: "sm", disabled: !N, onClick: () => {
+        /* @__PURE__ */ r(a, { type: "button", size: "sm", disabled: !N, onClick: () => {
           y.current && n(Kr(y.current.point())), d(!1);
-        }, children: h("Use this pin") }),
-        /* @__PURE__ */ r(i, { type: "button", variant: "ghost", size: "sm", onClick: () => d(!1), children: h("Cancel") })
+        }, children: g("Use this pin") }),
+        /* @__PURE__ */ r(a, { type: "button", variant: "ghost", size: "sm", onClick: () => d(!1), children: g("Cancel") })
       ] })
     ] })
   ] });
 }
 const xe = [
-  { key: "province_code", label: h("Province") },
-  { key: "city_code", label: h("City / regency") },
-  { key: "district_code", label: h("District") },
-  { key: "village_code", label: h("Village") }
+  { key: "province_code", label: g("Province") },
+  { key: "city_code", label: g("City / regency") },
+  { key: "district_code", label: g("District") },
+  { key: "village_code", label: g("Village") }
 ], Xr = { province: 1, city: 2, district: 3, village: 4 }, te = /* @__PURE__ */ new Map();
 function Yr(e, t) {
   const n = t ? `${e}?parent=${encodeURIComponent(t)}` : e;
   return te.has(n) || te.set(n, ce(n).then((c) => c.data).catch(() => (te.delete(n), []))), te.get(n);
 }
 function Be({ field: e, value: t, onChange: n, id: c }) {
-  const { Label: s, Select: i, SelectTrigger: o, SelectValue: p, SelectContent: l, SelectItem: d } = R, g = e.config ?? {}, S = String(g.api ?? ""), N = Xr[g.depth ?? "district"] ?? 3, b = g.country_options ?? [], f = { country: "ID", province_code: null, city_code: null, district_code: null, village_code: null, ...t ?? {} }, y = xe.slice(0, N), [x, $] = w.useState({}), C = [null, f.province_code, f.city_code, f.district_code];
+  const { Label: s, Select: a, SelectTrigger: o, SelectValue: p, SelectContent: l, SelectItem: d } = R, h = e.config ?? {}, S = String(h.api ?? ""), N = Xr[h.depth ?? "district"] ?? 3, b = h.country_options ?? [], f = { country: "ID", province_code: null, city_code: null, district_code: null, village_code: null, ...t ?? {} }, y = xe.slice(0, N), [x, $] = w.useState({}), C = [null, f.province_code, f.city_code, f.district_code];
   w.useEffect(() => {
-    f.country !== "ID" || !S || y.forEach((a, v) => {
+    f.country !== "ID" || !S || y.forEach((i, v) => {
       const E = C[v];
-      v > 0 && !E || Yr(S, E).then((_) => $((A) => ({ ...A, [a.key]: _ })));
+      v > 0 && !E || Yr(S, E).then((_) => $((A) => ({ ...A, [i.key]: _ })));
     });
   }, [S, f.country, f.province_code, f.city_code, f.district_code]);
-  const M = (a, v) => {
+  const M = (i, v) => {
     const E = { ...f };
-    E[y[a].key] = v || null, xe.slice(a + 1).forEach((A) => {
+    E[y[i].key] = v || null, xe.slice(i + 1).forEach((A) => {
       E[A.key] = null;
     });
-    const _ = y.slice(0, a + 1).map((A) => (x[A.key] ?? []).find((O) => O.code === E[A.key])?.name).filter((A) => !!A);
+    const _ = y.slice(0, i + 1).map((A) => (x[A.key] ?? []).find((O) => O.code === E[A.key])?.name).filter((A) => !!A);
     E.label = _.length > 0 ? _.reverse().join(", ") : null, n(E);
   };
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-x-5 cm:gap-y-4 cm:sm:grid-cols-2", children: [
     b.length > 0 && /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1.5", children: [
-      /* @__PURE__ */ r(s, { htmlFor: `${c}-country`, children: h("Country") }),
+      /* @__PURE__ */ r(s, { htmlFor: `${c}-country`, children: g("Country") }),
       /* @__PURE__ */ u(
-        i,
+        a,
         {
           value: f.country,
-          onValueChange: (a) => n({ country: a, province_code: null, city_code: null, district_code: null, village_code: null, label: a === "ID" ? null : b.find((v) => v.value === a)?.label ?? a }),
+          onValueChange: (i) => n({ country: i, province_code: null, city_code: null, district_code: null, village_code: null, label: i === "ID" ? null : b.find((v) => v.value === i)?.label ?? i }),
           children: [
             /* @__PURE__ */ r(o, { id: `${c}-country`, className: "cm:w-full", children: /* @__PURE__ */ r(p, {}) }),
-            /* @__PURE__ */ r(l, { children: b.map((a) => /* @__PURE__ */ r(d, { value: a.value, children: a.label }, a.value)) })
+            /* @__PURE__ */ r(l, { children: b.map((i) => /* @__PURE__ */ r(d, { value: i.value, children: i.label }, i.value)) })
           ]
         }
       )
     ] }),
-    f.country === "ID" && y.map((a, v) => /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1.5", children: [
-      /* @__PURE__ */ r(s, { htmlFor: `${c}-${a.key}`, children: a.label }),
+    f.country === "ID" && y.map((i, v) => /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1.5", children: [
+      /* @__PURE__ */ r(s, { htmlFor: `${c}-${i.key}`, children: i.label }),
       /* @__PURE__ */ u(
-        i,
+        a,
         {
-          value: f[a.key] ?? G,
+          value: f[i.key] ?? G,
           disabled: v > 0 && !C[v],
           onValueChange: (E) => M(v, E === G ? "" : E),
           children: [
-            /* @__PURE__ */ r(o, { id: `${c}-${a.key}`, className: "cm:w-full", children: /* @__PURE__ */ r(p, { placeholder: h("Choose…") }) }),
+            /* @__PURE__ */ r(o, { id: `${c}-${i.key}`, className: "cm:w-full", children: /* @__PURE__ */ r(p, { placeholder: g("Choose…") }) }),
             /* @__PURE__ */ u(l, { children: [
-              /* @__PURE__ */ r(d, { value: G, children: h("Choose…") }),
-              (x[a.key] ?? []).map((E) => /* @__PURE__ */ r(d, { value: E.code, children: E.name }, E.code))
+              /* @__PURE__ */ r(d, { value: G, children: g("Choose…") }),
+              (x[i.key] ?? []).map((E) => /* @__PURE__ */ r(d, { value: E.code, children: E.name }, E.code))
             ] })
           ]
         }
       )
-    ] }, a.key))
+    ] }, i.key))
   ] });
 }
 function Ue({ field: e, value: t, onChange: n, id: c }) {
-  const { Input: s, Badge: i } = R, o = e.config ?? {}, p = o.single === !0, l = Array.isArray(o.types) && o.types.length === 1 && o.types[0] === "product", d = Array.isArray(t) ? t : [], [g, S] = w.useState(""), [N, b] = w.useState([]), [f, y] = w.useState(!1), [x, $] = w.useState(null);
+  const { Input: s, Badge: a } = R, o = e.config ?? {}, p = o.single === !0, l = Array.isArray(o.types) && o.types.length === 1 && o.types[0] === "product", d = Array.isArray(t) ? t : [], [h, S] = w.useState(""), [N, b] = w.useState([]), [f, y] = w.useState(!1), [x, $] = w.useState(null);
   w.useEffect(() => {
     if (!f) return;
-    const a = new URLSearchParams({ q: g });
-    (o.types ?? []).forEach((E) => a.append("types[]", E)), (o.taxonomies ?? []).forEach((E) => a.append("taxonomies[]", E));
-    const v = setTimeout(() => ce(`${o.api}?${a}`).then((E) => {
-      b(E.data), $(g);
+    const i = new URLSearchParams({ q: h });
+    (o.types ?? []).forEach((E) => i.append("types[]", E)), (o.taxonomies ?? []).forEach((E) => i.append("taxonomies[]", E));
+    const v = setTimeout(() => ce(`${o.api}?${i}`).then((E) => {
+      b(E.data), $(h);
     }).catch(() => {
-      b([]), $(g);
+      b([]), $(h);
     }), 200);
     return () => clearTimeout(v);
-  }, [g, f]);
-  const C = (a) => d.some((v) => v.type === a.type && v.id === a.id), M = { product: h("Product"), variant: h("Variant"), term: h("Category/brand") };
+  }, [h, f]);
+  const C = (i) => d.some((v) => v.type === i.type && v.id === i.id), M = { product: g("Product"), variant: g("Variant"), term: g("Category/brand") };
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-2", children: [
-    d.length > 0 && /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:gap-1.5", children: d.map((a) => /* @__PURE__ */ u(i, { variant: "secondary", className: "cm:gap-1", children: [
+    d.length > 0 && /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:gap-1.5", children: d.map((i) => /* @__PURE__ */ u(a, { variant: "secondary", className: "cm:gap-1", children: [
       /* @__PURE__ */ u("span", { className: "cm:text-muted-foreground", children: [
-        M[a.type],
+        M[i.type],
         ":"
       ] }),
       " ",
-      a.label,
-      /* @__PURE__ */ r("button", { type: "button", "aria-label": h("Remove :name", { name: a.label }), onClick: () => n(d.filter((v) => !(v.type === a.type && v.id === a.id))), children: "×" })
-    ] }, `${a.type}:${a.id}`)) }),
+      i.label,
+      /* @__PURE__ */ r("button", { type: "button", "aria-label": g("Remove :name", { name: i.label }), onClick: () => n(d.filter((v) => !(v.type === i.type && v.id === i.id))), children: "×" })
+    ] }, `${i.type}:${i.id}`)) }),
     /* @__PURE__ */ u("div", { className: "cm:relative", children: [
       /* @__PURE__ */ r(
         s,
         {
           id: c,
-          value: g,
-          placeholder: l ? h("Search products…") : o.types && o.types.every((a) => a !== "term") ? h("Search products, variants or SKUs…") : h("Search products, SKUs, categories, brands…"),
+          value: h,
+          placeholder: l ? g("Search products…") : o.types && o.types.every((i) => i !== "term") ? g("Search products, variants or SKUs…") : g("Search products, SKUs, categories, brands…"),
           onFocus: () => y(!0),
           onClick: () => y(!0),
-          onKeyDown: (a) => {
-            a.key === "Escape" && f && (a.preventDefault(), y(!1));
+          onKeyDown: (i) => {
+            i.key === "Escape" && f && (i.preventDefault(), y(!1));
           },
           onBlur: () => setTimeout(() => y(!1), 150),
-          onChange: (a) => {
-            S(a.target.value), y(!0);
+          onChange: (i) => {
+            S(i.target.value), y(!0);
           }
         }
       ),
-      f && N.length === 0 && g.trim() !== "" && x === g && /* @__PURE__ */ r("p", { role: "status", className: "cm:absolute cm:z-20 cm:mt-1 cm:w-full cm:rounded-md cm:border cm:bg-background cm:px-3 cm:py-2 cm:text-sm cm:text-muted-foreground cm:shadow", children: h("No matches for “:query”.", { query: g.trim() }) }),
-      f && N.length > 0 && /* @__PURE__ */ r("ul", { className: "cm:absolute cm:z-20 cm:mt-1 cm:max-h-72 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: N.map((a) => /* @__PURE__ */ r("li", { children: /* @__PURE__ */ u(
+      f && N.length === 0 && h.trim() !== "" && x === h && /* @__PURE__ */ r("p", { role: "status", className: "cm:absolute cm:z-20 cm:mt-1 cm:w-full cm:rounded-md cm:border cm:bg-background cm:px-3 cm:py-2 cm:text-sm cm:text-muted-foreground cm:shadow", children: g("No matches for “:query”.", { query: h.trim() }) }),
+      f && N.length > 0 && /* @__PURE__ */ r("ul", { className: "cm:absolute cm:z-20 cm:mt-1 cm:max-h-72 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: N.map((i) => /* @__PURE__ */ r("li", { children: /* @__PURE__ */ u(
         "button",
         {
           type: "button",
-          disabled: C(a),
+          disabled: C(i),
           className: "cm:flex cm:w-full cm:justify-between cm:gap-3 cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted cm:disabled:opacity-50",
           onMouseDown: (v) => v.preventDefault(),
           onClick: () => {
-            const v = { type: a.type, id: a.id, label: a.label };
+            const v = { type: i.type, id: i.id, label: i.label };
             n(p ? [v] : [...d, v]), S(""), y(!1);
           },
           children: [
             /* @__PURE__ */ u("span", { children: [
-              a.label,
-              a.hint && /* @__PURE__ */ r("span", { className: "cm:ml-1.5 cm:text-xs cm:text-muted-foreground", children: a.hint })
+              i.label,
+              i.hint && /* @__PURE__ */ r("span", { className: "cm:ml-1.5 cm:text-xs cm:text-muted-foreground", children: i.hint })
             ] }),
-            /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: a.group })
+            /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: i.group })
           ]
         }
-      ) }, `${a.type}:${a.id}`)) })
+      ) }, `${i.type}:${i.id}`)) })
     ] })
   ] });
 }
-const Jr = w.lazy(() => import("./ProductEditor-B0HjV7mq.js")), ec = (e) => w.createElement(w.Suspense, { fallback: null }, w.createElement(Jr, e)), tc = {
+const Jr = w.lazy(() => import("./ProductEditor-ClbK7i_n.js")), ec = (e) => w.createElement(w.Suspense, { fallback: null }, w.createElement(Jr, e)), tc = {
   commerce_money: Ve,
   commerce_datetime_range: Oe,
   commerce_region: Be,
@@ -937,11 +938,11 @@ function oc(e) {
 }
 const We = w.createContext(null);
 function ac({ page: e, initial: t, children: n }) {
-  const [c, s] = w.useState(() => cc(t)), i = w.useRef(c), o = K(`preferences/${rc(e)}`), p = w.useMemo(() => ({
+  const [c, s] = w.useState(() => cc(t)), a = w.useRef(c), o = K(`preferences/${rc(e)}`), p = w.useMemo(() => ({
     isOpen: (l) => !c.includes(l),
     toggle: (l) => {
-      const d = sc(i.current, l, !i.current.includes(l));
-      i.current = d, s(d), ce(o, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: oc(d) }) }).catch(() => {
+      const d = sc(a.current, l, !a.current.includes(l));
+      a.current = d, s(d), ce(o, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: oc(d) }) }).catch(() => {
       });
     }
   }), [c, o]);
@@ -950,18 +951,18 @@ function ac({ page: e, initial: t, children: n }) {
 function ic(e) {
   return e.split(" · ").flatMap((t, n) => n === 0 ? [t] : [/* @__PURE__ */ r("span", { "aria-hidden": "true", className: "cm:mx-2", children: "·" }, n), t]);
 }
-function lc({ id: e, title: t, summary: n, actions: c, collapsible: s = !1, className: i, contentClassName: o, children: p }) {
-  const { Card: l, CardHeader: d, CardTitle: g, CardContent: S } = R, N = w.useContext(We), [b, f] = w.useState(!0), y = !s || (N ? N.isOpen(e) : b), x = () => N ? N.toggle(e) : f((C) => !C), $ = `card-${e}`;
-  return /* @__PURE__ */ u(l, { className: i, style: { rowGap: 0 }, "data-card": e, "data-state": y ? "open" : "closed", children: [
+function lc({ id: e, title: t, summary: n, actions: c, collapsible: s = !1, className: a, contentClassName: o, children: p }) {
+  const { Card: l, CardHeader: d, CardTitle: h, CardContent: S } = R, N = w.useContext(We), [b, f] = w.useState(!0), y = !s || (N ? N.isOpen(e) : b), x = () => N ? N.toggle(e) : f((C) => !C), $ = `card-${e}`;
+  return /* @__PURE__ */ u(l, { className: a, style: { rowGap: 0 }, "data-card": e, "data-state": y ? "open" : "closed", children: [
     /* @__PURE__ */ u(d, { className: "cm:flex cm:flex-row cm:items-center cm:justify-between cm:gap-3", children: [
-      /* @__PURE__ */ r(g, { className: "cm:min-w-0 cm:flex-1", children: s ? /* @__PURE__ */ u(
+      /* @__PURE__ */ r(h, { className: "cm:min-w-0 cm:flex-1", children: s ? /* @__PURE__ */ u(
         "button",
         {
           type: "button",
           "aria-expanded": y,
           "aria-controls": $,
           onClick: x,
-          title: h(y ? "Collapse" : "Expand"),
+          title: g(y ? "Collapse" : "Expand"),
           className: "cm:group cm:-mx-1.5 cm:-my-1.5 cm:flex cm:w-[calc(100%+0.75rem)] cm:min-w-0 cm:cursor-pointer cm:items-center cm:gap-2 cm:rounded-md cm:px-1.5 cm:py-1.5 cm:text-left cm:outline-none cm:focus-visible:ring-2 cm:focus-visible:ring-ring",
           children: [
             /* @__PURE__ */ r(
@@ -1002,7 +1003,7 @@ function lc({ id: e, title: t, summary: n, actions: c, collapsible: s = !1, clas
     )
   ] });
 }
-const mc = w.lazy(() => import("./ChartImpl-PRXPMqwi.js"));
+const mc = w.lazy(() => import("./ChartImpl-DFhgb4zp.js"));
 function dc(e) {
   const t = /* @__PURE__ */ r("div", { className: "cm:animate-pulse cm:rounded-md cm:bg-muted", style: { height: e.height ?? 260 } });
   return /* @__PURE__ */ r(w.Suspense, { fallback: t, children: /* @__PURE__ */ r(mc, { ...e }) });
@@ -1017,7 +1018,7 @@ function uc({ title: e, description: t, action: n }) {
 function pc(e, t) {
   return new Intl.NumberFormat(Me(), t).format(e);
 }
-const gc = (e) => `min(var(--figure), ${Math.floor(170 / Math.max(e.length, 1))}cqi)`;
+const hc = (e) => `min(var(--figure), ${Math.floor(170 / Math.max(e.length, 1))}cqi)`;
 function es({ className: e }) {
   const { Card: t, CardContent: n } = R;
   return /* @__PURE__ */ r(t, { "aria-hidden": "true", className: e, children: /* @__PURE__ */ u(n, { className: "cm:grid cm:gap-1 cm:pt-6", children: [
@@ -1026,15 +1027,15 @@ function es({ className: e }) {
     /* @__PURE__ */ r("span", { className: "cm:h-4" })
   ] }) });
 }
-function hc({ kpi: e, className: t, compact: n = !1 }) {
-  const { Card: c, CardContent: s } = R, { Link: i } = J, o = e.change ?? null, p = /* @__PURE__ */ u(s, { className: V("cm:grid cm:gap-1", n ? "cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5" : "cm:pt-6"), children: [
+function gc({ kpi: e, className: t, compact: n = !1 }) {
+  const { Card: c, CardContent: s } = R, { Link: a } = J, o = e.change ?? null, p = /* @__PURE__ */ u(s, { className: V("cm:grid cm:gap-1", n ? "cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5" : "cm:pt-6"), children: [
     /* @__PURE__ */ r("span", { className: "cm:text-sm cm:text-muted-foreground", children: e.label }),
-    /* @__PURE__ */ r("span", { className: "cm:@container cm:min-w-0", children: /* @__PURE__ */ r("span", { className: V("cm:block cm:font-semibold cm:tabular-nums cm:break-words", n ? "cm:[--figure:1.125rem] cm:sm:[--figure:1.5rem]" : "cm:[--figure:1.5rem]"), style: { fontSize: gc(e.value) }, children: e.value }) }),
+    /* @__PURE__ */ r("span", { className: "cm:@container cm:min-w-0", children: /* @__PURE__ */ r("span", { className: V("cm:block cm:font-semibold cm:tabular-nums cm:break-words", n ? "cm:[--figure:1.125rem] cm:sm:[--figure:1.5rem]" : "cm:[--figure:1.5rem]"), style: { fontSize: hc(e.value) }, children: e.value }) }),
     o !== null && /* @__PURE__ */ u(
       "span",
       {
         className: V("cm:text-xs cm:font-medium", o > 0 ? "cm:text-emerald-600" : o < 0 ? "cm:text-red-600" : "cm:text-muted-foreground"),
-        title: h("Compared with the previous period"),
+        title: g("Compared with the previous period"),
         children: [
           /* @__PURE__ */ r("span", { "aria-hidden": !0, children: o > 0 ? "▲" : o < 0 ? "▼" : "•" }),
           " ",
@@ -1042,29 +1043,29 @@ function hc({ kpi: e, className: t, compact: n = !1 }) {
           "%",
           /* @__PURE__ */ u("span", { className: "cm:sr-only", children: [
             " ",
-            o > 0 ? h("up from the previous period") : o < 0 ? h("down from the previous period") : h("from the previous period")
+            o > 0 ? g("up from the previous period") : o < 0 ? g("down from the previous period") : g("from the previous period")
           ] })
         ]
       }
     ),
     e.hint && /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: e.hint })
   ] });
-  return /* @__PURE__ */ r(c, { className: V(n && "cm:py-0 cm:pb-4 cm:sm:pb-5 cm:gap-0", t), children: e.href ? /* @__PURE__ */ r(i, { href: K(e.href), className: "cm:block", children: p }) : p });
+  return /* @__PURE__ */ r(c, { className: V(n && "cm:py-0 cm:pb-4 cm:sm:pb-5 cm:gap-0", t), children: e.href ? /* @__PURE__ */ r(a, { href: K(e.href), className: "cm:block", children: p }) : p });
 }
-function qe({ title: e, description: t, actions: n, primary: c, menu: s, back: i, children: o, trashed: p }) {
-  const { Head: l } = J, { PageHeader: d, TrashTitle: g } = R;
+function qe({ title: e, description: t, actions: n, primary: c, menu: s, back: a, children: o, trashed: p }) {
+  const { Head: l } = J, { PageHeader: d, TrashTitle: h } = R;
   return /* @__PURE__ */ u(Ee, { children: [
     /* @__PURE__ */ r(l, { title: e }),
-    /* @__PURE__ */ r(d, { title: p ? /* @__PURE__ */ r(g, { children: e }) : e, description: t, actions: n, primary: c, menu: s?.length ? s : void 0, back: i, children: o })
+    /* @__PURE__ */ r(d, { title: p ? /* @__PURE__ */ r(h, { children: e }) : e, description: t, actions: n, primary: c, menu: s?.length ? s : void 0, back: a, children: o })
   ] });
 }
 function fc(e, t, n, c) {
-  const s = e.slice(0, n), i = e.slice(c), o = s !== "" && !/\s$/.test(s) ? " " : "", p = i !== "" && !/^[\s.,!?;:)]/.test(i) ? " " : "", l = `${o}${t}${p}`;
-  return { text: s + l + i, caret: s.length + l.length };
+  const s = e.slice(0, n), a = e.slice(c), o = s !== "" && !/\s$/.test(s) ? " " : "", p = a !== "" && !/^[\s.,!?;:)]/.test(a) ? " " : "", l = `${o}${t}${p}`;
+  return { text: s + l + a, caret: s.length + l.length };
 }
-function bc({ id: e, value: t, onChange: n, tokens: c, multiline: s, invalid: i, describedBy: o, maxLength: p }) {
-  const { Input: l, Textarea: d } = R, g = w.useRef(null), S = (b) => {
-    const f = g.current, y = f?.selectionStart ?? t.length, x = f?.selectionEnd ?? t.length, $ = fc(t, b, y, x);
+function bc({ id: e, value: t, onChange: n, tokens: c, multiline: s, invalid: a, describedBy: o, maxLength: p }) {
+  const { Input: l, Textarea: d } = R, h = w.useRef(null), S = (b) => {
+    const f = h.current, y = f?.selectionStart ?? t.length, x = f?.selectionEnd ?? t.length, $ = fc(t, b, y, x);
     n($.text), requestAnimationFrame(() => {
       f?.focus(), f?.setSelectionRange($.caret, $.caret);
     });
@@ -1073,18 +1074,18 @@ function bc({ id: e, value: t, onChange: n, tokens: c, multiline: s, invalid: i,
     /* @__PURE__ */ r(
       s ? d : l,
       {
-        ref: g,
+        ref: h,
         id: e,
         value: t,
         rows: s ? 4 : void 0,
         maxLength: p,
-        "aria-invalid": i,
+        "aria-invalid": a,
         "aria-describedby": o,
         onChange: (b) => n(b.target.value)
       }
     ),
-    /* @__PURE__ */ u("div", { role: "group", "aria-label": h("Insert a placeholder"), className: "cm:flex cm:flex-wrap cm:items-center cm:gap-1.5", children: [
-      /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: h("Insert:") }),
+    /* @__PURE__ */ u("div", { role: "group", "aria-label": g("Insert a placeholder"), className: "cm:flex cm:flex-wrap cm:items-center cm:gap-1.5", children: [
+      /* @__PURE__ */ r("span", { className: "cm:text-xs cm:text-muted-foreground", children: g("Insert:") }),
       c.map((b) => {
         const f = t.includes(b.value);
         return /* @__PURE__ */ u(
@@ -1126,40 +1127,40 @@ const Q = de, yc = {
   75: "cm:md:col-span-9",
   100: "cm:md:col-span-12"
 };
-function se({ fields: e, values: t, onChange: n, errors: c = {}, pathPrefix: s = "values", section: i, scope: o = {} }) {
+function se({ fields: e, values: t, onChange: n, errors: c = {}, pathPrefix: s = "values", section: a, scope: o = {} }) {
   const p = e, l = c, d = { ...o, ...t ?? {} };
-  return /* @__PURE__ */ r("div", { className: "cm:grid cm:grid-cols-1 cm:gap-x-5 cm:gap-y-6 cm:md:grid-cols-12", children: p.filter((g) => _e(g, d)).map((g) => /* @__PURE__ */ r("div", { className: V(
+  return /* @__PURE__ */ r("div", { className: "cm:grid cm:grid-cols-1 cm:gap-x-5 cm:gap-y-6 cm:md:grid-cols-12", children: p.filter((h) => _e(h, d)).map((h) => /* @__PURE__ */ r("div", { className: V(
     "cm:min-w-0",
-    Ce[g.width ?? 100] ?? Ce[100],
+    Ce[h.width ?? 100] ?? Ce[100],
     // A switch without help beside an input sits level with the input, not its label; one with help
     // starts at the top of its row like the field beside it (two toggles side by side line up).
-    g.type === "toggle" && (g.width ?? 100) < 100 && !g.instructions && "cm:md:self-end cm:md:pb-2.5"
+    h.type === "toggle" && (h.width ?? 100) < 100 && !h.instructions && "cm:md:self-end cm:md:pb-2.5"
   ), children: /* @__PURE__ */ r(
     vc,
     {
-      field: g,
-      value: t?.[g.handle],
-      path: `${s}.${g.handle}`,
+      field: h,
+      value: t?.[h.handle],
+      path: `${s}.${h.handle}`,
       errors: l,
-      hideLabel: !!i && g.label === i,
+      hideLabel: !!a && h.label === a,
       scope: d,
-      onChange: (S) => n({ ...t, [g.handle]: S })
+      onChange: (S) => n({ ...t, [h.handle]: S })
     }
-  ) }, g.handle)) });
+  ) }, h.handle)) });
 }
-function vc({ field: e, value: t, onChange: n, path: c, errors: s, hideLabel: i = !1, scope: o = {} }) {
-  const { Label: p } = Q, l = c.replace(/[^A-Za-z0-9_-]+/g, "-"), d = s[c], g = e.instructions ? `${l}-help` : void 0, S = [g, d ? `${l}-error` : void 0].filter(Boolean).join(" ") || void 0, N = e.label ?? e.handle, b = e.type === "toggle";
+function vc({ field: e, value: t, onChange: n, path: c, errors: s, hideLabel: a = !1, scope: o = {} }) {
+  const { Label: p } = Q, l = c.replace(/[^A-Za-z0-9_-]+/g, "-"), d = s[c], h = e.instructions ? `${l}-help` : void 0, S = [h, d ? `${l}-error` : void 0].filter(Boolean).join(" ") || void 0, N = e.label ?? e.handle, b = e.type === "toggle";
   if (e.type === "group" || e.type === "commerce_region")
-    return /* @__PURE__ */ u("div", { role: "group", "aria-labelledby": i ? void 0 : `${l}-label`, "aria-label": i ? N : void 0, className: "cm:grid cm:grid-cols-1 cm:gap-4", "data-field": e.handle, children: [
-      !i && /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1", children: [
+    return /* @__PURE__ */ u("div", { role: "group", "aria-labelledby": a ? void 0 : `${l}-label`, "aria-label": a ? N : void 0, className: "cm:grid cm:grid-cols-1 cm:gap-4", "data-field": e.handle, children: [
+      !a && /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ u("div", { className: "cm:flex cm:items-center cm:gap-3", children: [
           /* @__PURE__ */ r("h3", { id: `${l}-label`, className: "cm:text-sm cm:font-medium cm:text-foreground", children: N }),
           /* @__PURE__ */ r("div", { "aria-hidden": "true", className: "cm:h-px cm:flex-1 cm:bg-border" })
         ] }),
-        g && /* @__PURE__ */ r("p", { id: g, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions })
+        h && /* @__PURE__ */ r("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions })
       ] }),
       /* @__PURE__ */ r(we, { field: e, value: t, onChange: n, id: l, path: c, errors: s, describedBy: S, label: N, scope: o }),
-      i && g && /* @__PURE__ */ r("p", { id: g, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions }),
+      a && h && /* @__PURE__ */ r("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions }),
       d && /* @__PURE__ */ r("p", { id: `${l}-error`, className: "cm:text-sm cm:text-destructive", children: d })
     ] });
   if (b) {
@@ -1168,26 +1169,26 @@ function vc({ field: e, value: t, onChange: n, path: c, errors: s, hideLabel: i 
       /* @__PURE__ */ r(y, { id: l, className: "cm:mt-0.5 cm:shrink-0", checked: t === !0, "aria-describedby": S, "aria-invalid": d !== void 0, onCheckedChange: (x) => n(x) }),
       /* @__PURE__ */ u("div", { className: "cm:grid cm:min-w-0 cm:gap-1", children: [
         /* @__PURE__ */ r(p, { htmlFor: l, id: `${l}-label`, className: "cm:leading-5", children: N }),
-        g && /* @__PURE__ */ r("p", { id: g, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions }),
+        h && /* @__PURE__ */ r("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground", children: e.instructions }),
         d && /* @__PURE__ */ r("p", { id: `${l}-error`, className: "cm:text-sm cm:text-destructive", children: d })
       ] })
     ] });
   }
   const f = e.type === "select" && e.config?.display === "radio";
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:grid-cols-1 cm:gap-1.5", "data-field": e.handle, children: [
-    !b && /* @__PURE__ */ u(p, { htmlFor: e.type === "repeater" || f ? void 0 : l, id: `${l}-label`, className: i ? "cm:sr-only" : void 0, children: [
+    !b && /* @__PURE__ */ u(p, { htmlFor: e.type === "repeater" || f ? void 0 : l, id: `${l}-label`, className: a ? "cm:sr-only" : void 0, children: [
       N,
       e.required && /* @__PURE__ */ r("span", { className: "cm:text-destructive", children: " *" })
     ] }),
     /* @__PURE__ */ r(we, { field: e, value: t, onChange: n, id: l, path: c, errors: s, describedBy: S, label: N, scope: o }),
-    g && /* @__PURE__ */ r("p", { id: g, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground cm:-mt-0.5", children: e.instructions }),
+    h && /* @__PURE__ */ r("p", { id: h, className: "cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground cm:-mt-0.5", children: e.instructions }),
     d && /* @__PURE__ */ r("p", { id: `${l}-error`, className: "cm:text-sm cm:text-destructive", children: d })
   ] });
 }
-function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, describedBy: o, label: p, scope: l = {} }) {
-  const { Input: d, Textarea: g, Switch: S, MediaPickerInput: N, RichTextEditor: b, Checkbox: f, Select: y, SelectTrigger: x, SelectValue: $, SelectContent: C, SelectItem: M } = Q, a = i[s] !== void 0, v = e.config ?? {}, E = yc[e.type];
+function we({ field: e, value: t, onChange: n, id: c, path: s, errors: a, describedBy: o, label: p, scope: l = {} }) {
+  const { Input: d, Textarea: h, Switch: S, MediaPickerInput: N, RichTextEditor: b, Checkbox: f, Select: y, SelectTrigger: x, SelectValue: $, SelectContent: C, SelectItem: M } = Q, i = a[s] !== void 0, v = e.config ?? {}, E = yc[e.type];
   if (E)
-    return /* @__PURE__ */ r(E, { field: e, value: t, onChange: n, errors: Ir(i, s), id: c, describedBy: o });
+    return /* @__PURE__ */ r(E, { field: e, value: t, onChange: n, errors: Ir(a, s), id: c, describedBy: o });
   if (Array.isArray(v.tokens) && v.tokens.length > 0 && (e.type === "text" || e.type === "textarea"))
     return /* @__PURE__ */ r(
       bc,
@@ -1197,7 +1198,7 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
         onChange: n,
         tokens: v.tokens,
         multiline: e.type === "textarea",
-        invalid: a,
+        invalid: i,
         describedBy: o,
         maxLength: typeof v.max == "number" ? v.max : void 0
       }
@@ -1205,12 +1206,12 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
   switch (e.type) {
     case "textarea":
       return /* @__PURE__ */ r(
-        g,
+        h,
         {
           id: c,
           rows: 4,
           value: typeof t == "string" ? t : "",
-          "aria-invalid": a,
+          "aria-invalid": i,
           "aria-describedby": o,
           onChange: (_) => n(_.target.value)
         }
@@ -1223,7 +1224,7 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
           type: "number",
           inputMode: "decimal",
           value: t == null ? "" : String(t),
-          "aria-invalid": a,
+          "aria-invalid": i,
           "aria-describedby": o,
           min: v.min,
           max: v.max,
@@ -1238,7 +1239,7 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
           id: c,
           type: "date",
           value: typeof t == "string" ? t : "",
-          "aria-invalid": a,
+          "aria-invalid": i,
           "aria-describedby": o,
           onChange: (_) => n(_.target.value || null)
         }
@@ -1262,7 +1263,7 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
       }
       const O = Array.isArray(t) ? t[0] : t;
       if (v.display === "radio")
-        return /* @__PURE__ */ r("div", { role: "radiogroup", "aria-labelledby": `${c}-label`, "aria-describedby": o, "aria-invalid": a, className: "cm:grid cm:gap-2 cm:sm:grid-cols-3", children: _.map((L) => /* @__PURE__ */ u("label", { className: "cm:flex cm:cursor-pointer cm:items-start cm:gap-2.5 cm:rounded-lg cm:border cm:bg-background cm:p-3 cm:text-sm cm:transition-colors cm:hover:bg-muted/50 cm:has-checked:border-primary cm:has-checked:bg-muted/60 cm:has-focus-visible:ring-2 cm:has-focus-visible:ring-ring", children: [
+        return /* @__PURE__ */ r("div", { role: "radiogroup", "aria-labelledby": `${c}-label`, "aria-describedby": o, "aria-invalid": i, className: "cm:grid cm:gap-2 cm:sm:grid-cols-3", children: _.map((L) => /* @__PURE__ */ u("label", { className: "cm:flex cm:cursor-pointer cm:items-start cm:gap-2.5 cm:rounded-lg cm:border cm:bg-background cm:p-3 cm:text-sm cm:transition-colors cm:hover:bg-muted/50 cm:has-checked:border-primary cm:has-checked:bg-muted/60 cm:has-focus-visible:ring-2 cm:has-focus-visible:ring-ring", children: [
           /* @__PURE__ */ r(
             "input",
             {
@@ -1281,7 +1282,7 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
         ] }, L.value)) });
       const D = Fr(O, _);
       return /* @__PURE__ */ u(y, { value: D, onValueChange: (L) => n(be(L, A)), children: [
-        /* @__PURE__ */ r(x, { id: c, className: "cm:w-full", "aria-invalid": a, "aria-describedby": o, children: /* @__PURE__ */ r($, { placeholder: "—" }) }),
+        /* @__PURE__ */ r(x, { id: c, className: "cm:w-full", "aria-invalid": i, "aria-describedby": o, children: /* @__PURE__ */ r($, { placeholder: "—" }) }),
         /* @__PURE__ */ u(C, { children: [
           (!e.required || D === G) && /* @__PURE__ */ r(M, { value: G, children: "—" }),
           _.map((L) => /* @__PURE__ */ u(M, { value: ie(L.value), children: [
@@ -1300,7 +1301,7 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
           value: t ?? null,
           multiple: v.multiple === !0,
           max: v.max,
-          invalid: a,
+          invalid: i,
           types: Array.isArray(v.types) ? v.types : v.image_only ? ["image"] : void 0,
           onChange: (_) => n(_)
         }
@@ -1311,22 +1312,22 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
         {
           id: c,
           value: typeof t == "string" ? t : "",
-          invalid: a,
+          invalid: i,
           labelledBy: `${c}-label`,
           onChange: (_) => n(_ ?? "")
         }
       );
     case "group":
-      return v.per_language === !0 ? /* @__PURE__ */ r(Cc, { field: e, value: t, onChange: n, path: s, errors: i }) : /* @__PURE__ */ r(se, { fields: e.fields ?? [], values: t ?? {}, errors: i, pathPrefix: s, scope: l, onChange: (_) => n(_) });
+      return v.per_language === !0 ? /* @__PURE__ */ r(Cc, { field: e, value: t, onChange: n, path: s, errors: a }) : /* @__PURE__ */ r(se, { fields: e.fields ?? [], values: t ?? {}, errors: a, pathPrefix: s, scope: l, onChange: (_) => n(_) });
     case "repeater":
-      return /* @__PURE__ */ r(xc, { field: e, value: t, onChange: n, path: s, errors: i, label: p, scope: l });
+      return /* @__PURE__ */ r(xc, { field: e, value: t, onChange: n, path: s, errors: a, label: p, scope: l });
     default:
       return /* @__PURE__ */ r(
         d,
         {
           id: c,
           value: typeof t == "string" || typeof t == "number" ? String(t) : "",
-          "aria-invalid": a,
+          "aria-invalid": i,
           "aria-describedby": o,
           maxLength: void 0,
           placeholder: v.placeholder,
@@ -1336,16 +1337,16 @@ function we({ field: e, value: t, onChange: n, id: c, path: s, errors: i, descri
   }
 }
 const Ze = (e) => Object.values(e ?? {}).some((t) => t != null && t !== "" && t !== !1 && !(Array.isArray(t) && t.length === 0) && !(typeof t == "object" && !Array.isArray(t) && !Ze(t)));
-function xc({ field: e, value: t, onChange: n, path: c, errors: s, label: i, scope: o = {} }) {
-  const { Button: p } = Q, l = Array.isArray(t) ? t : [], d = ae([]), g = ae(0);
-  for (; d.current.length < l.length; ) d.current.push(g.current++);
+function xc({ field: e, value: t, onChange: n, path: c, errors: s, label: a, scope: o = {} }) {
+  const { Button: p } = Q, l = Array.isArray(t) ? t : [], d = ae([]), h = ae(0);
+  for (; d.current.length < l.length; ) d.current.push(h.current++);
   d.current.length = l.length;
-  const [S, N] = me(() => /* @__PURE__ */ new Set()), b = (M, a) => {
-    d.current = a, n(M);
-  }, f = () => Object.fromEntries((e.fields ?? []).map((M) => [M.handle, M.config?.default !== void 0 ? M.config.default : M.type === "toggle" ? !1 : null])), y = typeof e.config?.item_label == "string" && e.config.item_label !== "" ? e.config.item_label : null, x = (M) => /^[aeiou]/i.test(M) ? "an" : "a", $ = typeof e.config?.max == "number" ? e.config.max : null, C = (M, a) => M.map((v, E) => E === a - 1 ? M[a] : E === a ? M[a - 1] : v);
+  const [S, N] = me(() => /* @__PURE__ */ new Set()), b = (M, i) => {
+    d.current = i, n(M);
+  }, f = () => Object.fromEntries((e.fields ?? []).map((M) => [M.handle, M.config?.default !== void 0 ? M.config.default : M.type === "toggle" ? !1 : null])), y = typeof e.config?.item_label == "string" && e.config.item_label !== "" ? e.config.item_label : null, x = (M) => /^[aeiou]/i.test(M) ? "an" : "a", $ = typeof e.config?.max == "number" ? e.config.max : null, C = (M, i) => M.map((v, E) => E === i - 1 ? M[i] : E === i ? M[i - 1] : v);
   return /* @__PURE__ */ u("div", { className: "cm:grid cm:grid-cols-1 cm:gap-2", children: [
-    l.map((M, a) => {
-      const v = d.current[a], E = `${c}.${a}`, _ = Object.keys(s).some((j) => j === E || j.startsWith(`${E}.`)), A = e.config?.summary_targets, O = typeof A == "string" ? M[A] : null, D = Array.isArray(O) ? O.flatMap((j) => typeof j?.label == "string" && j.label ? [j.label] : []) : [], P = (D.length > 1 ? `${D[0]} +${D.length - 1}` : D[0]) ?? Q.cardSummary(pe(e.fields ?? [], M, o, re)), F = _ || S.has(v) || P === "", B = P || (Ze(M) && y ? `${y.charAt(0).toUpperCase()}${y.slice(1)} ${a + 1}` : h("New :item", { item: y ?? i.toLowerCase() })), Z = `${a + 1}. ${B.split(" · ")[0]}`, T = () => N((j) => {
+    l.map((M, i) => {
+      const v = d.current[i], E = `${c}.${i}`, _ = Object.keys(s).some((j) => j === E || j.startsWith(`${E}.`)), A = e.config?.summary_targets, O = typeof A == "string" ? M[A] : null, D = Array.isArray(O) ? O.flatMap((j) => typeof j?.label == "string" && j.label ? [j.label] : []) : [], P = (D.length > 1 ? `${D[0]} +${D.length - 1}` : D[0]) ?? Q.cardSummary(pe(e.fields ?? [], M, o, re)), F = _ || S.has(v) || P === "", B = P || (Ze(M) && y ? `${y.charAt(0).toUpperCase()}${y.slice(1)} ${i + 1}` : g("New :item", { item: y ?? a.toLowerCase() })), Z = `${i + 1}. ${B.split(" · ")[0]}`, T = () => N((j) => {
         const U = new Set(j);
         return F ? U.delete(v) : U.add(v), U;
       }), H = `${E.replace(/[^A-Za-z0-9_-]+/g, "-")}-row`;
@@ -1363,7 +1364,7 @@ function xc({ field: e, value: t, onChange: n, path: c, errors: s, label: i, sco
               children: [
                 /* @__PURE__ */ r("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", className: V("cm:size-4 cm:shrink-0 cm:text-muted-foreground cm:transition-transform", !F && "cm:-rotate-90"), fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ r("path", { d: "m6 9 6 6 6-6" }) }),
                 /* @__PURE__ */ u("span", { className: "cm:shrink-0 cm:tabular-nums cm:text-muted-foreground", children: [
-                  a + 1,
+                  i + 1,
                   "."
                 ] }),
                 /* @__PURE__ */ r("span", { className: "cm:truncate cm:font-medium", children: B })
@@ -1377,14 +1378,14 @@ function xc({ field: e, value: t, onChange: n, path: c, errors: s, label: i, sco
               size: "icon",
               variant: "ghost",
               className: "cm:size-8 cm:shrink-0",
-              disabled: a === 0,
-              title: h("Move up"),
-              "aria-label": h("Move :name up", { name: Z }),
-              onClick: () => b(C(l, a), C(d.current, a)),
+              disabled: i === 0,
+              title: g("Move up"),
+              "aria-label": g("Move :name up", { name: Z }),
+              onClick: () => b(C(l, i), C(d.current, i)),
               children: /* @__PURE__ */ r(jr, {})
             }
           ),
-          /* @__PURE__ */ r(je, { name: Z, onClick: () => b(l.filter((j, U) => U !== a), d.current.filter((j, U) => U !== a)) })
+          /* @__PURE__ */ r(je, { name: Z, onClick: () => b(l.filter((j, U) => U !== i), d.current.filter((j, U) => U !== i)) })
         ] }),
         /* @__PURE__ */ r("div", { id: H, hidden: !F, className: "cm:border-t cm:p-4", children: /* @__PURE__ */ r(
           se,
@@ -1394,7 +1395,7 @@ function xc({ field: e, value: t, onChange: n, path: c, errors: s, label: i, sco
             errors: s,
             pathPrefix: E,
             scope: o,
-            onChange: (j) => b(l.map((U, Ke) => Ke === a ? j : U), d.current)
+            onChange: (j) => b(l.map((U, Ke) => Ke === i ? j : U), d.current)
           }
         ) })
       ] }, v);
@@ -1407,20 +1408,20 @@ function xc({ field: e, value: t, onChange: n, path: c, errors: s, label: i, sco
         variant: "outline",
         disabled: $ !== null && l.length >= $,
         onClick: () => {
-          const M = g.current++;
-          N((a) => new Set(a).add(M)), b([...l, f()], [...d.current, M]);
+          const M = h.current++;
+          N((i) => new Set(i).add(M)), b([...l, f()], [...d.current, M]);
         },
-        children: y ? h(x(y) === "an" ? h("Add an :item") : h("Add a :item"), { item: y }) : h("Add :item", { item: i.toLowerCase() })
+        children: y ? g(x(y) === "an" ? g("Add an :item") : g("Add a :item"), { item: y }) : g("Add :item", { item: a.toLowerCase() })
       }
     ) })
   ] });
 }
 function Cc({ field: e, value: t, onChange: n, path: c, errors: s }) {
-  const { LanguageTabs: i } = Q, o = t ?? {}, p = e.fields ?? [], l = String(e.config?.main ?? p[0]?.handle ?? ""), d = (b) => Object.keys(s).some((f) => f === `${c}.${b}` || f.startsWith(`${c}.${b}.`)), [g, S] = me(() => p.find((b) => d(b.handle))?.handle ?? l), N = (b) => o[b] === null || o[b] === void 0 || o[b] === "";
+  const { LanguageTabs: a } = Q, o = t ?? {}, p = e.fields ?? [], l = String(e.config?.main ?? p[0]?.handle ?? ""), d = (b) => Object.keys(s).some((f) => f === `${c}.${b}` || f.startsWith(`${c}.${b}.`)), [h, S] = me(() => p.find((b) => d(b.handle))?.handle ?? l), N = (b) => o[b] === null || o[b] === void 0 || o[b] === "";
   return /* @__PURE__ */ r(
-    i,
+    a,
     {
-      value: g,
+      value: h,
       onValueChange: S,
       label: e.label,
       languages: p.map((b) => ({
@@ -1428,7 +1429,7 @@ function Cc({ field: e, value: t, onChange: n, path: c, errors: s }) {
         name: b.label,
         main: b.handle === l,
         missing: b.handle !== l && N(b.handle),
-        status: d(b.handle) ? { tone: "warning", label: h("Has an error") } : void 0
+        status: d(b.handle) ? { tone: "warning", label: g("Has an error") } : void 0
       })),
       children: (b) => (
         // The tab names the language, so its field doesn't.
@@ -1476,11 +1477,11 @@ function Nc() {
   return n ? document.getElementById(n) ?? e : e;
 }
 function kc() {
-  const { Button: e, Dialog: t, DialogContent: n, DialogDescription: c, DialogFooter: s, DialogHeader: i, DialogTitle: o } = R, [p, l] = w.useState(!1), [d, g] = w.useState(null), S = w.useRef(null), N = w.useRef(null), b = w.useRef(null), f = w.useMemo(() => Sc((C) => {
-    l(C !== null), C && g(C);
+  const { Button: e, Dialog: t, DialogContent: n, DialogDescription: c, DialogFooter: s, DialogHeader: a, DialogTitle: o } = R, [p, l] = w.useState(!1), [d, h] = w.useState(null), S = w.useRef(null), N = w.useRef(null), b = w.useRef(null), f = w.useMemo(() => Sc((C) => {
+    l(C !== null), C && h(C);
   }), []);
   w.useEffect(() => () => f.settle(!1), [f]);
-  const y = w.useCallback((C, M = {}) => (S.current = Nc(), f.ask(wc(C, { title: h("Are you sure?"), ...M }))), [f]), x = d?.description ? void 0 : { "aria-describedby": void 0 }, $ = /* @__PURE__ */ r(t, { open: p, onOpenChange: (C) => {
+  const y = w.useCallback((C, M = {}) => (S.current = Nc(), f.ask(wc(C, { title: g("Are you sure?"), ...M }))), [f]), x = d?.description ? void 0 : { "aria-describedby": void 0 }, $ = /* @__PURE__ */ r(t, { open: p, onOpenChange: (C) => {
     C || f.settle(!1);
   }, children: /* @__PURE__ */ u(
     n,
@@ -1497,13 +1498,13 @@ function kc() {
         C.preventDefault(), S.current?.isConnected && S.current.focus();
       },
       children: [
-        /* @__PURE__ */ u(i, { className: "cm:gap-1.5", children: [
+        /* @__PURE__ */ u(a, { className: "cm:gap-1.5", children: [
           /* @__PURE__ */ r(o, { className: "cm:leading-snug", children: d?.title }),
           d?.description && /* @__PURE__ */ r(c, { children: d.description })
         ] }),
         /* @__PURE__ */ u(s, { children: [
-          /* @__PURE__ */ r(e, { ref: N, type: "button", variant: "outline", onClick: () => f.settle(!1), children: d?.cancelLabel || h("Cancel") }),
-          /* @__PURE__ */ r(e, { ref: b, type: "button", variant: d?.destructive ? "destructive" : "default", onClick: () => f.settle(!0), children: d?.confirmLabel || h("Continue") })
+          /* @__PURE__ */ r(e, { ref: N, type: "button", variant: "outline", onClick: () => f.settle(!1), children: d?.cancelLabel || g("Cancel") }),
+          /* @__PURE__ */ r(e, { ref: b, type: "button", variant: d?.destructive ? "destructive" : "default", onClick: () => f.settle(!0), children: d?.confirmLabel || g("Continue") })
         ] })
       ]
     }
@@ -1511,13 +1512,13 @@ function kc() {
   return [y, $];
 }
 function Tc(e, t, n, c) {
-  const s = w.useRef(n ?? null), [i, o] = w.useState(0), [p, l] = w.useState(0), d = e.errors.version, g = () => {
+  const s = w.useRef(n ?? null), [a, o] = w.useState(0), [p, l] = w.useState(0), d = e.errors.version, h = () => {
     s.current = n ?? null, e.setData(t), e.setDefaults(t), e.clearErrors(), o((S) => S + 1);
   };
   return w.useEffect(() => {
-    n && s.current && n !== s.current && !e.isDirty && !e.processing && !d && g();
+    n && s.current && n !== s.current && !e.isDirty && !e.processing && !d && h();
   }, [n, e.isDirty, e.processing]), {
-    round: i,
+    round: a,
     version: () => s.current,
     saved: (S) => {
       s.current = c(S.props) ?? null;
@@ -1530,7 +1531,7 @@ function Tc(e, t, n, c) {
       {
         message: d,
         processing: e.processing,
-        onLoadTheirs: g,
+        onLoadTheirs: h,
         onSaveMine: () => {
           s.current = n ?? null, S();
         }
@@ -1540,27 +1541,27 @@ function Tc(e, t, n, c) {
   };
 }
 function $c({ message: e, processing: t, onSaveMine: n, onLoadTheirs: c }) {
-  const { Button: s } = R, [i, o] = kc(), p = w.useRef(null);
+  const { Button: s } = R, [a, o] = kc(), p = w.useRef(null);
   return w.useEffect(() => {
     p.current?.scrollIntoView({ block: "center" });
   }, []), /* @__PURE__ */ u("div", { ref: p, role: "alert", className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-3 cm:rounded-lg cm:border cm:border-destructive cm:p-3 cm:text-sm cm:text-destructive", children: [
     /* @__PURE__ */ r("span", { children: e }),
     /* @__PURE__ */ u("span", { className: "cm:flex cm:flex-wrap cm:gap-2", children: [
-      /* @__PURE__ */ r(s, { type: "button", variant: "outline", size: "sm", className: "cm:text-foreground", onClick: c, children: h("Load theirs") }),
+      /* @__PURE__ */ r(s, { type: "button", variant: "outline", size: "sm", className: "cm:text-foreground", onClick: c, children: g("Load theirs") }),
       /* @__PURE__ */ r(s, { type: "button", variant: "destructive", size: "sm", disabled: t, onClick: async () => {
-        await i({ title: h("Save your version over theirs?"), description: h("Their changes are replaced."), confirmLabel: h("Save mine anyway"), destructive: !0 }) && n();
-      }, children: h("Save mine anyway") })
+        await a({ title: g("Save your version over theirs?"), description: g("Their changes are replaced."), confirmLabel: g("Save mine anyway"), destructive: !0 }) && n();
+      }, children: g("Save mine anyway") })
     ] }),
     o
   ] });
 }
 function Mc({ form: e, id: t, storageKey: n, footer: c, onProcessing: s }) {
-  const { Button: i, Card: o, CardContent: p, CollapsibleCard: l, CollapsibleCardGroup: d, useUnsavedChanges: g } = R, S = R.cardSummary, N = J.useForm({ values: e.values }), { data: b, setData: f, errors: y, processing: x, isDirty: $, ...C } = N, M = Tc(N, { values: e.values }, e.version, (D) => D.form?.version), a = w.useRef(!1), v = () => {
-    a.current || (a.current = !0, C.transform((D) => ({ ...D, version: M.version() })), C[e.method](e.action, { preserveScroll: !0, onSuccess: M.saved, onError: M.refused, onFinish: () => {
-      a.current = !1;
+  const { Button: a, Card: o, CardContent: p, CollapsibleCard: l, CollapsibleCardGroup: d, useUnsavedChanges: h } = R, S = R.cardSummary, N = J.useForm({ values: e.values }), { data: b, setData: f, errors: y, processing: x, isDirty: $, ...C } = N, M = Tc(N, { values: e.values }, e.version, (D) => D.form?.version), i = w.useRef(!1), v = () => {
+    i.current || (i.current = !0, C.transform((D) => ({ ...D, version: M.version() })), C[e.method](e.action, { preserveScroll: !0, onSuccess: M.saved, onError: M.refused, onFinish: () => {
+      i.current = !1;
     } }));
   };
-  w.useEffect(() => s?.(x), [x, s]), g($, v);
+  w.useEffect(() => s?.(x), [x, s]), h($, v);
   const E = e.fields, _ = e.sections?.length ? e.sections : [{ title: null, description: null, fields: E.map((D) => D.handle) }], A = Object.keys(y), O = (D, L = null) => /* @__PURE__ */ r(
     se,
     {
@@ -1590,12 +1591,12 @@ function Mc({ form: e, id: t, storageKey: n, footer: c, onProcessing: s }) {
       D.title
     )) }, M.round),
     (t === void 0 || c) && /* @__PURE__ */ u("div", { className: "cm:flex cm:items-center cm:gap-3", children: [
-      t === void 0 && /* @__PURE__ */ r(i, { type: "submit", disabled: x, children: e.submitLabel }),
+      t === void 0 && /* @__PURE__ */ r(a, { type: "submit", disabled: x, children: e.submitLabel }),
       c
     ] })
   ] });
 }
-function Ge({ items: e, current: t, label: n = h("Sections") }) {
+function Ge({ items: e, current: t, label: n = g("Sections") }) {
   const { Link: c } = J;
   return /* @__PURE__ */ r("nav", { "aria-label": n, className: "cm:grid cm:gap-1 cm:max-lg:grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]", children: e.map((s) => /* @__PURE__ */ r(
     c,
@@ -1611,11 +1612,11 @@ function Ge({ items: e, current: t, label: n = h("Sections") }) {
     s.key
   )) });
 }
-function Ec({ sections: e, current: t, title: n, description: c, primary: s, parent: i, children: o }) {
-  ge();
-  const p = i ? { label: i.label, href: K(i.href) } : void 0;
-  return _r([{ label: h("Shop") }, { label: h("Store settings"), href: K("commerce/settings") }, ...p ? [p] : [], { label: n }]), /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[12rem_minmax(0,1fr)] cm:lg:items-start", children: [
-    /* @__PURE__ */ r(Ge, { items: e, current: t, label: h("Store settings") }),
+function Ec({ sections: e, current: t, title: n, description: c, primary: s, parent: a, children: o }) {
+  he();
+  const p = a ? { label: a.label, href: K(a.href) } : void 0;
+  return _r([{ label: g("Shop") }, { label: g("Store settings"), href: K("commerce/settings") }, ...p ? [p] : [], { label: n }]), /* @__PURE__ */ u("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[12rem_minmax(0,1fr)] cm:lg:items-start", children: [
+    /* @__PURE__ */ r(Ge, { items: e, current: t, label: g("Store settings") }),
     /* @__PURE__ */ u("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
       /* @__PURE__ */ r(qe, { title: n, description: c, primary: s, back: p }),
       o
@@ -1635,7 +1636,7 @@ function Dc({ tone: e = "neutral", children: t }) {
   return /* @__PURE__ */ r(n, { variant: _c[e] ?? "secondary", children: t });
 }
 function Lc() {
-  Object.assign(ne.components, { AdminCard: lc, CardFolds: ac, Chart: dc, EmptyState: uc, KpiCard: hc, MoneyInput: ze, PageHeader: qe, SchemaFormView: Mc, SectionNav: Ge, SettingsLayout: Ec, StatusBadge: Dc });
+  Object.assign(ne.components, { AdminCard: lc, CardFolds: ac, Chart: dc, EmptyState: uc, KpiCard: gc, MoneyInput: ze, PageHeader: qe, SchemaFormView: Mc, SectionNav: Ge, SettingsLayout: Ec, StatusBadge: Dc });
 }
 Je();
 Lc();
@@ -1653,7 +1654,7 @@ export {
   ye as H,
   Be as I,
   Ec as J,
-  hc as K,
+  gc as K,
   Bc as L,
   ze as M,
   Vc as N,
@@ -1686,8 +1687,8 @@ export {
   Or as ac,
   ft as ad,
   $t as ae,
-  ht as af,
-  gt as ag,
+  gt as af,
+  ht as ag,
   Ht as ah,
   Ft as ai,
   Tt as aj,
@@ -1716,8 +1717,8 @@ export {
   re as q,
   Pc as r,
   Yc as s,
-  h as t,
-  ge as u,
+  g as t,
+  he as u,
   ve as v,
   Nc as w,
   ce as x,
