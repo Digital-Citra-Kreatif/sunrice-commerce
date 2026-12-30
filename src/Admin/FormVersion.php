@@ -57,8 +57,8 @@ final class FormVersion
 
     /**
      * The values without what may differ while nothing was changed: the order
-     * of keys and of plain lists (roles, countries), and the name shown for
-     * something picked by its id (a product renamed since).
+     * of keys, and the name shown for something picked by its id (a product
+     * renamed since). The order of a list counts: people arrange logos and rows.
      */
     private static function plain(mixed $value): mixed
     {
@@ -71,8 +71,6 @@ final class FormVersion
         $value = array_map(self::plain(...), $value);
         if (! array_is_list($value)) {
             ksort($value);
-        } elseif (array_filter($value, is_array(...)) === []) {
-            sort($value);
         }
 
         return $value;

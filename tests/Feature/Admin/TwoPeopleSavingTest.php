@@ -184,10 +184,10 @@ it('gives new records no version, and the actions other code calls take none', f
     expect($voucher->fresh()->name)->toBe('From the API');
 });
 
-it('makes the version from values, not from their order or labels', function () {
+it('makes the version from values and their order, not from keys or labels', function () {
     $values = ['roles' => ['a', 'b'], 'include' => [['type' => 'product', 'id' => 1, 'label' => 'Mug']], 'tiers' => [['min' => 1], ['min' => 2]]];
     expect(FormVersion::of($values))
-        ->toBe(FormVersion::of(['tiers' => [['min' => 1], ['min' => 2]], 'include' => [['id' => 1, 'type' => 'product', 'label' => 'Cup']], 'roles' => ['b', 'a']]))
+        ->toBe(FormVersion::of(['tiers' => [['min' => 1], ['min' => 2]], 'include' => [['id' => 1, 'type' => 'product', 'label' => 'Cup']], 'roles' => ['a', 'b']]))
         ->not->toBe(FormVersion::of([...$values, 'tiers' => [['min' => 2], ['min' => 1]]]))
-        ->not->toBe(FormVersion::of([...$values, 'roles' => ['a']]));
+        ->not->toBe(FormVersion::of([...$values, 'roles' => ['b', 'a']]));
 });

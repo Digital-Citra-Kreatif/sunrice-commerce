@@ -405,7 +405,7 @@ class CustomersController extends Controller
 
         return [
             ...$customer->only(['name', 'phone', 'note', 'accepts_marketing']),
-            'roles' => $user !== null && method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : [],
+            'roles' => $user !== null && method_exists($user, 'getRoleNames') ? $user->getRoleNames()->sort()->values()->all() : [],
         ];
     }
 
