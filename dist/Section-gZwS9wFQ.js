@@ -1,5 +1,5 @@
-import { d as P, u as T, a as u, t, R as p, j as n, b as e, P as E, c as g, w as R, i as b, x as U, v as B, S as q } from "./main-L0lbGzb1.js";
-import { D } from "./DataTable-CTfzewra.js";
+import { d as P, u as T, a as u, t, R as p, j as n, b as e, P as E, c as g, w as R, i as b, x as U, v as B, S as q } from "./main-DO-x7dVz.js";
+import { D } from "./DataTable-Ct6Lei_k.js";
 const N = "commerce-loyalty-form", j = {
   earning: "What completed orders earn: the default rate, and rules for some products, dates or customer roles.",
   spending: "How customers use their points at checkout.",
