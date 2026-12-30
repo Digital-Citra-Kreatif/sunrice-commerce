@@ -29,6 +29,7 @@ export default function OrderShow(props: OrderPageProps) {
     const { Button, Textarea, Label, Checkbox, Input, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
         DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
     const { Link, router } = inertia;
+    const useUnsavedChanges = (ui as unknown as { useUnsavedChanges: (dirty: boolean, save?: () => void) => void }).useUnsavedChanges;
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Orders'), href: adminUrl('commerce/orders') }, { label: order.number }]);
     const base = `commerce/orders/${order.id}`;
@@ -38,6 +39,12 @@ export default function OrderShow(props: OrderPageProps) {
     const [shipping, setShipping] = React.useState(false);
     const [refunding, setRefunding] = React.useState(false);
     const note = inertia.useForm({ message: '', customer: false });
+    const addNote = () => {
+        if (note.processing || note.data.message.trim() === '') return;
+        note.post(adminUrl(`${base}/notes`), { preserveScroll: true, onSuccess: () => note.reset() });
+    };
+    // Ctrl/Cmd+S adds an internal note; one the customer gets by email takes the button.
+    useUnsavedChanges(note.data.message.trim() !== '', note.data.customer ? undefined : addNote);
     const paid = inertia.useForm({ reference: '', paid_at: '', account: '' });
     const registry = api.orderPanels();
     const [confirm, confirmDialog] = useConfirm();
@@ -46,6 +53,15 @@ export default function OrderShow(props: OrderPageProps) {
     const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
     const withPhotos = order.items.some((item) => item.image);
 
+    // Who an email goes to, in the questions asked before sending one.
+    const customer = [order.customer.name, order.customer.email && order.customer.name ? `(${order.customer.email})` : order.customer.email].filter(Boolean).join(' ') || t('the customer');
+    const sure = (description: string, confirmLabel: string, destructive = false) => confirm({ title: t('Are you sure?'), description, confirmLabel, destructive });
+    const post = (path: string, data: Record<string, string> = {}) => router.post(adminUrl(`${base}/${path}`), data, { preserveScroll: true });
+    const changeDownload = async (d: { id: number; name: string }, action: 'resend' | 'extend' | 'reset' | 'revoke') => {
+        if (action === 'resend' && !await sure(t('Email :customer the links to their downloads again?', { customer }), t('Resend'))) return;
+        if (action === 'revoke' && !await sure(t('Take ":file" away from :customer? They can\'t download it anymore, until you choose "Reset count".', { file: d.name, customer }), t('Revoke'), true)) return;
+        post(`downloads/${d.id}`, { action });
+    };
     const go = (to: string, why?: string) => router.post(adminUrl(`${base}/transition`), { to, reason: why ?? null }, { preserveScroll: true, onFinish: () => setTransition(null) });
 
     return (
@@ -60,11 +76,11 @@ export default function OrderShow(props: OrderPageProps) {
                             <DropdownMenuTrigger asChild><Button type="button" variant="outline">{t('Change status')}</Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 {availableTransitions.map((item) => (
-                                    <DropdownMenuItem key={item.to} variant={item.to === 'cancelled' ? 'destructive' : 'default'} onSelect={() => {
+                                    <DropdownMenuItem key={item.to} variant={item.to === 'cancelled' ? 'destructive' : 'default'} onSelect={async () => {
                                         if (item.to === 'cancelled' || item.to === 'on_hold') {
                                             setReason('');
                                             setTransition(item);
-                                        } else {
+                                        } else if (item.to !== 'completed' || await sure(t('Mark order :number as completed? :customer gets an email about it, unless that email is switched off.', { number: order.number, customer }), t('Mark completed'))) {
                                             go(item.to);
                                         }
                                     }}>
@@ -75,7 +91,9 @@ export default function OrderShow(props: OrderPageProps) {
                         </DropdownMenu>
                     )}
                     {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>{t('Mark paid')}</Button>}
-                    {can.pickup_ready && <Button variant="outline" onClick={() => router.post(adminUrl(`${base}/pickup-ready`), {}, { preserveScroll: true })}>{t('Mark ready for pickup')}</Button>}
+                    {can.pickup_ready && <Button variant="outline" onClick={async () => {
+                        if (await sure(t('Mark order :number as ready for pickup? :customer gets an email about it, unless that email is switched off.', { number: order.number, customer }), t('Mark ready for pickup'))) post('pickup-ready');
+                    }}>{t('Mark ready for pickup')}</Button>}
                     {can.picked_up && <Button variant="outline" onClick={async () => {
                         if (await confirm({ title: t('Mark everything left as picked up by the customer?'), confirmLabel: t('Mark picked up') })) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true });
                     }}>{t('Mark picked up')}</Button>}
@@ -86,7 +104,9 @@ export default function OrderShow(props: OrderPageProps) {
                     { label: t('Preview as customer'), href: order.storefront_url, external: true },
                     ...(can.edit_items ? [{ label: t('Edit items'), href: adminUrl(`${base}/edit`) }] : []),
                     ...(can.refund ? [{ label: t('Refund…'), onSelect: () => setRefunding(true) }] : []),
-                    ...(can.send_link ? [{ label: t('Send payment link'), onSelect: () => router.post(adminUrl(`${base}/payment-link`), {}, { preserveScroll: true }) }] : []),
+                    ...(can.send_link ? [{ label: t('Send payment link'), onSelect: async () => {
+                        if (await sure(t('Email :customer the link to pay for order :number?', { customer, number: order.number }), t('Send payment link'))) post('payment-link');
+                    } }] : []),
                     ...(can.delete && !order.trashed ? [{ label: t('Move to trash'), destructive: true, group: t('Delete'), onSelect: async () => {
                         if (await confirm({ title: quote ? t('Move this quote to the trash?') : t('Move this order to the trash?'), description: t('You can restore it from the trash.'), confirmLabel: t('Move to trash'), destructive: true })) router.delete(adminUrl(base));
                     } }] : []),
@@ -176,7 +196,7 @@ export default function OrderShow(props: OrderPageProps) {
                                         <span className="cm:flex cm:items-center cm:gap-1">
                                             <StatusBadge tone={d.state === 'active' ? 'ok' : 'warning'}>{d.state.replace('_', ' ')}</StatusBadge>
                                             {can.edit && (['resend', 'extend', 'reset', 'revoke'] as const).map((action) => (
-                                                <Button key={action} size="sm" variant="ghost" onClick={() => router.post(adminUrl(`${base}/downloads/${d.id}`), { action }, { preserveScroll: true })}>
+                                                <Button key={action} size="sm" variant="ghost" onClick={() => changeDownload(d, action)}>
                                                     {{ resend: t('Resend'), extend: t('+7 days'), reset: t('Reset count'), revoke: t('Revoke') }[action]}
                                                 </Button>
                                             ))}
@@ -220,12 +240,12 @@ export default function OrderShow(props: OrderPageProps) {
 
                     <AdminCard id="timeline" collapsible title={t('Timeline')} summary={order.timeline.length === 1 ? t('1 event') : t(':count events', { count: count(order.timeline.length) })} contentClassName="cm:grid cm:gap-4">
                             {can.edit && (
-                                <form className="cm:grid cm:gap-2" onSubmit={(e) => { e.preventDefault(); note.post(adminUrl(`${base}/notes`), { preserveScroll: true, onSuccess: () => note.reset() }); }}>
+                                <form className="cm:grid cm:gap-2" onSubmit={(e) => { e.preventDefault(); addNote(); }}>
                                     <Label htmlFor="o-note" className="cm:sr-only">{t('Note')}</Label>
                                     <Textarea id="o-note" placeholder={t('Add a note…')} value={note.data.message} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => note.setData('message', e.target.value)} />
                                     <div className="cm:flex cm:items-center cm:justify-between cm:gap-2">
                                         <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm"><Checkbox checked={note.data.customer} onCheckedChange={(v: boolean) => note.setData('customer', v === true)} /> {t('Send to the customer')}</label>
-                                        <Button size="sm" type="submit" disabled={note.processing || note.data.message.trim() === ''}>{t('Add note')}</Button>
+                                        <Button size="sm" type="submit" disabled={note.processing || note.data.message.trim() === ''}>{note.data.customer ? t('Send note') : t('Add note')}</Button>
                                     </div>
                                 </form>
                             )}

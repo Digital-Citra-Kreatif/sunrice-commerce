@@ -19,6 +19,12 @@
 - A webhook's signing secret is shown once, after creating or renewing it, with a Copy button;
   later its page shows the last four characters. **Renew** replaces the "New signing secret"
   switch in the form. Existing webhooks keep their secret. Recent deliveries stand in a table.
+- Leaving an order, quote, campaign or automation, or an order's note, with unsaved changes asks
+  first, and Ctrl/Cmd+S saves. The shortcut never places an order or sends anything to a customer.
+- Actions that email a customer (payment link, downloads again, ready for pickup, completed,
+  password reset, verified email) and taking a download away ask first, with the customer's name.
+- Editing an order or quote with items bought in a flash sale saves; the items keep their sale.
+- An order made by staff is saved without an error while a webhook listens to "Order placed".
 
 ## 0.6.154 (2026-12-24)
 

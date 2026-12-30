@@ -936,7 +936,7 @@ class OrdersController extends Controller
         $actions = [];
         if ($request->user()->can('commerce.orders.edit')) {
             $actions[] = ['key' => 'processing', 'label' => 'Mark processing'];
-            $actions[] = ['key' => 'completed', 'label' => 'Mark completed'];
+            $actions[] = ['key' => 'completed', 'label' => 'Mark completed', 'confirm' => ['title' => 'Mark the selected orders as completed?', 'description' => 'Each customer gets an email about it, unless that email is switched off.']];
         }
         if (commerce_feature('documents') && $request->user()->can('commerce.documents.view')) {
             $actions[] = ['key' => 'packing_slips', 'label' => 'Print packing slips'];
