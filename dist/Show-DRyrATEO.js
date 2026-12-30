@@ -1,6 +1,5 @@
-import { R as j, i as H, b as t, c as K, j as c, t as e, M as ge, m as de, a as v, F as G, p as be, S as A, e as te, d as Ce, u as Se, h as $e, P as De, C as qe, A as q } from "./main-YsXNeseV.js";
-import { a as ue, P as Pe } from "./PaymentConfirmationDialog-BHCYWH26.js";
-import { u as Me } from "./ConfirmDialog-BYV5NemD.js";
+import { R as j, i as H, b as t, c as K, j as c, t as e, M as ge, o as de, a as v, F as G, p as be, S as A, h as te, d as Ce, u as Se, l as $e, f as De, P as qe, C as Pe, A as q } from "./main-L0lbGzb1.js";
+import { a as ue, P as Me } from "./PaymentConfirmationDialog-BkVnVG_9.js";
 import { o as je } from "./orderBadges-D7bCVwSq.js";
 function xe(a) {
   return a.filter((n) => n.unfulfilled > 0);
@@ -497,7 +496,7 @@ const P = (a) => te(a), fe = (a) => ({
   declined: "error",
   expired: "error"
 })[a] ?? "neutral", ie = (a) => new Intl.NumberFormat(be()).format(a);
-function nt(a) {
+function tt(a) {
   const { order: n, transitions: l, can: i, panels: p } = a, {
     Button: d,
     Textarea: m,
@@ -520,12 +519,12 @@ function nt(a) {
     C.processing || C.data.message.trim() === "" || C.post(v(`${N}/notes`), { preserveScroll: !0, onSuccess: () => C.reset() });
   };
   E(C.data.message.trim() !== "", C.data.customer ? void 0 : ne);
-  const W = H.useForm({ reference: "", paid_at: "", account: "" }), ye = $e.orderPanels(), [ae, Ne] = Me(), se = n.type === "quote", le = l.filter((r) => r.permission && r.allowed), me = n.items.reduce((r, f) => r + f.quantity, 0), ke = n.items.some((r) => r.image), X = [n.customer.name, n.customer.email && n.customer.name ? `(${n.customer.email})` : n.customer.email].filter(Boolean).join(" ") || e("the customer"), ee = (r, f, we = !1) => ae({ title: e("Are you sure?"), description: r, confirmLabel: f, destructive: we }), ce = (r, f = {}) => S.post(v(`${N}/${r}`), f, { preserveScroll: !0 }), _e = async (r, f) => {
+  const W = H.useForm({ reference: "", paid_at: "", account: "" }), ye = $e.orderPanels(), [ae, Ne] = De(), se = n.type === "quote", le = l.filter((r) => r.permission && r.allowed), me = n.items.reduce((r, f) => r + f.quantity, 0), ke = n.items.some((r) => r.image), X = [n.customer.name, n.customer.email && n.customer.name ? `(${n.customer.email})` : n.customer.email].filter(Boolean).join(" ") || e("the customer"), ee = (r, f, we = !1) => ae({ title: e("Are you sure?"), description: r, confirmLabel: f, destructive: we }), ce = (r, f = {}) => S.post(v(`${N}/${r}`), f, { preserveScroll: !0 }), _e = async (r, f) => {
     f === "resend" && !await ee(e("Email :customer the links to their downloads again?", { customer: X }), e("Resend")) || f === "revoke" && !await ee(e(`Take ":file" away from :customer? They can't download it anymore, until you choose "Reset count".`, { file: r.name, customer: X }), e("Revoke"), !0) || ce(`downloads/${r.id}`, { action: f });
   }, oe = (r, f) => S.post(v(`${N}/transition`), { to: r, reason: f ?? null }, { preserveScroll: !0, onFinish: () => O(null) });
   return /* @__PURE__ */ c("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ t(
-      De,
+      qe,
       {
         title: n.type === "quote" ? e("Quote :number", { number: n.number }) : e("Order :number", { number: n.number }),
         description: /* @__PURE__ */ c(G, { children: [
@@ -579,7 +578,7 @@ function nt(a) {
         }) })
       }
     ),
-    /* @__PURE__ */ t(qe, { page: "orders", initial: a.collapsed, children: /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
+    /* @__PURE__ */ t(Pe, { page: "orders", initial: a.collapsed, children: /* @__PURE__ */ c("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
       /* @__PURE__ */ c("div", { className: "cm:grid cm:content-start cm:gap-6", children: [
         /* @__PURE__ */ c(q, { id: "items", collapsible: !0, title: e("Items"), summary: `${me === 1 ? e("1 item") : e(":count items", { count: ie(me) })} · ${n.totals.total}`, contentClassName: "cm:grid cm:grid-cols-[minmax(0,1fr)] cm:gap-5", children: [
           /* @__PURE__ */ t("ul", { className: "cm:divide-y cm:divide-border", children: n.items.map((r) => /* @__PURE__ */ t(Ke, { item: r, withPhotos: ke, shipped: n.fulfillment_status !== "not_required" }, r.id)) }),
@@ -629,7 +628,7 @@ function nt(a) {
             ] }),
             /* @__PURE__ */ c("span", { className: "cm:flex cm:items-center cm:gap-2", children: [
               /* @__PURE__ */ t(A, { tone: r.status === "approved" ? "ok" : r.status === "rejected" ? "error" : "warning", children: r.status }),
-              r.review && /* @__PURE__ */ t(Pe, { confirmation: r.review })
+              r.review && /* @__PURE__ */ t(Me, { confirmation: r.review })
             ] })
           ] }, r.id))
         ] }),
@@ -879,5 +878,5 @@ function Ye({ thumbnail: a, label: n }) {
   ] });
 }
 export {
-  nt as default
+  tt as default
 };

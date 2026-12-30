@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -85,7 +86,8 @@ class FlashSalesController extends Controller
     public function update(Request $request, FlashSale $sale): RedirectResponse
     {
         $this->guard();
-        $this->save($sale, $request);
+        FormVersion::guard($request, "flash-sale:{$sale->id}", fn (): array => app(SaveFlashSale::class)->values($sale->fresh() ?? abort(404)),
+            fn (): FlashSale => $this->save($sale, $request));
 
         return back()->with('success', 'Flash sale saved.');
     }

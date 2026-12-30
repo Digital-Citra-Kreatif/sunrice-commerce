@@ -26,6 +26,7 @@ use Sunrice\Admin\Actions\Permissions\SyncPermissions;
 use Sunrice\Admin\Preferences\Preferences;
 use Sunrice\Admin\Users\PermissionRank;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -225,6 +226,7 @@ class CustomersController extends Controller
                 'created_at' => $customer->created_at?->toIso8601String(),
                 'deletion_requested_at' => $customer->deletion_requested_at?->toIso8601String(),
                 'anonymized' => $customer->anonymized_at !== null,
+                'version' => FormVersion::of($this->values($customer)),
                 'addresses' => $customer->addresses()->orderByDesc('default_shipping')->orderByDesc('default_billing')->orderBy('id')->get()->map(fn (CustomerAddress $a) => [
                     'id' => $a->id, 'label' => $a->label, 'text' => Address::fromArray($a->toAddress())->format(),
                     'default_shipping' => $a->default_shipping, 'default_billing' => $a->default_billing,
@@ -383,7 +385,37 @@ class CustomersController extends Controller
             // roles the account already has may be sent back unchanged.
             'roles.*' => ['string', Rule::in([...$givable, ...$current])],
         ], ['roles.*.in' => __('That role can\'t be given from a customer\'s page.')]);
-        $update->handle($customer, $data);
+        FormVersion::guard($request, "customer:{$customer->id}", fn (): array => $this->values($customer->fresh() ?? abort(404)), function () use ($update, $customer, $data, $user, $givable, $current): void {
+            $update->handle($customer, $data);
+            $this->saveRoles($user, $data, $givable, $current);
+        });
+        app(ActivityRecorder::class)->record('updated', "Customer: {$customer->email}", [], 'customer');
+
+        return back()->with('success', 'Customer saved.');
+    }
+
+    /**
+     * What the customer's form changes, as stored now.
+     *
+     * @return array<string, mixed>
+     */
+    protected function values(Customer $customer): array
+    {
+        $user = $customer->user();
+
+        return [
+            ...$customer->only(['name', 'phone', 'note', 'accepts_marketing']),
+            'roles' => $user !== null && method_exists($user, 'getRoleNames') ? $user->getRoleNames()->sort()->values()->all() : [],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<int, string>  $givable
+     * @param  array<int, string>  $current
+     */
+    protected function saveRoles((Model&Authenticatable)|null $user, array $data, array $givable, array $current): void
+    {
         if ($user !== null && array_key_exists('roles', $data) && method_exists($user, 'syncRoles')) {
             // Only customer roles this staff member may give are given or taken away here; the others the account has are kept.
             $allowed = array_values(array_intersect((array) $data['roles'], $givable));
@@ -398,9 +430,6 @@ class CustomersController extends Controller
                 $user->syncRoles($next);
             }
         }
-        app(ActivityRecorder::class)->record('updated', "Customer: {$customer->email}", [], 'customer');
-
-        return back()->with('success', 'Customer saved.');
     }
 
     /**

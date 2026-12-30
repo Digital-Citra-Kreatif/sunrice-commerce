@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Notifications\EmailDefinition;
@@ -43,6 +44,23 @@ class EmailsSettingsController extends Controller
     {
         $this->guard();
         $email = $this->email($emails, $key);
+
+        return $this->page('Commerce/Settings/Section', [
+            'section' => ['key' => 'emails', 'label' => __('Email: :name', ['name' => __($email->label)])],
+            'parent' => ['label' => 'Emails', 'href' => 'commerce/settings/emails'],
+            'sections' => SettingsController::menu($request->user()),
+            'form' => SchemaForm::make($this->fields($email), $this->values($email, $key, $settings))->action(route('sunrice.admin.commerce.settings.emails.update', $key, false), 'put'),
+        ]);
+    }
+
+    /**
+     * What an email's form shows, as stored now.
+     *
+     * @return array<string, mixed>
+     */
+    protected function values(EmailDefinition $email, string $key, EmailSettings $settings): array
+    {
+        app(StoreSettings::class)->flush();
         $values = $settings->for($key);
         // The texts show their default until changed (saving a default unchanged keeps it the default).
         foreach ($this->parts($email) as $part) {
@@ -58,12 +76,7 @@ class EmailsSettingsController extends Controller
         }
         $values['attachments'] ??= $email->defaultAttachments;
 
-        return $this->page('Commerce/Settings/Section', [
-            'section' => ['key' => 'emails', 'label' => __('Email: :name', ['name' => __($email->label)])],
-            'parent' => ['label' => 'Emails', 'href' => 'commerce/settings/emails'],
-            'sections' => SettingsController::menu($request->user()),
-            'form' => SchemaForm::make($this->fields($email), $values)->action(route('sunrice.admin.commerce.settings.emails.update', $key, false), 'put'),
-        ]);
+        return $values;
     }
 
     public function update(Request $request, string $key, Emails $emails, StoreSettings $store, EmailSettings $settings): RedirectResponse
@@ -93,9 +106,11 @@ class EmailsSettingsController extends Controller
         if ($email->locked) {
             $values['enabled'] = true;
         }
-        $stored = (array) ($store->stored()['emails'] ?? []);
-        $stored[$key] = $values;
-        $store->saveSection('emails', $stored);
+        FormVersion::guard($request, 'settings', fn (): array => $this->values($email, $key, $settings), function () use ($store, $key, $values): void {
+            $stored = (array) ($store->stored()['emails'] ?? []);
+            $stored[$key] = $values;
+            $store->saveSection('emails', $stored);
+        });
         app(ActivityRecorder::class)->record('updated', "Email: {$email->label}", [], 'store_setting');
 
         return redirect()->route('sunrice.admin.commerce.settings.emails')->with('success', 'Email saved.');

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -120,7 +121,9 @@ class LoyaltyRulesController extends Controller
     public function update(Request $request, LoyaltyRule $rule): RedirectResponse
     {
         $this->guard();
-        app(SaveLoyaltyRule::class)->handle($rule, (array) $request->input('values', []));
+        $save = app(SaveLoyaltyRule::class);
+        FormVersion::guard($request, "loyalty-rule:{$rule->id}", fn (): array => $save->values($rule->fresh() ?? abort(404)),
+            fn (): LoyaltyRule => $save->handle($rule, (array) $request->input('values', [])));
 
         return back()->with('success', 'Loyalty rule saved.');
     }

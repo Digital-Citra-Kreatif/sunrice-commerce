@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -82,7 +83,8 @@ class WebhooksController extends Controller
     public function update(Request $request, Webhook $webhook, SaveWebhook $save): RedirectResponse
     {
         $this->guard();
-        $save->handle($webhook, (array) $request->input('values', []));
+        FormVersion::guard($request, "webhook:{$webhook->id}", fn (): array => $save->values($webhook->fresh() ?? abort(404)),
+            fn (): Webhook => $save->handle($webhook, (array) $request->input('values', [])));
 
         return back()->with('success', 'Webhook saved.');
     }

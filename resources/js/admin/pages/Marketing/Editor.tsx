@@ -4,11 +4,13 @@ import { FieldRenderer } from '../../components/FieldRenderer';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
+import { useFollowing } from '../../lib/following';
 import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unknownTags, type AudienceValue, type RuleDef } from '../../lib/marketing';
 import TargetsField from '../../fields/TargetsField';
 import { formatDateTime, fromLocal } from '../../lib/dates';
 import { MissedNotice } from '../../components/MissedNotice';
 import { useConfirm } from '../../components/ConfirmDialog';
+import { useVersion } from '../../components/VersionConflict';
 import { SmartTagsPanel, useFitsViewport, type SmartTagResult } from '../../components/SmartTagsPanel';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
@@ -33,7 +35,7 @@ interface Template {
 
 interface Props {
     campaign: {
-        id: number | null; type: 'campaign' | 'automation'; name: string; status: string; trigger: string | null; delay: number | null;
+        id: number | null; version: string | null; type: 'campaign' | 'automation'; name: string; status: string; trigger: string | null; delay: number | null;
         voucher_code: string; audience: AudienceValue; content: Content; scheduled_at: string | null; sent_count: number;
         missed_at?: string | null; grace_minutes?: number | null;
         quiet_hours?: QuietHours; frequency_cap?: FrequencyCap;
@@ -73,7 +75,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     ]);
 
     const useUnsavedChanges = (ui as unknown as { useUnsavedChanges: (dirty: boolean, save?: () => void) => void }).useUnsavedChanges;
-    const form = inertia.useForm({
+    const values = {
         name: campaign.name,
         trigger: campaign.trigger ?? '',
         delay: campaign.delay ?? '',
@@ -82,7 +84,9 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
         content: campaign.content,
         quiet_hours: campaign.quiet_hours ?? { enabled: true, start: '21:00', end: '08:00', timezone: timezones[0] ?? t('UTC') },
         frequency_cap: campaign.frequency_cap ?? { emails: 3, days: 7 },
-    });
+    };
+    const form = inertia.useForm(values);
+    const edit = useVersion(form, values, campaign.version, (props) => props.campaign?.version);
     const { data, setData, errors, processing, isDirty } = form;
     const [locale, setLocale] = React.useState(mainLocale);
     const [count, setCount] = React.useState<{ count: number; sample: Array<{ name: string | null; email: string }> } | null>(null);
@@ -98,18 +102,13 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     const canSend = campaign.id !== null && !isDirty;
 
     // The live count, once every rule has its value.
-    const audienceKey = JSON.stringify(data.audience);
-    React.useEffect(() => {
+    const beforeCount = useFollowing(JSON.stringify(data.audience), processing, 400, async () => {
         if (!audienceComplete(data.audience, rules)) return;
         setCounting(true);
-        const timer = setTimeout(() => {
-            fetchJson<{ count: number; sample: Array<{ name: string | null; email: string }> }>(adminUrl('commerce/marketing/audience'), {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audience: data.audience }),
-            }).then(setCount).catch(() => setCount(null)).finally(() => setCounting(false));
-        }, 400);
-
-        return () => clearTimeout(timer);
-    }, [audienceKey]); // eslint-disable-line react-hooks/exhaustive-deps
+        await fetchJson<{ count: number; sample: Array<{ name: string | null; email: string }> }>(adminUrl('commerce/marketing/audience'), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audience: data.audience }),
+        }).then(setCount).catch(() => setCount(null)).finally(() => setCounting(false));
+    });
 
     const setAudience = (audience: AudienceValue) => setData('audience', audience);
     const setRule = (i: number, patch: { rule?: string; value?: unknown }) => setAudience({
@@ -140,12 +139,14 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     const save = () => {
         if (sending.current) return;
         sending.current = true;
-        const options = { preserveScroll: true, onError: () => toast.error(t('Check the highlighted fields.')), onFinish: () => { sending.current = false; } };
-        if (campaign.id) {
-            form.put(adminUrl(`commerce/marketing/${campaign.id}`), options);
-        } else {
-            form.post(adminUrl(automation ? 'commerce/marketing/automations' : 'commerce/marketing/campaigns'), options);
-        }
+        form.transform((sent: typeof values) => ({ ...sent, version: edit.version() }));
+        const options = { preserveScroll: true, onSuccess: edit.saved, onError: (failed: Record<string, string>) => {
+            edit.refused(failed);
+            if (!failed.version) toast.error(t('Check the highlighted fields.'));
+        }, onFinish: () => { sending.current = false; } };
+        beforeCount(() => campaign.id
+            ? form.put(adminUrl(`commerce/marketing/${campaign.id}`), options)
+            : form.post(adminUrl(automation ? 'commerce/marketing/automations' : 'commerce/marketing/campaigns'), options));
     };
     useUnsavedChanges(isDirty, save);
 
@@ -217,6 +218,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                 </>}
             />
 
+            {edit.notice(save)}
             {campaign.status === 'scheduled' && campaign.scheduled_at && (
                 <div role="status" className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:border-sky-500/30 cm:bg-sky-500/5 cm:px-4 cm:py-3 cm:text-sm">
                     <span>{t('Scheduled for :date. Changes you save go out with it.', { date: formatDateTime(campaign.scheduled_at) })}</span>

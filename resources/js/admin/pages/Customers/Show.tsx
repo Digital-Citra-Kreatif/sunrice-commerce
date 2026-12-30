@@ -1,6 +1,7 @@
 import { React, adminUrl, inertia, panelLocale, t, toast, ui, useBreadcrumbs } from '../../lib/sunrice';
 import { AdminCard, CardFolds } from '../../components/Card';
 import { useConfirm } from '../../components/ConfirmDialog';
+import { useVersion } from '../../components/VersionConflict';
 import { KpiCard } from '../../components/KpiCard';
 import { PageHeader, type HeaderMenuItem } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -16,7 +17,7 @@ interface OrderRow {
 interface Props {
     customer: {
         id: number; name: string | null; email: string; phone: string | null; note: string | null; accepts_marketing: boolean; marketing_consent_at: string | null;
-        locale: string | null; created_at: string | null; deletion_requested_at: string | null; anonymized: boolean;
+        locale: string | null; created_at: string | null; deletion_requested_at: string | null; anonymized: boolean; version: string;
         addresses: Array<{ id: number; label: string | null; text: string; default_shipping: boolean; default_billing: boolean; pin_url: string | null }>;
     };
     stats: { orders: number; has_cancelled?: boolean; spent: string; average: string | null; first_order_at: string | null; last_order_at: string | null };
@@ -59,12 +60,15 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
     const title = customer.name || customer.email;
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Customers'), href: adminUrl('commerce/customers') }, { label: title }]);
     const base = `commerce/customers/${customer.id}`;
-    const form = inertia.useForm({ name: customer.name ?? '', phone: customer.phone ?? '', note: customer.note ?? '', accepts_marketing: customer.accepts_marketing, roles: account?.roles ?? [] });
+    const values = { name: customer.name ?? '', phone: customer.phone ?? '', note: customer.note ?? '', accepts_marketing: customer.accepts_marketing, roles: account?.roles ?? [] };
+    const form = inertia.useForm(values);
+    const edit = useVersion(form, values, customer.version, (props) => props.customer?.version);
     const sending = React.useRef(false);
     const save = () => {
         if (sending.current) return;
         sending.current = true;
-        form.put(adminUrl(base), { preserveScroll: true, onFinish: () => { sending.current = false; } });
+        form.transform((sent: typeof values) => ({ ...sent, version: edit.version() }));
+        form.put(adminUrl(base), { preserveScroll: true, onSuccess: edit.saved, onError: edit.refused, onFinish: () => { sending.current = false; } });
     };
     useUnsavedChanges(form.isDirty, save);
     const [confirm, confirmDialog] = useConfirm();
@@ -250,6 +254,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
 
                     <div className="cm:grid cm:min-w-0 cm:content-start cm:gap-6">
                         <form className="cm:grid cm:gap-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
+                            {edit.notice(save)}
                             <AdminCard id="profile" collapsible title={t('Profile')} summary={[form.data.name, form.data.phone].filter(Boolean).join(' · ')}>
                                 <div className="cm:grid cm:gap-4">
                                     <div className="cm:grid cm:gap-1.5"><Label htmlFor="c-name">{t('Name')}</Label><Input id="c-name" disabled={!can.edit} value={form.data.name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('name', e.target.value)} />{form.errors.name && <p className="cm:text-sm cm:text-destructive">{form.errors.name}</p>}</div>

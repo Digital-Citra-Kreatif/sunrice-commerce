@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -128,10 +129,16 @@ class GiftCardsController extends Controller
                     : __('Redeemed :date', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y')])) : null,
                 $giftCard->expires_at !== null ? __('Redeem by :date', ['date' => StoreTime::date($giftCard->expires_at, 'j M Y')]) : null,
             ])),
-            'form' => SchemaForm::make($this->editFields($switchable, $giftCard->recipient_email !== null && $giftCard->redeemable()), ['note' => $giftCard->note, 'disabled' => $giftCard->status === GiftCard::DISABLED])
+            'form' => SchemaForm::make($this->editFields($switchable, $giftCard->recipient_email !== null && $giftCard->redeemable()), $this->values($giftCard))
                 ->action(route('sunrice.admin.commerce.gift-cards.update', $giftCard, false), 'put'),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Loyalty', 'href' => 'commerce/loyalty'], ['label' => 'Gift cards', 'href' => 'commerce/loyalty/gift-cards']],
         ]);
+    }
+
+    /** @return array{note: string|null, disabled: bool} */
+    protected function values(GiftCard $giftCard): array
+    {
+        return ['note' => $giftCard->note, 'disabled' => $giftCard->status === GiftCard::DISABLED];
     }
 
     public function update(Request $request, GiftCard $giftCard, GiftCards $cards): RedirectResponse
@@ -143,7 +150,7 @@ class GiftCardsController extends Controller
         if ($giftCard->status !== GiftCard::REDEEMED && $giftCard->redeemed_at === null) {
             $changes['status'] = ($values['disabled'] ?? false) ? GiftCard::DISABLED : GiftCard::ACTIVE;
         }
-        $giftCard->forceFill($changes)->save();
+        FormVersion::guard($request, "gift-card:{$giftCard->id}", fn (): array => $this->values($giftCard->fresh() ?? abort(404)), fn () => $giftCard->forceFill($changes)->save());
         app(ActivityRecorder::class)->record('updated', 'Gift card: '.$giftCard->formatted(), [], 'gift_card');
         $resent = ($values['resend'] ?? false) && $cards->send($giftCard->fresh() ?? $giftCard);
 

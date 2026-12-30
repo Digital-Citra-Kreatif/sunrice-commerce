@@ -73,6 +73,7 @@ the test. When a run fails, run the scenario alone (`-g`) a few times before bla
 | `promotions` | Flash sale, frozen clock | countdown "1 day 02:03:04" follows the (frozen, then moved) clock; sale price on the PDP and in the bag; regular price after the end |
 | `admin-stock` | Adjust stock, typed | "-5", "5", "-", an empty box and pasted text stay as typed; the stock saved is what the dialog says; anything but a whole number is refused; the keyboard alone opens the menu, saves, and lands back on it |
 | `admin-unsaved` | An order made, noted, emailed and edited by staff | Leaving asks only when something isn't saved; Ctrl+S saves but never places or sends; the payment link is asked first and sent once |
+| `admin-two-people` | Two staff members with the same voucher open | The later save is refused and keeps what was typed; Load theirs and Save mine anyway work; the same person saving twice is never refused |
 | `safety` | Sold out | sold-out finish replaces qty + Add to cart with "Email me when it's back"; subscribing confirms; an in-stock length restores the buttons |
 | `safety` | Stock and cancel | order takes 2 from stock; cancel from the order page (confirm sheet) → "Cancelled by you", stock back |
 | `safety` | Price changed during checkout | first Place order is refused with "changed from Rp… to Rp…" and the new total; no order; the next tap orders at the new price |

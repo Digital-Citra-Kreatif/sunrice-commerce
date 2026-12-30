@@ -1,24 +1,24 @@
-import { i as J, d as Q, u as Y, a as s, t as r, R as P, j as t, b as a, P as ee, r as D, c as ae, K as ce, l as re, n as te, E as ne, m as B, p as y } from "./main-YsXNeseV.js";
+import { i as J, d as Q, u as Y, a as s, t as r, R as P, j as t, b as a, P as ee, x as D, c as ae, K as ce, n as re, q as te, E as ne, o as B, p as y } from "./main-L0lbGzb1.js";
 const E = (c) => c.toLocaleString(y(), { maximumFractionDigits: 0 });
 function l(c, o) {
   return c == null || c === "" ? "—" : o === "datetime" && typeof c == "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(c) ? (/* @__PURE__ */ new Date(`${c.replace(" ", "T").slice(0, 16)}:00Z`)).toLocaleString(y(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : typeof c != "number" ? o === "date" && /^\d{4}-\d{2}-\d{2}$/.test(String(c)) ? (/* @__PURE__ */ new Date(`${c}T00:00:00`)).toLocaleDateString(y(), { day: "numeric", month: "short", year: "numeric" }) : String(c) : o === "money" ? B(c) : o === "percent" ? `${c.toLocaleString(y(), { maximumFractionDigits: 1 })}%` : E(c);
 }
 const F = (c) => c === "money" || c === "count" || c === "percent";
-function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMayBeDelayed: A }) {
+function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMayBeDelayed: q }) {
   const {
     Card: f,
     CardContent: v,
-    CardHeader: I,
-    CardTitle: Z,
-    CardDescription: q,
+    CardHeader: A,
+    CardTitle: I,
+    CardDescription: Z,
     Button: R,
     Input: $,
     Label: h,
     Select: b,
     SelectContent: k,
     SelectItem: m,
-    SelectTrigger: w,
-    SelectValue: x,
+    SelectTrigger: x,
+    SelectValue: w,
     Table: z,
     TableBody: G,
     TableCell: u,
@@ -37,7 +37,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
         menu: L ? [{ label: r("Export CSV"), href: L, download: !0 }] : void 0
       }
     ),
-    A && /* @__PURE__ */ a("p", { role: "status", className: "cm:rounded-md cm:border cm:bg-muted cm:px-4 cm:py-3 cm:text-sm", children: r("Report totals may be out of date. The store has not received a recent queue worker heartbeat.") }),
+    q && /* @__PURE__ */ a("p", { role: "status", className: "cm:rounded-md cm:border cm:bg-muted cm:px-4 cm:py-3 cm:text-sm", children: r("Report totals may be out of date. The store has not received a recent queue worker heartbeat.") }),
     /* @__PURE__ */ a("nav", { "aria-label": r("Reports"), className: "cm:flex cm:flex-wrap cm:gap-1", children: o.map((e) => /* @__PURE__ */ a(
       V,
       {
@@ -52,7 +52,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
       /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(h, { htmlFor: "report-preset", children: r("Period") }),
         /* @__PURE__ */ t(b, { value: i.preset ?? "custom", onValueChange: (e) => e !== "custom" && j.get(s(`commerce/reports/${c.key}`), { period: e, compare: i.compare, ...c.view ? { view: c.view } : {} }, { preserveScroll: !0 }), children: [
-          /* @__PURE__ */ a(w, { id: "report-preset", className: "cm:w-44", children: /* @__PURE__ */ a(x, {}) }),
+          /* @__PURE__ */ a(x, { id: "report-preset", className: "cm:w-44", children: /* @__PURE__ */ a(w, {}) }),
           /* @__PURE__ */ t(k, { children: [
             Object.entries(i.presets).map(([e, T]) => /* @__PURE__ */ a(m, { value: e, children: r(T) }, e)),
             /* @__PURE__ */ a(m, { value: "custom", children: r("Custom") })
@@ -75,7 +75,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
       /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(h, { htmlFor: "report-compare", children: r("Compare with") }),
         /* @__PURE__ */ t(b, { value: i.compare, onValueChange: (e) => g({ compare: e }), children: [
-          /* @__PURE__ */ a(w, { id: "report-compare", className: "cm:w-44", children: /* @__PURE__ */ a(x, {}) }),
+          /* @__PURE__ */ a(x, { id: "report-compare", className: "cm:w-44", children: /* @__PURE__ */ a(w, {}) }),
           /* @__PURE__ */ t(k, { children: [
             /* @__PURE__ */ a(m, { value: "previous", children: r("Previous period") }),
             /* @__PURE__ */ a(m, { value: "year", children: r("Same period last year") }),
@@ -86,7 +86,7 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
       c.key === "sales" && /* @__PURE__ */ t("div", { className: "cm:grid cm:gap-1", children: [
         /* @__PURE__ */ a(h, { htmlFor: "report-interval", children: r("Group by") }),
         /* @__PURE__ */ t(b, { value: i.interval, onValueChange: (e) => g({ interval: e }), children: [
-          /* @__PURE__ */ a(w, { id: "report-interval", className: "cm:w-32", children: /* @__PURE__ */ a(x, {}) }),
+          /* @__PURE__ */ a(x, { id: "report-interval", className: "cm:w-32", children: /* @__PURE__ */ a(w, {}) }),
           /* @__PURE__ */ t(k, { children: [
             /* @__PURE__ */ a(m, { value: "day", children: r("Day") }),
             /* @__PURE__ */ a(m, { value: "week", children: r("Week") }),
@@ -109,9 +109,9 @@ function me({ report: c, reports: o, period: i, result: n, exportUrl: L, dataMay
     )) }),
     n.summary.length > 0 && /* @__PURE__ */ a("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5", children: n.summary.map((e) => /* @__PURE__ */ a(ce, { kpi: { key: e.key, label: e.label, value: l(e.value, e.kind), change: e.change } }, e.key)) }),
     n.chart && n.chart.data.length > 0 && /* @__PURE__ */ t(f, { children: [
-      /* @__PURE__ */ t(I, { children: [
-        /* @__PURE__ */ a(Z, { children: c.label }),
-        c.usesDates && /* @__PURE__ */ t(q, { children: [
+      /* @__PURE__ */ t(A, { children: [
+        /* @__PURE__ */ a(I, { children: c.label }),
+        c.usesDates && /* @__PURE__ */ t(Z, { children: [
           l(i.from, "date"),
           " – ",
           l(i.to, "date")

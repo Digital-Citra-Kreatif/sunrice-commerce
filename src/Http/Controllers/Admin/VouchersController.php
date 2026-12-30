@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\AdminWords;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -114,7 +115,8 @@ class VouchersController extends Controller
     public function update(Request $request, Voucher $voucher): RedirectResponse
     {
         $this->guard();
-        $this->save($voucher, $request);
+        FormVersion::guard($request, "voucher:{$voucher->id}", fn (): array => app(SaveVoucher::class)->values($voucher->fresh() ?? abort(404)),
+            fn (): Voucher => $this->save($voucher, $request));
 
         return back()->with('success', 'Voucher saved.');
     }

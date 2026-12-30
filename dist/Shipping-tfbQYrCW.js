@@ -1,5 +1,5 @@
-import { i as o, j as c, z as M, b as i, c as A, t, a as s, E as _, S as v } from "./main-YsXNeseV.js";
-function z({ sections: x, zones: d, types: N, couriers: y, couriersUrl: b, moveUrl: k }) {
+import { i as o, j as c, G as M, b as i, c as A, t, a as s, E as _, S as v } from "./main-L0lbGzb1.js";
+function B({ sections: x, zones: d, types: N, couriers: y, couriersUrl: b, moveUrl: k }) {
   const { Card: h, CardContent: u, CardHeader: p, CardTitle: g, Button: a, Select: w, SelectContent: C, SelectItem: S, SelectTrigger: j, SelectValue: E } = A, { Link: n } = o, m = (e, l, r) => o.router.post(s(k), { kind: e, id: l, direction: r }, { preserveScroll: !0 });
   return /* @__PURE__ */ c(
     M,
@@ -73,5 +73,5 @@ function z({ sections: x, zones: d, types: N, couriers: y, couriersUrl: b, moveU
   );
 }
 export {
-  z as default
+  B as default
 };

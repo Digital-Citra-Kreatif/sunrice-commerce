@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Regions\Region;
@@ -21,12 +22,11 @@ class TaxRatesController extends Controller
     public function edit(Request $request): Response
     {
         $this->guard();
-        $rates = TaxRate::query()->orderBy('tax_class')->orderByDesc('priority')->orderBy('id')->get();
 
         return $this->page('Commerce/Settings/Section', [
             'section' => ['key' => 'tax-rates', 'label' => 'Tax rates'],
             'sections' => SettingsController::menu($request->user()),
-            'form' => SchemaForm::make($this->fields(), ['rates' => self::grouped($rates->all())])
+            'form' => SchemaForm::make($this->fields(), $this->values())
                 ->action(route('sunrice.admin.commerce.settings.tax-rates.update', [], false), 'put'),
         ]);
     }
@@ -48,7 +48,7 @@ class TaxRatesController extends Controller
                 $fail(__('Choose a province or city from the list.'));
             }
         }]]);
-        DB::transaction(function () use ($values): void {
+        FormVersion::guard($request, 'tax-rates', $this->values(...), fn () => DB::transaction(function () use ($values): void {
             TaxRate::query()->delete();
             foreach ((array) $values['rates'] as $row) {
                 foreach (self::places((array) ($row['countries'] ?? []), (array) ($row['regions'] ?? [])) as [$country, $region]) {
@@ -59,7 +59,7 @@ class TaxRatesController extends Controller
                     ]);
                 }
             }
-        });
+        }));
         app(ActivityRecorder::class)->record('updated', 'Store settings: Tax rates', [], 'store_setting');
 
         return back()->with('success', 'Tax rates saved.');
@@ -116,6 +116,12 @@ class TaxRatesController extends Controller
         }
 
         return array_values($groups);
+    }
+
+    /** @return array{rates: list<array<string, mixed>>} */
+    protected function values(): array
+    {
+        return ['rates' => self::grouped(TaxRate::query()->orderBy('tax_class')->orderByDesc('priority')->orderBy('id')->get()->all())];
     }
 
     protected function guard(): void
