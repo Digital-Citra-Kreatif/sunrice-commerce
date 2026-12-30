@@ -82,7 +82,7 @@ class MarketingController extends Controller
                 'opened' => $c->sent_count > 0 ? $c->openRate().'% ('.$c->opened_count.')' : '—',
                 'clicked' => $c->sent_count > 0 ? $c->clickRate().'% ('.$c->clicked_count.')' : '—',
                 'status' => __(ucfirst($c->status)),
-                'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'cancelled' => 'danger', 'missed' => 'warning'][$c->status] ?? 'neutral',
+                'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'missed' => 'warning'][$c->status] ?? 'neutral',
             ] : []), [[
                 'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => ucfirst($s)], $statuses),
             ]], []),

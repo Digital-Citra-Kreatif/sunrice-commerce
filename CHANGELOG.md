@@ -9,6 +9,13 @@
   and extensions remain in use. Direct sends can provide `occurrence_id` for retries.
 - Composer installs [Notifications](docs/installation.md#mail). Run migrations, publish
   panel assets and restart workers. See [the upgrade guide](docs/emails.md#upgrade-and-deployment).
+- Inventory → Adjust stock keeps what is typed: "-5" takes 5 off. Text that isn't a whole
+  number is refused under the box, and a stock history that couldn't be loaded says so, with
+  a button to try again.
+- Status labels, change figures and notices follow the panel's light or dark mode, not the
+  computer's. A webhook that was switched off after failures has a red label.
+- Long amounts fit their card in reports, "QRIS" keeps its capitals on the Payments page,
+  and product import says "1 row can't be used".
 
 ## 0.6.154 (2026-12-24)
 

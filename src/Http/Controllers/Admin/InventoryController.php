@@ -105,6 +105,9 @@ class InventoryController extends Controller
             'quantity' => ['required', 'integer', 'between:-1000000,1000000'],
             'reason' => ['required', Rule::in(AdjustStock::REASONS)],
             'note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'quantity.required' => __('Type a whole number.'),
+            'quantity.integer' => __('Type a whole number.'),
         ]);
         $variant = $adjust->handle($variant, (int) $data['quantity'], $data['mode'] === 'set', $data['reason'], $data['note'] ?? null, (int) $request->user()->getAuthIdentifier());
 

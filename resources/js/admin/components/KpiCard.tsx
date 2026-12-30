@@ -11,6 +11,9 @@ export interface Kpi {
     change?: number | null;
 }
 
+/** A figure's size: the usual one, or as large as its card has room for when the amount is long ("Rp7.791.521.400"). */
+const figureSize = (value: string): string => `min(1.5rem, ${Math.floor(170 / Math.max(value.length, 1))}cqi)`;
+
 /** A KpiCard's place while its figure loads: the same card, so nothing moves when it arrives. */
 export function KpiCardSkeleton({ className }: { className?: string }) {
     const { Card, CardContent } = ui;
@@ -34,7 +37,9 @@ export function KpiCard({ kpi, className, compact = false }: { kpi: Kpi; classNa
     const body = (
         <CardContent className={cn('cm:grid cm:gap-1', compact ? 'cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5' : 'cm:pt-6')}>
             <span className="cm:text-sm cm:text-muted-foreground">{kpi.label}</span>
-            <span className={cn('cm:font-semibold cm:tabular-nums', compact ? 'cm:text-lg cm:sm:text-2xl cm:break-words' : 'cm:text-2xl')}>{kpi.value}</span>
+            <span className="cm:@container cm:min-w-0">
+                <span className={cn('cm:block cm:font-semibold cm:tabular-nums cm:break-words', compact ? 'cm:text-lg cm:sm:text-2xl' : 'cm:text-2xl')} style={compact ? undefined : { fontSize: figureSize(kpi.value) }}>{kpi.value}</span>
+            </span>
             {change !== null && (
                 <span
                     className={cn('cm:text-xs cm:font-medium', change > 0 ? 'cm:text-emerald-600' : change < 0 ? 'cm:text-red-600' : 'cm:text-muted-foreground')}

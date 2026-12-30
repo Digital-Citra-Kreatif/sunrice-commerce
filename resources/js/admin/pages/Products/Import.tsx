@@ -76,7 +76,7 @@ export default function ProductsImport(props: { columns: ColumnNote[]; changeabl
                     <h2 id="preview-title" className="cm:text-lg cm:font-semibold">
                         {(changing.length - creating.length === 1 ? t(':count variant changes', { count: changing.length - creating.length }) : t(':count variants change', { count: changing.length - creating.length }))}
                         {products > 0 ? ', ' + t(':products new products (:variants variants)', { products, variants: creating.length }) : ''}
-                        {failing.length > 0 ? ', ' + t(':count rows can\'t be used', { count: failing.length }) : ''}
+                        {failing.length > 0 ? ', ' + (failing.length === 1 ? t('1 row can\'t be used') : t(':count rows can\'t be used', { count: failing.length })) : ''}
                     </h2>
                     <div className="cm:overflow-x-auto cm:rounded-lg cm:border">
                         <table className="cm:w-full cm:text-sm">

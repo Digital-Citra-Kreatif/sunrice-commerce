@@ -9,6 +9,9 @@
 
 @source "./";
 
+/* Dark is the panel's choice (its .dark class), not the computer's. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
