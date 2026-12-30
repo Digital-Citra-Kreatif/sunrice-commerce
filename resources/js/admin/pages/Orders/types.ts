@@ -21,6 +21,8 @@ export interface OrderData {
     channel: string; channel_label?: string; selling_mode: string; locale: string | null;
     placed_at: string | null; expires_at: string | null; paid_at: string | null; completed_at: string | null; cancelled_at: string | null;
     cancel_reason: string | null; quote_valid_until: string | null; trashed: boolean;
+    /** Of its own three states (OrderStatus::tonesOf()). */
+    tones: Record<'status' | 'payment' | 'fulfillment', string>;
     customer: { name: string | null; email: string | null; phone: string | null; href: string | null; guest: boolean };
     shipping_address: Record<string, string | null> | null; billing_address: Record<string, string | null> | null;
     shipping_address_text: string | null; billing_address_text: string | null;
@@ -51,6 +53,8 @@ export interface OrderData {
 
 export interface OrderPageProps {
     order: OrderData;
+    /** The badge tone of each status (OrderStatus::TONES); others are neutral. */
+    tones: Record<string, string>;
     transitions: Array<{ to: string; label: string; allowed: boolean; reason: string | null; permission: boolean }>;
     couriers: Array<{ key: string; name: string }>;
     panels: Array<{ key: string; label: string; data: Record<string, unknown> }>;

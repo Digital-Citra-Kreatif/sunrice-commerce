@@ -87,18 +87,24 @@ class OrdersController extends Controller
         // The page size and columns this user chose for the list (the panel's table preferences).
         $saved = app(Preferences::class)->table($request->user(), self::TABLE);
         $rows = $table->defaultPerPage($saved['perPage'] ?? 25)->paginate($request);
-        $columns = $this->columns();
+        $trashed = ($table->meta()['filters']['trashed'] ?? null) === 'only';
+        $columns = $trashed ? array_values(array_filter($this->columns(), fn (Column $c): bool => in_array($c->key, ['number', 'customer', 'total'], true))) : $this->columns();
+        $kept = $trashed ? app(TrashOrder::class)->paidIds($rows->getCollection()->modelKeys()) : [];
 
         return $this->page('Commerce/Shared/ResourceIndex', [
             'title' => 'Orders',
             'description' => 'Orders and quote requests.',
             'createUrl' => $request->user()->can('commerce.orders.create') ? 'commerce/orders/create' : null,
             'createLabel' => 'New order',
-            ...$this->tableProps(self::TABLE, $table, $columns, $rows->through(fn (Model $o) => $o instanceof Order ? $this->row($o, $money) : []),
-                $this->filters($table->meta()['filters']['customer'] ?? null), $this->bulkActions($request)),
-            'visibleColumns' => $saved['columns'] ?? ['number', 'date', 'customer', 'status', 'payment', 'fulfillment', 'total'],
-            'mobileBadgeColumns' => ['status', 'payment', 'fulfillment'],
-            'mobileBadgeSkip' => ['fulfillment' => OrderStatus::NOT_REQUIRED],
+            ...$this->tableProps(self::TABLE, $table, $columns, $rows->through(fn (Model $o) => $o instanceof Order ? [
+                ...$this->row($o, $money),
+                ...($trashed ? ['deleted_at' => $o->deleted_at?->toIso8601String(), 'kept' => in_array($o->id, $kept, true) ? __('Has a payment, so it stays') : null] : []),
+            ] : []),
+                $this->filters($table->meta()['filters']['customer'] ?? null), $this->bulkActions($request, $trashed)),
+            // The trash shows the few columns that tell which order it is, beside its two buttons.
+            ...($trashed ? [] : ['visibleColumns' => $saved['columns'] ?? ['number', 'date', 'customer', 'status', 'payment', 'total']]),
+            // How many are in the trash: only an empty list says so.
+            'trash' => ['on' => $trashed, 'count' => ! $trashed && $rows->total() === 0 ? $this->trashedOrders()->count() : 0],
             'bulkUrl' => route('sunrice.admin.commerce.orders.bulk', [], false),
             'exportUrl' => $request->user()->can('commerce.orders.export') ? route('sunrice.admin.commerce.orders.export', [], false) : null,
             'searchPlaceholder' => 'Number, name, email, phone or SKU…',
@@ -161,12 +167,15 @@ class OrdersController extends Controller
     {
         $this->guard();
         $data = $request->validate([
-            'action' => ['required', Rule::in(['processing', 'completed', 'trash', 'packing_slips'])],
+            'action' => ['required', Rule::in(['processing', 'completed', 'trash', 'packing_slips', 'restore', 'force_delete'])],
             'ids' => ['required', 'array', 'max:200'],
             'ids.*' => ['integer'],
         ]);
         if ($data['action'] === 'packing_slips') {
             return Inertia::location(route('sunrice.admin.commerce.orders.packing-slips', ['ids' => implode(',', $data['ids'])]));
+        }
+        if (in_array($data['action'], ['restore', 'force_delete'], true)) {
+            return $this->bulkTrashed($data['action'], $data['ids']);
         }
         $this->authorize($data['action'] === 'trash' ? 'commerce.orders.delete' : 'commerce.orders.edit');
         $done = 0;
@@ -187,6 +196,38 @@ class OrdersController extends Controller
         }
 
         return back()->with('success', trim(trans_choice(':count order updated.|:count orders updated.', $done, ['count' => $done]).($skipped > 0 ? ' '.__(':count skipped (not allowed from their status).', ['count' => $skipped]) : '')));
+    }
+
+    /**
+     * Restore or permanently delete ticked orders of the trash. Orders with a payment stay, and are counted.
+     *
+     * @param  array<int, int|string>  $ids
+     */
+    protected function bulkTrashed(string $action, array $ids): RedirectResponse
+    {
+        $this->authorize('commerce.orders.delete');
+        $trash = app(TrashOrder::class);
+        $done = 0;
+        $kept = 0;
+        foreach ($this->trashedOrders()->whereIn('id', $ids)->get() as $order) {
+            if ($action === 'restore') {
+                $trash->restore($order);
+            } elseif ($trash->canForceDelete($order)) {
+                $trash->forceDelete($order);
+            } else {
+                $kept++;
+
+                continue;
+            }
+            $done++;
+        }
+        $said = $action === 'restore'
+            ? trans_choice(':count order restored.|:count orders restored.', $done, ['count' => $done])
+            : trans_choice(':count order permanently deleted.|:count orders permanently deleted.', $done, ['count' => $done]);
+
+        return $done === 0 && $kept > 0
+            ? back()->with('error', __('Orders that received a payment can\'t be permanently deleted.'))
+            : back()->with('success', $said.($kept > 0 ? ' '.trans_choice(':count has a payment and stays in the trash.|:count have a payment and stay in the trash.', $kept, ['count' => $kept]) : ''));
     }
 
     public function create(Request $request): Response
@@ -423,6 +464,7 @@ class OrdersController extends Controller
         $thumbnails = app(OrderThumbnails::class)->for([$order]);
 
         return $this->page('Commerce/Orders/Show', [
+            'tones' => OrderStatus::TONES,
             'order' => [
                 'id' => $order->id, 'type' => $order->type, 'number' => $order->displayNumber(), 'order_key' => $order->order_key,
                 'status' => $order->status, 'status_label' => OrderStatus::label($order->status),
@@ -433,7 +475,7 @@ class OrdersController extends Controller
                 'paid_at' => $order->paid_at?->toIso8601String(), 'completed_at' => $order->completed_at?->toIso8601String(),
                 'cancelled_at' => $order->cancelled_at?->toIso8601String(), 'cancel_reason' => $order->cancel_reason,
                 'quote_valid_until' => $order->quote_valid_until?->toIso8601String(),
-                'trashed' => $order->trashed(),
+                'trashed' => $order->trashed(), 'tones' => OrderStatus::tonesOf($order),
                 'customer' => [
                     'name' => $order->customer_name, 'email' => $order->email, 'phone' => $order->phone,
                     'href' => $order->customer_id !== null && $user->can('commerce.customers.view') ? "commerce/customers/{$order->customer_id}" : null,
@@ -797,7 +839,7 @@ class OrdersController extends Controller
     {
         $this->guard();
         $this->authorize('commerce.orders.delete');
-        $model = Order::onlyTrashed()->where('type', '!=', ResolveCheckoutSession::TYPE)->findOrFail($order);
+        $model = $this->trashedOrders()->findOrFail($order);
         $trash->restore($model);
 
         return back()->with('success', 'Order restored.');
@@ -807,7 +849,7 @@ class OrdersController extends Controller
     {
         $this->guard();
         $this->authorize('commerce.orders.delete');
-        $model = Order::onlyTrashed()->where('type', '!=', ResolveCheckoutSession::TYPE)->findOrFail($order);
+        $model = $this->trashedOrders()->findOrFail($order);
         try {
             $trash->forceDelete($model);
         } catch (DomainException $e) {
@@ -821,6 +863,16 @@ class OrdersController extends Controller
     {
         $this->authorizeFeature('orders');
         $this->authorize('commerce.orders.view');
+    }
+
+    /**
+     * The trashed orders this staff member may see.
+     *
+     * @return Builder<Order>
+     */
+    protected function trashedOrders(): Builder
+    {
+        return app(AdminOrderScopes::class)->apply(Order::onlyTrashed()->where('type', '!=', ResolveCheckoutSession::TYPE));
     }
 
     protected function table(Request $request): TableQuery
@@ -884,8 +936,8 @@ class OrdersController extends Controller
             new Column('status', 'Status', type: 'badge'),
             new Column('payment', 'Payment', type: 'badge'),
             new Column('fulfillment', 'Shipping', type: 'badge'),
-            new Column('total', 'Total', sortable: true),
-            new Column('items', 'Items'),
+            new Column('total', 'Total', sortable: true, type: 'number'),
+            new Column('items', 'Items', type: 'number'),
             new Column('payment_method', 'Payment method'),
             new Column('shipping_method', 'Shipping method'),
             new Column('city', 'City'),
@@ -902,13 +954,7 @@ class OrdersController extends Controller
      */
     public function row(Order $order, MoneyFormatter $money): array
     {
-        $tone = fn (string $status) => match ($status) {
-            'completed', 'paid', 'shipped', 'accepted' => 'ok',
-            'processing', 'quoted', 'partially_shipped', 'awaiting_confirmation', 'partially_refunded' => 'info',
-            'pending', 'requested', 'on_hold', 'unpaid', 'unfulfilled' => 'warning',
-            'cancelled', 'failed', 'refunded', 'declined', 'expired' => 'error',
-            default => 'neutral',
-        };
+        $tones = OrderStatus::tonesOf($order);
 
         return [
             'id' => $order->id,
@@ -916,10 +962,10 @@ class OrdersController extends Controller
             'number' => $order->isQuote() ? __(':number (quote)', ['number' => $order->displayNumber()]) : $order->displayNumber(),
             'date' => StoreTime::panel($order->placed_at) ?: null,
             'customer' => $order->customer_name ?? $order->email,
-            'status' => OrderStatus::label($order->status), 'status_tone' => $order->trashed() ? 'neutral' : $tone($order->status),
+            'status' => OrderStatus::label($order->status), 'status_tone' => $tones['status'],
             'payment' => $order->isQuote() ? null : ($order->payment_method === 'whatsapp' && $order->isUnpaid() ? $order->payment_method_title : OrderStatus::label($order->payment_status, 'payment')),
-            'payment_tone' => $tone($order->payment_status),
-            'fulfillment' => $order->isQuote() ? null : OrderStatus::label($order->fulfillment_status, 'fulfillment'), 'fulfillment_tone' => $tone($order->fulfillment_status), 'fulfillment_raw' => $order->fulfillment_status,
+            'payment_tone' => $tones['payment'],
+            'fulfillment' => $order->isQuote() ? null : OrderStatus::label($order->fulfillment_status, 'fulfillment'), 'fulfillment_tone' => $tones['fulfillment'],
             'total' => $money->format($order->total),
             'items' => (string) (int) ($order->getAttribute('items_quantity') ?? $order->items()->whereNull('parent_id')->sum('quantity')),
             'payment_method' => $order->payment_method_title,
@@ -954,13 +1000,18 @@ class OrdersController extends Controller
                 ['value' => 'month', 'label' => 'This month'], ['value' => 'last_month', 'label' => 'Last month'],
             ]],
             ['key' => 'channel', 'label' => 'Channel', 'type' => 'select', 'options' => PickerOptions::channels()],
-            ['key' => 'trashed', 'label' => 'Trash', 'type' => 'select', 'options' => [['value' => 'only', 'label' => 'In the trash']]],
         ];
     }
 
     /** @return array<int, array<string, mixed>> */
-    protected function bulkActions(Request $request): array
+    protected function bulkActions(Request $request, bool $trashed = false): array
     {
+        if ($trashed) {
+            return $request->user()->can('commerce.orders.delete') ? [
+                ['key' => 'restore', 'label' => 'Restore'],
+                ['key' => 'force_delete', 'label' => 'Permanently delete', 'variant' => 'destructive', 'confirm' => ['title' => 'Permanently delete the selected orders?', 'description' => 'This can\'t be undone. Orders that received a payment stay in the trash.']],
+            ] : [];
+        }
         $actions = [];
         if ($request->user()->can('commerce.orders.edit')) {
             $actions[] = ['key' => 'processing', 'label' => 'Mark as processing'];

@@ -88,7 +88,7 @@ class DashboardController extends Controller
             ->get(['id', 'number', 'customer_name', 'email', 'status', 'payment_status', 'total', 'placed_at'])
             ->map(fn (Order $o) => [
                 'id' => $o->id, 'number' => $o->displayNumber(), 'customer' => $o->customer_name ?: $o->email, 'total' => $money->format($o->total),
-                'status' => OrderStatus::label($o->status), 'status_key' => $o->status, 'placed_at' => $o->placed_at?->toIso8601String(), 'href' => "commerce/orders/{$o->id}",
+                'status' => OrderStatus::label($o->status), 'status_tone' => OrderStatus::tone($o->status), 'placed_at' => $o->placed_at?->toIso8601String(), 'href' => "commerce/orders/{$o->id}",
             ])->all();
     }
 }

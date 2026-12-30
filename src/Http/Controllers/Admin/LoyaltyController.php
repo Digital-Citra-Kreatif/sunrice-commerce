@@ -63,7 +63,7 @@ class LoyaltyController extends Controller
         return $this->tableProps('commerce-loyalty', $table, [
             new Column('name', 'Customer', sortable: true),
             new Column('email', 'Email'),
-            new Column('loyalty_points', 'Points', sortable: true),
+            new Column('loyalty_points', 'Points', sortable: true, type: 'number'),
         ], $rows->through(fn (Model $c) => $c instanceof Customer ? [
             'id' => $c->id, 'href' => "commerce/loyalty/{$c->id}", 'name' => $c->name ?: $c->email, 'email' => $c->email,
             'loyalty_points' => PanelNumber::format($c->loyalty_points),

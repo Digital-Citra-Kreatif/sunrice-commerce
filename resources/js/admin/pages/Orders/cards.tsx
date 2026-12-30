@@ -7,7 +7,7 @@ import { formatNumber } from '../../lib/numbers';
 const historyAt = (at: string) => (at !== '' && !Number.isNaN(Date.parse(at)) ? formatDateTime(at) : at);
 import type { OrderData, OrderLoyalty, ShipmentRow } from './types';
 
-const parcelTone = (status: string) => ({ delivered: 'ok', shipped: 'info', in_transit: 'info', returned: 'warning', cancelled: 'neutral' }[status] ?? 'neutral');
+const parcelTone = (status: string) => ({ delivered: 'ok', returned: 'warning' }[status] ?? 'neutral');
 
 /** A label and its value in a parcel's facts grid. */
 function Fact({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {

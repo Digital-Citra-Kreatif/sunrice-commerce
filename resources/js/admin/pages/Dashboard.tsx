@@ -27,10 +27,9 @@ interface Props {
     noResultSearches?: Array<{ term: string; language: string; searches: number; url: string }> | null;
     todo?: Array<{ key: string; label: string; count: number; href: string }>;
     widgets?: Record<string, Record<string, unknown>>;
-    recentOrders?: Array<{ id: number; number: string; customer: string | null; total: string; status: string; status_key: string; placed_at: string | null; href: string }>;
+    recentOrders?: Array<{ id: number; number: string; customer: string | null; total: string; status: string; status_tone: string; placed_at: string | null; href: string }>;
 }
 
-const statusTone: Record<string, string> = { pending: 'warning', on_hold: 'warning', processing: 'info', completed: 'ok', cancelled: 'error', refunded: 'neutral', failed: 'error' };
 
 const dateOnly = (value: string) => new Date(`${value}T00:00:00`);
 const shortDate = (value: string) => dateOnly(value).toLocaleDateString(dateLocale(panelLocale()), { day: 'numeric', month: 'short' });
@@ -228,7 +227,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                             <td className="commerce-dashboard-order-date cm:whitespace-nowrap cm:text-muted-foreground">
                                                 {formatDate(order.placed_at)}
                                             </td>
-                                            <td><StatusBadge tone={statusTone[order.status_key]}>{order.status}</StatusBadge></td>
+                                            <td><StatusBadge tone={order.status_tone}>{order.status}</StatusBadge></td>
                                             <td className="commerce-dashboard-number cm:font-medium">{order.total}</td>
                                         </tr>
                                     ))}</tbody>

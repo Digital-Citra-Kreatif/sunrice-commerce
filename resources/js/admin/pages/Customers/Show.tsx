@@ -10,6 +10,7 @@ import { useCommerceShared } from '../../lib/store';
 import { formatNumber } from '../../lib/numbers';
 import { formatDate, formatDateTime, storeTimeZone } from '../../lib/dates';
 import { relativeDays } from '../../lib/relative';
+import { stack } from '../../lib/stack';
 
 interface OrderRow {
     id: number; href: string; number: string; date: string; total: string; items: string;
@@ -110,7 +111,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
                     {customer.anonymized && <StatusBadge tone="neutral">{t('Personal data removed')}</StatusBadge>}
                     {account ? <StatusBadge tone="ok">{t('Registered')}</StatusBadge> : <StatusBadge>{t('No account yet')}</StatusBadge>}
-                    {account && (account.email_verified ? <StatusBadge tone="info">{t('Email verified')}</StatusBadge> : <StatusBadge tone="warning">{t('Email not verified')}</StatusBadge>)}
+                    {account && (account.email_verified ? <StatusBadge tone="ok">{t('Email verified')}</StatusBadge> : <StatusBadge tone="warning">{t('Email not verified')}</StatusBadge>)}
                     {tiers.map((role) => <StatusBadge key={role}>{label(role)}</StatusBadge>)}
                     {customer.accepts_marketing && <StatusBadge>{t('Accepts marketing')}</StatusBadge>}
                     {customer.deletion_requested_at && <StatusBadge tone="warning">{t('Deletion requested :date', { date: formatDate(customer.deletion_requested_at) })}</StatusBadge>}
@@ -135,31 +136,27 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                                 actions={orders.total > 0 ? <Button size="sm" variant="ghost" asChild><Link href={adminUrl(orders.url)}>{t('View all')}</Link></Button> : undefined}>
                                 {orders.rows.length === 0 ? <p className="cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground">{t('No orders yet.')}</p> : (
                                     <>
-                                        <div className="cm:overflow-x-auto cm:border-t">
-                                            <Table>
-                                                <TableHeader className="cm:bg-muted/60">
-                                                    <TableRow className="cm:hover:bg-transparent">
-                                                        <TableHead className="cm:pl-6">{t('Order')}</TableHead>
-                                                        <TableHead className="cm:hidden cm:sm:table-cell">{t('Date')}</TableHead>
-                                                        <TableHead>{t('Status')}</TableHead>
-                                                        <TableHead className="cm:hidden cm:xl:table-cell">{t('Payment')}</TableHead>
-                                                        <TableHead className="cm:hidden cm:text-right cm:xl:table-cell">{t('Items')}</TableHead>
-                                                        <TableHead className="cm:hidden cm:pr-6 cm:text-right cm:sm:table-cell">{t('Total')}</TableHead>
+                                        <div className="cm:border-t">
+                                            <Table {...stack.table} className={`${stack.table.className} cm:lg:max-2xl:[&_:is(th,td)]:not-first:not-last:px-2.5`}>
+                                                <TableHeader className="cm:bg-muted/60" {...stack.group}>
+                                                    <TableRow className="cm:hover:bg-transparent" {...stack.row}>
+                                                        <TableHead className="cm:pl-6" {...stack.head()}>{t('Order')}</TableHead>
+                                                        <TableHead {...stack.head()}>{t('Date')}</TableHead>
+                                                        <TableHead {...stack.head()}>{t('Status')}</TableHead>
+                                                        <TableHead className="cm:lg:max-xl:hidden" {...stack.head()}>{t('Payment')}</TableHead>
+                                                        <TableHead className="cm:text-right cm:lg:max-xl:hidden" {...stack.head()}>{t('Items')}</TableHead>
+                                                        <TableHead className="cm:pr-6 cm:text-right" {...stack.head()}>{t('Total')}</TableHead>
                                                     </TableRow>
                                                 </TableHeader>
-                                                <TableBody>
+                                                <TableBody {...stack.group}>
                                                     {orders.rows.map((o) => (
-                                                        <TableRow key={o.id} className="cm:cursor-pointer" onClick={(e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('a')) router.visit(adminUrl(o.href)); }}>
-                                                            <TableCell className="cm:pl-6 cm:whitespace-nowrap"><Link href={adminUrl(o.href)} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{o.number}</Link>
-                                                                <span className="cm:block cm:text-xs cm:text-muted-foreground cm:sm:hidden">{o.date} · <span className="cm:tabular-nums cm:text-foreground">{o.total}</span></span></TableCell>
-                                                            <TableCell className="cm:hidden cm:whitespace-nowrap cm:text-muted-foreground cm:sm:table-cell">{o.date}</TableCell>
-                                                            <TableCell className="cm:whitespace-nowrap">
-                                                                <span className="cm:flex cm:flex-wrap cm:gap-1"><StatusBadge tone={o.status_tone}>{o.status}</StatusBadge>
-                                                                    {o.payment && <span className="cm:xl:hidden"><StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge></span>}</span>
-                                                            </TableCell>
-                                                            <TableCell className="cm:hidden cm:whitespace-nowrap cm:xl:table-cell">{o.payment && <StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge>}</TableCell>
-                                                            <TableCell className="cm:hidden cm:text-right cm:tabular-nums cm:xl:table-cell">{o.items}</TableCell>
-                                                            <TableCell className="cm:hidden cm:pr-6 cm:text-right cm:whitespace-nowrap cm:tabular-nums cm:sm:table-cell">{o.total}</TableCell>
+                                                        <TableRow key={o.id} {...stack.row}>
+                                                            <TableCell className="cm:pl-6" {...stack.title}><Link href={adminUrl(o.href)} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{o.number}</Link></TableCell>
+                                                            <TableCell className="cm:text-muted-foreground" {...stack.field(t('Date'))}>{o.date}</TableCell>
+                                                            <TableCell {...stack.field(t('Status'))}><div className="cm:flex cm:flex-wrap cm:gap-1"><StatusBadge tone={o.status_tone}>{o.status}</StatusBadge>{o.payment && <span className="cm:hidden cm:lg:max-xl:inline"><StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge></span>}</div></TableCell>
+                                                            <TableCell className="cm:lg:max-xl:hidden" {...stack.field(t('Payment'))}>{o.payment ? <StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge> : '—'}</TableCell>
+                                                            <TableCell className="cm:text-right cm:tabular-nums cm:lg:max-xl:hidden" {...stack.field(t('Items'))}>{o.items}</TableCell>
+                                                            <TableCell className="cm:pr-6 cm:text-right cm:tabular-nums" {...stack.field(t('Total'))}>{o.total}</TableCell>
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>
@@ -211,8 +208,8 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                                             {(a.label || a.default_shipping || a.default_billing) && (
                                                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
                                                     {a.label && <span className="cm:mr-0.5 cm:font-medium">{a.label}</span>}
-                                                    {a.default_shipping && <StatusBadge tone="info">{t('Default shipping')}</StatusBadge>}
-                                                    {a.default_billing && <StatusBadge>{t('Default billing')}</StatusBadge>}
+                                                    {a.default_shipping && <StatusBadge tone="outline">{t('Default shipping')}</StatusBadge>}
+                                                    {a.default_billing && <StatusBadge tone="outline">{t('Default billing')}</StatusBadge>}
                                                 </div>
                                             )}
                                             <p className="cm:whitespace-pre-line">{a.text}</p>

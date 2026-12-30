@@ -22,6 +22,23 @@
 - An order panel of an extension is left out when its data closure returns `null` for that order
   ([Orders](docs/extending.md#orders)). Panels that return an array, or have no closure, show as before.
 - The stock reasons of the admin's product endpoint are `{value, label}` pairs instead of words.
+- Lists and report tables stack on a phone and a small tablet: every row shows each value beside its
+  heading, with nothing to scroll sideways. On a wider screen a long name is cut, with the whole of
+  it in a tooltip, so amounts and statuses stay in view. Amounts and quantities are at the right.
+- The orders trash is a list of its own, opened with **Trash** beside Columns: a red mark in the
+  title, a note with the way back, and **Restore** and **Permanently delete** on each row and for the
+  ticked orders. Orders that received a payment stay, and say so. An order in the trash has a red
+  "In the trash" beside its number.
+- An empty list says what is missing ("No orders yet."), and a search without results has **Clear
+  filters**. A slow list shows placeholders while it loads.
+- Status colours mean one thing everywhere: red only for what failed or is in the trash, amber for
+  what the store should act on or still waits for, green for good or done, grey for the rest
+  (Cancelled, Refunded, Expired, Scheduled).
+- In lists, the name opens the record; a click elsewhere in the row no longer does. In Inventory the
+  stock number itself opens **Adjust stock**. The orders list starts without the Shipping column:
+  switch it on under Columns. Columns someone already chose stay.
+- Restoring and permanently deleting an order respect `Commerce::scopeAdminOrders()`, as its pages do.
+- Requires `sunrice/admin` 0.8.31 or later.
 
 ## 0.6.156 (2026-12-30)
 

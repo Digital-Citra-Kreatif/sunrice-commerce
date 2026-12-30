@@ -24,13 +24,13 @@ export default function ConfirmationsIndex({ status, ...table }: Omit<DataTableP
                     </Button>
                 ))}
             </nav>
-            <DataTable {...table} searchPlaceholder={t('Search order number or sender…')}
+            <DataTable {...table} items={t('Payments to verify').toLowerCase()} searchPlaceholder={t('Search order number or sender…')}
                 renderCell={(row: PaymentConfirmation, column) => {
                     if (column.key === 'order') return <div>
                         <Link href={adminUrl(row.order.href)} className="cm:font-medium cm:hover:underline">{row.order.number}</Link>
-                        <p className="cm:text-xs cm:text-muted-foreground">{row.order.customer}</p>
+                        <p className="cm:truncate cm:text-xs cm:text-muted-foreground">{row.order.customer}</p>
                     </div>;
-                    if (column.key === 'status') return <StatusBadge tone={row.status === 'approved' ? 'ok' : row.status === 'rejected' ? 'error' : 'warning'}>
+                    if (column.key === 'status') return <StatusBadge tone={row.status === 'approved' ? 'ok' : row.status === 'rejected' ? 'neutral' : 'warning'}>
                         {row.status_label}
                     </StatusBadge>;
                     if (column.key === 'transferred_at') return formatDate(row.transferred_at);

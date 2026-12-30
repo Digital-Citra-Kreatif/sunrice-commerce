@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class VouchersController extends Controller
 {
     /** A status's badge tone (others neutral). */
-    private const TONES = ['Active' => 'ok', 'Scheduled' => 'info', 'Used up' => 'warning'];
+    private const TONES = ['Active' => 'ok'];
 
     /** Off, Scheduled, Expired, Used up or Active (the list's Status column and the editor's header). */
     private function status(Voucher $v): string
@@ -63,8 +63,8 @@ class VouchersController extends Controller
                 new Column('code', 'Code', sortable: true),
                 new Column('name', 'Name', sortable: true, wrap: true),
                 new Column('discount', 'Discount', wrap: true),
-                new Column('times_used', 'Used', sortable: true),
-                new Column('discount_given', 'Discount given'),
+                new Column('times_used', 'Used', sortable: true, type: 'number'),
+                new Column('discount_given', 'Discount given', type: 'number'),
                 new Column('ends_at', 'Ends', sortable: true),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $v) => $v instanceof Voucher ? [
@@ -289,7 +289,7 @@ class VouchersController extends Controller
         $seeCustomers = $user !== null && $user->can('commerce.customers.view');
         $new = session('commerce.voucher_codes.new');
         $labels = ['available' => 'Available', 'reserved' => 'Reserved', 'used' => 'Used', 'disabled' => 'Switched off'];
-        $tones = ['available' => 'ok', 'reserved' => 'warning', 'used' => 'info', 'disabled' => 'neutral'];
+        $tones = ['available' => 'ok', 'reserved' => 'neutral', 'used' => 'neutral', 'disabled' => 'neutral'];
         $base = route('sunrice.admin.commerce.vouchers.codes.generate', $voucher, false);
 
         return AdminWords::props([

@@ -15,15 +15,9 @@ import { formatNumber } from '../../lib/numbers';
 import { orderBadges } from '../../lib/orderBadges';
 import { orderLineBadges } from '../../lib/orderLine';
 
-const tone = (status: string) => ({
-    completed: 'ok', paid: 'ok', shipped: 'ok', delivered: 'ok', accepted: 'ok',
-    processing: 'info', quoted: 'info', partially_shipped: 'info', awaiting_confirmation: 'info', partially_refunded: 'info',
-    pending: 'warning', requested: 'warning', on_hold: 'warning', unpaid: 'warning', unfulfilled: 'warning',
-    cancelled: 'error', failed: 'error', refunded: 'error', declined: 'error', expired: 'error',
-}[status] ?? 'neutral');
-
 export default function OrderShow(props: OrderPageProps) {
     const { order, transitions, can, panels } = props;
+    const tone = (status: string) => props.tones[status] ?? 'neutral';
     const { Button, Textarea, Label, Checkbox, Input, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
         DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
     const { Link, router } = inertia;
@@ -66,7 +60,7 @@ export default function OrderShow(props: OrderPageProps) {
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
                 title={order.type === 'quote' ? t('Quote :number', { number: order.number }) : t('Order :number', { number: order.number })}
-                description={<>{t('Placed :date', { date: formatDateTime(order.placed_at) })} · {order.channel_label ?? order.channel}{order.trashed ? ' · ' + t('In the trash') : ''}</>}
+                description={<>{t('Placed :date', { date: formatDateTime(order.placed_at) })} · {order.channel_label ?? order.channel}</>}
                 back={{ href: adminUrl('commerce/orders'), label: t('Back to orders') }}
                 actions={<>
                     {availableTransitions.length > 0 && (
@@ -114,13 +108,14 @@ export default function OrderShow(props: OrderPageProps) {
                     } }] : []),
                 ]}>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
+                    {order.trashed && <StatusBadge tone="error">{t('In the trash')}</StatusBadge>}
                     {/* One badge per distinct state: a refunded order whose payment is refunded too says it once. */}
                     {orderBadges(order).map((badge) => {
                         const kind = { status: t('Status'), payment: t('Payment'), fulfillment: t('Shipping') }[badge.kind];
                         return (
                             <span key={badge.kind} title={`${kind}: ${badge.label}`} data-badge={badge.kind} className="cm:inline-flex">
                                 <span className="cm:sr-only">{kind}: </span>
-                                <StatusBadge tone={tone(badge.status)}>{badge.label}</StatusBadge>
+                                <StatusBadge tone={order.tones[badge.kind]}>{badge.label}</StatusBadge>
                             </span>
                         );
                     })}
@@ -168,7 +163,7 @@ export default function OrderShow(props: OrderPageProps) {
                                             </span>
                                         </span>
                                         <span className="cm:flex cm:items-center cm:gap-2">
-                                            <StatusBadge tone={c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'error' : 'warning'}>{c.status_label}</StatusBadge>
+                                            <StatusBadge tone={c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'neutral' : 'warning'}>{c.status_label}</StatusBadge>
                                             {c.review && <PaymentConfirmationDialog confirmation={c.review} />}
                                         </span>
                                     </div>
@@ -193,7 +188,7 @@ export default function OrderShow(props: OrderPageProps) {
                                     <div key={d.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
                                         <span><span className="cm:font-medium">{d.name}</span> · {t(':count downloaded', { count: d.count })}{d.remaining !== null ? ' · ' + t(':count left', { count: d.remaining }) : ''}{d.expires_at ? ' · ' + t('until :date', { date: formatDateTime(d.expires_at) }) : ''}</span>
                                         <span className="cm:flex cm:items-center cm:gap-1">
-                                            <StatusBadge tone={d.state === 'active' ? 'ok' : 'warning'}>{d.state_label}</StatusBadge>
+                                            <StatusBadge tone={d.state === 'active' ? 'ok' : 'neutral'}>{d.state_label}</StatusBadge>
                                             {can.edit && (['resend', 'extend', 'reset', 'revoke'] as const).map((action) => (
                                                 <Button key={action} size="sm" variant="ghost" onClick={() => changeDownload(d, action)}>
                                                     {{ resend: t('Resend'), extend: t('+7 days'), reset: t('Reset count'), revoke: t('Revoke') }[action]}
@@ -388,7 +383,7 @@ function ItemRow({ item, withPhotos, shipped }: { item: OrderItemRow; withPhotos
                         <p className="cm:flex cm:flex-wrap cm:gap-1.5 cm:pt-1" data-line-badges>
                             {priceLabel && <span className="cm:rounded-full cm:border cm:px-2 cm:py-px cm:text-xs cm:text-muted-foreground" data-line-price-source>{priceLabel}</span>}
                             {shipping && <span data-line-shipping><StatusBadge tone={shipping.tone}>{shipping.label}</StatusBadge></span>}
-                            {item.refunded_quantity > 0 && <span data-line-refunded><StatusBadge tone="error">{t('Refunded :count', { count: item.refunded_quantity })}</StatusBadge></span>}
+                            {item.refunded_quantity > 0 && <span data-line-refunded><StatusBadge>{t('Refunded :count', { count: item.refunded_quantity })}</StatusBadge></span>}
                         </p>
                     )}
                 </div>

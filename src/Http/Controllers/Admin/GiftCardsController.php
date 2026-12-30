@@ -53,7 +53,7 @@ class GiftCardsController extends Controller
             'createLabel' => 'New gift cards',
             ...$this->tableProps('commerce-gift-cards', $table, [
                 new Column('code', 'Code', sortable: true),
-                new Column('value', 'Value', sortable: true),
+                new Column('value', 'Value', sortable: true, type: 'number'),
                 new Column('source', 'From'),
                 new Column('redeemed_by', 'Redeemed by'),
                 new Column('created_at', 'Made', sortable: true),
@@ -70,7 +70,7 @@ class GiftCardsController extends Controller
                     $c->status === GiftCard::REDEEMED => 'Redeemed', $c->status === GiftCard::DISABLED => 'Disabled',
                     ! $c->redeemable() => 'Expired', default => 'Active',
                 }),
-                'status_tone' => ['Active' => 'ok', 'Redeemed' => 'info', 'Expired' => 'warning'][$status] ?? 'neutral',
+                'status_tone' => $status === 'Active' ? 'ok' : 'neutral',
             ] : []), [[
                 'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => [
                     ['value' => GiftCard::ACTIVE, 'label' => 'Active'], ['value' => GiftCard::REDEEMED, 'label' => 'Redeemed'], ['value' => GiftCard::DISABLED, 'label' => 'Disabled'],

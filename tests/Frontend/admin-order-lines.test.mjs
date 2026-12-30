@@ -20,7 +20,7 @@ test('the regular price gets no label; other price sources keep theirs', () => {
 
 test('shipping is its own status: all, some or none of the units', () => {
     assert.deepEqual(orderLineBadges(line({ fulfilled_quantity: 2 }), true).shipping, { state: 'all', tone: 'ok', done: 2, total: 2 });
-    assert.deepEqual(orderLineBadges(line({ fulfilled_quantity: 1 }), true).shipping, { state: 'some', tone: 'info', done: 1, total: 2 });
+    assert.deepEqual(orderLineBadges(line({ fulfilled_quantity: 1 }), true).shipping, { state: 'some', tone: 'warning', done: 1, total: 2 });
     assert.deepEqual(orderLineBadges(line(), true).shipping, { state: 'none', tone: 'neutral', done: 0, total: 2 });
 });
 

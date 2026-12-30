@@ -75,6 +75,37 @@ final class OrderStatus
 
     public const FULFILLMENT_STATUSES = [self::UNFULFILLED, self::PARTIALLY_SHIPPED, self::SHIPPED, self::NOT_REQUIRED];
 
+    /**
+     * The badge tone of every order, payment and shipping status: `ok` for good or done, `warning` while someone
+     * at the store has something to do or the money is awaited, `error` for what failed. The rest is neutral: it waits
+     * for the customer (a sent quote), or ended the way someone chose (cancelled, refunded, declined, expired).
+     */
+    public const TONES = [
+        self::COMPLETED => 'ok', self::PAID => 'ok', self::SHIPPED => 'ok', self::ACCEPTED => 'ok',
+        self::PENDING => 'warning', self::ON_HOLD => 'warning', self::PROCESSING => 'warning', self::REQUESTED => 'warning',
+        self::UNPAID => 'warning', self::PARTIALLY_PAID => 'warning', self::AWAITING_CONFIRMATION => 'warning',
+        self::UNFULFILLED => 'warning', self::PARTIALLY_SHIPPED => 'warning',
+        self::FAILED => 'error',
+    ];
+
+    public static function tone(string $status): string
+    {
+        return self::TONES[$status] ?? 'neutral';
+    }
+
+    /**
+     * An order's three tones. Once it is over (cancelled, refunded…) nobody waits for its payment or shipping any more.
+     *
+     * @return array{status: string, payment: string, fulfillment: string}
+     */
+    public static function tonesOf(Models\Order $order): array
+    {
+        $over = in_array($order->status, [self::CANCELLED, self::REFUNDED, self::FAILED, self::DECLINED, self::EXPIRED], true);
+        $rest = fn (string $status): string => $over && self::tone($status) === 'warning' ? 'neutral' : self::tone($status);
+
+        return ['status' => self::tone($order->status), 'payment' => $rest($order->payment_status), 'fulfillment' => $rest($order->fulfillment_status)];
+    }
+
     public static function label(string $status, string $kind = 'status'): string
     {
         $key = "commerce::orders.{$kind}.{$status}";

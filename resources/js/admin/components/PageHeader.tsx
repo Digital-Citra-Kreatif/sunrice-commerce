@@ -18,7 +18,7 @@ export interface HeaderMenuItem {
  * `menu`, the secondary actions in a "⋮" menu, and `actions`, other
  * buttons before them. Also sets the document title.
  */
-export function PageHeader({ title, description, actions, primary, menu, back, children }: {
+export function PageHeader({ title, description, actions, primary, menu, back, children, trashed }: {
     title: string;
     description?: ReactNode;
     actions?: ReactNode;
@@ -26,14 +26,16 @@ export function PageHeader({ title, description, actions, primary, menu, back, c
     menu?: HeaderMenuItem[];
     back?: { href: string; label: string };
     children?: ReactNode;
+    /** The page shows its trash: the title says so. */
+    trashed?: boolean;
 }) {
     const { Head } = inertia;
-    const { PageHeader: PanelHeader } = ui;
+    const { PageHeader: PanelHeader, TrashTitle } = ui;
 
     return (
         <>
             <Head title={title} />
-            <PanelHeader title={title} description={description} actions={actions} primary={primary} menu={menu?.length ? menu : undefined} back={back}>
+            <PanelHeader title={trashed ? <TrashTitle>{title}</TrashTitle> : title} description={description} actions={actions} primary={primary} menu={menu?.length ? menu : undefined} back={back}>
                 {children}
             </PanelHeader>
         </>

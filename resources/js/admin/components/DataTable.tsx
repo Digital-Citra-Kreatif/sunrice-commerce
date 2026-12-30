@@ -1,11 +1,14 @@
 import * as React from 'react';
-import { inertia, t } from '../lib/sunrice';
-import { cellText, PER_PAGE, SEARCH_DEBOUNCE_MS, searchChange, tableQuery, type TableMeta } from '../lib/table';
+import { inertia, panelLocale, t } from '../lib/sunrice';
+import { cellText, PER_PAGE, tableQuery, type TableMeta } from '../lib/table';
 import { formatNumber } from '../lib/numbers';
-import { distinctBadges } from '../lib/orderBadges';
+import { formatDateTime, storeTimeZone } from '../lib/dates';
+import { relativeDays } from '../lib/relative';
+import { CELL, NAME, stack } from '../lib/stack';
+import { useListLoading } from '../lib/useListLoading';
 import { StoreTimeNote } from './StoreTimeNote';
 import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, MoreHorizontalIcon, SearchIcon, XIcon } from './Icons';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, MoreHorizontalIcon, RestoreIcon, TrashIcon, XIcon } from './Icons';
 
 const { router, Link } = inertia;
 import * as Ui from '../shims/ui';
@@ -20,7 +23,7 @@ export interface Column { key: string; label: string; sortable?: boolean; type?:
 export interface Filter { key: string; label: string; type: 'select' | 'chip'; options: Array<{ value: string; label: string }> }
 /** `confirm`: one question ("Permanently delete the selected reviews?") or the dialog's words ({ title, description, confirmLabel, destructive }). */
 export interface BulkAction { key: string; label: string; variant?: 'destructive'; confirm?: ConfirmRequest | null }
-export interface Paginator<R> { data: R[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null; per_page: number }
+export interface Paginator<R> { data: R[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null; per_page: number; prev_page_url: string | null; next_page_url: string | null }
 
 type Row = Record<string, unknown> & { id?: number | string };
 
@@ -33,16 +36,20 @@ export interface DataTableProps {
     bulkActions?: BulkAction[];
     bulkUrl?: string;
     visibleColumns?: string[];
-    mobileBadgeColumns?: string[];
-    /** Phone badge columns left out when the row's `<key>_raw` equals the value (a bare "Not required" says nothing). */
-    mobileBadgeSkip?: Record<string, string>;
+    /** What the list holds, in small letters ("orders"): "No orders yet." */
+    items?: string;
+    /**
+     * A list with a trash (its `trashed` filter): whether it is shown now and how many are in it. There, rows bring
+     * `deleted_at`, and `kept` when one can't be permanently deleted (why, in a few words); the bulk actions
+     * `restore` and `force_delete` are buttons on each row too.
+     */
+    trash?: { on: boolean; count: number };
     searchPlaceholder?: string;
     rowHref?: (row: any) => string | null; // eslint-disable-line @typescript-eslint/no-explicit-any
-    onRowClick?: (row: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
     renderCell?: (row: any, column: Column) => React.ReactNode | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
     /** The row's "…" menu, in a last column: links (`href`) and actions. No items: no menu. */
     rowMenu?: (row: any) => Array<{ label: string; href?: string; onSelect?: () => void }>; // eslint-disable-line @typescript-eslint/no-explicit-any
-    /** Under "Nothing here yet." when the list is empty and unfiltered (the page's New button). */
+    /** Under "No orders yet." when the list is empty and unfiltered (the page's New button). */
     emptyAction?: React.ReactNode;
     /** A table inside a bigger page (a voucher's codes): reload only these props when searching, filtering or paging. */
     only?: string[];
@@ -56,32 +63,32 @@ const ALL = '__all';
 const INLINE_FILTERS = 3;
 
 /**
- * Commerce's list pages, drawn like the panel's resource lists: a search
- * box, filters, a Columns menu, sortable columns, the table in a card with
- * its pages at the foot, and bulk actions on the rows ticked. Every change
- * visits the page again with the new query (the server filters, sorts and
- * pages); a row opens its page when clicked anywhere.
+ * Commerce's list pages, built from the panel's own list parts: a search
+ * box, filters, the trash, a Columns menu and bulk actions, then the table in
+ * a card with its pages at the foot. Every change visits the page again with
+ * the new query (the server filters, sorts and pages). Under 1024px each row
+ * is stacked, every value beside its heading.
  */
 export function DataTable(props: DataTableProps) {
-    const { Input, Button, Card, Checkbox, Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
+    const { Button, Card, Checkbox, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
         Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
         DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuItem,
-        Popover, PopoverTrigger, PopoverContent } = ui;
+        Popover, PopoverTrigger, PopoverContent, ListFooter, NothingMatches, SearchInput, TrashHint } = ui;
     const { meta, rows } = props;
-    const [search, setSearch] = React.useState(meta.search ?? '');
     const [selected, setSelected] = React.useState<Array<number | string>>([]);
-    // With visibleColumns, the user picks the columns (Columns menu), kept per user under tableKey.
+    const loading = useListLoading(props.only);
+    // With visibleColumns, the user picks the columns (Columns menu), kept per user under tableKey. The first names the row: always there.
     const choosable = props.visibleColumns !== undefined && props.tableKey !== undefined;
     const [shown, setShown] = React.useState<string[] | undefined>(props.visibleColumns);
     const preferences = useTablePreferences(props.tableKey ?? 'commerce-table', choosable ? { columns: props.visibleColumns } : null);
+    const isShown = (column: Column) => !shown || column === props.columns[0] || shown.includes(column.key);
     const toggleColumn = (key: string, on: boolean) => {
-        const next = props.columns.map((c) => c.key).filter((k) => (k === key ? on : (shown ?? []).includes(k)));
-        if (next.length === 0) return;
+        const next = props.columns.filter((c) => (c.key === key ? on : isShown(c))).map((c) => c.key);
         setShown(next);
         void preferences.setColumns(next);
     };
-    const columns = shown ? props.columns.filter((c) => shown.includes(c.key)) : props.columns;
-    const mobileBadges = columns.filter((column) => column.type === 'badge' && props.mobileBadgeColumns?.includes(column.key));
+    const columns = props.columns.filter(isShown);
+    const trashed = props.trash?.on === true;
     const bulk = (props.bulkActions ?? []).length > 0 && props.bulkUrl !== undefined;
     const ids = rows.data.map((r) => r.id).filter((id): id is number | string => id !== undefined);
     const allFilters = props.filters ?? [];
@@ -100,28 +107,20 @@ export function DataTable(props: DataTableProps) {
         setSelected([]);
         router.get(window.location.pathname, tableQuery(metaRef.current, changes), { preserveState: true, preserveScroll: true, replace: true, ...(props.only ? { only: props.only } : {}) });
     };
-    // Typing searches after a pause; emptying the box (its ×, Esc, backspace) shows the full list at once.
-    const searchInput = React.useRef<HTMLInputElement>(null);
-    const typing = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const stopTyping = () => { clearTimeout(typing.current); typing.current = undefined; };
-    React.useEffect(() => stopTyping, []);
-    // Back/forward or a link changes the list's search: show it unless the user is typing.
-    React.useEffect(() => {
-        if (document.activeElement !== searchInput.current) setSearch(meta.search ?? '');
-    }, [meta.search]);
-    const changeSearch = (value: string) => {
-        setSearch(value);
-        stopTyping();
-        const when = searchChange(value, metaRef.current.search);
-        if (when === 'now') visit({ search: '' });
-        if (when === 'later') typing.current = setTimeout(() => { typing.current = undefined; visit({ search: value.trim() }); }, SEARCH_DEBOUNCE_MS);
-    };
     const setFilter = (key: string, value: string) => visit({ filters: { ...meta.filters, [key]: value === ALL ? '' : value } });
+    // Clearing the filters stays in the trash.
+    const clear = () => visit({ search: '', filters: trashed ? { trashed: 'only' } : {} });
+    const showTrash = () => visit({ search: '', filters: { trashed: 'only' } });
     const sortBy = (column: Column) => visit({ sort: column.key, direction: meta.sort === column.key && meta.direction === 'asc' ? 'desc' : 'asc' });
     const [confirm, confirmDialog] = useConfirm();
+    const run = (action: string, on: Array<number | string>) => router.post(props.bulkUrl!, { action, ids: on }, { preserveScroll: true, onSuccess: () => setSelected([]) });
     const runBulk = async (action: BulkAction) => {
         if (action.confirm && !await confirm(action.confirm, { confirmLabel: action.label, destructive: action.variant === 'destructive' })) return;
-        router.post(props.bulkUrl!, { action: action.key, ids: selected }, { preserveScroll: true, onSuccess: () => setSelected([]) });
+        run(action.key, selected);
+    };
+    const canDo = (key: string) => bulk && props.bulkActions!.some((action) => action.key === key);
+    const forceDelete = async (row: Row) => {
+        if (await confirm({ title: t('Permanently delete :name?', { name: nameOf(row) }), description: t('This can\'t be undone.'), confirmLabel: t('Permanently delete'), destructive: true })) run('force_delete', [row.id!]);
     };
     const filterSelect = (filter: Filter, className: string) => (
         <Select key={filter.key} value={meta.filters?.[filter.key] || ALL} onValueChange={(value: string) => setFilter(filter.key, value)}>
@@ -132,32 +131,19 @@ export function DataTable(props: DataTableProps) {
             </SelectContent>
         </Select>
     );
-    // What a row is called in its controls' names: its first column, whichever columns are shown.
+    // What a row is called in its controls' names: its first column.
     const nameOf = (row: Row) => cellText(row[props.columns[0]!.key]);
-    const menus = rows.data.map((row) => props.rowMenu?.(row) ?? []);
+    const menus = rows.data.map((row) => (trashed ? [] : props.rowMenu?.(row) ?? []));
     const hasMenus = menus.some((items) => items.length > 0);
-    const span = columns.length + (bulk ? 1 : 0) + (hasMenus ? 1 : 0);
+    const trashActions = trashed && (canDo('restore') || canDo('force_delete'));
+    const span = columns.length + (bulk ? 1 : 0) + (trashed ? 1 : 0) + (hasMenus || trashActions ? 1 : 0);
+    const right = (column: Column) => (column.type === 'number' ? 'cm:text-right cm:tabular-nums' : undefined);
+    const place = (column: Column, index: number) => (index === 0 ? stack.title : column.key === 'actions' ? stack.cell('actions') : stack.field(column.label));
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-4">
             <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
-                <form className="commerce-table-search cm:relative cm:w-full cm:max-w-xs cm:sm:w-auto cm:sm:flex-[1_1_12rem]" role="search"
-                    onSubmit={(e: React.FormEvent) => { e.preventDefault(); stopTyping(); visit({ search: search.trim() }); }}>
-                    <SearchIcon className="cm:pointer-events-none cm:absolute cm:top-1/2 cm:left-2.5 cm:size-4 cm:-translate-y-1/2 cm:text-muted-foreground" />
-                    <Input ref={searchInput} type="search" className="commerce-table-search__input cm:pl-9 cm:pr-9" value={search} aria-label={t('Search')}
-                        placeholder={props.searchPlaceholder ?? t('Search…')}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => changeSearch(e.target.value)}
-                        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-                            if (e.key === 'Escape' && search !== '') { e.preventDefault(); changeSearch(''); }
-                        }} />
-                    {search !== '' && (
-                        <button type="button" aria-label={t('Clear search')}
-                            onClick={() => { changeSearch(''); searchInput.current?.focus(); }}
-                            className="commerce-table-search__clear cm:absolute cm:top-1/2 cm:right-1.5 cm:inline-flex cm:size-7 cm:-translate-y-1/2 cm:items-center cm:justify-center cm:rounded-md cm:text-muted-foreground cm:hover:bg-accent cm:hover:text-accent-foreground">
-                            <XIcon className="cm:size-4" />
-                        </button>
-                    )}
-                </form>
+                <SearchInput value={meta.search} onSearch={(search: string) => visit({ search })} aria-label={t('Search')} placeholder={props.searchPlaceholder ?? t('Search…')} />
                 {chips.map((filter) => (
                     <span key={filter.key} className="commerce-table-chip cm:inline-flex cm:h-9 cm:items-center cm:gap-1 cm:rounded-md cm:border cm:bg-muted/60 cm:pr-1 cm:pl-3 cm:text-sm">
                         <span className="cm:max-w-56 cm:truncate">
@@ -169,7 +155,7 @@ export function DataTable(props: DataTableProps) {
                         </button>
                     </span>
                 ))}
-                {inline.map((filter) => filterSelect(filter, 'cm:w-40'))}
+                {inline.map((filter) => filterSelect(filter, 'cm:w-auto cm:min-w-40 cm:max-w-full'))}
                 {more.length > 0 && (
                     <Popover>
                         <PopoverTrigger asChild>
@@ -185,151 +171,156 @@ export function DataTable(props: DataTableProps) {
                         </PopoverContent>
                     </Popover>
                 )}
-                {anyActive && (
-                    <Button variant="ghost" onClick={() => { stopTyping(); setSearch(''); visit({ search: '', filters: {} }); }}><XIcon /> {t('Clear')}</Button>
+                {anyActive && rows.data.length > 0 && <Button variant="ghost" onClick={clear}><XIcon /> {t('Clear filters')}</Button>}
+                {(choosable || (props.trash && !trashed)) && (
+                    <div className="cm:ml-auto cm:flex cm:items-center cm:gap-2">
+                        {props.trash && !trashed && <Button variant="ghost" onClick={showTrash}><TrashIcon /> {t('Trash')}</Button>}
+                        {choosable && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline"><ColumnsIcon /> {t('Columns')}</Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>{t('Show columns')}</DropdownMenuLabel>
+                                    {props.columns.slice(1).map((c) => (
+                                        <DropdownMenuCheckboxItem key={c.key} checked={isShown(c)} onSelect={(e: Event) => e.preventDefault()}
+                                            onCheckedChange={(on: boolean) => toggleColumn(c.key, on)}>
+                                            {c.label}
+                                        </DropdownMenuCheckboxItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
+                    </div>
                 )}
-                {choosable && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="cm:ml-auto"><ColumnsIcon /> {t('Columns')}</Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>{t('Show columns')}</DropdownMenuLabel>
-                            {props.columns.map((c) => (
-                                <DropdownMenuCheckboxItem key={c.key} checked={(shown ?? []).includes(c.key)} onSelect={(e: Event) => e.preventDefault()}
-                                    onCheckedChange={(on: boolean) => toggleColumn(c.key, on)}>
-                                    {c.label}
-                                </DropdownMenuCheckboxItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                {bulk && selected.length > 0 && (
+                    <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm" role="region" aria-label={t('Bulk actions')}>
+                        <span className="cm:text-muted-foreground">{t(':count selected', { count: formatNumber(selected.length) })}</span>
+                        {props.bulkActions!.map((action) => (
+                            <Button key={action.key} type="button" variant={action.variant === 'destructive' ? 'destructive' : 'outline'} onClick={() => runBulk(action)}>{action.label}</Button>
+                        ))}
+                    </div>
                 )}
             </div>
             {props.columns.some((column) => column.type === 'datetime') && <StoreTimeNote />}
-            {bulk && selected.length > 0 && (
-                <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm" role="region" aria-label={t('Bulk actions')}>
-                    <span className="cm:text-muted-foreground">{t(':count selected', { count: formatNumber(selected.length) })}</span>
-                    {props.bulkActions!.map((action) => (
-                        <Button key={action.key} type="button" size="sm" variant={action.variant === 'destructive' ? 'destructive' : 'outline'} onClick={() => runBulk(action)}>{action.label}</Button>
-                    ))}
-                </div>
-            )}
             <Card className="cm:gap-0 cm:overflow-hidden cm:py-0">
-                <div className="cm:overflow-x-auto">
-                    <Table>
-                        <TableHeader className="cm:bg-muted/60">
-                            <TableRow className="cm:hover:bg-transparent">
-                                {bulk && (
-                                    <TableHead className="cm:w-8">
-                                        <Checkbox aria-label={t('Select all rows')} checked={ids.length > 0 && selected.length === ids.length}
-                                            onCheckedChange={(on: boolean) => setSelected(on ? ids : [])} />
-                                    </TableHead>
-                                )}
-                                {columns.map((column) => (
-                                    <TableHead key={column.key} aria-sort={meta.sort === column.key ? (meta.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
-                                        {column.sortable ? (
-                                            <button type="button" onClick={() => sortBy(column)}
-                                                className="cm:-ml-2 cm:inline-flex cm:h-8 cm:items-center cm:gap-1 cm:rounded-md cm:px-2 cm:hover:bg-accent cm:hover:text-accent-foreground">
-                                                {column.label}
-                                                {meta.sort === column.key
-                                                    ? (meta.direction === 'asc' ? <ArrowUpIcon className="cm:size-3" /> : <ArrowDownIcon className="cm:size-3" />)
-                                                    : <ArrowUpDownIcon className="cm:size-3 cm:opacity-40" />}
-                                            </button>
-                                        ) : column.label}
-                                    </TableHead>
-                                ))}
-                                {hasMenus && <TableHead className="cm:w-8"><span className="cm:sr-only">{t('Actions')}</span></TableHead>}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rows.data.length === 0 && (
-                                <TableRow className="cm:hover:bg-transparent">
-                                    <TableCell colSpan={span} className="cm:h-24 cm:text-center cm:text-muted-foreground">
-                                        {anyActive ? t('Nothing matches.') : t('Nothing here yet.')}
-                                        {!anyActive && props.emptyAction && <div className="cm:mt-3">{props.emptyAction}</div>}
-                                    </TableCell>
-                                </TableRow>
+                <Table {...stack.table} className={`${stack.table.className} cm:lg:max-2xl:[&_:is(th,td)]:px-3`}>
+                    <TableHeader className="cm:bg-muted/60" {...stack.group}>
+                        <TableRow className="cm:hover:bg-transparent" {...stack.row}>
+                            {bulk && (
+                                <TableHead className="cm:w-8" {...stack.head('select')}>
+                                    <Checkbox aria-label={t('Select all rows')} checked={ids.length > 0 && selected.length === ids.length}
+                                        onCheckedChange={(on: boolean) => setSelected(on ? ids : [])} />
+                                </TableHead>
                             )}
-                            {rows.data.map((row, index) => {
-                                const href = props.rowHref?.(row) ?? null;
-                                const id = row.id;
-                                const open = props.onRowClick ? () => props.onRowClick!(row) : href ? () => router.visit(href) : undefined;
-                                return (
-                                    <TableRow key={String(id ?? index)} data-state={id !== undefined && selected.includes(id) ? 'selected' : undefined}
-                                        className={[open ? 'cm:cursor-pointer' : '', props.rowClassName?.(row) ?? ''].join(' ').trim() || undefined}
-                                        onClick={open ? (e: React.MouseEvent) => {
-                                            // Links, buttons and checkboxes inside the row do their own thing.
-                                            if ((e.target as HTMLElement).closest('a, button, input, label, [role="checkbox"], [role="menu"]')) return;
-                                            open();
-                                        } : undefined}>
-                                        {bulk && (
-                                            <TableCell>
-                                                {id !== undefined && <Checkbox aria-label={t('Select :name', { name: nameOf(row) })} checked={selected.includes(id)}
-                                                    onCheckedChange={(on: boolean) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)))} />}
-                                            </TableCell>
-                                        )}
-                                        {columns.map((column, i) => {
-                                            const drawn = props.renderCell?.(row, column);
-                                            const value = row[column.key];
-                                            const content = drawn === undefined ? (column.type === 'number' && typeof value === 'number' ? formatNumber(value) : cellText(value)) : drawn;
-                                            return (
-                                                <TableCell key={column.key} className={column.wrap ? 'cm:min-w-44 cm:max-w-72 cm:whitespace-normal' : 'cm:whitespace-nowrap'}>
-                                                    {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
-                                                    {i === 0 && (() => {
-                                                        // Without column headers, a badge that repeats one before it ("Refunded", "Refunded") says nothing new.
-                                                        const badges = distinctBadges(mobileBadges.filter((badge) => badge.key !== column.key && row[badge.key] != null && !(props.mobileBadgeSkip?.[badge.key] !== undefined && row[`${badge.key}_raw`] === props.mobileBadgeSkip[badge.key])), (badge) => cellText(row[badge.key]));
-                                                        return badges.length > 0 && (
-                                                            <div aria-hidden="true" data-mobile-badges className="cm:mt-1 cm:flex cm:max-w-48 cm:flex-wrap cm:gap-1 cm:md:hidden">
-                                                                {badges.map((badge) => <React.Fragment key={badge.key}>{props.renderCell?.(row, badge) ?? cellText(row[badge.key])}</React.Fragment>)}
-                                                            </div>
-                                                        );
-                                                    })()}
-                                                </TableCell>
-                                            );
-                                        })}
-                                        {hasMenus && (
-                                            <TableCell>
-                                                {menus[index]!.length > 0 && (
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button type="button" variant="ghost" size="icon" className="cm:size-8" aria-label={t('Actions for :title', { title: nameOf(row) })}><MoreHorizontalIcon /></Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            {menus[index]!.map((item) => item.href
-                                                                ? <DropdownMenuItem key={item.label} asChild><Link href={item.href}>{item.label}</Link></DropdownMenuItem>
-                                                                : <DropdownMenuItem key={item.label} onSelect={item.onSelect}>{item.label}</DropdownMenuItem>)}
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                )}
-                                            </TableCell>
-                                        )}
-                                    </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
-                </div>
-                <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-4 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground">
-                    <div className="cm:flex cm:items-center cm:gap-4">
-                        <span>{rows.total === 0 ? t('No rows') : t(':from–:to of :total', { from: formatNumber(rows.from ?? 0), to: formatNumber(rows.to ?? 0), total: formatNumber(rows.total) })}</span>
-                        {rows.total > PER_PAGE[0]! && (
-                            <Select value={String(meta.perPage)} onValueChange={(value: string) => visit({ perPage: Number(value) })}>
-                                <SelectTrigger className="cm:h-8 cm:w-auto" aria-label={t('Rows per page')}><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    {PER_PAGE.map((n) => <SelectItem key={n} value={String(n)}>{t(':count per page', { count: n })}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                            {columns.map((column) => (
+                                <TableHead key={column.key} className={right(column)} {...stack.head(column.sortable ? 'sort' : 'plain')} aria-sort={meta.sort === column.key ? (meta.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+                                    {column.sortable ? (
+                                        <button type="button" onClick={() => sortBy(column)}
+                                            className={`${column.type === 'number' ? 'cm:-mr-2' : 'cm:-ml-2'} cm:inline-flex cm:h-8 cm:items-center cm:gap-1 cm:rounded-md cm:px-2 cm:hover:bg-accent cm:hover:text-accent-foreground`}>
+                                            {column.label}
+                                            {meta.sort === column.key
+                                                ? (meta.direction === 'asc' ? <ArrowUpIcon className="cm:size-3" /> : <ArrowDownIcon className="cm:size-3" />)
+                                                : <ArrowUpDownIcon className="cm:size-3 cm:opacity-40" />}
+                                        </button>
+                                    ) : column.label}
+                                </TableHead>
+                            ))}
+                            {trashed && <TableHead {...stack.head()}>{t('Deleted')}</TableHead>}
+                            {(hasMenus || trashActions) && <TableHead className="cm:w-px" {...stack.head('actions')}><span className="cm:sr-only">{t('Actions')}</span></TableHead>}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody {...stack.group}>
+                        {loading && Array.from({ length: Math.max(rows.data.length, 3) }, (_, i) => (
+                            <TableRow key={`loading-${i}`} className="cm:hover:bg-transparent" aria-hidden="true" {...stack.row}>
+                                {bulk && <TableCell {...stack.cell('select')}><Skeleton className="cm:size-4" /></TableCell>}
+                                {columns.map((column, c) => <TableCell key={column.key} {...place(column, c)}><Skeleton className="cm:h-4 cm:w-24 cm:max-w-full" /></TableCell>)}
+                                {trashed && <TableCell {...stack.field(t('Deleted'))}><Skeleton className="cm:h-4 cm:w-20" /></TableCell>}
+                                {(hasMenus || trashActions) && <TableCell {...stack.cell('actions')} />}
+                            </TableRow>
+                        ))}
+                        {!loading && rows.data.length === 0 && (
+                            <TableRow className="cm:hover:bg-transparent" {...stack.row}>
+                                <TableCell colSpan={span} className="cm:h-24 cm:text-center cm:text-muted-foreground" {...stack.cell('empty')}>
+                                    <div className="cm:flex cm:flex-col cm:items-center cm:gap-3">
+                                        {anyActive ? <NothingMatches onClear={clear} />
+                                            : trashed ? t('The trash is empty.')
+                                                : props.items ? t('No :resource yet.', { resource: props.items }) : t('Nothing here yet.')}
+                                        {!anyActive && !trashed && props.emptyAction}
+                                        {!trashed && props.trash && <TrashHint count={props.trash.count} onShow={showTrash} />}
+                                    </div>
+                                </TableCell>
+                            </TableRow>
                         )}
-                    </div>
-                    {rows.last_page > 1 && (
-                        <div className="cm:flex cm:items-center cm:gap-2">
-                            <span>{t('Page :page of :pages', { page: rows.current_page, pages: rows.last_page })}</span>
-                            <Button type="button" variant="outline" size="icon" className="cm:size-8" aria-label={t('Previous page')} disabled={rows.current_page <= 1}
-                                onClick={() => visit({ page: rows.current_page - 1 })}><ChevronLeftIcon /></Button>
-                            <Button type="button" variant="outline" size="icon" className="cm:size-8" aria-label={t('Next page')} disabled={rows.current_page >= rows.last_page}
-                                onClick={() => visit({ page: rows.current_page + 1 })}><ChevronRightIcon /></Button>
-                        </div>
-                    )}
+                        {!loading && rows.data.map((row, index) => {
+                            const href = props.rowHref?.(row) ?? null;
+                            const id = row.id;
+                            const deletedAt = typeof row.deleted_at === 'string' ? row.deleted_at : null;
+                            return (
+                                <TableRow key={String(id ?? index)} data-state={id !== undefined && selected.includes(id) ? 'selected' : undefined} data-selectable={bulk ? '' : undefined}
+                                    className={[trashed ? 'cm:text-muted-foreground' : '', props.rowClassName?.(row) ?? ''].join(' ').trim() || undefined} {...stack.row}>
+                                    {bulk && (
+                                        <TableCell {...stack.cell('select')}>
+                                            {id !== undefined && <Checkbox aria-label={t('Select :name', { name: nameOf(row) })} checked={selected.includes(id)}
+                                                onCheckedChange={(on: boolean) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)))} />}
+                                        </TableCell>
+                                    )}
+                                    {columns.map((column, i) => {
+                                        const drawn = props.renderCell?.(row, column);
+                                        const value = row[column.key];
+                                        const content = drawn === undefined ? (column.type === 'number' && typeof value === 'number' ? formatNumber(value) : cellText(value)) : drawn;
+                                        return (
+                                            <TableCell key={column.key} className={right(column)} {...place(column, i)}>
+                                                {/* What doesn't fit is cut in a table; the whole text is its tooltip. */}
+                                                <div className={column.wrap ? 'cm:lg:min-w-44 cm:lg:max-w-72 cm:lg:whitespace-normal' : i === 0 ? NAME : CELL} title={typeof value === 'string' && column.type !== 'badge' ? value : undefined}>
+                                                    {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
+                                                </div>
+                                            </TableCell>
+                                        );
+                                    })}
+                                    {trashed && (
+                                        <TableCell title={formatDateTime(deletedAt)} {...stack.field(t('Deleted'))}>{relativeDays(deletedAt, { timeZone: storeTimeZone(), locale: panelLocale() })}</TableCell>
+                                    )}
+                                    {trashActions && (
+                                        <TableCell className="cm:w-px" {...stack.cell('trash-actions')}>
+                                            <div className="cm:flex cm:items-center cm:justify-end cm:gap-2">
+                                                {canDo('restore') && <Button type="button" variant="outline" size="sm" onClick={() => run('restore', [id!])}><RestoreIcon /> {t('Restore')}</Button>}
+                                                {canDo('force_delete') && (typeof row.kept === 'string'
+                                                    ? <span className="cm:text-xs">{row.kept}</span>
+                                                    : <Button type="button" variant="ghost" size="sm" className="cm:text-destructive cm:hover:text-destructive" onClick={() => void forceDelete(row)}><TrashIcon /> {t('Permanently delete')}</Button>)}
+                                            </div>
+                                        </TableCell>
+                                    )}
+                                    {hasMenus && (
+                                        <TableCell className="cm:w-px" {...stack.cell('actions')}>
+                                            {menus[index]!.length > 0 && (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button type="button" variant="ghost" size="icon" className="cm:size-8" aria-label={t('Actions for :title', { title: nameOf(row) })}><MoreHorizontalIcon /></Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        {menus[index]!.map((item) => item.href
+                                                            ? <DropdownMenuItem key={item.label} asChild><Link href={item.href}>{item.label}</Link></DropdownMenuItem>
+                                                            : <DropdownMenuItem key={item.label} onSelect={item.onSelect}>{item.label}</DropdownMenuItem>)}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
+                                        </TableCell>
+                                    )}
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
+                {/* Inside a bigger page, turning a page must not lose what is typed in the rest of it: visit() fetches the list alone. */}
+                <div onClickCapture={props.only ? (e: React.MouseEvent) => {
+                    const link = (e.target as HTMLElement).closest('a');
+                    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                    e.preventDefault();
+                    visit({ page: Number(new URL(link.href).searchParams.get('page') ?? 1) });
+                } : undefined}>
+                    <ListFooter from={rows.from} to={rows.to} total={rows.total} page={rows.current_page} pages={rows.last_page} prevUrl={rows.prev_page_url} nextUrl={rows.next_page_url}
+                        perPage={{ value: meta.perPage, options: PER_PAGE, onChange: (perPage: number) => visit({ perPage }) }} />
                 </div>
             </Card>
             {confirmDialog}

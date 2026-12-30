@@ -49,6 +49,6 @@ test('dark colours follow the panel, not the computer', () => {
 });
 
 test('labels know every tone the server sends', () => {
-    const tones = [...source('components/StatusBadge.tsx').matchAll(/^    (\w+): 'cm:/gm)].map((m) => m[1]);
-    for (const tone of ['ok', 'success', 'warning', 'error', 'danger', 'info', 'neutral']) assert.ok(tones.includes(tone), tone);
+    const variants = Object.fromEntries([...source('components/StatusBadge.tsx').matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+    assert.deepEqual(variants, { ok: 'success', success: 'success', warning: 'warning', error: 'destructive', danger: 'destructive', outline: 'outline' });
 });

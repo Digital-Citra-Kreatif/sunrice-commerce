@@ -81,8 +81,8 @@ class ProductsController extends Controller
                 new Column('product_title', 'Product', sortable: true),
                 new Column('type', 'Type', type: 'badge'),
                 new Column('sku', 'SKU'),
-                new Column('min_price', 'Price', sortable: true),
-                new Column('stock', 'Stock'),
+                new Column('min_price', 'Price', sortable: true, type: 'number'),
+                new Column('stock', 'Stock', type: 'number'),
                 new Column('state', 'Status', type: 'badge'),
                 new Column('categories', 'Categories'),
             ], $rows->through(function (Model $entry) use ($money, $categoryTaxonomy, $user, $variantsByProduct) {

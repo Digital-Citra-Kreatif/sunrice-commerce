@@ -60,7 +60,7 @@ type TextPart = 'subject' | 'preheader' | 'button_label' | 'button_url';
 /** The side column's gap to the top of the window while it sticks (below the panel's top bar). */
 const SIDE_TOP = 80;
 
-const statusTone: Record<string, string> = { active: 'ok', paused: 'warning', scheduled: 'info', draft: 'neutral', missed: 'warning' };
+const statusTone: Record<string, string> = { active: 'ok', paused: 'warning', missed: 'warning' };
 
 /** Commerce/Marketing/Editor: a campaign or automation, its audience, its email in each language, a preview. */
 export default function Editor({ campaign, locales, mainLocale, rules, tags, triggers, templates, reachable, bodyFields, currency, timezones = [] }: Props) {

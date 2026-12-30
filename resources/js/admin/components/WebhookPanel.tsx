@@ -3,6 +3,7 @@ import { StoreTimeNote } from './StoreTimeNote';
 import { formatDateTime } from '../lib/dates';
 import { useConfirm } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
+import { stack } from '../lib/stack';
 
 export interface WebhookDetails {
     secret: { ending: string; unseen: boolean; url: string; renew_url: string };
@@ -93,21 +94,23 @@ export function WebhookPanel({ webhook }: { webhook: WebhookDetails }) {
             </CardHeader>
             <CardContent>
                 {webhook.deliveries.length === 0 ? <p className="cm:text-sm cm:text-muted-foreground">{t('No deliveries yet.')}</p> : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow><TableHead>{t('What happened')}</TableHead><TableHead>{t('Result')}</TableHead></TableRow>
+                    <Table {...stack.table}>
+                        <TableHeader {...stack.group}>
+                            <TableRow {...stack.row}><TableHead {...stack.head()}>{t('What happened')}</TableHead><TableHead {...stack.head()}>{t('Result')}</TableHead></TableRow>
                         </TableHeader>
-                        <TableBody>
+                        <TableBody {...stack.group}>
                             {webhook.deliveries.map((delivery) => (
-                                <TableRow key={delivery.id}>
-                                    <TableCell className="cm:align-top cm:whitespace-normal">
+                                <TableRow key={delivery.id} {...stack.row}>
+                                    <TableCell className="cm:align-top cm:whitespace-normal" {...stack.title}>
                                         {delivery.event}
                                         <div className="cm:text-xs cm:text-muted-foreground">{formatDateTime(delivery.at)}</div>
                                     </TableCell>
-                                    <TableCell className="cm:align-top cm:whitespace-normal">
-                                        <StatusBadge tone={delivery.tone}>{delivery.status}</StatusBadge>
-                                        {delivery.detail && <div className="cm:mt-1 cm:text-xs cm:text-muted-foreground">{delivery.detail}</div>}
-                                        {delivery.attempts > 1 && <div className="cm:text-xs cm:text-muted-foreground">{t('Tried :count times', { count: delivery.attempts })}</div>}
+                                    <TableCell className="cm:align-top cm:whitespace-normal" {...stack.field(t('Result'))}>
+                                        <div>
+                                            <StatusBadge tone={delivery.tone}>{delivery.status}</StatusBadge>
+                                            {delivery.detail && <div className="cm:mt-1 cm:text-xs cm:text-muted-foreground">{delivery.detail}</div>}
+                                            {delivery.attempts > 1 && <div className="cm:text-xs cm:text-muted-foreground">{t('Tried :count times', { count: delivery.attempts })}</div>}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}

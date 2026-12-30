@@ -37,7 +37,7 @@ Commerce bundles no site theme. For a complete store (KAIN, Sela) install a star
 `php artisan commerce:starter kain`: see [Starter themes](docs/installation.md#starter-themes).
 Upgrading from 0.5? See [Upgrading from 0.5](docs/upgrading.md#upgrading-from-05).
 
-Requirements are PHP 8.4+, Laravel 13, Sunrice Admin and CMS 0.8.1+,
+Requirements are PHP 8.4+, Laravel 13, Sunrice Admin 0.8.31+ and CMS 0.8.8+,
 `sunrice/account` 0.3.16+ (0.3) and SQLite, MySQL or PostgreSQL. The admin bundle is prebuilt.
 
 ## Documentation

@@ -21,6 +21,7 @@ export interface InertiaRouter {
     patch(url: string, data?: unknown, options?: Record<string, unknown>): void;
     delete(url: string, options?: Record<string, unknown>): void;
     reload(options?: Record<string, unknown>): void;
+    on(event: 'start' | 'finish', listener: (event: { detail: { visit: { method: string; url: URL; only: string[] } } }) => void): () => void;
 }
 
 export interface InertiaForm<T extends Record<string, unknown>> {

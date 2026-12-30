@@ -57,7 +57,7 @@ export default function Section({ tab, tabs, form, defaultRate, rules, check, em
             )}
             {tab === 'earning' && check && <ProductCheck url={check.url} roles={check.roles} />}
             {tab === 'expiry' && emails && emails.length > 0 && <EmailLinks emails={emails} />}
-            {tab === 'customers' && customers && <ListTable table={customers} prop="customers" searchPlaceholder={t('Search name or email…')} />}
+            {tab === 'customers' && customers && <ListTable table={customers} prop="customers" items={t('Customers')} searchPlaceholder={t('Search name or email…')} />}
         </div>
     );
 }
@@ -84,12 +84,12 @@ function LoyaltyTabs({ tabs, current }: { tabs: Tab[]; current: string }) {
     );
 }
 
-function ListTable({ table, prop, searchPlaceholder }: { table: Table; prop: string; searchPlaceholder?: string }) {
+function ListTable({ table, prop, items, searchPlaceholder }: { table: Table; prop: string; items: string; searchPlaceholder?: string }) {
     const { Button } = ui;
     const { Link } = inertia;
 
     return (
-        <DataTable {...table} only={[prop, 'flash', 'errors']} searchPlaceholder={searchPlaceholder}
+        <DataTable {...table} items={items.toLowerCase()} only={[prop, 'flash', 'errors']} searchPlaceholder={searchPlaceholder}
             rowHref={(row: { href?: string }) => (row.href ? adminUrl(row.href) : null)}
             emptyAction={table.createUrl ? <Button asChild variant="outline" size="sm"><Link href={adminUrl(table.createUrl)}>{table.createLabel ?? t('New')}</Link></Button> : undefined}
             renderCell={(row: Record<string, unknown>, column: { key: string; type?: string }) =>
@@ -112,7 +112,7 @@ function ListCard({ title, description, table, prop }: { title: string; descript
                 </div>
                 {table.createUrl && <Button asChild size="sm"><Link href={adminUrl(table.createUrl)}>{table.createLabel ?? t('New')}</Link></Button>}
             </div>
-            <ListTable table={table} prop={prop} />
+            <ListTable table={table} prop={prop} items={title} />
         </section>
     );
 }
