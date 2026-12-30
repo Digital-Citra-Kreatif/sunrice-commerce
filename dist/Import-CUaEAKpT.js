@@ -1,10 +1,10 @@
-import { i as k, u as y, a as n, t, j as l, b as c, P as v, c as C, F as S } from "./main-DkaWv1hc.js";
-import { I } from "./InputError-C3W6oZQ0.js";
-const h = (a) => a === null || a === "" ? "—" : typeof a == "boolean" ? a ? "yes" : "no" : String(a);
+import { i as k, u as y, a as n, t, j as l, b as c, P as v, c as C, F as S } from "./main-Dwd0hZsC.js";
+import { I } from "./InputError-B2kUv9N5.js";
+const p = (a) => a === null || a === "" ? "—" : typeof a == "boolean" ? a ? "yes" : "no" : String(a);
 function D(a) {
   const { Button: d, Input: f, Label: b } = C, { useForm: N, router: x, Link: w } = k;
   y([{ label: t("Shop"), href: n("commerce") }, { label: t("Products"), href: n("commerce/products") }, { label: t("Import") }]);
-  const r = N({ file: null, create: !1, publish: !1 }), i = a.preview ?? [], m = i.filter((e) => e.error === null && e.create), p = new Set(m.map((e) => e.create.product.toLowerCase())).size, s = i.filter((e) => e.error === null && (Object.keys(e.changes).length > 0 || e.create)), u = i.filter((e) => e.error !== null);
+  const r = N({ file: null, create: !1, publish: !1 }), i = a.preview ?? [], m = i.filter((e) => e.error === null && e.create), u = new Set(m.map((e) => e.create.product.toLowerCase())).size, s = i.filter((e) => e.error === null && (Object.keys(e.changes).length > 0 || e.create)), h = i.filter((e) => e.error !== null);
   return /* @__PURE__ */ l("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl", children: [
     /* @__PURE__ */ c(v, { title: t("Import products") }),
     a.result && /* @__PURE__ */ l("section", { className: "cm:grid cm:gap-2 cm:rounded-lg cm:border cm:p-4", "aria-labelledby": "import-result-title", children: [
@@ -71,8 +71,8 @@ function D(a) {
     a.preview !== null && /* @__PURE__ */ l("section", { className: "cm:grid cm:gap-3", "aria-labelledby": "preview-title", children: [
       /* @__PURE__ */ l("h2", { id: "preview-title", className: "cm:text-lg cm:font-semibold", children: [
         s.length - m.length === 1 ? t(":count variant changes", { count: s.length - m.length }) : t(":count variants change", { count: s.length - m.length }),
-        p > 0 ? ", " + t(":products new products (:variants variants)", { products: p, variants: m.length }) : "",
-        u.length > 0 ? ", " + t(":count rows can't be used", { count: u.length }) : ""
+        u > 0 ? ", " + t(":products new products (:variants variants)", { products: u, variants: m.length }) : "",
+        h.length > 0 ? ", " + (h.length === 1 ? t("1 row can't be used") : t(":count rows can't be used", { count: h.length })) : ""
       ] }),
       /* @__PURE__ */ c("div", { className: "cm:overflow-x-auto cm:rounded-lg cm:border", children: /* @__PURE__ */ l("table", { className: "cm:w-full cm:text-sm", children: [
         /* @__PURE__ */ c("thead", { children: /* @__PURE__ */ l("tr", { className: "cm:border-b cm:text-left", children: [
@@ -88,16 +88,16 @@ function D(a) {
           /* @__PURE__ */ c("td", { className: "cm:p-2", children: e.error !== null ? /* @__PURE__ */ c("span", { className: "cm:text-destructive", children: e.error }) : e.create ? /* @__PURE__ */ l("span", { children: [
             /* @__PURE__ */ c("strong", { children: t("New") }),
             " · ",
-            t("price :amount", { amount: h(e.create.price) }),
+            t("price :amount", { amount: p(e.create.price) }),
             e.create.stock !== null ? " · " + t("stock :count", { count: e.create.stock }) : "",
             e.create.images?.length ? " · " + (e.create.images.length === 1 ? t("1 photo") : t(":count photos", { count: e.create.images.length })) : "",
             e.create.description ? " · " + t("description") : ""
           ] }) : /* @__PURE__ */ c("ul", { children: Object.entries(e.changes).map(([o, g]) => /* @__PURE__ */ l("li", { children: [
             o,
             ": ",
-            h(g.from),
+            p(g.from),
             " → ",
-            /* @__PURE__ */ c("strong", { children: h(g.to) })
+            /* @__PURE__ */ c("strong", { children: p(g.to) })
           ] }, o)) }) })
         ] }, e.line)) })
       ] }) }),

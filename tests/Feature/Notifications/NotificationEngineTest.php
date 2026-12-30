@@ -114,8 +114,10 @@ it('checks a promotional opt-out again before sending and honours the direct add
 
 it('offers the registered Commerce providers in the panel and refuses address overrides even for administrators', function () {
     actingAsSuperAdmin();
-    $this->get('/admin/email-notifications')->assertOk()->assertInertia(fn ($page) => $page
-        ->component('Notifications/Builder')
+    $response = $this->get('/admin/email-notifications')->assertOk();
+    // Builder up to Notifications 0.1.1, Index from 0.1.2.
+    expect($response->inertiaPage()['component'])->toBeIn(['Notifications/Builder', 'Notifications/Index']);
+    $response->assertInertia(fn ($page) => $page
         ->where('events', fn ($events) => $events['commerce.order_received']['recipients'] === ['customer']
             && $events['commerce.staff_new_order']['attachments'] === ['packing_slip']
             && $events['commerce.downloads_ready']['providersOnly']));

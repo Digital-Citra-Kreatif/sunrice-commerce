@@ -89,6 +89,19 @@ it('adjusts stock from the inventory page with permissions and history', functio
         ->assertJsonPath('data.1.note', 'Restock')->assertJsonPath('data.1.user', 'Staff');
 });
 
+it('takes stock off with a minus and refuses what is not a whole number', function () {
+    $variant = Variant::factory()->tracked(206)->create();
+    actingAsUserWith(['commerce.inventory.view', 'commerce.inventory.adjust']);
+    $adjust = fn (mixed $quantity) => $this->postJson("/admin/commerce/inventory/{$variant->id}/adjust", ['mode' => 'add', 'quantity' => $quantity, 'reason' => 'manual']);
+
+    $adjust('-5')->assertOk()->assertJsonPath('stock_quantity', 201);
+    $adjust(5)->assertOk()->assertJsonPath('stock_quantity', 206);
+    foreach (['', '-', '1.5', '5 pcs', null] as $typed) {
+        $adjust($typed)->assertUnprocessable()->assertJsonPath('errors.quantity.0', 'Type a whole number.');
+    }
+    expect($variant->fresh()->stock_quantity)->toBe(206);
+});
+
 it('needs the inventory permission and module', function () {
     actingAsUserWith(['commerce.dashboard.view']);
     $this->get('/admin/commerce/inventory')->assertForbidden();

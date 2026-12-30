@@ -12,11 +12,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Models\Role;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
 use Sunrice\Commerce\Loyalty\Actions\AdjustPoints;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Support\Staff;
 
 /**
  * Test-only hooks for Commerce's browser suite (tests/E2E, docs/testing-e2e.md). Copied into the
@@ -25,7 +27,7 @@ use Sunrice\Commerce\Orders\Models\Order;
  * - a frozen clock per browser: the `e2e_now` cookie (ISO 8601) sets Carbon's test time for that request;
  * - outgoing mail kept in storage/e2e-mail.jsonl (sign-in codes are read from it);
  * - no rate limits (one IP runs every scenario) and a patient SQLite (parallel workers);
- * - /_e2e/* JSON endpoints the tests use to read and change stock, prices, points and orders.
+ * - /_e2e/* JSON endpoints the tests use to read and change stock, prices, points and orders, and to make a member of staff.
  */
 final class E2eServiceProvider extends ServiceProvider
 {
@@ -94,6 +96,15 @@ final class E2eServiceProvider extends ServiceProvider
                 }
 
                 return response()->json(['points' => (int) $customer->fresh()?->loyalty_points]);
+            });
+
+            // A member of staff who may do everything, to sign in to the admin with.
+            Route::post('staff', function (Request $request): JsonResponse {
+                $model = Staff::userModel();
+                $user = $model::query()->firstOrCreate(['email' => (string) $request->input('email')], ['name' => 'QA staff', 'password' => 'QA-staff-password-1']);
+                $user->assignRole(Role::findOrCreate((string) config('sunrice-admin.super_admin_role', 'super-admin'), 'web'));
+
+                return response()->json(['email' => $user->email, 'password' => 'QA-staff-password-1']);
             });
 
             Route::get('orders', fn (Request $request): JsonResponse => response()->json(

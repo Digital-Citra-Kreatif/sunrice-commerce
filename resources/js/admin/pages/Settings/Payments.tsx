@@ -2,6 +2,7 @@ import { adminUrl, inertia, ui, t } from '../../lib/sunrice';
 import { SettingsLayout } from '../../components/SettingsLayout';
 import { StatusBadge } from '../../components/StatusBadge';
 import { EmptyState } from '../../components/EmptyState';
+import { midSentence } from '../../lib/words';
 import type { MenuItem } from '../../lib/store';
 
 interface Props {
@@ -44,7 +45,7 @@ export default function Payments({ sections, methods, instanceTypes }: Props) {
             {instanceTypes.length > 0 && (
                 <div className="cm:flex cm:flex-wrap cm:gap-2">
                     {instanceTypes.map((type) => (
-                        <Button key={type.key} variant="outline" onClick={() => router.post(adminUrl('commerce/settings/payments/instances'), { type: type.key })}>{t('Add :method', { method: type.label.toLowerCase() })}</Button>
+                        <Button key={type.key} variant="outline" onClick={() => router.post(adminUrl('commerce/settings/payments/instances'), { type: type.key })}>{t('Add :method', { method: midSentence(type.label) })}</Button>
                     ))}
                 </div>
             )}

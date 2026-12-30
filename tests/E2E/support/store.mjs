@@ -190,3 +190,15 @@ export async function placeOrder(page) {
     await tap(page, page.locator('.commerce-checkout__submit'));
     await expect(page).toHaveURL(/\/order\/[^/]+$/, { timeout: 15_000 });
 }
+
+/** Signs in to the admin as a member of staff who may do everything. */
+export async function signInStaff(page, testInfo, name) {
+    const response = await page.request.post('/_e2e/staff', { form: { email: shopper(testInfo, name) } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const { email, password } = await response.json();
+    await page.goto('/admin/login');
+    await page.locator('input[type="email"], input[name="email"]').fill(email);
+    await page.locator('input[type="password"]').fill(password);
+    await page.locator('button[type="submit"]').click();
+    await expect(page).not.toHaveURL(/login/);
+}
