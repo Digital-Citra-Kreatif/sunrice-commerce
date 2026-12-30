@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.156 (2026-12-30)
 
 - Inventory: each row has a "…" menu with **Adjust stock** and **Edit product**, so stock can be
   adjusted with the keyboard, and the product's name opens the product.
@@ -12,6 +12,7 @@
   MCP tools and imports, are not affected.
 - Saving an order, quote or campaign right after typing always shows why it was refused ("Not
   enough stock…"); the live totals no longer swallow the message.
+- Updated es-toolkit, which the admin's charts use, from 1.52.0 to 1.54.0 for its security fixes.
 
 ## 0.6.155 (2026-12-30)
 

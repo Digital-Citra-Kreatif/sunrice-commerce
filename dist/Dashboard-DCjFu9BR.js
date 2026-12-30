@@ -1,4 +1,4 @@
-import { i as A, d as W, l as B, j as a, b as e, P as H, t as c, c as M, a as l, S as E, m as P, K as U, E as w, n as Y, o as q, q as I, p as D, g as X } from "./main-L0lbGzb1.js";
+import { i as A, d as W, l as B, j as a, b as e, P as H, t as c, c as M, a as l, S as E, m as P, K as U, E as w, n as Y, o as q, q as I, p as D, g as X } from "./main-DXEaJfph.js";
 const G = { pending: "warning", on_hold: "warning", processing: "info", completed: "ok", cancelled: "error", refunded: "neutral", failed: "error" }, j = (m) => /* @__PURE__ */ new Date(`${m}T00:00:00`), J = (m) => j(m).toLocaleDateString(D(), { day: "numeric", month: "short" }), O = new Intl.DateTimeFormat(D(), { day: "numeric", month: "short", year: "numeric" }), F = (m, s) => O.formatRange(j(m), j(s));
 function Z({ mode: m, setup: s, health: y, period: d, analytics: p, canReports: $, kpis: g, sales: k, topProducts: C, noResultSearches: b, todo: S, widgets: T, recentOrders: o }) {
   const { Card: t, CardContent: n, CardHeader: i, CardTitle: h, CardDescription: _, Button: f } = M, { Link: u } = A;

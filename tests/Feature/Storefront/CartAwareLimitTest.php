@@ -61,7 +61,9 @@ it('exposes what the cart holds per variant and lowers the max by it', function 
     $limit = $page->querySelector('[data-commerce-quantity-limit]');
     $quantity = $page->querySelector('[data-commerce-buy-controls] input[name="quantity"]');
 
-    expect(json_decode((string) $limit->getAttribute('data-in-cart'), true))->toBe([(string) $this->ivory->id => 2, (string) $this->sage->id => 3])
+    // The database returns the variants in any order.
+    expect(collect(json_decode((string) $limit->getAttribute('data-in-cart'), true))->sortKeys()->all())
+        ->toBe(collect([$this->ivory->id => 2, $this->sage->id => 3])->sortKeys()->all())
         ->and($quantity->getAttribute('max'))->toBe('4')
         ->and($limit->hasAttribute('hidden'))->toBeFalse()
         ->and(trim($limit->textContent))->toBe('Sudah ada 2 di keranjang · tersisa 4 lagi')
