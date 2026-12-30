@@ -3,13 +3,14 @@ import { PageHeader } from '../../components/PageHeader';
 import { adminUrl, inertia, React, toast, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
 import { VoucherCodesPanel, type VoucherCodesProps } from '../../components/VoucherCodesPanel';
+import { WebhookPanel, WebhookSecret, type WebhookDetails } from '../../components/WebhookPanel';
 import { useConfirm, type ConfirmRequest } from '../../components/ConfirmDialog';
 import { StatusBadge } from '../../components/StatusBadge';
 
 const FORM_ID = 'commerce-schema-form';
 
 /** A page that is only a schema form (Inertia::render('Commerce/Shared/SchemaForm', [...])): Save and Delete in its header. */
-export default function SchemaForm({ title, description, copy, status, form, breadcrumbs = [], deleteUrl, deleteConfirm, codes, actions = [] }: {
+export default function SchemaForm({ title, description, copy, status, form, breadcrumbs = [], deleteUrl, deleteConfirm, codes, webhook, actions = [] }: {
     title: string;
     description?: string;
     /** A code shown under the title as a badge that copies it (a voucher's code). */
@@ -22,6 +23,8 @@ export default function SchemaForm({ title, description, copy, status, form, bre
     /** The Delete dialog's question ("Delete this zone and its methods?"), or its words ({ title, description, confirmLabel }). */
     deleteConfirm?: ConfirmRequest | null;
     codes?: VoucherCodesProps | null;
+    /** A webhook's signing secret, above its form, and its latest deliveries, below. */
+    webhook?: WebhookDetails | null;
     /** More header buttons (a flash sale's "End now"): a POST/PUT/DELETE to an admin path, after `confirm` (a question or the dialog's words) when given. */
     actions?: Array<{ label: string; url: string; method?: 'post' | 'put' | 'delete'; confirm?: ConfirmRequest | null }>;
 }) {
@@ -61,8 +64,10 @@ export default function SchemaForm({ title, description, copy, status, form, bre
                     </>
                 ) : undefined}
                 primary={<Button type="submit" form={FORM_ID} disabled={saving}>{form.submitLabel}</Button>} />
+            {webhook ? <WebhookSecret key={webhook.secret.url} webhook={webhook} /> : null}
             <SchemaFormView key={`${form.method}:${form.action}`} form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:form:${form.action.replace(/\/\d+/g, "")}`} />
             {codes ? <VoucherCodesPanel codes={codes} /> : null}
+            {webhook ? <WebhookPanel webhook={webhook} /> : null}
             {confirmDialog}
         </div>
     );
