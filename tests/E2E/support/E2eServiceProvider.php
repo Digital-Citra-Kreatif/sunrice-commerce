@@ -40,6 +40,9 @@ final class E2eServiceProvider extends ServiceProvider
         $now = $_COOKIE['e2e_now'] ?? null;
         if (is_string($now) && $now !== '') {
             Carbon::setTestNow(Carbon::parse(rawurldecode($now)));
+            // Laravel clears old sessions on 2 in 100 requests, by this clock: one from a browser days
+            // ahead would sign out the shoppers of the tests running beside it.
+            config(['session.lottery' => [0, 100]]);
         }
 
         config([
