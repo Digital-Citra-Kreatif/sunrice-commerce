@@ -90,7 +90,8 @@ the test. When a run fails, run the scenario alone (`-g`) a few times before bla
   (`database/e2e-pristine.sqlite`) is restored before every run.
 - **Test hooks** (`tests/E2E/support/E2eServiceProvider.php`, copied into the app; active only with
   `COMMERCE_E2E=true` outside production): the `e2e_now` cookie freezes the server's clock for
-  that browser (`freezeClock()` sets it together with Playwright's page clock); every mail's
+  that browser (`freezeClock()` sets it together with Playwright's page clock), and its requests
+  never clear old sessions, which would sign out the shoppers of tests running beside it; every mail's
   recipients and subject go to `storage/e2e-mail.jsonl` (sign-in codes are read from there);
   rate limits use an array store (one IP runs every scenario); SQLite waits for locks and takes
   the write lock up front (`transaction_mode IMMEDIATE`: a deferred read-then-write transaction
