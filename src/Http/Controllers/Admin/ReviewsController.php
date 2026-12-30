@@ -91,7 +91,7 @@ class ReviewsController extends Controller
                 'status_tone' => match ($r->status) {
                     'approved' => 'ok', 'pending' => 'warning', default => 'neutral'
                 },
-                'created_at' => StoreTime::date($r->created_at, 'j M Y') ?: null,
+                'created_at' => StoreTime::panel($r->created_at, false) ?: null,
             ] : []), [
                 ...$productFilter,
                 ['key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $k, string $l) => ['value' => $k, 'label' => $l], array_keys(self::STATUS_LABELS), self::STATUS_LABELS)],
@@ -100,7 +100,7 @@ class ReviewsController extends Controller
             ], [
                 ['key' => 'approved', 'label' => 'Approve'],
                 ['key' => 'rejected', 'label' => 'Reject'],
-                ['key' => 'delete', 'label' => 'Delete', 'variant' => 'destructive', 'confirm' => ['title' => 'Delete the selected reviews for good?', 'description' => 'This can\'t be undone.']],
+                ['key' => 'delete', 'label' => 'Delete', 'variant' => 'destructive', 'confirm' => ['title' => 'Permanently delete the selected reviews?', 'description' => 'This can\'t be undone.']],
             ]),
         ]);
     }
@@ -166,7 +166,7 @@ class ReviewsController extends Controller
         return $this->page('Commerce/Shared/SchemaForm', [
             'title' => __('Review by :name', ['name' => $review->name]),
             'description' => ($title ?? __('Product #:id', ['id' => $review->product_id])).($review->verified() ? ' · '.__('verified purchase') : '')
-                .' · '.StoreTime::date($review->created_at, 'j M Y').($review->email ? " · {$review->email}" : ''),
+                .' · '.StoreTime::panel($review->created_at, false).($review->email ? " · {$review->email}" : ''),
             'form' => SchemaForm::make([
                 ...$this->contentFields(),
                 ['handle' => 'reply', 'type' => 'textarea', 'label' => 'Your reply', 'instructions' => 'Shown under the review, as from the store.', 'validation' => ['max:5000']],

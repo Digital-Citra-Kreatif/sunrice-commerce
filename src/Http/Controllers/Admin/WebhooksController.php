@@ -46,7 +46,7 @@ class WebhooksController extends Controller
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $w) => $w instanceof Webhook ? [
                 'id' => $w->id, 'href' => "commerce/settings/webhooks/{$w->id}/edit", 'name' => $w->name, 'url' => $w->url,
-                'events' => implode(', ', $w->events),
+                'events' => implode(', ', array_map(fn (string $event) => isset(Webhooks::EVENTS[$event]) ? __(Webhooks::EVENTS[$event]) : $event, $w->events)),
                 'status' => __($this->status($w)),
                 'status_tone' => match ($this->status($w)) {
                     'Active' => 'ok', 'Switched off after failures' => 'danger', default => 'neutral'
@@ -153,7 +153,7 @@ class WebhooksController extends Controller
                 'renew_url' => "{$path}/renew",
             ],
             'switched_off' => $webhook->disabled_at
-                ? __('Switched off after failed deliveries on :date; switch it back on once the endpoint works.', ['date' => StoreTime::date($webhook->disabled_at, 'j M Y')]) : null,
+                ? __('Switched off after failed deliveries on :date; switch it back on once the endpoint works.', ['date' => StoreTime::panel($webhook->disabled_at, false)]) : null,
             'deliveries' => $webhook->deliveries()->latest('id')->limit(10)->get()->map(fn (WebhookDelivery $d) => [
                 'id' => $d->id,
                 'event' => __(Webhooks::EVENTS[$d->event] ?? $d->event),

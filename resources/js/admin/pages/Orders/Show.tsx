@@ -1,8 +1,9 @@
-import { React, adminUrl, inertia, panelLocale, t, ui, useBreadcrumbs } from '../../lib/sunrice';
+import { React, adminUrl, inertia, t, ui, useBreadcrumbs } from '../../lib/sunrice';
 import { api } from '../../lib/api';
 import { AdminCard, CardFolds } from '../../components/Card';
 import { PageHeader } from '../../components/PageHeader';
 import { PaymentConfirmationDialog, ProofPreview } from '../../components/PaymentConfirmationDialog';
+import { StoreTimeNote } from '../../components/StoreTimeNote';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useCommerceShared } from '../../lib/store';
@@ -10,19 +11,16 @@ import { ShipmentDialog, RefundDialog } from './dialogs';
 import { LoyaltyCard, ShipmentsCard, loyaltySummary } from './cards';
 import type { OrderItemRow, OrderPageProps, PinThumbnail } from './types';
 import { formatDateTime } from '../../lib/dates';
+import { formatNumber } from '../../lib/numbers';
 import { orderBadges } from '../../lib/orderBadges';
 import { orderLineBadges } from '../../lib/orderLine';
 
-// In the store's zone with its name ("6 Dec 2026, 19:41 WIB"), not the device's.
-const dateTime = (iso: string | null) => formatDateTime(iso);
 const tone = (status: string) => ({
     completed: 'ok', paid: 'ok', shipped: 'ok', delivered: 'ok', accepted: 'ok',
     processing: 'info', quoted: 'info', partially_shipped: 'info', awaiting_confirmation: 'info', partially_refunded: 'info',
     pending: 'warning', requested: 'warning', on_hold: 'warning', unpaid: 'warning', unfulfilled: 'warning',
     cancelled: 'error', failed: 'error', refunded: 'error', declined: 'error', expired: 'error',
 }[status] ?? 'neutral');
-// Counts in the folded cards' summaries, grouped as the panel's language writes them ("1.200 items").
-const count = (n: number) => new Intl.NumberFormat(panelLocale()).format(n);
 
 export default function OrderShow(props: OrderPageProps) {
     const { order, transitions, can, panels } = props;
@@ -68,7 +66,7 @@ export default function OrderShow(props: OrderPageProps) {
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
                 title={order.type === 'quote' ? t('Quote :number', { number: order.number }) : t('Order :number', { number: order.number })}
-                description={<>{t('Placed :date', { date: dateTime(order.placed_at) })} · {order.channel_label ?? order.channel}{order.trashed ? ' · ' + t('in the trash') : ''}</>}
+                description={<>{t('Placed :date', { date: formatDateTime(order.placed_at) })} · {order.channel_label ?? order.channel}{order.trashed ? ' · ' + t('In the trash') : ''}</>}
                 back={{ href: adminUrl('commerce/orders'), label: t('Back to orders') }}
                 actions={<>
                     {availableTransitions.length > 0 && (
@@ -80,23 +78,23 @@ export default function OrderShow(props: OrderPageProps) {
                                         if (item.to === 'cancelled' || item.to === 'on_hold') {
                                             setReason('');
                                             setTransition(item);
-                                        } else if (item.to !== 'completed' || await sure(t('Mark order :number as completed? :customer gets an email about it, unless that email is switched off.', { number: order.number, customer }), t('Mark completed'))) {
+                                        } else if (item.to !== 'completed' || await sure(t('Mark order :number as completed? :customer gets an email about it, unless that email is switched off.', { number: order.number, customer }), t('Mark as completed'))) {
                                             go(item.to);
                                         }
                                     }}>
-                                        {item.to === 'cancelled' ? t('Cancel order…') : item.to === 'on_hold' ? t('Put on hold…') : t('Mark :status', { status: item.label.toLowerCase() })}
+                                        {item.to === 'cancelled' ? t('Cancel order…') : item.to === 'on_hold' ? t('Put on hold…') : t('Mark as :status', { status: item.label.toLowerCase() })}
                                     </DropdownMenuItem>
                                 ))}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>{t('Mark paid')}</Button>}
+                    {can.mark_paid && <Button variant="outline" onClick={() => setPaying(true)}>{t('Mark as paid')}</Button>}
                     {can.pickup_ready && <Button variant="outline" onClick={async () => {
-                        if (await sure(t('Mark order :number as ready for pickup? :customer gets an email about it, unless that email is switched off.', { number: order.number, customer }), t('Mark ready for pickup'))) post('pickup-ready');
-                    }}>{t('Mark ready for pickup')}</Button>}
+                        if (await sure(t('Mark order :number as ready for pickup? :customer gets an email about it, unless that email is switched off.', { number: order.number, customer }), t('Mark as ready for pickup'))) post('pickup-ready');
+                    }}>{t('Mark as ready for pickup')}</Button>}
                     {can.picked_up && <Button variant="outline" onClick={async () => {
-                        if (await confirm({ title: t('Mark everything left as picked up by the customer?'), confirmLabel: t('Mark picked up') })) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true });
-                    }}>{t('Mark picked up')}</Button>}
+                        if (await confirm({ title: t('Mark everything left as picked up by the customer?'), confirmLabel: t('Mark as picked up') })) router.post(adminUrl(`${base}/picked-up`), {}, { preserveScroll: true });
+                    }}>{t('Mark as picked up')}</Button>}
                     {can.add_shipment && !order.pickup && order.items.some((i) => i.unfulfilled > 0) && <Button variant="outline" onClick={() => setShipping(true)}>{t('Add shipment')}</Button>}
                 </>}
                 primary={can.respond_quote ? <Button asChild><Link href={adminUrl(`${base}/quote`)}>{order.status === 'quoted' ? t('Edit quote') : t('Send a quote')}</Link></Button> : undefined}
@@ -111,8 +109,8 @@ export default function OrderShow(props: OrderPageProps) {
                         if (await confirm({ title: quote ? t('Move this quote to the trash?') : t('Move this order to the trash?'), description: t('You can restore it from the trash.'), confirmLabel: t('Move to trash'), destructive: true })) router.delete(adminUrl(base));
                     } }] : []),
                     ...(can.delete && order.trashed ? [{ label: t('Restore'), group: t('Delete'), onSelect: () => router.post(adminUrl(`${base}/restore`)) }] : []),
-                    ...(can.force_delete ? [{ label: t('Delete for good'), destructive: true, group: t('Delete'), onSelect: async () => {
-                        if (await confirm({ title: quote ? t('Delete quote :number for good?', { number: order.number }) : t('Delete order :number for good?', { number: order.number }), description: t('This can\'t be undone.'), confirmLabel: t('Delete for good'), destructive: true })) router.delete(adminUrl(`${base}/force`));
+                    ...(can.force_delete ? [{ label: t('Permanently delete'), destructive: true, group: t('Delete'), onSelect: async () => {
+                        if (await confirm({ title: quote ? t('Permanently delete quote :number?', { number: order.number }) : t('Permanently delete order :number?', { number: order.number }), description: t('This can\'t be undone.'), confirmLabel: t('Permanently delete'), destructive: true })) router.delete(adminUrl(`${base}/force`));
                     } }] : []),
                 ]}>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-1.5">
@@ -127,12 +125,13 @@ export default function OrderShow(props: OrderPageProps) {
                         );
                     })}
                 </div>
+                <StoreTimeNote className="cm:mt-1.5" />
             </PageHeader>
 
             <CardFolds page="orders" initial={props.collapsed}>
             <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]">
                 <div className="cm:grid cm:content-start cm:gap-6">
-                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: count(units) })} · ${order.totals.total}`} contentClassName="cm:grid cm:grid-cols-[minmax(0,1fr)] cm:gap-5">
+                    <AdminCard id="items" collapsible title={t('Items')} summary={`${units === 1 ? t('1 item') : t(':count items', { count: formatNumber(units) })} · ${order.totals.total}`} contentClassName="cm:grid cm:grid-cols-[minmax(0,1fr)] cm:gap-5">
                         <ul className="cm:divide-y cm:divide-border">
                             {order.items.map((item) => <ItemRow key={item.id} item={item} withPhotos={withPhotos} shipped={order.fulfillment_status !== 'not_required'} />)}
                         </ul>
@@ -145,7 +144,7 @@ export default function OrderShow(props: OrderPageProps) {
                             {order.type === 'order' && <Row label={t('Paid')} value={order.totals.paid} muted />}
                             {order.totals.refunded && <Row label={t('Refunded')} value={`−${order.totals.refunded}`} muted />}
                             {order.totals.deposit && <Row label={t('Deposit asked')} value={order.totals.deposit} muted />}
-                            {order.totals.balance && <Row label={order.totals.balance_due_at ? t('Balance, due :date', { date: dateTime(order.totals.balance_due_at) }) : t('Balance')} value={order.totals.balance} />}
+                            {order.totals.balance && <Row label={order.totals.balance_due_at ? t('Balance, due :date', { date: formatDateTime(order.totals.balance_due_at) }) : t('Balance')} value={order.totals.balance} />}
                         </dl>
                     </AdminCard>
 
@@ -154,8 +153,8 @@ export default function OrderShow(props: OrderPageProps) {
                                 {order.payments.map((p) => (
                                     <div key={p.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
                                         <div><p className="cm:font-medium">{p.method} · {p.amount}</p>
-                                            <p className="cm:text-xs cm:text-muted-foreground">{p.reference && <>{t('Ref :reference', { reference: p.reference })} · </>}{p.paid_at ? t('Paid :date', { date: dateTime(p.paid_at) }) : p.expires_at ? t('Due :date', { date: dateTime(p.expires_at) }) : ''}{p.refunded && ' · ' + t('refunded :amount', { amount: p.refunded })}</p></div>
-                                        <StatusBadge tone={tone(p.status)}>{p.status.replace(/_/g, ' ')}</StatusBadge>
+                                            <p className="cm:text-xs cm:text-muted-foreground">{p.reference && <>{t('Ref :reference', { reference: p.reference })} · </>}{p.paid_at ? t('Paid :date', { date: formatDateTime(p.paid_at) }) : p.expires_at ? t('Due :date', { date: formatDateTime(p.expires_at) }) : ''}{p.refunded && ' · ' + t('refunded :amount', { amount: p.refunded })}</p></div>
+                                        <StatusBadge tone={tone(p.status)}>{p.status_label}</StatusBadge>
                                     </div>
                                 ))}
                                 {order.confirmations.map((c) => (
@@ -169,7 +168,7 @@ export default function OrderShow(props: OrderPageProps) {
                                             </span>
                                         </span>
                                         <span className="cm:flex cm:items-center cm:gap-2">
-                                            <StatusBadge tone={c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'error' : 'warning'}>{c.status}</StatusBadge>
+                                            <StatusBadge tone={c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'error' : 'warning'}>{c.status_label}</StatusBadge>
                                             {c.review && <PaymentConfirmationDialog confirmation={c.review} />}
                                         </span>
                                     </div>
@@ -178,7 +177,7 @@ export default function OrderShow(props: OrderPageProps) {
                     )}
 
                     {order.shipping_progress !== null && !order.pickup && order.type === 'order' && (order.shipments.length > 0 || can.add_shipment) && (
-                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: count(order.shipments.length) })} · ${order.fulfillment_label}`}>
+                        <AdminCard id="shipments" collapsible title={t('Shipments')} summary={`${order.shipments.length === 1 ? t('1 shipment') : t(':count shipments', { count: formatNumber(order.shipments.length) })} · ${order.fulfillment_label}`}>
                             <ShipmentsCard order={order} canManage={can.shipments} canAdd={can.add_shipment} onAdd={() => setShipping(true)} />
                         </AdminCard>
                     )}
@@ -192,9 +191,9 @@ export default function OrderShow(props: OrderPageProps) {
                         <AdminCard id="downloads" collapsible title={t('Downloads')} contentClassName="cm:grid cm:gap-2 cm:text-sm">
                                 {order.downloads.map((d) => (
                                     <div key={d.id} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:rounded-md cm:border cm:p-3">
-                                        <span><span className="cm:font-medium">{d.name}</span> · {t(':count downloaded', { count: d.count })}{d.remaining !== null ? ' · ' + t(':count left', { count: d.remaining }) : ''}{d.expires_at ? ' · ' + t('until :date', { date: dateTime(d.expires_at) }) : ''}</span>
+                                        <span><span className="cm:font-medium">{d.name}</span> · {t(':count downloaded', { count: d.count })}{d.remaining !== null ? ' · ' + t(':count left', { count: d.remaining }) : ''}{d.expires_at ? ' · ' + t('until :date', { date: formatDateTime(d.expires_at) }) : ''}</span>
                                         <span className="cm:flex cm:items-center cm:gap-1">
-                                            <StatusBadge tone={d.state === 'active' ? 'ok' : 'warning'}>{d.state.replace('_', ' ')}</StatusBadge>
+                                            <StatusBadge tone={d.state === 'active' ? 'ok' : 'warning'}>{d.state_label}</StatusBadge>
                                             {can.edit && (['resend', 'extend', 'reset', 'revoke'] as const).map((action) => (
                                                 <Button key={action} size="sm" variant="ghost" onClick={() => changeDownload(d, action)}>
                                                     {{ resend: t('Resend'), extend: t('+7 days'), reset: t('Reset count'), revoke: t('Revoke') }[action]}
@@ -211,7 +210,7 @@ export default function OrderShow(props: OrderPageProps) {
                                 {order.refunds.map((r) => (
                                     <div key={r.id} className="cm:grid cm:gap-1">
                                         <p className="cm:flex cm:flex-wrap cm:items-center cm:gap-1">
-                                            <span>{r.amount} · {dateTime(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{r.restock ? ' · ' + t('restocked') : ''}</span>
+                                            <span>{r.amount} · {formatDateTime(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{r.restock ? ' · ' + t('restocked') : ''}</span>
                                             {r.status === 'pending' && <StatusBadge tone="warning">{r.stale ? t('Not confirmed') : t('Waiting for the provider')}</StatusBadge>}
                                             {r.status === 'failed' && <StatusBadge tone="error">{t('Not made')}</StatusBadge>}
                                         </p>
@@ -238,7 +237,7 @@ export default function OrderShow(props: OrderPageProps) {
                         ) : null;
                     })}
 
-                    <AdminCard id="timeline" collapsible title={t('Timeline')} summary={order.timeline.length === 1 ? t('1 event') : t(':count events', { count: count(order.timeline.length) })} contentClassName="cm:grid cm:gap-4">
+                    <AdminCard id="timeline" collapsible title={t('Timeline')} summary={order.timeline.length === 1 ? t('1 event') : t(':count events', { count: formatNumber(order.timeline.length) })} contentClassName="cm:grid cm:gap-4">
                             {can.edit && (
                                 <form className="cm:grid cm:gap-2" onSubmit={(e) => { e.preventDefault(); addNote(); }}>
                                     <Label htmlFor="o-note" className="cm:sr-only">{t('Note')}</Label>
@@ -253,7 +252,7 @@ export default function OrderShow(props: OrderPageProps) {
                                 {order.timeline.map((e) => (
                                     <li key={e.id} className="cm:grid cm:gap-0.5 cm:border-l-2 cm:pl-3" style={{ borderColor: e.visibility === 'customer' ? 'var(--color-primary, currentColor)' : undefined }}>
                                         <span className="cm:whitespace-pre-line">{e.message}</span>
-                                        <span className="cm:text-xs cm:text-muted-foreground">{dateTime(e.created_at)} · {e.actor ?? e.source}{e.visibility === 'customer' ? ' · ' + t('to the customer') : ''}</span>
+                                        <span className="cm:text-xs cm:text-muted-foreground">{formatDateTime(e.created_at)} · {e.actor ?? e.source_label}{e.visibility === 'customer' ? ' · ' + t('to the customer') : ''}</span>
                                     </li>
                                 ))}
                             </ol>
@@ -270,7 +269,7 @@ export default function OrderShow(props: OrderPageProps) {
                     <AdminCard id="addresses" collapsible title={t('Addresses')} summary={order.pickup ? t('Pickup') : order.shipping_address?.city ?? undefined}
                         actions={can.edit_addresses ? <Button size="sm" variant="ghost" asChild><Link href={adminUrl(`${base}/addresses`)}>{t('Edit')}</Link></Button> : undefined}
                         contentClassName="cm:grid cm:gap-3 cm:text-sm">
-                            {order.pickup && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Pickup')}</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">{t('Ready for pickup since :date', { date: dateTime(order.pickup.ready_at) })}</p>}</div>}
+                            {order.pickup && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Pickup')}</p><p>{order.pickup.name}<br />{order.pickup.address}</p>{order.pickup.ready_at && <p className="cm:text-muted-foreground">{t('Ready for pickup since :date', { date: formatDateTime(order.pickup.ready_at) })}</p>}</div>}
                             {order.shipping_address_text && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Shipping')}</p><p className="cm:whitespace-pre-line">{order.shipping_address_text}</p>{order.shipping_pin?.thumbnail && <PinMap thumbnail={order.shipping_pin.thumbnail} label={t('Delivery pin')} />}{order.shipping_pin && <p className="cm:mt-1"><a className="cm:inline-flex cm:min-h-8 cm:items-center cm:gap-1 cm:underline cm:underline-offset-4" href={order.shipping_pin.url} target="_blank" rel="noopener noreferrer">{t('Open in Google Maps')}</a>{order.shipping_pin.source && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{order.shipping_pin.source === 'gps' ? t('Pin from the customer\'s location') : order.shipping_pin.source === 'geocoded' ? t('Pin from the address, confirmed by the customer') : t('Pin placed by the customer')}</span>}</p>}</div>}
                             {order.billing_address_text && order.billing_address_text !== order.shipping_address_text && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Billing')}</p><p className="cm:whitespace-pre-line">{order.billing_address_text}</p></div>}
                             {order.dropship && <div><p className="cm:mb-1 cm:text-xs cm:font-medium cm:uppercase cm:tracking-wide cm:text-muted-foreground">{t('Dropshipper')}</p><p>{order.dropship.name} · {order.dropship.phone}</p></div>}
@@ -284,11 +283,11 @@ export default function OrderShow(props: OrderPageProps) {
                     )}
                     <AdminCard id="details" collapsible title={t('Details')} summary={order.payment_method_title ?? undefined} contentClassName="cm:grid cm:gap-1 cm:text-sm">
                             {order.payment_method_title && <p>{t('Payment: :method', { method: order.payment_method_title })}</p>}
-                            {order.expires_at && order.payment_status === 'unpaid' && <p>{t('Pay before :date', { date: dateTime(order.expires_at) })}</p>}
-                            {order.paid_at && <p>{t('Paid :date', { date: dateTime(order.paid_at) })}</p>}
-                            {order.completed_at && <p>{t('Completed :date', { date: dateTime(order.completed_at) })}</p>}
-                            {order.cancelled_at && <p>{t('Cancelled :date', { date: dateTime(order.cancelled_at) })}{order.cancel_reason ? ` — ${order.cancel_reason}` : ''}</p>}
-                            {order.quote_valid_until && <p>{t('Quote valid until :date', { date: dateTime(order.quote_valid_until) })}</p>}
+                            {order.expires_at && order.payment_status === 'unpaid' && <p>{t('Pay before :date', { date: formatDateTime(order.expires_at) })}</p>}
+                            {order.paid_at && <p>{t('Paid :date', { date: formatDateTime(order.paid_at) })}</p>}
+                            {order.completed_at && <p>{t('Completed :date', { date: formatDateTime(order.completed_at) })}</p>}
+                            {order.cancelled_at && <p>{t('Cancelled :date', { date: formatDateTime(order.cancelled_at) })}{order.cancel_reason ? ` — ${order.cancel_reason}` : ''}</p>}
+                            {order.quote_valid_until && <p>{t('Quote valid until :date', { date: formatDateTime(order.quote_valid_until) })}</p>}
                             {order.documents.length > 0 && (
                                 <div className="cm:mt-2 cm:flex cm:flex-wrap cm:gap-2">
                                     {order.documents.map((d) => <Button key={d.type} size="sm" variant="outline" asChild><a href={d.url} target="_blank" rel="noreferrer">{d.label}{d.number ? ` ${d.number}` : ''}</a></Button>)}

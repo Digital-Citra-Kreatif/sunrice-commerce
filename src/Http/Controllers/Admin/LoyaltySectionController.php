@@ -13,6 +13,7 @@ use Inertia\Response;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\FormVersion;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -181,7 +182,7 @@ class LoyaltySectionController extends Controller
                 'label' => implode(' — ', array_filter([(string) $variant->getAttribute('product_title'), (string) $variant->title])),
                 'price' => $money->format($price),
                 'rate' => self::percent($why['rate']),
-                'points' => number_format($capped ? $max : $earned, 0, ',', '.'),
+                'points' => PanelNumber::format($capped ? $max : $earned),
                 'capped' => $capped,
                 'reason' => $this->reason($variant, $why, $default),
             ];
@@ -205,16 +206,16 @@ class LoyaltySectionController extends Controller
             default => __('The default rate.'),
         };
         if ($why['multiplier'] !== null) {
-            $line .= ' '.__(':times from the rule :rule.', ['times' => $why['multiplier']->describe(), 'rule' => $why['multiplier']->name]);
+            $line .= ' '.__(':times from the rule :rule.', ['times' => $why['multiplier']->describe(PanelNumber::decimal()), 'rule' => $why['multiplier']->name]);
         }
 
         return $line;
     }
 
-    /** Basis points as staff read them: 250 → "2,5%". */
+    /** Basis points as staff read them: 250 → "2.5%", "2,5%" in Indonesian. */
     public static function percent(int $basisPoints): string
     {
-        return rtrim(rtrim(number_format($basisPoints / 100, 2, ',', ''), '0'), ',').'%';
+        return PanelNumber::format($basisPoints / 100, 2).'%';
     }
 
     /**

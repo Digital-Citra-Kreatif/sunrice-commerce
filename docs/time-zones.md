@@ -18,7 +18,10 @@ Since 0.6.57 Commerce keeps two time zones apart:
 
 A store in Jakarta can keep storage on UTC and set `COMMERCE_TIMEZONE=Asia/Jakarta`: a flash sale
 stored as ending at `2026-12-13 15:00:00` (UTC) reads "Ends 13 Dec, 22:00 WIB" on the storefront and
-"13 Dec 2026, 22:00 WIB" in the admin, and ends at that same moment.
+"13 Dec 2026, 22:00" in the admin, and ends at that same moment.
+
+The admin doesn't repeat the zone after every time. A page with times says it once, "Times are in
+Jakarta time (WIB).", and only to a person whose own device reads another clock.
 
 When `commerce.timezone` is empty the store's zone is `app.timezone`, so stores that already set
 `APP_TIMEZONE=Asia/Jakarta` behave as before.
@@ -100,6 +103,7 @@ StoreTime::abbreviation();               // "WIB"
 StoreTime::local($order->placed_at);     // a Carbon in the store's zone, to show
 StoreTime::format($sale->ends_at, 'j M, H:i'); // "13 Dec, 22:00 WIB"
 StoreTime::date($order->placed_at);      // "7 December 2026"
+StoreTime::panel($order->placed_at);     // "7 Dec 2026, 00:30", for a list or page of the admin; false as second argument: the date alone
 StoreTime::today();                      // "2026-12-07" (the store's date)
 
 // Typed by a person or sent by a tool → a moment in the storage zone, ready to save or query:
@@ -126,8 +130,10 @@ Rules for theme and extension code:
 - Use `StoreTime::today()` instead of `today()` / `now()->toDateString()` in date validation rules.
 
 Admin pages get `commerce.timezone` and `commerce.timezone_label` as shared props;
-`lib/dates.ts` has `formatDateTime()` / `formatDate()` (store zone, not the device's) and
-`toLocal()` / `fromLocal()` for `datetime-local` inputs.
+`lib/dates.ts` has `formatDateTime()` / `formatDate()` (store zone, not the device's, in the panel's language) and
+`toLocal()` / `fromLocal()` for `datetime-local` inputs. A list column with times has the type
+`datetime` (`new Column('used_at', 'Used', type: 'datetime')`), which adds the line about the zone; other
+pages show it with `components/StoreTimeNote.tsx`.
 
 ## Why not just change app.timezone?
 

@@ -7,7 +7,7 @@ namespace Sunrice\Commerce\Admin\Tables;
 use JsonSerializable;
 use Sunrice\Commerce\Admin\AdminWords;
 
-/** A column of a commerce list page: its row key, heading, whether it sorts, and how it shows (text, badge, money…). */
+/** A column of a commerce list page: its row key, heading, whether it sorts, and how it shows (text, badge, number, or datetime: a written time, whose zone the list names once). */
 final readonly class Column implements JsonSerializable
 {
     public function __construct(

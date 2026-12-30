@@ -167,7 +167,7 @@ Shop → Orders (`commerce.orders.view`) lists orders and quote requests.
 
   | Action | Permission | |
   | --- | --- | --- |
-  | Mark processing, Mark completed | `commerce.orders.edit` | Orders that can't make the move are skipped and counted. |
+  | Mark as processing, Mark as completed | `commerce.orders.edit` | Orders that can't make the move are skipped and counted. |
   | Print packing slips | `commerce.documents.view` | One PDF for up to 200 orders. |
   | Move to trash | `commerce.orders.delete` | |
 
@@ -187,14 +187,14 @@ The order page shows, by panel:
 - **Shipments**: how many units are shipped and left, the method the customer chose, then each parcel in full
   (`Orders\ShipmentDetails::for($order)`): courier and service, tracking number (copy) and link, carrier status,
   shipped and delivered dates, recipient, address, cost and the items in it with SKU and "x of y ordered", the
-  tracking history, and **Mark delivered**.
+  tracking history, and **Mark as delivered**.
 - **Loyalty points** (Loyalty module on, the order has a customer): points earned, or to earn on completion,
   the first order bonus, points the order was paid with, points given back and taken back after refunds, and the
   customer's balance (`Loyalty\OrderPoints::for($order)`, prop `order.loyalty`).
 - **Refunds**, **downloads** (digital access, which staff can manage).
 - **Documents**: invoice, packing slip or quotation.
 - **Timeline**: newest first.
-- Extension panels registered with `Commerce::registerOrderPanel()`.
+- Extension panels registered with `Commerce::registerOrderPanel()`. One whose data is `null` for the order is left out.
 
 Each line reads like the cart (`Cart\LineSummary`): a small photo when the product has one, the
 name, then on their own small grey lines the variant, the line's details (a gift card's recipient and
@@ -216,19 +216,19 @@ Actions, each with its permission:
 
 | Action | Permission | When |
 | --- | --- | --- |
-| Change status | `commerce.orders.edit`, or `commerce.orders.cancel` to cancel | The visible order header button lists the permitted transitions. Use **Mark paid** to record payment for an unpaid Pending order. |
-| Mark paid | `commerce.payments.verify` | Unpaid orders with a total, not cancelled. Takes a reference, date and account. |
+| Change status | `commerce.orders.edit`, or `commerce.orders.cancel` to cancel | The visible order header button lists the permitted transitions. Use **Mark as paid** to record payment for an unpaid Pending order. |
+| Mark as paid | `commerce.payments.verify` | Unpaid orders with a total, not cancelled. Takes a reference, date and account. |
 | Add a note | `commerce.orders.edit` | Internal, or to the customer (emailed). |
 | Edit addresses | `commerce.orders.edit` | Until something has shipped. |
 | Edit items | `commerce.orders.edit` | See [Editing unpaid orders](#editing-unpaid-orders). |
 | Send payment link | `commerce.orders.edit` | Open unpaid orders with a total. Emails "payment link". |
 | Add a shipment | `commerce.shipments.manage` | Shipping on, the order Processing, Completed or On hold (not a quote, not in the trash) and something to ship (`can.add_shipment`). |
 | Record a refund | `commerce.orders.refund` | Something paid and not refunded. |
-| Trash, restore, delete for good | `commerce.orders.delete` | See [Trash](#trash). |
+| Trash, restore, permanently delete | `commerce.orders.delete` | See [Trash](#trash). |
 | Price a quote | `commerce.quotes.respond` | Requested or Quoted quotes. |
 | Preview as customer (⋮ menu) | `commerce.orders.view` | Always. Opens the customer's own order page, read-only: see [Staff preview](#staff-preview). |
 
-Send payment link, Mark ready for pickup, Mark completed and a download's Resend and Revoke ask
+Send payment link, Mark as ready for pickup, Mark as completed and a download's Resend and Revoke ask
 first, naming the customer. An unsent note, and unsaved changes in the order and quote editors, are
 asked about before leaving. Ctrl/Cmd+S adds an internal note and saves an edit; it never places an
 order, sends a quote or note, or tells the customer about a change.
@@ -341,11 +341,11 @@ other (it "ships" when the customer collects it), but shoppers never see shippin
 On the order page, staff get two buttons for a paid pickup order (permission
 `commerce.shipments.manage`):
 
-- **Mark ready for pickup** (`Orders\Actions\MarkReadyForPickup`): sets meta `pickup.ready_at`,
+- **Mark as ready for pickup** (`Orders\Actions\MarkReadyForPickup`): sets meta `pickup.ready_at`,
   adds a customer-visible timeline line and dispatches `PickupReady`, which sends the **Ready for
   pickup** email (`order_ready_for_pickup`: the location, address and instructions; switch it off
   in Settings → Emails). Allowed once, for Processing or On hold orders not collected yet.
-- **Mark picked up** (`Orders\Actions\MarkPickedUp`): one shipment named after the location for
+- **Mark as picked up** (`Orders\Actions\MarkPickedUp`): one shipment named after the location for
   everything left, so the fulfilment status becomes `shipped` ("Picked up"). No "order shipped"
   email goes out for pickup orders, and the shopper's order page lists no shipment for them.
 

@@ -55,7 +55,7 @@ class PricingRulesController extends Controller
                 'tiers' => collect($rule->tiers)->map(fn (array $t) => "{$t['min_qty']}+: ".match ($t['type']) {
                     'percent_off' => '-'.($t['value'] / 100).'%', 'amount_off' => '-'.$money->format((int) $t['value']), default => $money->format((int) $t['value']),
                 })->implode(', '),
-                'dates' => trim(StoreTime::date($rule->starts_at, 'j M Y').' – '.StoreTime::date($rule->ends_at, 'j M Y'), ' –') ?: __('Always'),
+                'dates' => trim(StoreTime::panel($rule->starts_at, false).' – '.StoreTime::panel($rule->ends_at, false), ' –') ?: __('Always'),
                 'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
                     'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'

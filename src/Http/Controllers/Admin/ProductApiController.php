@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\StatusWords;
 use Sunrice\Commerce\Catalog\Models\Product;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Catalog\ProductDefaults;
-use Sunrice\Commerce\Inventory\Actions\AdjustStock;
 use Sunrice\Commerce\Reviews\Models\Review;
 
 /** JSON for the product editor control. */
@@ -61,7 +61,7 @@ class ProductApiController extends Controller
             'reviews_count' => commerce_feature('reviews') && $request->user()->can('commerce.reviews.manage')
                 ? Review::query()->where('product_id', $product->id)->count() : null,
             'stock_adjustment' => commerce_feature('inventory') && $request->user()->can('commerce.inventory.adjust')
-                ? ['reasons' => AdjustStock::REASONS] : null,
+                ? ['reasons' => StatusWords::stockReasons()] : null,
             'variants' => $product->variants()->get()->mapWithKeys(fn (Variant $v) => [$v->uid => [
                 'id' => $v->id,
                 'stock_quantity' => $v->stock_quantity,

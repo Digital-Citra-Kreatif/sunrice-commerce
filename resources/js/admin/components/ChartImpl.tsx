@@ -1,7 +1,8 @@
 import type { ChartProps } from './Chart';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-const palette = ['var(--chart-1, var(--primary))', 'var(--chart-2, var(--muted-foreground))', 'var(--chart-3, #f59e0b)', 'var(--chart-4, #10b981)'];
+// The panel's own colours (its accent and greys), so charts follow light, dark and the branding.
+const palette = ['var(--primary)', 'var(--muted-foreground)', 'color-mix(in oklab, var(--primary) 55%, var(--card))', 'color-mix(in oklab, var(--muted-foreground) 50%, var(--card))'];
 
 /** The recharts implementation behind Chart, loaded on first use. */
 export default function ChartImpl({ data, xKey, series, kind = 'line', height = 260, format, formatAxis, formatX, interpolation = 'monotone', label }: ChartProps) {

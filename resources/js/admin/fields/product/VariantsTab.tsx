@@ -4,6 +4,8 @@ import { FieldRenderer } from '../../components/FieldRenderer';
 import { formatMoney } from '../../lib/money';
 import { generateVariants, newId, variantTitle, type ProductOption } from '../../lib/variants';
 import { StatusBadge } from '../../components/StatusBadge';
+import { formatNumber } from '../../lib/numbers';
+import { stockStatusLabel } from '../../lib/stockStatus';
 import { Grid, Money, NativeSelect, NumberInput, Row, Section, TextInput, Toggle, UnitInput } from './controls';
 import { weightUnit } from '../../lib/units';
 import { SkuInput } from './SkuInput';
@@ -174,7 +176,7 @@ export function VariantsTab(tab: TabProps) {
                                                 <TableCell className="cm:min-w-32"><Money label={t('Compare-at price of :name', { name })} value={variant.compare_at_price} onChange={(compare_at_price) => updateVariant(i, { compare_at_price })} /></TableCell>
                                                 {config.features.inventory && (
                                                     <TableCell className="cm:whitespace-nowrap cm:text-sm">
-                                                        {variant.track_stock ? (stock?.stock_quantity ?? variant.initial_stock ?? 0) : <StatusBadge>{variant.stock_status.replace('_', ' ')}</StatusBadge>}
+                                                        {variant.track_stock ? formatNumber(stock?.stock_quantity ?? variant.initial_stock ?? 0) : <StatusBadge>{stockStatusLabel(variant.stock_status)}</StatusBadge>}
                                                     </TableCell>
                                                 )}
                                                 <TableCell><Switch checked={variant.active} aria-label={t('Sell :name', { name })} onCheckedChange={(active: boolean) => updateVariant(i, { active })} /></TableCell>

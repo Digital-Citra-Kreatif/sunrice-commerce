@@ -16,6 +16,8 @@ use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Support\Access;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\PanelNumber;
+use Sunrice\Commerce\Admin\StatusWords;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Catalog\Actions\UpdateProductValues;
@@ -91,22 +93,25 @@ class ProductsController extends Controller
                 $min = $entry->getAttribute('min_price');
                 $max = $entry->getAttribute('max_price');
 
+                $state = match (true) {
+                    $entry->trashed() => 'trashed',
+                    $entry->getAttribute('main_status') !== 'published' => 'draft',
+                    $entry->getAttribute('main_published_at') !== null && now()->lt($entry->getAttribute('main_published_at')) => 'scheduled',
+                    default => 'published',
+                };
+
                 return [
                     'id' => $entry->id,
                     'product_title' => $entry->getAttribute('product_title') ?: "Entry #{$entry->id}",
                     'href' => "cms/collections/{$entry->collection->handle}/entries/{$entry->id}/edit",
-                    'type' => $entry->getAttribute('type') ?? __('not published'),
+                    'type' => StatusWords::productType($entry->getAttribute('type')),
                     'sku' => $variants->count() > 1 ? __(':count variants', ['count' => $variants->count()]) : $variants->first()?->sku,
                     'min_price' => $min === null ? null : ($min === $max ? $money->format((int) $min) : $money->format((int) $min).' – '.$money->format((int) $max)),
-                    'stock' => $variants->contains('track_stock', true) ? (string) $variants->sum('stock_quantity') : ($entry->getAttribute('in_stock') === null ? null : __($entry->getAttribute('in_stock') ? 'In stock' : 'Out of stock')),
+                    'stock' => $variants->contains('track_stock', true) ? PanelNumber::format((int) $variants->sum('stock_quantity')) : ($entry->getAttribute('in_stock') === null ? null : __($entry->getAttribute('in_stock') ? 'In stock' : 'Out of stock')),
                     'in_stock' => $entry->getAttribute('in_stock') === null ? null : (bool) $entry->getAttribute('in_stock'),
                     'featured' => (bool) $entry->getAttribute('featured'),
-                    'state' => match (true) {
-                        $entry->trashed() => 'trashed',
-                        $entry->getAttribute('main_status') !== 'published' => 'draft',
-                        $entry->getAttribute('main_published_at') !== null && now()->lt($entry->getAttribute('main_published_at')) => 'scheduled',
-                        default => 'published',
-                    },
+                    'state' => $state,
+                    'state_label' => StatusWords::productState($state),
                     'sync_failed' => $entry->getAttribute('sync_status') === 'failed',
                     'sync_error' => $entry->getAttribute('sync_error'),
                     'categories' => $entry->terms->where('taxonomy_id', $categoryTaxonomy)->map(fn ($t) => $t->translations->firstWhere('locale', Locales::default())->title ?? '')->values()->implode(', '),
@@ -115,13 +120,13 @@ class ProductsController extends Controller
             }), [
                 ['key' => 'type', 'label' => 'Type', 'type' => 'select', 'options' => [['value' => 'simple', 'label' => 'Simple'], ['value' => 'variable', 'label' => 'Variable'], ['value' => 'bundle', 'label' => 'Bundle']]],
                 ['key' => 'stock', 'label' => 'Stock', 'type' => 'select', 'options' => [['value' => 'in', 'label' => 'In stock'], ['value' => 'out', 'label' => 'Out of stock']]],
-                ['key' => 'state', 'label' => 'Status', 'type' => 'select', 'options' => [['value' => 'published', 'label' => 'Published'], ['value' => 'draft', 'label' => 'Draft'], ['value' => 'scheduled', 'label' => 'Scheduled'], ['value' => 'trashed', 'label' => 'Trashed']]],
+                ['key' => 'state', 'label' => 'Status', 'type' => 'select', 'options' => [['value' => 'published', 'label' => 'Published'], ['value' => 'draft', 'label' => 'Draft'], ['value' => 'scheduled', 'label' => 'Scheduled'], ['value' => 'trashed', 'label' => 'In the trash']]],
                 ['key' => 'sync', 'label' => 'Problems', 'type' => 'select', 'options' => [['value' => 'failed', 'label' => "Can't be bought (sync failed)"]]],
                 ...($categories !== [] ? [['key' => 'category', 'label' => 'Category', 'type' => 'select', 'options' => $categories]] : []),
                 ...($brands !== [] ? [['key' => 'brand', 'label' => 'Brand', 'type' => 'select', 'options' => $brands]] : []),
             ], [
-                ['key' => 'featured', 'label' => 'Mark featured'],
-                ['key' => 'unfeatured', 'label' => 'Unmark featured'],
+                ['key' => 'featured', 'label' => 'Mark as featured'],
+                ['key' => 'unfeatured', 'label' => 'Remove from featured'],
                 ['key' => 'in_stock', 'label' => 'Set in stock'],
                 ['key' => 'out_of_stock', 'label' => 'Set out of stock', 'confirm' => 'Mark the selected products out of stock? Variants that track stock keep their counts.'],
             ]),

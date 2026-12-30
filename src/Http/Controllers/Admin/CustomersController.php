@@ -85,7 +85,7 @@ class CustomersController extends Controller
                 'phone' => $c->phone,
                 'orders_count' => $c->orders_count,
                 'total_spent' => $money->format($c->total_spent),
-                'last_order_at' => StoreTime::date($c->last_order_at, 'j M Y') ?: null,
+                'last_order_at' => StoreTime::panel($c->last_order_at, false) ?: null,
                 'account' => __($c->deletion_requested_at ? 'Deletion requested' : ($c->user_id ? 'Registered' : 'No account yet')),
                 'account_tone' => $c->deletion_requested_at ? 'warning' : ($c->user_id ? 'ok' : 'neutral'),
             ] : []), [
@@ -303,7 +303,7 @@ class CustomersController extends Controller
 
         return [
             // The day is enough here (the list's time made the card's table too wide).
-            'rows' => $orders->map(fn (Order $o) => [...$list->row($o, $money), 'date' => StoreTime::date($o->placed_at, 'j M Y')])->all(),
+            'rows' => $orders->map(fn (Order $o) => [...$list->row($o, $money), 'date' => StoreTime::panel($o->placed_at, false)])->all(),
             'total' => $orders->count() < self::ORDERS_SHOWN ? $orders->count() : (clone $query)->count(),
             'url' => 'commerce/orders?'.http_build_query(['filters' => ['customer' => $customer->id]]),
         ];

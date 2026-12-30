@@ -2,6 +2,7 @@ import { ui, t } from '../../lib/sunrice';
 import { variantTitle } from '../../lib/variants';
 import { Money, NativeSelect, NumberInput, Row, Section } from './controls';
 import type { TabProps, Tier } from './types';
+import { RemoveButton } from '../../components/RemoveButton';
 
 /** The product's own bulk prices: "from 10 units, 5% off". */
 export function PricingTab({ value, update, path, config }: TabProps) {
@@ -31,7 +32,7 @@ export function PricingTab({ value, update, path, config }: TabProps) {
                         <NativeSelect id={`${path}-tier-${i}-variant`} value={tier.variant ?? ''} onChange={(variant) => set(i, { variant: variant || null })}
                             options={[['', t('All variants')], ...(value.type === 'variable' ? value.variants.map((v) => [v.id, variantTitle(value.options, v, termTitles)] as [string, string]) : [])]} />
                     </Row>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => update({ tiers: value.tiers.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
+                    <RemoveButton name={t('Price :number', { number: i + 1 })} onClick={() => update({ tiers: value.tiers.filter((_, j) => j !== i) })} />
                 </div>
             ))}
         </Section>

@@ -217,6 +217,18 @@ it('extends checkout, numbering, the order page, My Account, slots and the dashb
         ->and(app(Slots::class)->views('checkout.after_payment'))->toBe([]);
 });
 
+it('leaves out an order panel that has nothing for the order', function () {
+    $panels = new OrderPanels;
+    $panels->register('nothing', 'Nothing here', fn ($order) => null);
+    $panels->register('empty', 'Empty data', fn ($order) => []);
+    $panels->register('plain', 'No data closure');
+    $panels->register('full', 'With data', fn ($order) => ['number' => $order->number]);
+
+    $order = makeOrder();
+    expect(array_column($panels->for($order, $this->admin), 'data', 'key'))
+        ->toBe(['empty' => [], 'plain' => [], 'full' => ['number' => $order->number]]);
+});
+
 it('offers read helpers', function () {
     $commerce = app(Commerce::class);
     expect($commerce->version())->toBeString()

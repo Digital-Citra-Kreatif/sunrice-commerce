@@ -14,7 +14,7 @@ it('formats rupiah by default and other formats from settings', function () {
     $usd = new MoneyFormatter(['symbol' => '$', 'thousands' => ',', 'decimal' => '.', 'decimals' => 2]);
     expect($usd->format(123456))->toBe('$1,234.56')
         ->and($usd->format(5))->toBe('$0.05')
-        ->and((new MoneyFormatter(['symbol' => '€', 'position' => 'right', 'space' => true]))->format(1000))->toBe('1.000 €');
+        ->and((new MoneyFormatter(['symbol' => '€', 'position' => 'right', 'space' => true]))->format(1000))->toBe("1.000\u{00a0}€");
 });
 
 it('parses amounts', function () {

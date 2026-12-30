@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\Commerce\Analytics;
 
 use Illuminate\Support\Facades\DB;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Support\MoneyFormatter;
 
 /** Reads the daily stats tables: totals, series and the dashboard KPIs. */
@@ -68,7 +69,7 @@ class Stats
             $previous = $before[$key] ?? null;
             $out[] = [
                 'key' => $key, 'label' => $label,
-                'value' => $kind === 'money' ? $money->format($now[$key]) : number_format($now[$key], 0, ',', '.'),
+                'value' => $kind === 'money' ? $money->format($now[$key]) : PanelNumber::format($now[$key]),
                 'raw' => $now[$key], 'previous' => $previous,
                 'change' => $previous ? round(($now[$key] - $previous) / abs($previous) * 100, 1) : null,
             ];

@@ -2,6 +2,7 @@ import { React, adminUrl, toast, ui, t } from '../../lib/sunrice';
 import { newId } from '../../lib/variants';
 import { NumberInput, Row, Section, TextInput, Toggle } from './controls';
 import type { Download, TabProps } from './types';
+import { RemoveButton } from '../../components/RemoveButton';
 
 function csrf(): string {
     return decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
@@ -53,7 +54,7 @@ export function DigitalTab({ value, update, path }: TabProps) {
                         {d.type === 'url'
                             ? <Row label={t('Link')} htmlFor={`${path}-dl-${i}-url`}><TextInput id={`${path}-dl-${i}-url`} value={d.url} placeholder="https://" onChange={(url) => setDownload(i, { url })} /></Row>
                             : <Row label={t('File')}><p className="cm:truncate cm:text-sm cm:text-muted-foreground">{d.file?.filename ?? t('File #:id', { id: d.file_id })}</p></Row>}
-                        <Button type="button" variant="ghost" size="sm" onClick={() => update({ downloads: value.downloads.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
+                        <RemoveButton name={d.name || t('File')} onClick={() => update({ downloads: value.downloads.filter((_, j) => j !== i) })} />
                     </div>
                 ))}
             </Section>

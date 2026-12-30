@@ -1,9 +1,10 @@
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
-import { adminUrl, inertia, React, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
+import { adminUrl, inertia, React, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
 import { formatDateTime } from '../../lib/dates';
+import { formatNumber } from '../../lib/numbers';
 
 interface Row {
     created_at: string | null;
@@ -18,8 +19,6 @@ interface Row {
 }
 
 const FORM_ID = 'commerce-loyalty-adjust';
-const formatPoints = new Intl.NumberFormat('id-ID');
-const dateTime = { format: (date: Date) => formatDateTime(date.toISOString()) };
 
 export default function LoyaltyShow({ title, description, balance, form, history }: {
     title: string;
@@ -52,10 +51,10 @@ export default function LoyaltyShow({ title, description, balance, form, history
                     searchPlaceholder={t('Search reasons…')}
                     renderCell={(row: Row, column) => {
                         if (column.key === 'created_at') {
-                            return row.created_at ? <time dateTime={row.created_at}>{dateTime.format(new Date(row.created_at))}</time> : '—';
+                            return row.created_at ? <time dateTime={row.created_at}>{formatDateTime(row.created_at)}</time> : '—';
                         }
-                        if (column.key === 'points') return <span className="cm:font-medium cm:tabular-nums">{row.points > 0 ? '+' : ''}{formatPoints.format(row.points)}</span>;
-                        if (column.key === 'balance_after') return <span className="cm:tabular-nums">{formatPoints.format(row.balance_after)}</span>;
+                        if (column.key === 'points') return <span className="cm:font-medium cm:tabular-nums">{row.points > 0 ? '+' : ''}{formatNumber(row.points)}</span>;
+                        if (column.key === 'balance_after') return <span className="cm:tabular-nums">{formatNumber(row.balance_after)}</span>;
                         if (column.key === 'kind') return (
                             <div className="cm:grid cm:gap-1">
                                 <span className="cm:font-medium">{row.kind}</span>
@@ -68,7 +67,7 @@ export default function LoyaltyShow({ title, description, balance, form, history
                                 <span>{row.actor}</span>
                                 {row.note && <span className="cm:text-muted-foreground">{row.note}</span>}
                                 {row.expires_at && <span className="cm:text-xs cm:text-muted-foreground">
-                                    {t('Expires')} <time dateTime={row.expires_at}>{dateTime.format(new Date(row.expires_at))}</time>
+                                    {t('Expires')} <time dateTime={row.expires_at}>{formatDateTime(row.expires_at)}</time>
                                 </span>}
                             </div>
                         );

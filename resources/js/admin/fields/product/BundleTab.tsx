@@ -2,6 +2,7 @@ import { React, adminUrl, fetchJson, ui, t } from '../../lib/sunrice';
 import { formatMoney } from '../../lib/money';
 import { Money, NativeSelect, NumberInput, Row, Section, Toggle } from './controls';
 import type { TabProps } from './types';
+import { RemoveButton } from '../../components/RemoveButton';
 
 type Option = { id: number; label: string; sku: string | null; price: number; available: boolean };
 
@@ -56,7 +57,7 @@ export function BundleTab({ value, update, path }: TabProps) {
                             <label htmlFor={`${path}-bundle-qty-${i}`} className="cm:text-xs cm:text-muted-foreground">{t('Quantity')}</label>
                             <NumberInput id={`${path}-bundle-qty-${i}`} min={1} value={item.quantity} onChange={(q) => setBundle({ items: bundle.items.map((x, j) => (j === i ? { ...x, quantity: q ?? 1 } : x)) })} />
                         </div>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setBundle({ items: bundle.items.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
+                        <RemoveButton name={product?.label || t('Unavailable product')} onClick={() => setBundle({ items: bundle.items.filter((_, j) => j !== i) })} />
                     </div>
                     );
                 })}
@@ -87,7 +88,7 @@ export function BundleTab({ value, update, path }: TabProps) {
                 </div>
                 {complete && bundle.pricing !== 'fixed' && (
                     <p className="cm:text-sm" data-bundle-result>
-                        {t('Shoppers pay')} <strong>{formatMoney(pays)}</strong>{sum - pays > 0 && <span className="cm:text-muted-foreground"> {t('(they save :amount)', { amount: formatMoney(sum - pays) })}</span>}.
+                        {sum - pays > 0 ? t('Shoppers pay :amount and save :saving.', { amount: formatMoney(pays), saving: formatMoney(sum - pays) }) : t('Shoppers pay :amount.', { amount: formatMoney(pays) })}
                     </p>
                 )}
             </Section>

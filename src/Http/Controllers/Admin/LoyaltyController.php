@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -65,7 +66,7 @@ class LoyaltyController extends Controller
             new Column('loyalty_points', 'Points', sortable: true),
         ], $rows->through(fn (Model $c) => $c instanceof Customer ? [
             'id' => $c->id, 'href' => "commerce/loyalty/{$c->id}", 'name' => $c->name ?: $c->email, 'email' => $c->email,
-            'loyalty_points' => number_format($c->loyalty_points, 0, ',', '.'),
+            'loyalty_points' => PanelNumber::format($c->loyalty_points),
         ] : []), [
             ['key' => 'balance', 'label' => 'Balance', 'type' => 'select', 'options' => [['value' => 'yes', 'label' => 'With points']]],
         ]);
@@ -99,10 +100,10 @@ class LoyaltyController extends Controller
 
         return $this->page('Commerce/Loyalty/Show', [
             'title' => __('Points: :customer', ['customer' => $customer->name ?: $customer->email]),
-            'description' => __('Balance :points points (:amount)', ['points' => number_format($customer->loyalty_points, 0, ',', '.'), 'amount' => $money->format($customer->loyalty_points)]),
+            'description' => __('Balance :points points (:amount)', ['points' => PanelNumber::format($customer->loyalty_points), 'amount' => $money->format($customer->loyalty_points)]),
             'balance' => $customer->loyalty_points,
             'history' => $this->tableProps('commerce-loyalty-history', $history, [
-                new Column('created_at', 'Date and time'),
+                new Column('created_at', 'Date and time', type: 'datetime'),
                 new Column('kind', 'Activity'),
                 new Column('points', 'Change', type: 'number'),
                 new Column('balance_after', 'Balance after', type: 'number'),

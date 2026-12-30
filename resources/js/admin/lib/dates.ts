@@ -35,34 +35,62 @@ export function setStoreTimeZone(timeZone?: string, label?: string, locale?: str
     store = { timeZone: timeZone || undefined, label: label || undefined, locale: locale || undefined };
 }
 
-function formatIn(iso: string | null | undefined, options: Intl.DateTimeFormatOptions, withZone: boolean, timeZone = store.timeZone, label = store.label): string {
-    if (!iso) return '—';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return '—';
-    let text: string;
-    try {
-        text = new Intl.DateTimeFormat(store.locale, { ...options, timeZone }).format(date);
-    } catch {
-        text = new Intl.DateTimeFormat(store.locale, options).format(date);
-    }
+const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
-    return withZone && label ? `${text} ${label}` : text;
+/** The panel's language for dates, with English as British, so the day always comes first (as the panel's own dates). */
+export function dateLocale(locale: string | undefined = store.locale): string | undefined {
+    return locale === 'en' ? 'en-GB' : locale;
+}
+
+function show(value: string | null | undefined, options: Intl.DateTimeFormatOptions, timeZone = store.timeZone): string {
+    if (!value) return '—';
+    // A date without a time is that day everywhere: no zone moves it.
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    try {
+        return new Intl.DateTimeFormat(dateLocale(), { ...options, timeZone: day ? 'UTC' : timeZone }).format(date);
+    } catch {
+        return new Intl.DateTimeFormat(dateLocale(), options).format(date);
+    }
 }
 
 /**
- * A moment as the store reads it (its zone, not the device's), with the
- * zone's name: "13 Dec 2026, 22:00 WIB" (0.6.57).
+ * A moment as the store reads it (its zone, not the device's): "19 Oct 2026,
+ * 14:30", "19 Okt 2026, 14.30" in Indonesian; "—" without one. The zone isn't
+ * named after each time: the page says it once (StoreTimeNote).
  */
-export function formatDateTime(iso: string | null | undefined, timeZone?: string, label?: string): string {
-    return formatIn(iso, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }, true, timeZone ?? store.timeZone, label ?? store.label);
+export function formatDateTime(iso: string | null | undefined, timeZone?: string): string {
+    return show(iso, { ...DAY, ...TIME }, timeZone ?? store.timeZone);
 }
 
-/** A moment's date in the store's zone: "13 Dec 2026". */
-export function formatDate(iso: string | null | undefined, timeZone?: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
-    return formatIn(iso, options, false, timeZone ?? store.timeZone);
+/** A moment's date in the store's zone, or a plain date (2026-10-19): "19 Oct 2026", "19 Okt 2026" in Indonesian. */
+export function formatDate(iso: string | null | undefined, timeZone?: string, options: Intl.DateTimeFormatOptions = DAY): string {
+    return show(iso, options, timeZone ?? store.timeZone);
 }
 
 /** The store's zone as set from the `commerce` shared prop ("Asia/Jakarta"), if any. */
 export function storeTimeZone(): string | undefined {
     return store.timeZone;
+}
+
+/** Whether two zones always read the same clock (Asia/Jakarta and Asia/Pontianak do), checked in January and July. */
+export function sameClock(a: string, b: string, year = new Date().getFullYear()): boolean {
+    const clock = (timeZone: string, month: number) => new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'short', timeStyle: 'short' }).format(Date.UTC(year, month, 15, 12));
+
+    return a === b || [0, 6].every((month) => clock(a, month) === clock(b, month));
+}
+
+/** The store's zone for people when the device's own clock differs: { city: "Jakarta", label: "WIB" }; null when both read the same. */
+export function otherStoreTime(device = new Intl.DateTimeFormat().resolvedOptions().timeZone): { city: string | null; label: string } | null {
+    const zone = store.timeZone;
+    if (!zone) return null;
+    try {
+        if (sameClock(zone, device)) return null;
+    } catch {
+        // A device without a known zone: name the store's.
+    }
+
+    return { city: zone.includes('/') ? zone.split('/').pop()!.replace(/_/g, ' ') : null, label: store.label ?? zone };
 }

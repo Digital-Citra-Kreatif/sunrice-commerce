@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/dates';
 import { React, adminUrl, inertia, ui, t } from '../lib/sunrice';
 
 export type PaymentConfirmation = {
@@ -15,6 +16,7 @@ export type PaymentConfirmation = {
     proof_url: string | null;
     proof_is_pdf: boolean;
     status: string;
+    status_label: string;
     review_note: string | null;
 };
 
@@ -81,7 +83,7 @@ export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: P
                     <dt>{t('Amount sent')}</dt><dd className="cm:font-semibold">{c.amount}</dd>
                     <dt>{t('Expected')}</dt><dd>{c.expected ?? '—'}</dd>
                     <dt>{t('Sender')}</dt><dd>{c.sender_name}{c.sender_bank ? ` · ${c.sender_bank}` : ''}</dd>
-                    <dt>{t('Transfer date')}</dt><dd>{c.transferred_at ?? '—'}</dd>
+                    <dt>{t('Transfer date')}</dt><dd>{formatDate(c.transferred_at)}</dd>
                     {c.method && <><dt>{t('Method')}</dt><dd>{c.method}</dd></>}
                     {c.destination && <><dt>{t('Destination')}</dt><dd>{[c.destination.bank, c.destination.number, c.destination.holder].filter(Boolean).join(' · ') || '—'}</dd></>}
                 </dl>

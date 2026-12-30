@@ -2,6 +2,8 @@ import { adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { DataTable, type DataTableProps, type Paginator } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { PaymentConfirmationDialog, type PaymentConfirmation } from '../../components/PaymentConfirmationDialog';
+import { formatDate } from '../../lib/dates';
+import { useCommerceShared } from '../../lib/store';
 import { StatusBadge } from '../../components/StatusBadge';
 
 const statusLabels = () => ({ submitted: t('Waiting'), approved: t('Approved'), rejected: t('Rejected') });
@@ -9,6 +11,7 @@ const statusLabels = () => ({ submitted: t('Waiting'), approved: t('Approved'), 
 export default function ConfirmationsIndex({ status, ...table }: Omit<DataTableProps, 'rows'> & { status: string; rows: Paginator<PaymentConfirmation> }) {
     const { Button } = ui;
     const { Link } = inertia;
+    useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Payments to verify') }]);
 
     return (
@@ -28,8 +31,9 @@ export default function ConfirmationsIndex({ status, ...table }: Omit<DataTableP
                         <p className="cm:text-xs cm:text-muted-foreground">{row.order.customer}</p>
                     </div>;
                     if (column.key === 'status') return <StatusBadge tone={row.status === 'approved' ? 'ok' : row.status === 'rejected' ? 'error' : 'warning'}>
-                        {statusLabels()[row.status as keyof ReturnType<typeof statusLabels>] ?? row.status}
+                        {row.status_label}
                     </StatusBadge>;
+                    if (column.key === 'transferred_at') return formatDate(row.transferred_at);
                     if (column.key === 'actions') return <PaymentConfirmationDialog confirmation={row} />;
                     return undefined;
                 }} />

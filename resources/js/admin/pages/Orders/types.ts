@@ -34,8 +34,8 @@ export interface OrderData {
         total: string; total_amount: number; paid: string; refunded: string | null; refundable: number;
         deposit: string | null; balance: string | null; balance_due_at: string | null };
     adjustments: Array<{ kind: string; label: string; code: string | null; source: string; amount: string; included: boolean }>;
-    payments: Array<{ id: number; method: string; amount: string; status: string; reference: string | null; paid_at: string | null; expires_at: string | null; refunded: string | null }>;
-    confirmations: Array<{ id: number; sender_name: string; sender_bank: string | null; amount: string; status: string; created_at: string | null; proof_url: string | null; proof_is_pdf: boolean; can_review: boolean; review: PaymentConfirmation | null }>;
+    payments: Array<{ id: number; method: string; amount: string; status: string; status_label: string; reference: string | null; paid_at: string | null; expires_at: string | null; refunded: string | null }>;
+    confirmations: Array<{ id: number; sender_name: string; sender_bank: string | null; amount: string; status: string; status_label: string; created_at: string | null; proof_url: string | null; proof_is_pdf: boolean; can_review: boolean; review: PaymentConfirmation | null }>;
     shipments: ShipmentRow[];
     /** Units shipped and left over the lines that need shipping; null when nothing does. */
     shipping_progress: { shipped: number; total: number; left: number } | null;
@@ -44,8 +44,8 @@ export interface OrderData {
     /** status: completed; pending (waiting for the payment provider; stale: settle it by hand); failed (no money went back). */
     refunds: Array<{ id: number; amount: string; reason: string | null; restock: boolean; status: 'completed' | 'pending' | 'failed'; stale: boolean; created_at: string | null }>;
     documents: Array<{ type: string; label: string; number: string | null; url: string }>;
-    downloads: Array<{ id: number; name: string; count: number; remaining: number | null; expires_at: string | null; revoked: boolean; state: string }>;
-    timeline: Array<{ id: number; type: string; visibility: string; message: string | null; source: string; actor: string | null; created_at: string | null }>;
+    downloads: Array<{ id: number; name: string; count: number; remaining: number | null; expires_at: string | null; revoked: boolean; state: string; state_label: string }>;
+    timeline: Array<{ id: number; type: string; visibility: string; message: string | null; source: string; source_label: string; actor: string | null; created_at: string | null }>;
     storefront_url: string;
 }
 

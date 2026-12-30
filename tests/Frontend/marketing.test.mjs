@@ -49,6 +49,7 @@ test('finds unknown smart tags', () => {
 
 test('formats rates', () => {
     assert.equal(rate(1, 3), '33.3%');
+    assert.equal(rate(1, 3, (value) => value.toLocaleString('id')), '33,3%');
     assert.equal(rate(0, 0), '—');
 });
 

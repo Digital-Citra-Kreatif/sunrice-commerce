@@ -64,10 +64,10 @@ class LoyaltyRule extends Model
     }
 
     /** "5%" or "×2" */
-    public function describe(): string
+    public function describe(string $decimal = ','): string
     {
         return $this->type === 'multiplier'
-            ? '×'.rtrim(rtrim(number_format($this->multiplier / 100, 2, ',', ''), '0'), ',')
-            : rtrim(rtrim(number_format($this->percent / 100, 2, ',', ''), '0'), ',').'%';
+            ? '×'.rtrim(rtrim(number_format($this->multiplier / 100, 2, $decimal, ''), '0'), $decimal)
+            : rtrim(rtrim(number_format($this->percent / 100, 2, $decimal, ''), '0'), $decimal).'%';
     }
 }

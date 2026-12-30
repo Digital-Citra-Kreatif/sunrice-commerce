@@ -37,7 +37,7 @@ class WeightBased implements ShippingMethodType
             ['handle' => 'price_per_kg', 'type' => 'commerce_money', 'label' => 'Price per kg'],
             ['handle' => 'tolerance', 'type' => 'number', 'label' => 'Rounding tolerance (g)', 'instructions' => 'Weight above a whole kg up to this is not charged (300: 1.3 kg counts as 1 kg).', 'config' => ['min' => 0, 'max' => 999], 'validation' => ['integer']],
             ['handle' => 'min_weight', 'type' => 'number', 'label' => 'Minimum weight (kg)', 'config' => ['min' => 0], 'validation' => ['integer']],
-            ['handle' => 'table', 'type' => 'repeater', 'label' => 'Weight table', 'config' => ['max' => 50, 'fields' => [
+            ['handle' => 'table', 'type' => 'repeater', 'label' => 'Weight table', 'config' => ['max' => 50, 'item_label' => 'weight step', 'fields' => [
                 ['handle' => 'up_to', 'type' => 'number', 'label' => 'Up to (kg)', 'required' => true, 'config' => ['min' => 0]],
                 ['handle' => 'cost', 'type' => 'commerce_money', 'label' => 'Cost', 'required' => true],
             ]]],

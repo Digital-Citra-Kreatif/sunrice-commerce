@@ -56,12 +56,12 @@ test('the order header uses the badge list, with each kind said to screen reader
 });
 
 test('folded card summaries show money as the store formats it', () => {
-    // Rupiah: dots between thousands, no decimals.
-    assert.equal(formatMoney(26665374), 'Rp26.665.374');
-    assert.equal(formatMoney(224785860), 'Rp224.785.860');
+    // Rupiah: a space that doesn't break, dots between thousands, no decimals.
+    assert.equal(formatMoney(26665374), 'Rp\u00a026.665.374');
+    assert.equal(formatMoney(224785860), 'Rp\u00a0224.785.860');
     const show = source('pages/Orders/Show.tsx');
     // Summaries take the server's formatted strings (Money::format), never raw amounts.
-    assert.match(show, /summary=\{`\$\{units === 1 \? t\('1 item'\) : t\(':count items', \{ count: count\(units\) \}\)\} · \$\{order\.totals\.total\}`\}/);
+    assert.match(show, /summary=\{`\$\{units === 1 \? t\('1 item'\) : t\(':count items', \{ count: formatNumber\(units\) \}\)\} · \$\{order\.totals\.total\}`\}/);
     assert.match(show, /id="refunds" collapsible title=\{t\('Refunds'\)\} summary=\{order\.totals\.refunded \?\? undefined\}/);
     assert.doesNotMatch(show, /summary=\{[^}]*total_amount/);
     assert.doesNotMatch(show, /summary=\{[^}]*\.(amount|refundable)\b/);

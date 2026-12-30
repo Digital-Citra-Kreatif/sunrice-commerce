@@ -103,7 +103,7 @@ final class BuiltinSections
             ['handle' => 'pause_orders', 'section' => 'Selling', 'type' => 'toggle', 'label' => 'Pause orders', 'instructions' => 'The store stays open, but checkout is closed (holidays, stocktaking).'],
             ['handle' => 'pause_message', 'section' => 'Selling', 'condition' => ['field' => 'pause_orders', 'operator' => 'equals', 'value' => true], 'type' => 'textarea', 'label' => 'Message while paused', 'config' => ['max' => 500]],
             ['handle' => 'whatsapp', 'section' => 'WhatsApp', 'type' => 'group', 'label' => 'WhatsApp', 'config' => ['fields' => [
-                ['handle' => 'numbers', 'type' => 'repeater', 'label' => 'Numbers', 'config' => ['max' => 10, 'fields' => [
+                ['handle' => 'numbers', 'type' => 'repeater', 'label' => 'Numbers', 'config' => ['max' => 10, 'item_label' => 'number', 'fields' => [
                     ['handle' => 'number', 'type' => 'text', 'label' => 'Number', 'required' => true, 'translatable' => false, 'validation' => ['regex:/^\+?[0-9 ()-]{8,20}$/']],
                     ['handle' => 'name', 'type' => 'text', 'label' => 'Name (e.g. Sales Jakarta)', 'translatable' => false, 'config' => ['max' => 60]],
                 ]]],
@@ -218,7 +218,7 @@ final class BuiltinSections
         return [
             'handle' => "{$scope}_defaults", 'section' => 'Category and brand defaults', 'type' => 'repeater', 'label' => __(':label rules', ['label' => __($label)]),
             'instructions' => 'Leave fields empty to inherit. For each field, the first matching rule with a value wins. Brand rules take priority.',
-            'config' => ['max' => 200, 'fields' => [
+            'config' => ['max' => 200, 'item_label' => 'rule', 'fields' => [
                 ['handle' => 'term', 'type' => 'select', 'label' => $label, 'width' => 50, 'required' => true, 'config' => ['options' => self::options($terms)]],
                 ['handle' => 'purchase_mode', 'type' => 'select', 'label' => 'Storefront button', 'width' => 50,
                     'config' => ['options' => self::options(array_diff_key(ProductDefaults::MODES, ['default' => true]))]],

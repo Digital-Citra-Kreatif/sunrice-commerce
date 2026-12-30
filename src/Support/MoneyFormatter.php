@@ -9,10 +9,14 @@ use Sunrice\Commerce\Settings\StoreSettings;
 /**
  * Formats and parses amounts with the store's currency format (Settings →
  * Store → General): symbol, its position, separators and decimals. Needs
- * no intl extension. Default: Rp150.000.
+ * no intl extension. Default: Rp 150.000, with a space that never breaks
+ * the line.
  */
 class MoneyFormatter
 {
+    /** Between the symbol and the number: a no-break space, so an amount is never split over two lines. */
+    public const GAP = "\u{00A0}";
+
     /** @param  array{symbol?: string, position?: string, space?: bool, thousands?: string, decimal?: string, decimals?: int}|null  $format */
     public function __construct(protected ?array $format = null) {}
 
@@ -42,7 +46,7 @@ class MoneyFormatter
             $number .= $f['decimal'].str_pad((string) ($minor % $factor), $f['decimals'], '0', STR_PAD_LEFT);
         }
         if ($withSymbol) {
-            $gap = $f['space'] ? ' ' : '';
+            $gap = $f['space'] ? self::GAP : '';
             $number = $f['position'] === 'left' ? $f['symbol'].$gap.$number : $number.$gap.$f['symbol'];
         }
 
@@ -52,7 +56,7 @@ class MoneyFormatter
     /**
      * A short amount for badges: whole units below a thousand, then
      * thousands, millions and billions with at most one decimal, in the
-     * current language (id: Rp10RB, Rp1,5JT; en: Rp10K, Rp1.5M). The
+     * current language (id: Rp 10RB, Rp 1,5JT; en: Rp 10K, Rp 1.5M). The
      * suffixes and the decimal mark are commerce::storefront.money.*.
      * Rounded down, so a discount is never overstated; $roundUp for
      * minimums, so one is never understated.
@@ -77,14 +81,14 @@ class MoneyFormatter
         }
         $number ??= number_format($divide($minor, $factor), 0, '', $f['thousands']);
         if ($withSymbol) {
-            $gap = $f['space'] ? ' ' : '';
+            $gap = $f['space'] ? self::GAP : '';
             $number = $f['position'] === 'left' ? $f['symbol'].$gap.$number : $number.$gap.$f['symbol'];
         }
 
         return ($amount < 0 ? '-' : '').$number;
     }
 
-    /** "Rp150.000", "150.000" or "150000" → 150000; null when it isn't an amount. */
+    /** "Rp 150.000", "150.000" or "150000" → 150000; null when it isn't an amount. */
     public function parse(string $text): ?int
     {
         $f = $this->settings();

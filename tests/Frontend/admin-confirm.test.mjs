@@ -31,11 +31,11 @@ test('the hook resolves true when confirmed and false when cancelled', async () 
     controller.settle(true);
     assert.equal(await yes, true);
 
-    const no = controller.ask({ title: 'Delete order #1001 for good?', destructive: true });
+    const no = controller.ask({ title: 'Permanently delete order #1001?', destructive: true });
     controller.settle(false);
     assert.equal(await no, false);
     assert.equal(controller.pending, false);
-    assert.deepEqual(shown.map((o) => o?.title ?? null), ['Move this order to the trash?', null, 'Delete order #1001 for good?', null]);
+    assert.deepEqual(shown.map((o) => o?.title ?? null), ['Move this order to the trash?', null, 'Permanently delete order #1001?', null]);
 });
 
 test('asking again answers the open question with false; settling twice is harmless', async () => {
@@ -63,8 +63,8 @@ test('a string splits into title and description; an object keeps its words over
 test('destructive actions use the red button with words that name them', () => {
     const show = source('pages/Orders/Show.tsx');
     assert.match(show, /title: quote \? t\('Move this quote to the trash\?'\) : t\('Move this order to the trash\?'\), description: t\('You can restore it from the trash\.'\), confirmLabel: t\('Move to trash'\), destructive: true/);
-    assert.match(show, /t\('Delete order :number for good\?', \{ number: order\.number \}\), description: t\('This can\\'t be undone\.'\), confirmLabel: t\('Delete for good'\), destructive: true/);
-    assert.match(show, /title: t\('Mark everything left as picked up by the customer\?'\), confirmLabel: t\('Mark picked up'\) \}/);
+    assert.match(show, /t\('Permanently delete order :number\?', \{ number: order\.number \}\), description: t\('This can\\'t be undone\.'\), confirmLabel: t\('Permanently delete'\), destructive: true/);
+    assert.match(show, /title: t\('Mark everything left as picked up by the customer\?'\), confirmLabel: t\('Mark as picked up'\) \}/);
     assert.match(source('pages/Marketing/Report.tsx'), /confirmLabel: t\('Stop sending'\), destructive: true/);
     assert.match(source('pages/Marketing/Editor.tsx'), /confirmLabel: t\('Delete'\), destructive: true/);
     assert.match(source('components/DataTable.tsx'), /confirm\(action\.confirm, \{ confirmLabel: action\.label, destructive: action\.variant === 'destructive' \}\)/);
@@ -90,7 +90,7 @@ test('the dialog behaves like the panel\'s: an alert dialog, no ×, Esc cancels,
 
 test('the dialog\'s new words have their Indonesian line', () => {
     const id = JSON.parse(readFileSync(new URL('../../resources/lang/id.json', import.meta.url), 'utf8'));
-    for (const key of ['You can restore it from the trash.', 'Delete order :number for good?', 'This can\'t be undone.', 'Stop sending?', 'Keep my texts', 'Use its texts', 'Send ":name" now?', 'You can restore them from the trash.']) {
+    for (const key of ['You can restore it from the trash.', 'Permanently delete order :number?', 'This can\'t be undone.', 'Stop sending?', 'Keep my texts', 'Use its texts', 'Send ":name" now?', 'You can restore them from the trash.']) {
         assert.ok(id[key], key);
     }
 });

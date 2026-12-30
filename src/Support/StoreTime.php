@@ -163,6 +163,19 @@ final class StoreTime
         return self::format($at, $format, false, $locale);
     }
 
+    /**
+     * A moment for staff, as the panel writes dates: "19 Oct 2026, 14:30",
+     * "19 Okt 2026, 14.30" in Indonesian, or the date alone. No zone after
+     * it: the page names the store's once.
+     */
+    public static function panel(DateTimeInterface|string|null $at, bool $time = true): string
+    {
+        $locale = app()->getLocale();
+        $months = ['en' => ['Sep' => 'Sept'], 'id' => ['Agt' => 'Agu']][$locale] ?? []; // As browsers write them.
+
+        return strtr(self::format($at, $time ? ($locale === 'id' ? 'j M Y, H.i' : 'j M Y, H:i') : 'j M Y', false), $months);
+    }
+
     /** The date in the store's zone, at its own midnight. */
     private static function day(DateTimeInterface|string|null $date): Carbon
     {

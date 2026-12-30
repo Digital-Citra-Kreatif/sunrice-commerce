@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 
-interface Row { id: number; product_title: string; href: string; type: string; sku: string | null; min_price: string | null; stock: string | null; in_stock: boolean | null; featured: boolean; state: string; sync_failed: boolean; sync_error: string | null; categories: string }
+interface Row { id: number; product_title: string; href: string; type: string; sku: string | null; min_price: string | null; stock: string | null; in_stock: boolean | null; featured: boolean; state: string; state_label: string; sync_failed: boolean; sync_error: string | null; categories: string }
 
 const stateTone: Record<string, string> = { published: 'ok', draft: 'neutral', scheduled: 'info', trashed: 'error' };
 
@@ -46,7 +46,7 @@ export default function ProductsIndex(props: DataTableProps & { create: Array<{ 
                                 </span>
                             );
                         case 'state':
-                            return <StatusBadge tone={stateTone[row.state]}>{row.state}</StatusBadge>;
+                            return <StatusBadge tone={stateTone[row.state]}>{row.state_label}</StatusBadge>;
                         case 'stock':
                             return row.stock === null ? '—' : <span className={row.in_stock === false ? 'cm:text-destructive' : ''}>{row.stock}</span>;
                         case 'type':

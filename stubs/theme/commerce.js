@@ -4582,7 +4582,7 @@
         var whole = String(Math.floor(minor / factor)).replace(/\B(?=(\d{3})+(?!\d))/g, f.thousands == null ? '.' : f.thousands);
         if (decimals > 0) whole += (f.decimal == null ? ',' : f.decimal) + String(minor % factor).padStart(decimals, '0');
         var symbol = f.symbol == null ? 'Rp' : f.symbol;
-        var gap = f.space ? ' ' : '';
+        var gap = f.space ? '\u00a0' : '';
         return (amount < 0 ? '-' : '') + (f.position === 'right' ? whole + gap + symbol : symbol + gap + whole);
     }
     function commerceSubtotal(steps, price, base, quantity, counted) {

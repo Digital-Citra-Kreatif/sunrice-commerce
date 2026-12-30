@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { inertia, t } from '../lib/sunrice';
 import { cellText, PER_PAGE, SEARCH_DEBOUNCE_MS, searchChange, tableQuery, type TableMeta } from '../lib/table';
+import { formatNumber } from '../lib/numbers';
 import { distinctBadges } from '../lib/orderBadges';
+import { StoreTimeNote } from './StoreTimeNote';
 import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ColumnsIcon, FilterIcon, MoreHorizontalIcon, SearchIcon, XIcon } from './Icons';
 
@@ -16,7 +18,7 @@ const useTablePreferences = (Ui as unknown as { useTablePreferences: (key: strin
 export interface Column { key: string; label: string; sortable?: boolean; type?: string; /** Long text wraps (Column::$wrap). */ wrap?: boolean }
 /** A select in the toolbar; a 'chip' filter is set by a link (e.g. ?product=12) and shows as a removable chip "Label: option ×". */
 export interface Filter { key: string; label: string; type: 'select' | 'chip'; options: Array<{ value: string; label: string }> }
-/** `confirm`: one question ("Delete the selected reviews for good?") or the dialog's words ({ title, description, confirmLabel, destructive }). */
+/** `confirm`: one question ("Permanently delete the selected reviews?") or the dialog's words ({ title, description, confirmLabel, destructive }). */
 export interface BulkAction { key: string; label: string; variant?: 'destructive'; confirm?: ConfirmRequest | null }
 export interface Paginator<R> { data: R[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null; per_page: number }
 
@@ -203,9 +205,10 @@ export function DataTable(props: DataTableProps) {
                     </DropdownMenu>
                 )}
             </div>
+            {props.columns.some((column) => column.type === 'datetime') && <StoreTimeNote />}
             {bulk && selected.length > 0 && (
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2 cm:text-sm" role="region" aria-label={t('Bulk actions')}>
-                    <span className="cm:text-muted-foreground">{t(':count selected', { count: selected.length })}</span>
+                    <span className="cm:text-muted-foreground">{t(':count selected', { count: formatNumber(selected.length) })}</span>
                     {props.bulkActions!.map((action) => (
                         <Button key={action.key} type="button" size="sm" variant={action.variant === 'destructive' ? 'destructive' : 'outline'} onClick={() => runBulk(action)}>{action.label}</Button>
                     ))}
@@ -267,7 +270,8 @@ export function DataTable(props: DataTableProps) {
                                         )}
                                         {columns.map((column, i) => {
                                             const drawn = props.renderCell?.(row, column);
-                                            const content = drawn === undefined ? cellText(row[column.key]) : drawn;
+                                            const value = row[column.key];
+                                            const content = drawn === undefined ? (column.type === 'number' && typeof value === 'number' ? formatNumber(value) : cellText(value)) : drawn;
                                             return (
                                                 <TableCell key={column.key} className={column.wrap ? 'cm:min-w-44 cm:max-w-72 cm:whitespace-normal' : 'cm:whitespace-nowrap'}>
                                                     {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
@@ -307,7 +311,7 @@ export function DataTable(props: DataTableProps) {
                 </div>
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-4 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground">
                     <div className="cm:flex cm:items-center cm:gap-4">
-                        <span>{rows.total === 0 ? t('No rows') : t(':from–:to of :total', { from: rows.from, to: rows.to, total: rows.total })}</span>
+                        <span>{rows.total === 0 ? t('No rows') : t(':from–:to of :total', { from: formatNumber(rows.from ?? 0), to: formatNumber(rows.to ?? 0), total: formatNumber(rows.total) })}</span>
                         {rows.total > PER_PAGE[0]! && (
                             <Select value={String(meta.perPage)} onValueChange={(value: string) => visit({ perPage: Number(value) })}>
                                 <SelectTrigger className="cm:h-8 cm:w-auto" aria-label={t('Rows per page')}><SelectValue /></SelectTrigger>

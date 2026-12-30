@@ -46,7 +46,7 @@ it('creates, drafts and publishes a variable product through the entry editor', 
     $this->getJson("/admin/commerce/api/products/{$entry->id}")->assertOk()
         ->assertJsonPath('data.sync_status', 'ok')
         ->assertJsonPath('data.variants.var1.stock_quantity', 5)
-        ->assertJsonPath('data.stock_adjustment.reasons.0', 'manual');
+        ->assertJsonPath('data.stock_adjustment.reasons.0', ['value' => 'manual', 'label' => 'Manual change']);
 
     $this->get("/admin/cms/collections/products/entries/{$entry->id}/edit")->assertOk()
         ->assertInertia(function (AssertableInertia $page) {

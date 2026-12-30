@@ -65,7 +65,7 @@ class GiftCardsController extends Controller
                 'value' => $money->format($c->value),
                 'source' => $c->order !== null ? __('Order :number', ['number' => $c->order->displayNumber()]) : ($c->note ?: __('Made by staff')),
                 'redeemed_by' => $c->redeemer !== null ? trim(($c->redeemer->name ?? '').' '.($c->redeemer->email ? "({$c->redeemer->email})" : '')) : null,
-                'created_at' => StoreTime::date($c->created_at, 'j M Y') ?: null,
+                'created_at' => StoreTime::panel($c->created_at, false) ?: null,
                 'status' => __($status = match (true) {
                     $c->status === GiftCard::REDEEMED => 'Redeemed', $c->status === GiftCard::DISABLED => 'Disabled',
                     ! $c->redeemable() => 'Expired', default => 'Active',
@@ -121,13 +121,13 @@ class GiftCardsController extends Controller
                 $giftCard->order !== null ? __('Bought with order :number', ['number' => $giftCard->order->displayNumber()]) : null,
                 $giftCard->recipient_email !== null ? __($giftCard->sent_at !== null ? 'For :recipient, emailed :date' : 'For :recipient, not emailed yet', [
                     'recipient' => $giftCard->recipient_name ? "{$giftCard->recipient_name} ({$giftCard->recipient_email})" : $giftCard->recipient_email,
-                    'date' => StoreTime::format($giftCard->sent_at, 'j M Y, H:i'),
+                    'date' => StoreTime::panel($giftCard->sent_at, false),
                 ]) : null,
                 $giftCard->redeemed_at !== null && $giftCard->status === GiftCard::DISABLED ? __('Taken back by a refund') : null,
                 $giftCard->redeemed_at !== null ? ($giftCard->redeemer
-                    ? __('Redeemed :date by :customer', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y'), 'customer' => $giftCard->redeemer->email ?? $giftCard->redeemer->name])
-                    : __('Redeemed :date', ['date' => StoreTime::date($giftCard->redeemed_at, 'j M Y')])) : null,
-                $giftCard->expires_at !== null ? __('Redeem by :date', ['date' => StoreTime::date($giftCard->expires_at, 'j M Y')]) : null,
+                    ? __('Redeemed :date by :customer', ['date' => StoreTime::panel($giftCard->redeemed_at, false), 'customer' => $giftCard->redeemer->email ?? $giftCard->redeemer->name])
+                    : __('Redeemed :date', ['date' => StoreTime::panel($giftCard->redeemed_at, false)])) : null,
+                $giftCard->expires_at !== null ? __('Redeem by :date', ['date' => StoreTime::panel($giftCard->expires_at, false)]) : null,
             ])),
             'form' => SchemaForm::make($this->editFields($switchable, $giftCard->recipient_email !== null && $giftCard->redeemable()), $this->values($giftCard))
                 ->action(route('sunrice.admin.commerce.gift-cards.update', $giftCard, false), 'put'),

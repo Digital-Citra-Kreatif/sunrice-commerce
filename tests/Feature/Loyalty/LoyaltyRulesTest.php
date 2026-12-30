@@ -719,9 +719,9 @@ describe('Shop → Loyalty (tabs)', function () {
         actingAsUserWith(['commerce.loyalty.manage'], 'rules@example.com');
 
         $this->getJson('/admin/commerce/loyalty/check?q=Sofa')->assertOk()
-            ->assertJsonPath('data.0.label', 'Sofa')->assertJsonPath('data.0.rate', '5%')->assertJsonPath('data.0.points', '50.000')
+            ->assertJsonPath('data.0.label', 'Sofa')->assertJsonPath('data.0.rate', '5%')->assertJsonPath('data.0.points', '50,000')
             ->assertJsonPath('data.0.reason', 'Rule: Sofas (instead of the 2% default)');
-        $this->getJson('/admin/commerce/loyalty/check?q=VASE')->assertJsonPath('data.0.rate', '2%')->assertJsonPath('data.0.points', '2.000')
+        $this->getJson('/admin/commerce/loyalty/check?q=VASE')->assertJsonPath('data.0.rate', '2%')->assertJsonPath('data.0.points', '2,000')
             ->assertJsonPath('data.0.reason', 'The default rate.');
         $this->getJson('/admin/commerce/loyalty/check?q=Vase&role=vip')->assertJsonPath('data.0.rate', '4%')
             ->assertJsonPath('data.0.reason', 'The default rate. ×2 from the rule VIP double.');

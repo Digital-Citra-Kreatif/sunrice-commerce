@@ -1,5 +1,6 @@
 import { React, adminUrl, fetchJson, ui, t } from '../lib/sunrice';
 import type { FieldProps } from '../sunrice';
+import { RemoveButton } from '../components/RemoveButton';
 
 type MediaItem = { id: number; title?: string; filename: string; thumbnail: string | null; alt?: string };
 
@@ -39,8 +40,7 @@ export default function GalleryField({ field, id, value, errors, onChange }: Fie
                             {files[fileId]?.thumbnail && <img src={files[fileId].thumbnail} alt="" className="cm:size-10 cm:rounded cm:object-cover" />}
                             <span className="cm:min-w-0 cm:flex-1 cm:truncate cm:text-sm">{nameOf(fileId)}</span>
                             {ids[0] === fileId && <span className="cm:text-xs cm:text-muted-foreground">{t('Cover')}</span>}
-                            <Button type="button" variant="ghost" size="sm" aria-label={t('Remove :name', { name: nameOf(fileId) })}
-                                onClick={() => onChange(ids.filter((other) => other !== fileId))}>{t('Remove')}</Button>
+                            <RemoveButton name={nameOf(fileId)} onClick={() => onChange(ids.filter((other) => other !== fileId))} />
                         </div>
                     )}
                 </SortableList>

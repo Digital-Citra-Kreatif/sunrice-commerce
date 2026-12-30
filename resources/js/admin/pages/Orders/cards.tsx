@@ -1,12 +1,12 @@
-import { React, adminUrl, inertia, panelLocale, t, ui } from '../../lib/sunrice';
+import { React, adminUrl, inertia, t, ui } from '../../lib/sunrice';
 import { StatusBadge } from '../../components/StatusBadge';
 import { formatDateTime } from '../../lib/dates';
+import { formatNumber } from '../../lib/numbers';
 
 // A carrier event's time in the store's zone when it parses; the carrier's own text otherwise.
 const historyAt = (at: string) => (at !== '' && !Number.isNaN(Date.parse(at)) ? formatDateTime(at) : at);
 import type { OrderData, OrderLoyalty, ShipmentRow } from './types';
 
-const number = (n: number) => new Intl.NumberFormat(panelLocale()).format(n);
 const parcelTone = (status: string) => ({ delivered: 'ok', shipped: 'info', in_transit: 'info', returned: 'warning', cancelled: 'neutral' }[status] ?? 'neutral');
 
 /** A label and its value in a parcel's facts grid. */
@@ -52,7 +52,7 @@ export function ShipmentsCard({ order, canManage, canAdd, onAdd }: { order: Orde
         <div className="cm:grid cm:gap-3 cm:text-sm" data-shipments>
             <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2">
                 <div className="cm:grid cm:gap-0.5">
-                    {progress && <p className="cm:font-medium">{t(':shipped of :total items shipped', { shipped: number(progress.shipped), total: number(progress.total) })}{progress.left > 0 && progress.shipped > 0 ? ` · ${t(':count left to ship', { count: number(progress.left) })}` : ''}</p>}
+                    {progress && <p className="cm:font-medium">{t(':shipped of :total items shipped', { shipped: formatNumber(progress.shipped), total: formatNumber(progress.total) })}{progress.left > 0 && progress.shipped > 0 ? ` · ${t(':count left to ship', { count: formatNumber(progress.left) })}` : ''}</p>}
                     {order.shipping_method?.label && <p className="cm:text-xs cm:text-muted-foreground">{t('Customer chose: :method', { method: [order.shipping_method.label, order.shipping_method.eta].filter(Boolean).join(' · ') })}</p>}
                 </div>
                 {canAdd && progress !== null && progress.left > 0 && <Button size="sm" variant="outline" onClick={onAdd}>{t('Add shipment')}</Button>}
@@ -71,7 +71,7 @@ function ParcelRow({ shipment: s, total, canManage, onDelivered }: { shipment: S
     return (
         <article className={`cm:grid cm:gap-3 cm:rounded-md cm:border cm:p-3${s.status === 'cancelled' ? ' cm:opacity-60' : ''}`} data-shipment={s.id} aria-label={t('Parcel :number', { number: s.position })}>
             <header className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2">
-                <p className="cm:font-medium">{total > 1 ? t('Parcel :number of :total', { number: s.position, total }) : t('Parcel')}<span className="cm:font-normal cm:text-muted-foreground"> · {t(':count items', { count: number(s.units) })}</span></p>
+                <p className="cm:font-medium">{total > 1 ? t('Parcel :number of :total', { number: s.position, total }) : t('Parcel')}<span className="cm:font-normal cm:text-muted-foreground"> · {t(':count items', { count: formatNumber(s.units) })}</span></p>
                 <StatusBadge tone={parcelTone(s.status)}>{s.status_label}</StatusBadge>
             </header>
             <dl className="cm:grid cm:gap-x-6 cm:gap-y-2 cm:sm:grid-cols-2">
@@ -117,7 +117,7 @@ function ParcelRow({ shipment: s, total, canManage, onDelivered }: { shipment: S
                     </ol>
                 </details>
             )}
-            {canManage && open && <div><Button size="sm" variant="outline" onClick={onDelivered}>{t('Mark delivered')}</Button></div>}
+            {canManage && open && <div><Button size="sm" variant="outline" onClick={onDelivered}>{t('Mark as delivered')}</Button></div>}
         </article>
     );
 }
@@ -126,12 +126,12 @@ function ParcelRow({ shipment: s, total, canManage, onDelivered }: { shipment: S
 export function LoyaltyCard({ loyalty: l, customerHref }: { loyalty: OrderLoyalty; customerHref: string | null }) {
     const { Link } = inertia;
     const rows: Array<[string, React.ReactNode]> = [];
-    if (l.state === 'earned') rows.push([t('Earned'), <>{t(':count points', { count: number(l.earn) })} <span className="cm:font-normal cm:text-muted-foreground">({l.earn_value})</span></>]);
-    if (l.state === 'pending') rows.push([t('Earns on completion'), <>{t(':count points', { count: number(l.earn) })} <span className="cm:font-normal cm:text-muted-foreground">({l.earn_value})</span></>]);
-    if (l.bonus > 0) rows.push([t('First order bonus'), t(':count points', { count: number(l.bonus) })]);
-    if (l.used > 0) rows.push([t('Paid with points'), <>{t(':count points', { count: number(l.used) })} <span className="cm:font-normal cm:text-muted-foreground">({l.used_value})</span></>]);
-    if (l.returned > 0) rows.push([t('Given back'), t(':count points', { count: number(l.returned) })]);
-    if (l.revoked > 0) rows.push([t('Taken back after refunds'), t(':count points', { count: number(l.revoked) })]);
+    if (l.state === 'earned') rows.push([t('Earned'), <>{t(':count points', { count: formatNumber(l.earn) })} <span className="cm:font-normal cm:text-muted-foreground">({l.earn_value})</span></>]);
+    if (l.state === 'pending') rows.push([t('Earns on completion'), <>{t(':count points', { count: formatNumber(l.earn) })} <span className="cm:font-normal cm:text-muted-foreground">({l.earn_value})</span></>]);
+    if (l.bonus > 0) rows.push([t('First order bonus'), t(':count points', { count: formatNumber(l.bonus) })]);
+    if (l.used > 0) rows.push([t('Paid with points'), <>{t(':count points', { count: formatNumber(l.used) })} <span className="cm:font-normal cm:text-muted-foreground">({l.used_value})</span></>]);
+    if (l.returned > 0) rows.push([t('Given back'), t(':count points', { count: formatNumber(l.returned) })]);
+    if (l.revoked > 0) rows.push([t('Taken back after refunds'), t(':count points', { count: formatNumber(l.revoked) })]);
 
     return (
         <div className="cm:grid cm:gap-3 cm:text-sm" data-loyalty={l.state}>
@@ -144,7 +144,7 @@ export function LoyaltyCard({ loyalty: l, customerHref }: { loyalty: OrderLoyalt
             {l.guest && l.state === 'none' && <p className="cm:text-xs cm:text-muted-foreground">{t('Guest orders don\'t earn points.')}</p>}
             {l.balance !== null && (
                 <p className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:border-t cm:pt-2">
-                    <span>{t('Customer balance: :count points', { count: number(l.balance) })}</span>
+                    <span>{t('Customer balance: :count points', { count: formatNumber(l.balance) })}</span>
                     {customerHref && <Link href={adminUrl(customerHref)} className="cm:text-xs cm:underline cm:underline-offset-4">{t('View customer')}</Link>}
                 </p>
             )}
@@ -154,9 +154,9 @@ export function LoyaltyCard({ loyalty: l, customerHref }: { loyalty: OrderLoyalt
 
 /** The card's folded summary: "858 points earned", "858 points on completion", or the points used. */
 export function loyaltySummary(l: OrderLoyalty): string | undefined {
-    if (l.state === 'earned') return t(':count points earned', { count: number(l.earn) });
-    if (l.state === 'pending') return t(':count points on completion', { count: number(l.earn) });
-    if (l.used > 0) return t(':count points used', { count: number(l.used) });
+    if (l.state === 'earned') return t(':count points earned', { count: formatNumber(l.earn) });
+    if (l.state === 'pending') return t(':count points on completion', { count: formatNumber(l.earn) });
+    if (l.used > 0) return t(':count points used', { count: formatNumber(l.used) });
 
     return undefined;
 }

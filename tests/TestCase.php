@@ -181,6 +181,8 @@ class TestCase extends Orchestra
         $app['config']->set('inertia.testing.ensure_pages_exist', false);
         // Tests read the templates' own HTML; CompactHtmlTest switches the compaction on where it's tested.
         $app['config']->set('commerce.storefront.compact_html', false);
+        // Amounts in the tests are written without the gap a new store has ("Rp150.000"), as a store that saved its own format.
+        $app['config']->set('commerce.defaults.general.currency.space', false);
         $app['config']->set('view.compiled', $app->storagePath('framework/views'));
 
         $connection = (string) $app['config']->get('database.default');

@@ -648,7 +648,7 @@ return [
                 'code' => 'IDR',
                 'symbol' => 'Rp',
                 'position' => 'left',
-                'space' => false,
+                'space' => true,
                 'thousands' => '.',
                 'decimal' => ',',
                 'decimals' => 0,
