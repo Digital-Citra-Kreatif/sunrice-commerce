@@ -44,9 +44,9 @@ export default function Shipping({ sections, zones, types, couriers, couriersUrl
                             )}
                         </div>
                         <div className="cm:flex cm:shrink-0 cm:gap-1">
-                            <Button variant="ghost" size="sm" aria-label={t('Move up')} disabled={zi === 0} onClick={() => move('zone', zone.id, 'up')}>↑</Button>
-                            <Button variant="ghost" size="sm" aria-label={t('Move down')} disabled={zi === zones.length - 1} onClick={() => move('zone', zone.id, 'down')}>↓</Button>
-                            <Button variant="outline" size="sm" asChild><Link href={adminUrl(zone.edit_url)}>{t('Edit')}</Link></Button>
+                            <Button variant="ghost" size="sm" aria-label={t('Move :name up', { name: zone.name })} disabled={zi === 0} onClick={() => move('zone', zone.id, 'up')}>↑</Button>
+                            <Button variant="ghost" size="sm" aria-label={t('Move :name down', { name: zone.name })} disabled={zi === zones.length - 1} onClick={() => move('zone', zone.id, 'down')}>↓</Button>
+                            <Button variant="outline" size="sm" asChild><Link href={adminUrl(zone.edit_url)} aria-label={t('Edit :name', { name: zone.name })}>{t('Edit')}</Link></Button>
                         </div>
                     </CardHeader>
                     <CardContent className="cm:grid cm:gap-3">
@@ -67,8 +67,8 @@ export default function Shipping({ sections, zones, types, couriers, couriersUrl
                                         </div>
                                         <div className="cm:flex cm:items-center cm:gap-1">
                                             {!method.active && <StatusBadge>{t('Inactive')}</StatusBadge>}
-                                            <Button variant="ghost" size="sm" aria-label={t('Move up')} disabled={mi === 0} onClick={() => move('method', method.id, 'up')}>↑</Button>
-                                            <Button variant="ghost" size="sm" aria-label={t('Move down')} disabled={mi === zone.methods.length - 1} onClick={() => move('method', method.id, 'down')}>↓</Button>
+                                            <Button variant="ghost" size="sm" aria-label={t('Move :name up', { name: method.title })} disabled={mi === 0} onClick={() => move('method', method.id, 'up')}>↑</Button>
+                                            <Button variant="ghost" size="sm" aria-label={t('Move :name down', { name: method.title })} disabled={mi === zone.methods.length - 1} onClick={() => move('method', method.id, 'down')}>↓</Button>
                                         </div>
                                     </li>
                                 ))}

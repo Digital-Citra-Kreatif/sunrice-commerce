@@ -69,7 +69,7 @@ class InventoryController extends Controller
 
         return $this->page('Commerce/Inventory/Index', [
             ...$this->tableProps('commerce-inventory', $table, [
-                new Column('product_title', 'Product', sortable: true),
+                new Column('product_title', 'Product', sortable: true, wrap: true),
                 new Column('sku', 'SKU', sortable: true),
                 new Column('stock_quantity', 'Stock', sortable: true, type: 'number'),
                 new Column('status', 'Status', type: 'badge'),

@@ -1,6 +1,6 @@
-import { d as G, u as K, a as b, t as i, i as W, R as _, q as I, j as n, b as a, P as X, c as U, M as q, z as Y, F as J } from "./main-BcZ45yw3.js";
+import { d as G, u as K, a as b, t as i, i as W, R as _, o as I, j as n, b as a, P as X, c as U, M as q, y as Y, F as J } from "./main-YsXNeseV.js";
 function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid: Q = !1, variantsUrl: z, previewUrl: A, submitUrl: T }) {
-  const { Card: u, CardContent: g, CardHeader: v, CardTitle: f, Button: R, Input: r, Label: d, Checkbox: S, Textarea: B } = U, H = U.useUnsavedChanges;
+  const { Card: u, CardContent: g, CardHeader: v, CardTitle: f, Button: P, Input: r, Label: d, Checkbox: S, Textarea: B } = U, H = U.useUnsavedChanges;
   G(), K([
     { label: i("Shop"), href: b("commerce") },
     { label: i("Orders"), href: b("commerce/orders") },
@@ -23,7 +23,7 @@ function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid:
     notify: !1,
     valid_until: o?.valid_until ?? "",
     send: !0
-  }), m = t.errors, [x, E] = _.useState(""), [P, y] = _.useState([]), [p, D] = _.useState(null);
+  }), m = t.errors, [x, R] = _.useState(""), [E, y] = _.useState([]), [p, D] = _.useState(null);
   _.useEffect(() => {
     if (x.trim().length < 2) {
       y([]);
@@ -48,7 +48,7 @@ function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid:
   }, [JSON.stringify([t.data.lines, t.data.shipping, t.data.discount, t.data.shipping_address])]);
   const L = (e) => {
     const c = t.data.lines.findIndex((s) => s.variant_id === e.id && !s.item_id);
-    t.setData("lines", c >= 0 ? t.data.lines.map((s, h) => h === c ? { ...s, quantity: s.quantity + 1 } : s) : [...t.data.lines, { variant_id: e.id, label: e.label, sku: e.sku, quantity: 1, price: e.price, unit_price: null }]), E(""), y([]);
+    t.setData("lines", c >= 0 ? t.data.lines.map((s, h) => h === c ? { ...s, quantity: s.quantity + 1 } : s) : [...t.data.lines, { variant_id: e.id, label: e.label, sku: e.sku, quantity: 1, price: e.price, unit_price: null }]), R(""), y([]);
   }, j = (e, c) => t.setData("lines", t.data.lines.map((s, h) => h === e ? { ...s, ...c } : s)), w = _.useRef(!1), $ = () => {
     if (w.current || t.data.lines.length === 0) return;
     w.current = !0, t.transform((c) => {
@@ -78,8 +78,8 @@ function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid:
           /* @__PURE__ */ a(v, { children: /* @__PURE__ */ a(f, { children: i("Products") }) }),
           /* @__PURE__ */ n(g, { className: "cm:grid cm:gap-3", children: [
             /* @__PURE__ */ n("div", { className: "cm:relative", children: [
-              /* @__PURE__ */ a(r, { placeholder: i("Search products by name or SKU…"), value: x, onChange: (e) => E(e.target.value), "aria-label": i("Search products") }),
-              P.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: P.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => L(e), children: /* @__PURE__ */ n("span", { children: [
+              /* @__PURE__ */ a(r, { placeholder: i("Search products by name or SKU…"), value: x, onChange: (e) => R(e.target.value), "aria-label": i("Search products") }),
+              E.length > 0 && /* @__PURE__ */ a("ul", { className: "cm:absolute cm:z-10 cm:mt-1 cm:max-h-64 cm:w-full cm:overflow-auto cm:rounded-md cm:border cm:bg-background cm:shadow", children: E.map((e) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("button", { type: "button", className: "cm:flex cm:w-full cm:justify-between cm:px-3 cm:py-2 cm:text-left cm:text-sm cm:hover:bg-muted", onClick: () => L(e), children: /* @__PURE__ */ n("span", { children: [
                 e.label,
                 e.sku ? /* @__PURE__ */ n("span", { className: "cm:text-muted-foreground", children: [
                   " · ",
@@ -93,10 +93,11 @@ function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid:
                 /* @__PURE__ */ a("p", { className: "cm:font-medium", children: e.label }),
                 e.sku && /* @__PURE__ */ a("p", { className: "cm:text-xs cm:text-muted-foreground", children: e.sku })
               ] }),
-              /* @__PURE__ */ a(r, { type: "number", min: 1, "aria-label": i("Quantity"), value: e.quantity, onChange: (s) => j(c, { quantity: Math.max(1, Number(s.target.value)) }) }),
+              /* @__PURE__ */ a(r, { type: "number", min: 1, "aria-label": i("Quantity of :name", { name: e.label }), value: e.quantity, onChange: (s) => j(c, { quantity: Math.max(1, Number(s.target.value)) }) }),
               N ? /* @__PURE__ */ a(
                 q,
                 {
+                  label: i("Price of :name", { name: e.label }),
                   value: e.unit_price,
                   invalid: !!e.needs_price && e.unit_price === null && !!t.errors[`lines.${c}.unit_price`],
                   placeholder: e.needs_price ? i("Set a price") : k(e.variant_id)?.unit_price_formatted ?? "",
@@ -104,7 +105,7 @@ function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid:
                 }
               ) : /* @__PURE__ */ a("span", { className: "cm:text-sm", children: k(e.variant_id)?.unit_price_formatted ?? "…" }),
               /* @__PURE__ */ a("span", { className: "cm:text-sm cm:font-medium cm:sm:text-right", children: k(e.variant_id)?.total ?? "" }),
-              /* @__PURE__ */ a(R, { type: "button", variant: "ghost", size: "sm", "aria-label": i("Remove"), onClick: () => t.setData("lines", t.data.lines.filter((s, h) => h !== c)), children: "×" })
+              /* @__PURE__ */ a(P, { type: "button", variant: "ghost", size: "sm", "aria-label": i("Remove :name", { name: e.label }), onClick: () => t.setData("lines", t.data.lines.filter((s, h) => h !== c)), children: "×" })
             ] }, `${e.item_id ?? "n"}-${e.variant_id}-${c}`)) }),
             p?.notices.map((e, c) => /* @__PURE__ */ a("p", { className: "cm:text-sm cm:text-amber-700", children: e }, c))
           ] })
@@ -256,7 +257,7 @@ function ee({ mode: l, order: o, paymentMethods: C, canOverride: N, canMarkPaid:
           " ",
           i("Tell the customer about the change")
         ] }),
-        /* @__PURE__ */ a(R, { type: "submit", disabled: t.processing || t.data.lines.length === 0, children: l === "create" ? i("Create order") : l === "quote" ? t.data.send ? i("Send quote") : i("Save quote") : i("Save changes") })
+        /* @__PURE__ */ a(P, { type: "submit", disabled: t.processing || t.data.lines.length === 0, children: l === "create" ? i("Create order") : l === "quote" ? t.data.send ? i("Send quote") : i("Save quote") : i("Save changes") })
       ] })
     ] })
   ] });

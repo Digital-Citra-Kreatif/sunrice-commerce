@@ -1,6 +1,6 @@
 import { React, adminUrl, fetchJson, inertia, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
 import { DataTable, type DataTableProps } from '../../components/DataTable';
-import { PencilIcon } from '../../components/Icons';
+import { focusOrigin } from '../../components/ConfirmDialog';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
@@ -13,7 +13,7 @@ interface Movement { id: number; delta: number; quantity_after: number | null; r
 const statusTone: Record<string, string> = { in_stock: 'ok', out_of_stock: 'error', backorder: 'warning' };
 const stockStatus = (status: string): string => ({ in_stock: t('In stock'), out_of_stock: t('Out of stock'), backorder: t('On backorder') } as Record<string, string>)[status] ?? status.replace(/_/g, ' ');
 
-function AdjustDialog({ row, reasons, onClose }: { row: Row; reasons: string[]; onClose: () => void }) {
+function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: string[]; origin: HTMLElement | null; onClose: () => void }) {
     const { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Button, Input, Label } = ui;
     const form = inertia.useForm({ mode: 'add', quantity: '', reason: 'manual', note: '' });
     const [history, setHistory] = React.useState<Movement[] | 'failed' | null>(null);
@@ -31,7 +31,11 @@ function AdjustDialog({ row, reasons, onClose }: { row: Row; reasons: string[]; 
 
     return (
         <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
-            <DialogContent className="cm:max-w-lg">
+            <DialogContent className="cm:max-w-lg" onCloseAutoFocus={(event: Event) => {
+                // Back to the menu button it was opened from.
+                event.preventDefault();
+                if (origin?.isConnected) origin.focus();
+            }}>
                 <DialogHeader>
                     <DialogTitle>{t('Adjust stock')}</DialogTitle>
                     <DialogDescription>{row.product_title}{row.sku ? ` · ${row.sku}` : ''}. {t('Now: :stock.', { stock: row.track_stock ? row.stock_quantity ?? 0 : t('not tracked') })}</DialogDescription>
@@ -90,9 +94,10 @@ function AdjustDialog({ row, reasons, onClose }: { row: Row; reasons: string[]; 
 }
 
 export default function InventoryIndex(props: DataTableProps & { can: { adjust: boolean }; reasons: string[] }) {
-    const { Button } = ui;
     const { Link } = inertia;
     const [adjusting, setAdjusting] = React.useState<Row | null>(null);
+    const origin = React.useRef<HTMLElement | null>(null);
+    const adjust = (row: Row) => { origin.current = focusOrigin(); setAdjusting(row); };
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Inventory') }]);
 
@@ -102,22 +107,21 @@ export default function InventoryIndex(props: DataTableProps & { can: { adjust: 
             <DataTable
                 {...props}
                 searchPlaceholder={t('Search products or SKUs…')}
-                onRowClick={props.can.adjust ? (row: Row) => setAdjusting(row) : undefined}
+                onRowClick={props.can.adjust ? adjust : undefined}
+                rowMenu={(row: Row) => [
+                    ...(props.can.adjust ? [{ label: t('Adjust stock'), onSelect: () => adjust(row) }] : []),
+                    ...(row.edit_url ? [{ label: t('Edit product'), href: row.edit_url }] : []),
+                ]}
                 renderCell={(row: Row, column: { key: string }) => {
                     if (column.key === 'product_title' && row.edit_url) return (
-                        <span className="cm:inline-flex cm:items-center cm:gap-2">
-                            {row.product_title}
-                            <Button asChild variant="ghost" size="icon" className="cm:size-8 cm:shrink-0">
-                                <Link href={row.edit_url} title={t('Edit product')} aria-label={t('Edit product :name', { name: row.product_title })}><PencilIcon /></Link>
-                            </Button>
-                        </span>
+                        <Link href={row.edit_url} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{row.product_title}</Link>
                     );
                     if (column.key === 'status') return <StatusBadge tone={row.low ? 'warning' : statusTone[row.status]}>{row.low ? t('Low') : stockStatus(row.status)}</StatusBadge>;
                     if (column.key === 'stock_quantity') return row.track_stock ? row.stock_quantity : <span className="cm:text-muted-foreground">—</span>;
                     return undefined;
                 }}
             />
-            {adjusting && <AdjustDialog row={adjusting} reasons={props.reasons} onClose={() => setAdjusting(null)} />}
+            {adjusting && <AdjustDialog row={adjusting} reasons={props.reasons} origin={origin.current} onClose={() => setAdjusting(null)} />}
         </div>
     );
 }

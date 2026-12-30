@@ -72,7 +72,7 @@ test('an order, its note and its emails: nothing lost, nothing sent by accident'
 
     // Editing its products: Ctrl+S saves, once, and leaving afterwards doesn't ask.
     await page.goto(`${orderUrl}/edit`);
-    const quantity = page.getByLabel('Quantity', { exact: true });
+    const quantity = page.getByLabel('Quantity of ');
     await quantity.fill('2');
     await quantity.press('Control+s');
     await expect(page).toHaveURL(orderUrl);

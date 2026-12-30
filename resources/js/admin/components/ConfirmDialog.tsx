@@ -8,7 +8,7 @@ export type Confirm = (request: ConfirmRequest, defaults?: Partial<ConfirmOption
  * The element to give the focus back to: the button that asked, or, when a
  * menu item asked (the menu is gone by then), the button that opened the menu.
  */
-function focusOrigin(): HTMLElement | null {
+export function focusOrigin(): HTMLElement | null {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const menu = active?.closest<HTMLElement>('[role="menu"]');
     const trigger = menu?.getAttribute('aria-labelledby');

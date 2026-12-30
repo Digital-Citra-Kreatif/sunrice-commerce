@@ -115,13 +115,13 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
                                     {form.data.lines.map((line, index) => (
                                         <li key={`${line.item_id ?? 'n'}-${line.variant_id}-${index}`} className="cm:grid cm:items-center cm:gap-2 cm:py-2 cm:sm:grid-cols-[1fr_5rem_9rem_7rem_auto]">
                                             <div className="cm:min-w-0 cm:text-sm"><p className="cm:font-medium">{line.label}</p>{line.sku && <p className="cm:text-xs cm:text-muted-foreground">{line.sku}</p>}</div>
-                                            <Input type="number" min={1} aria-label={t('Quantity')} value={line.quantity} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLine(index, { quantity: Math.max(1, Number(e.target.value)) })} />
+                                            <Input type="number" min={1} aria-label={t('Quantity of :name', { name: line.label })} value={line.quantity} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLine(index, { quantity: Math.max(1, Number(e.target.value)) })} />
                                             {canOverride
-                                                ? <MoneyInput value={line.unit_price} invalid={!!line.needs_price && line.unit_price === null && !!(form.errors as Record<string, string>)[`lines.${index}.unit_price`]}
+                                                ? <MoneyInput label={t('Price of :name', { name: line.label })} value={line.unit_price} invalid={!!line.needs_price && line.unit_price === null && !!(form.errors as Record<string, string>)[`lines.${index}.unit_price`]}
                                                     placeholder={line.needs_price ? t('Set a price') : (priceOf(line.variant_id)?.unit_price_formatted ?? '')} onChange={(v: number | null) => setLine(index, { unit_price: v })} />
                                                 : <span className="cm:text-sm">{priceOf(line.variant_id)?.unit_price_formatted ?? '…'}</span>}
                                             <span className="cm:text-sm cm:font-medium cm:sm:text-right">{priceOf(line.variant_id)?.total ?? ''}</span>
-                                            <Button type="button" variant="ghost" size="sm" aria-label={t('Remove')} onClick={() => form.setData('lines', form.data.lines.filter((_, i) => i !== index))}>×</Button>
+                                            <Button type="button" variant="ghost" size="sm" aria-label={t('Remove :name', { name: line.label })} onClick={() => form.setData('lines', form.data.lines.filter((_, i) => i !== index))}>×</Button>
                                         </li>
                                     ))}
                                 </ul>
