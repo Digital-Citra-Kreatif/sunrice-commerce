@@ -15,7 +15,7 @@ test('what is typed in Adjust stock is what is saved', async ({ page, request },
     const dialog = page.getByRole('dialog');
     const quantity = page.locator('#adjust-quantity');
     const after = dialog.getByText('Stock after:').locator('strong');
-    const open = () => tap(page, page.getByRole('row').filter({ hasText: sku }).getByText(sku));
+    const open = () => tap(page, page.getByRole('row').filter({ hasText: sku }).getByRole('button', { name: /^Adjust stock of / }));
 
     await open();
     // Empty: nothing changes yet. A minus on its own isn't a number yet.
@@ -68,9 +68,11 @@ test('stock can be adjusted with the keyboard alone', async ({ page, request }, 
     const name = (await row.getByRole('link').innerText()).trim();
     await expect(row.getByRole('link')).toHaveAttribute('href', /\/entries\/\d+\/edit$/);
 
-    // Tab goes from the product's name to its menu.
+    // Tab goes from the product's name to its stock, which opens the same dialog, and to its menu.
     const menu = page.getByRole('button', { name: `Actions for ${name}` });
     await row.getByRole('link').focus();
+    await page.keyboard.press('Tab');
+    await expect(row.getByRole('button', { name: `Adjust stock of ${name}: 206` })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(menu).toBeFocused();
     await page.keyboard.press('Enter');
@@ -83,4 +85,20 @@ test('stock can be adjusted with the keyboard alone', async ({ page, request }, 
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(menu).toBeFocused();
     expect((await variant(request, sku)).stock).toBe(200);
+});
+
+test('a menu that closes slowly does not take what is typed in Adjust stock', async ({ page, request }, testInfo) => {
+    const sku = skuFor(testInfo);
+    await signInStaff(page, testInfo, 'stock');
+    await setVariant(request, sku, { stock: 206 });
+    await page.goto(`/admin/commerce/inventory?search=${sku}`);
+    await page.addStyleTag({ content: '[role="menu"][data-state="closed"] { animation-duration: 1500ms !important; }' });
+    await tap(page, page.getByRole('row').filter({ hasText: sku }).getByRole('button', { name: /^Actions for / }));
+    await page.getByRole('menuitem', { name: 'Adjust stock' }).press('Enter');
+    const quantity = page.locator('#adjust-quantity');
+    await quantity.focus();
+    await page.keyboard.type('-');
+    await expect(page.locator('[role="menu"]')).toHaveCount(0);
+    await page.keyboard.type('6');
+    await expect(quantity).toHaveValue('-6');
 });

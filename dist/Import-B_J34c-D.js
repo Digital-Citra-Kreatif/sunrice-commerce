@@ -1,5 +1,5 @@
-import { i as v, u as C, a as S, b as m, t as c, j as r, c as t, P, d as j, F as I, h as n, q as b } from "./main-BWrD2t8C.js";
-import { I as L } from "./InputError-D9p4sCMA.js";
+import { i as v, u as C, a as S, b as m, t as c, j as r, c as t, P, d as j, F as I, h as n, q as b } from "./main-DvbFJ4f3.js";
+import { I as L } from "./InputError-CNu2jDo9.js";
 const D = ["price", "compare_at_price", "cost"], F = (a) => ({ price: c("Price"), compare_at_price: c("Compare-at price"), cost: c("Cost"), stock: c("Stock"), weight: c("Weight (g)"), active: c("Active") })[a] ?? a, f = (a, l) => l === null || l === "" ? "—" : typeof l == "boolean" ? l ? c("Yes") : c("No") : typeof l == "number" ? D.includes(a) ? b(l) : n(l) : l;
 function O(a) {
   const { Button: l, Input: N, Label: x } = j, { useForm: w, router: k, Link: y } = v;

@@ -298,7 +298,8 @@ export function DataTable(props: DataTableProps) {
                                                     <DropdownMenuTrigger asChild>
                                                         <Button type="button" variant="ghost" size="icon" className="cm:size-8" aria-label={t('Actions for :title', { title: nameOf(row) })}><MoreHorizontalIcon /></Button>
                                                     </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
+                                                    {/* A dialog opened from the menu keeps the focus: taking it back, late, would select what is typed there. */}
+                                                    <DropdownMenuContent align="end" onCloseAutoFocus={(e: Event) => { if (document.querySelector('[role="dialog"][data-state="open"]')) e.preventDefault(); }}>
                                                         {menus[index]!.map((item) => item.href
                                                             ? <DropdownMenuItem key={item.label} asChild><Link href={item.href}>{item.label}</Link></DropdownMenuItem>
                                                             : <DropdownMenuItem key={item.label} onSelect={item.onSelect}>{item.label}</DropdownMenuItem>)}

@@ -37,6 +37,8 @@
 - In lists, the name opens the record; a click elsewhere in the row no longer does. In Inventory the
   stock number itself opens **Adjust stock**. The orders list starts without the Shipping column:
   switch it on under Columns. Columns someone already chose stay.
+- Inventory: on a slow computer, "-6" typed right after opening **Adjust stock** from a row's menu could
+  lose its minus and add 6. What is typed now stays.
 - Restoring and permanently deleting an order respect `Commerce::scopeAdminOrders()`, as its pages do.
 - Requires `sunrice/admin` 0.8.31 or later.
 
