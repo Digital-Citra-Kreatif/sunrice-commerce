@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Sunrice\Admin\Preferences\Preferences;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\PaymentConfirmationDetails;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
@@ -233,6 +234,7 @@ class OrdersController extends Controller
                 'shipping' => $order->shipping_method !== null ? ['label' => $order->shipping_method['label'] ?? '', 'cost' => $order->shipping_total] : null,
                 'discount' => $discount > 0 ? ['label' => '', 'amount' => $discount] : null,
                 'needs_shipping' => $order->needsShipping(),
+                'version' => FormVersion::of($this->itemValues($order)),
             ],
             'paymentMethods' => [],
             'canOverride' => $request->user()->can('commerce.orders.override-prices'),
@@ -252,9 +254,9 @@ class OrdersController extends Controller
             'shipping.label' => ['nullable', 'string', 'max:120'], 'shipping.cost' => ['nullable', 'integer', 'min:0'],
             'discount.label' => ['nullable', 'string', 'max:120'], 'discount.amount' => ['nullable', 'integer', 'min:0'], 'notify' => ['boolean'],
         ]);
-        $edit->handle($order, $data['lines'], isset($data['shipping']) ? ['label' => (string) ($data['shipping']['label'] ?? ''), 'cost' => (int) ($data['shipping']['cost'] ?? 0)] : null,
+        FormVersion::guard($request, "order-items:{$order->id}", fn (): array => $this->itemValues($order->fresh() ?? abort(404)), fn () => $edit->handle($order, $data['lines'], isset($data['shipping']) ? ['label' => (string) ($data['shipping']['label'] ?? ''), 'cost' => (int) ($data['shipping']['cost'] ?? 0)] : null,
             isset($data['discount']) ? ['label' => (string) ($data['discount']['label'] ?? ''), 'amount' => (int) ($data['discount']['amount'] ?? 0)] : null,
-            Actor::admin($request->user()), $request->user(), (bool) ($data['notify'] ?? false));
+            Actor::admin($request->user()), $request->user(), (bool) ($data['notify'] ?? false)));
 
         return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', 'Order saved.');
     }
@@ -280,6 +282,7 @@ class OrdersController extends Controller
                 'discount' => $discount > 0 ? ['label' => '', 'amount' => $discount] : null,
                 'needs_shipping' => $order->needsShipping(),
                 'valid_until' => StoreTime::local($order->quote_valid_until ?? now()->addDays((int) app(StoreSettings::class)->get('checkout.quote_valid_days', 14)))?->toDateString(),
+                'version' => FormVersion::of($this->itemValues($order)),
             ],
             'paymentMethods' => [],
             'canOverride' => true,
@@ -287,6 +290,21 @@ class OrdersController extends Controller
             'previewUrl' => route('sunrice.admin.commerce.orders.preview', ['order' => $order->id, 'quote' => 1], false),
             'submitUrl' => route('sunrice.admin.commerce.orders.quote.update', $order, false),
         ]);
+    }
+
+    /**
+     * What editing an order or a quote changes, as stored now: its lines, shipping, discount and how long a quote is valid.
+     *
+     * @return array<string, mixed>
+     */
+    protected function itemValues(Order $order): array
+    {
+        return [
+            'lines' => $order->items()->whereNull('parent_id')->orderBy('id')->get()->map(fn (OrderItem $i): array => $i->only(['id', 'variant_id', 'quantity', 'unit_price']))->all(),
+            'shipping' => $order->shipping_method !== null ? [$order->shipping_method['label'] ?? '', $order->shipping_total] : null,
+            'discount' => (int) $order->adjustments()->where('kind', 'discount')->sum('amount'),
+            'valid_until' => $order->quote_valid_until?->toIso8601String(),
+        ];
     }
 
     /** A line asked for without a price (the product has none): staff set one before sending the quote. */
@@ -306,11 +324,11 @@ class OrdersController extends Controller
             'discount.label' => ['nullable', 'string', 'max:120'], 'discount.amount' => ['nullable', 'integer', 'min:0'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:'.StoreTime::today()], 'send' => ['boolean'],
         ]);
-        $respond->handle($order, $data['lines'],
+        FormVersion::guard($request, "order-items:{$order->id}", fn (): array => $this->itemValues($order->fresh() ?? abort(404)), fn () => $respond->handle($order, $data['lines'],
             ! empty($data['shipping']['label']) ? ['label' => (string) $data['shipping']['label'], 'cost' => (int) ($data['shipping']['cost'] ?? 0)] : null,
             ($data['discount']['amount'] ?? 0) > 0 ? ['label' => (string) ($data['discount']['label'] ?? ''), 'amount' => (int) $data['discount']['amount']] : null,
             isset($data['valid_until']) ? StoreTime::endOfDay((string) $data['valid_until']) : null,
-            Actor::admin($request->user()), $request->user(), (bool) ($data['send'] ?? true));
+            Actor::admin($request->user()), $request->user(), (bool) ($data['send'] ?? true)));
 
         return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', ($data['send'] ?? true) ? 'Quote sent to the customer.' : 'Quote saved.');
     }
@@ -560,17 +578,24 @@ class OrdersController extends Controller
     {
         $this->guard();
         $this->authorize('commerce.orders.edit');
+
+        return $this->page('Commerce/Shared/SchemaForm', [
+            'title' => __('Addresses of :number', ['number' => $order->displayNumber()]),
+            'form' => SchemaForm::make($this->addressFields($order), $this->addressValues($order))->action(route('sunrice.admin.commerce.orders.addresses', $order, false), 'put'),
+            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Orders', 'href' => 'commerce/orders'], ['label' => $order->displayNumber(), 'href' => "commerce/orders/{$order->id}"]],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    protected function addressValues(Order $order): array
+    {
         $values = [];
         foreach (['shipping_address', 'billing_address'] as $key) {
             $a = (array) $order->{$key};
             $values[$key] = [...$a, 'region' => array_intersect_key($a, array_flip(['country', 'province_code', 'city_code', 'district_code', 'village_code']))];
         }
 
-        return $this->page('Commerce/Shared/SchemaForm', [
-            'title' => __('Addresses of :number', ['number' => $order->displayNumber()]),
-            'form' => SchemaForm::make($this->addressFields($order), $values)->action(route('sunrice.admin.commerce.orders.addresses', $order, false), 'put'),
-            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Orders', 'href' => 'commerce/orders'], ['label' => $order->displayNumber(), 'href' => "commerce/orders/{$order->id}"]],
-        ]);
+        return $values;
     }
 
     public function addresses(Request $request, Order $order, UpdateOrderAddresses $update): RedirectResponse
@@ -587,11 +612,13 @@ class OrdersController extends Controller
 
             return [...$address, ...$region];
         };
-        try {
-            $update->handle($order, $flatten($values['shipping_address'] ?? null), $flatten($values['billing_address'] ?? null), Actor::admin($request->user()));
-        } catch (ValidationException $e) {
-            throw SchemaForm::prefixed($e);
-        }
+        FormVersion::guard($request, "order-addresses:{$order->id}", fn (): array => $this->addressValues($order->fresh() ?? abort(404)), function () use ($update, $order, $flatten, $values, $request): void {
+            try {
+                $update->handle($order, $flatten($values['shipping_address'] ?? null), $flatten($values['billing_address'] ?? null), Actor::admin($request->user()));
+            } catch (ValidationException $e) {
+                throw SchemaForm::prefixed($e);
+            }
+        });
 
         return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', 'Addresses saved.');
     }

@@ -1,6 +1,5 @@
-import { R as y, i as U, t, j as n, c as z, b as e, a as m, B as J, S as $, D as Q, g as D, F as R, e as Y, o as X, d as Z, u as ee, P as te, q as re } from "./main-YsXNeseV.js";
-import { D as ce, t as ne } from "./DataTable-DaNUiNjI.js";
-import { u as I } from "./ConfirmDialog-BYV5NemD.js";
+import { R as y, f as F, i as U, t, j as n, c as z, b as e, a as m, H as J, S as $, I as Q, k as T, F as R, h as Y, v as X, d as Z, u as ee, P as te, w as re } from "./main-L0lbGzb1.js";
+import { D as ce, t as ne } from "./DataTable-CTfzewra.js";
 const ae = ["codes", "flash", "errors"];
 function se({ codes: c }) {
   const {
@@ -16,19 +15,19 @@ function se({ codes: c }) {
     DropdownMenuTrigger: b,
     DropdownMenuContent: s,
     DropdownMenuItem: f
-  } = z, [N, S] = y.useState("100"), [C, w] = y.useState(c.prefix ?? ""), [a, T] = y.useState(!1), [L, P] = I(), { router: k, Link: v } = U, M = c.total - c.used, F = (r) => {
-    r.preventDefault(), T(!0), k.post(m(c.generateUrl), { count: Number(N), prefix: C }, { preserveScroll: !0, onFinish: () => T(!1) });
+  } = z, [N, S] = y.useState("100"), [C, w] = y.useState(c.prefix ?? ""), [a, D] = y.useState(!1), [L, I] = F(), { router: k, Link: v } = U, M = c.total - c.used, P = (r) => {
+    r.preventDefault(), D(!0), k.post(m(c.generateUrl), { count: Number(N), prefix: C }, { preserveScroll: !0, onFinish: () => D(!1) });
   }, A = () => {
     const r = new URLSearchParams(), B = ne(c.meta);
     typeof B.search == "string" && r.set("search", B.search);
     for (const [G, K] of Object.entries(B.filters ?? {})) r.set(`filters[${G}]`, K);
-    const j = r.toString();
-    window.location.href = m(c.exportUrl) + (j ? `?${j}` : "");
+    const H = r.toString();
+    window.location.href = m(c.exportUrl) + (H ? `?${H}` : "");
   }, V = async (r) => {
     try {
-      await navigator.clipboard.writeText(r), D.success(t("Copied :code.", { code: r }));
+      await navigator.clipboard.writeText(r), T.success(t("Copied :code.", { code: r }));
     } catch {
-      D.error(t("Couldn’t copy. Select the code and copy it by hand."));
+      T.error(t("Couldn’t copy. Select the code and copy it by hand."));
     }
   }, W = (r) => k.patch(m(`${c.codeUrl}/${r.id}`), { disabled: !r.disabled }, { preserveScroll: !0, preserveState: !0 }), _ = async (r) => {
     await L({ title: t("Delete code :code?", { code: r.code }), description: t("It stops working and leaves this list."), confirmLabel: t("Delete"), destructive: !0 }) && k.delete(m(`${c.codeUrl}/${r.id}`), { preserveScroll: !0, preserveState: !0 });
@@ -96,7 +95,7 @@ function se({ codes: c }) {
       /* @__PURE__ */ e(u, { children: c.total > 0 ? c.enabled ? t("Each works once; only these codes apply.") : t("Each works once. They apply only while “Single-use codes” is chosen.") : t("Make a batch of unique codes, for example one per email or WhatsApp contact. Each works once.") })
     ] }),
     /* @__PURE__ */ n(x, { className: "cm:grid cm:gap-6", children: [
-      /* @__PURE__ */ n("form", { onSubmit: F, className: "cm:flex cm:flex-wrap cm:items-end cm:gap-3", "aria-label": t("Generate codes"), children: [
+      /* @__PURE__ */ n("form", { onSubmit: P, className: "cm:flex cm:flex-wrap cm:items-end cm:gap-3", "aria-label": t("Generate codes"), children: [
         /* @__PURE__ */ n("div", { className: "cm:grid cm:gap-1.5", children: [
           /* @__PURE__ */ e(p, { htmlFor: "voucher-codes-count", children: t("How many") }),
           /* @__PURE__ */ e(g, { id: "voucher-codes-count", type: "number", min: 1, max: c.max, value: N, onChange: (r) => S(r.target.value), className: "cm:w-28" })
@@ -136,19 +135,19 @@ function se({ codes: c }) {
         c.used > 0 && /* @__PURE__ */ e("p", { id: "voucher-codes-used-note", className: "cm:text-sm cm:text-muted-foreground", children: t("Used codes can’t be deleted: they belong to their orders and reports. Switch them off instead.") })
       ] })
     ] }),
-    P
+    I
   ] });
 }
 function ie({ webhook: c }) {
-  const { Button: i, Card: o, CardContent: l, CardDescription: u, CardHeader: x, CardTitle: d, Input: g } = z, { ending: p, unseen: h, url: b, renew_url: s } = c.secret, [f, N] = y.useState(null), [S, C] = y.useState(!1), [w, a] = I(), T = y.useRef(!1), L = (v, M) => (C(!0), X(m(v), { method: "POST" }).then((F) => N(F.secret), () => {
-    D.error(M);
+  const { Button: i, Card: o, CardContent: l, CardDescription: u, CardHeader: x, CardTitle: d, Input: g } = z, { ending: p, unseen: h, url: b, renew_url: s } = c.secret, [f, N] = y.useState(null), [S, C] = y.useState(!1), [w, a] = F(), D = y.useRef(!1), L = (v, M) => (C(!0), X(m(v), { method: "POST" }).then((P) => N(P.secret), () => {
+    T.error(M);
   }).finally(() => {
     C(!1), U.router.reload({ only: ["webhook"] });
   }));
   y.useEffect(() => {
-    !h || T.current || (T.current = !0, L(b, t("The signing secret couldn't be shown. Renew it to get one you can copy.")));
+    !h || D.current || (D.current = !0, L(b, t("The signing secret couldn't be shown. Renew it to get one you can copy.")));
   }, []);
-  const P = async () => {
+  const I = async () => {
     await w({
       title: t("Are you sure?"),
       description: t("Renew the signing secret? The receiving site needs the new one: until it has it, it can't check what the store sends."),
@@ -157,11 +156,11 @@ function ie({ webhook: c }) {
     }) && L(s, t("The signing secret couldn't be renewed. Try again."));
   }, k = () => {
     const v = () => {
-      D.error(t("Copying failed: select the text and copy it yourself."));
+      T.error(t("Copying failed: select the text and copy it yourself."));
     };
     if (!navigator.clipboard) return v();
     navigator.clipboard.writeText(f ?? "").then(() => {
-      D.success(t("Copied."));
+      T.success(t("Copied."));
     }, v);
   };
   return /* @__PURE__ */ n(R, { children: [
@@ -185,7 +184,7 @@ function ie({ webhook: c }) {
           p
         ] }),
         /* @__PURE__ */ e(i, { type: "button", variant: "outline", className: "cm:ml-auto", disabled: S, onClick: () => {
-          P();
+          I();
         }, children: t("Renew") })
       ] }) })
     ] })
@@ -214,11 +213,11 @@ function oe({ webhook: c }) {
     ] }) })
   ] });
 }
-const H = "commerce-schema-form";
-function fe({ title: c, description: i, copy: o, status: l, form: u, breadcrumbs: x = [], deleteUrl: d, deleteConfirm: g, codes: p, webhook: h, actions: b = [] }) {
+const j = "commerce-schema-form";
+function he({ title: c, description: i, copy: o, status: l, form: u, breadcrumbs: x = [], deleteUrl: d, deleteConfirm: g, codes: p, webhook: h, actions: b = [] }) {
   const { Button: s } = z;
   Z(), ee([...x.map((a) => ({ ...a, href: a.href ? m(a.href) : void 0 })), { label: c }]);
-  const [f, N] = y.useState(!1), [S, C] = I(), w = [...x].reverse().find((a) => a.href && a.href !== "commerce");
+  const [f, N] = y.useState(!1), [S, C] = F(), w = [...x].reverse().find((a) => a.href && a.href !== "commerce");
   return /* @__PURE__ */ n("div", { className: "cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(
       te,
@@ -260,11 +259,11 @@ function fe({ title: c, description: i, copy: o, status: l, form: u, breadcrumbs
             }
           )
         ] }) : void 0,
-        primary: /* @__PURE__ */ e(s, { type: "submit", form: H, disabled: f, children: u.submitLabel })
+        primary: /* @__PURE__ */ e(s, { type: "submit", form: j, disabled: f, children: u.submitLabel })
       }
     ),
     h ? /* @__PURE__ */ e(ie, { webhook: h }, h.secret.url) : null,
-    /* @__PURE__ */ e(re, { form: u, id: H, onProcessing: N, storageKey: `commerce:form:${u.action.replace(/\/\d+/g, "")}` }, `${u.method}:${u.action}`),
+    /* @__PURE__ */ e(re, { form: u, id: j, onProcessing: N, storageKey: `commerce:form:${u.action.replace(/\/\d+/g, "")}` }, `${u.method}:${u.action}`),
     p ? /* @__PURE__ */ e(se, { codes: p }) : null,
     h ? /* @__PURE__ */ e(oe, { webhook: h }) : null,
     C
@@ -288,7 +287,7 @@ function de({ text: c, label: i }) {
       onClick: () => {
         navigator.clipboard && navigator.clipboard.writeText(c).then(() => {
           l(!0), window.setTimeout(() => l(!1), 1500);
-        }, () => D.error(t("Copy failed.")));
+        }, () => T.error(t("Copy failed.")));
       },
       "aria-label": `${i}: ${c}`,
       title: i,
@@ -305,5 +304,5 @@ function de({ text: c, label: i }) {
   );
 }
 export {
-  fe as default
+  he as default
 };

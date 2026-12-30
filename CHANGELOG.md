@@ -6,6 +6,12 @@
   adjusted with the keyboard, and the product's name opens the product.
 - Tick boxes, Remove, Move up/down, and the quantity, price and SKU boxes in tables have the name
   of what they act on for screen readers.
+- Two people editing the same order, quote, voucher, settings page or any other Commerce form no
+  longer overwrite each other: the later save is refused, what was typed stays, and the page offers
+  **Load theirs** or **Save mine anyway**. Changes the form doesn't show, and saves by the API,
+  MCP tools and imports, are not affected.
+- Saving an order, quote or campaign right after typing always shows why it was refused ("Not
+  enough stock…"); the live totals no longer swallow the message.
 
 ## 0.6.155 (2026-12-30)
 

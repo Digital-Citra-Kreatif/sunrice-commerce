@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Settings\Actions\SaveStoreSettings;
 use Sunrice\Commerce\Settings\SettingsRegistry;
@@ -32,7 +33,7 @@ class SettingsController extends Controller
     public function show(Request $request, string $section, SettingsRegistry $registry, StoreSettings $settings): Response
     {
         $definition = $this->section($request, $registry, $section);
-        $form = SchemaForm::make($definition->fields(), $settings->section($section))
+        $form = SchemaForm::make($definition->fields(), $this->values($definition, $settings))
             ->action(route('sunrice.admin.commerce.settings.update', $section, false), 'put');
 
         return $this->page($definition->page ?? 'Commerce/Settings/Section', [
@@ -52,14 +53,28 @@ class SettingsController extends Controller
 
     public function update(Request $request, string $section, SettingsRegistry $registry, SaveStoreSettings $save): RedirectResponse
     {
-        $this->section($request, $registry, $section);
-        try {
-            $save->handle($section, (array) $request->input('values', []));
-        } catch (ValidationException $e) {
-            throw SchemaForm::prefixed($e);
-        }
+        $definition = $this->section($request, $registry, $section);
+        FormVersion::guard($request, 'settings', fn (): array => $this->values($definition, app(StoreSettings::class)), function () use ($save, $section, $request): void {
+            try {
+                $save->handle($section, (array) $request->input('values', []));
+            } catch (ValidationException $e) {
+                throw SchemaForm::prefixed($e);
+            }
+        });
 
         return back()->with('success', 'Settings saved.');
+    }
+
+    /**
+     * What the section's form shows, as stored now.
+     *
+     * @return array<string, mixed>
+     */
+    protected function values(SettingsSection $section, StoreSettings $settings): array
+    {
+        $settings->flush();
+
+        return array_intersect_key($settings->section($section->key), array_flip(array_column($section->fields(), 'handle')));
     }
 
     protected function section(Request $request, SettingsRegistry $registry, string $key): SettingsSection

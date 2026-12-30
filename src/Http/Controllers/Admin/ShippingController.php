@@ -8,9 +8,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Regions\Countries;
 use Sunrice\Commerce\Regions\Region;
+use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Shipping\Contracts\ShippingMethodType;
 use Sunrice\Commerce\Shipping\Couriers;
 use Sunrice\Commerce\Shipping\Models\ShippingMethod;
@@ -75,14 +77,12 @@ class ShippingController extends Controller
     public function editCouriers(Request $request, Couriers $couriers): Response
     {
         $this->guard();
-        $rows = array_map(fn ($key, $c) => ['key' => $key, 'name' => $c['name'], 'tracking_url' => $c['tracking_url'], 'active' => $c['active']],
-            array_keys($couriers->all()), $couriers->all());
 
         return $this->page('Commerce/Settings/Section', [
             'section' => ['key' => 'shipping', 'label' => 'Courier'],
             'parent' => ['label' => 'Shipping', 'href' => 'commerce/settings/shipping'],
             'sections' => SettingsController::menu($request->user()),
-            'form' => SchemaForm::make($this->courierFields(), ['couriers' => $rows])
+            'form' => SchemaForm::make($this->courierFields(), $this->courierValues($couriers))
                 ->action(route('sunrice.admin.commerce.settings.shipping.couriers.update', [], false), 'put'),
         ]);
     }
@@ -96,10 +96,19 @@ class ShippingController extends Controller
             }
         };
         $values = SchemaForm::make($this->courierFields())->validate((array) $request->input('values', []), ['couriers.*.tracking_url' => [$trackingUrl]]);
-        $couriers->save(array_values((array) ($values['couriers'] ?? [])));
+        FormVersion::guard($request, 'settings', fn (): array => $this->courierValues($couriers), fn () => $couriers->save(array_values((array) ($values['couriers'] ?? []))));
         app(ActivityRecorder::class)->record('updated', 'Courier presets', [], 'store_setting');
 
         return redirect()->route('sunrice.admin.commerce.settings.shipping')->with('success', 'Courier presets saved.');
+    }
+
+    /** @return array{couriers: list<array<string, mixed>>} */
+    protected function courierValues(Couriers $couriers): array
+    {
+        app(StoreSettings::class)->flush();
+        $all = $couriers->all();
+
+        return ['couriers' => array_map(fn ($key, $c) => ['key' => $key, 'name' => $c['name'], 'tracking_url' => $c['tracking_url'], 'active' => $c['active']], array_keys($all), $all)];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -144,6 +153,13 @@ class ShippingController extends Controller
     public function editZone(ShippingZone $zone): Response
     {
         $this->guard();
+
+        return $this->zoneForm($zone, $this->zoneValues($zone));
+    }
+
+    /** @return array<string, mixed> */
+    protected function zoneValues(ShippingZone $zone): array
+    {
         $regions = $zone->regions->map(function ($r) {
             $value = ['country' => $r->country];
             if ($r->region_code !== null) {
@@ -161,17 +177,17 @@ class ShippingController extends Controller
             return ['region' => $value];
         })->all();
 
-        return $this->zoneForm($zone, ['name' => $zone->name, 'everywhere_else' => $zone->everywhere_else, 'regions' => $regions]);
+        return ['name' => $zone->name, 'everywhere_else' => $zone->everywhere_else, 'regions' => $regions];
     }
 
     public function updateZone(Request $request, ShippingZone $zone): RedirectResponse
     {
         $this->guard();
         $values = SchemaForm::make($this->zoneFields())->validate((array) $request->input('values', []));
-        DB::transaction(function () use ($zone, $values): void {
+        FormVersion::guard($request, "shipping-zone:{$zone->id}", fn (): array => $this->zoneValues($zone->fresh() ?? abort(404)), fn () => DB::transaction(function () use ($zone, $values): void {
             $zone->update(['name' => $values['name'], 'everywhere_else' => (bool) $values['everywhere_else']]);
             $this->syncRegions($zone, $values);
-        });
+        }));
         app(ActivityRecorder::class)->record('updated', "Shipping zone: {$zone->name}", [], 'store_setting');
 
         return redirect()->route('sunrice.admin.commerce.settings.shipping')->with('success', 'Zone saved.');
@@ -215,11 +231,17 @@ class ShippingController extends Controller
         $this->guard();
         $type = $this->type($types, $method->type);
 
-        return $this->methodForm($method->zone, $type, $method, [
+        return $this->methodForm($method->zone, $type, $method, $this->methodValues($method));
+    }
+
+    /** @return array<string, mixed> */
+    protected function methodValues(ShippingMethod $method): array
+    {
+        return [
             'title' => $method->title, 'etd' => $method->etd, 'active' => $method->active,
             'min_subtotal' => $method->setting('min_subtotal'), 'max_subtotal' => $method->setting('max_subtotal'), 'max_weight' => $method->setting('max_weight'),
             'settings' => array_diff_key((array) $method->settings, array_flip(['min_subtotal', 'max_subtotal', 'max_weight'])),
-        ]);
+        ];
     }
 
     public function updateMethod(Request $request, ShippingMethod $method, ShippingTypes $types): RedirectResponse
@@ -227,7 +249,8 @@ class ShippingController extends Controller
         $this->guard();
         $type = $this->type($types, $method->type);
         $values = SchemaForm::make($this->methodFields($type))->validate((array) $request->input('values', []), $this->prefixRules($type));
-        $method->update($this->methodAttributes($values, $type));
+        FormVersion::guard($request, "shipping-method:{$method->id}", fn (): array => $this->methodValues($method->fresh() ?? abort(404)),
+            fn () => $method->update($this->methodAttributes($values, $type)));
         app(ActivityRecorder::class)->record('updated', "Shipping method: {$method->titleFor()}", [], 'store_setting');
 
         return redirect()->route('sunrice.admin.commerce.settings.shipping')->with('success', 'Method saved.');

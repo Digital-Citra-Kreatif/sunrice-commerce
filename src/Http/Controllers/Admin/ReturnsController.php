@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -82,7 +83,7 @@ class ReturnsController extends Controller
                 ['handle' => 'status', 'type' => 'select', 'label' => 'Status', 'required' => true, 'instructions' => 'A change of status is emailed to the customer with the note.',
                     'config' => ['options' => array_map(fn (string $s) => ['value' => $s, 'label' => self::label($s)], $return->allowedStatuses())]],
                 ['handle' => 'note', 'type' => 'textarea', 'label' => 'Note to the customer', 'instructions' => 'Where to send the items, why it was declined…', 'validation' => ['max:2000']],
-            ], ['status' => $return->status, 'note' => $return->note])->action(route('sunrice.admin.commerce.returns.update', $return, false), 'put'),
+            ], $return->only(['status', 'note']))->action(route('sunrice.admin.commerce.returns.update', $return, false), 'put'),
             'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Returns', 'href' => 'commerce/returns'], ['label' => $return->order->displayNumber(), 'href' => "commerce/orders/{$return->order_id}"]],
         ]);
     }
@@ -94,7 +95,8 @@ class ReturnsController extends Controller
             'values.status' => ['required', Rule::in(ReturnRequest::STATUSES)],
             'values.note' => ['nullable', 'string', 'max:2000'],
         ]);
-        $update->handle($return, $data['values']['status'], $data['values']['note'] ?? null, Actor::admin($request->user()));
+        FormVersion::guard($request, "return:{$return->id}", fn (): array => ($return->fresh() ?? abort(404))->only(['status', 'note']),
+            fn () => $update->handle($return, $data['values']['status'], $data['values']['note'] ?? null, Actor::admin($request->user())));
 
         return back()->with('success', 'Return saved.');
     }

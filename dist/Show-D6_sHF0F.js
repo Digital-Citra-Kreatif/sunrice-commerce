@@ -1,20 +1,19 @@
-import { i as O, d as ce, u as ne, a as h, t, R as le, j as r, b as e, P as me, S as d, f as x, F, K as y, p as se, s as de, C as oe, A as N, c as Z, e as M, g as he } from "./main-YsXNeseV.js";
-import { u as pe } from "./ConfirmDialog-BYV5NemD.js";
-function ue(i, l = {}) {
+import { i as G, d as le, u as se, a as h, t, e as me, R as de, f as oe, j as r, b as e, P as he, S as d, g as x, F as A, K as y, p as pe, s as ue, C as ge, A as N, c as H, h as E, k as fe } from "./main-L0lbGzb1.js";
+function xe(i, l = {}) {
   if (!i) return "—";
   const c = new Date(i);
   if (Number.isNaN(c.getTime())) return "—";
-  const p = G(l.now ?? /* @__PURE__ */ new Date(), l.timeZone) - G(c, l.timeZone);
+  const p = W(l.now ?? /* @__PURE__ */ new Date(), l.timeZone) - W(c, l.timeZone);
   let u;
   try {
     u = new Intl.RelativeTimeFormat(l.locale, { numeric: "auto" });
   } catch {
     u = new Intl.RelativeTimeFormat(void 0, { numeric: "auto" });
   }
-  const m = Math.max(0, p);
-  return m < 7 ? u.format(-m, "day") : m < 30 ? u.format(-Math.floor(m / 7), "week") : m < 365 ? u.format(-Math.floor(m / 30), "month") : u.format(-Math.floor(m / 365), "year");
+  const s = Math.max(0, p);
+  return s < 7 ? u.format(-s, "day") : s < 30 ? u.format(-Math.floor(s / 7), "week") : s < 365 ? u.format(-Math.floor(s / 30), "month") : u.format(-Math.floor(s / 365), "year");
 }
-function G(i, l) {
+function W(i, l) {
   let c;
   try {
     c = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: l, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(i).map((p) => [p.type, p.value]));
@@ -23,97 +22,97 @@ function G(i, l) {
   }
   return Math.round(Date.UTC(Number(c.year), Number(c.month) - 1, Number(c.day)) / 864e5);
 }
-const k = (i) => i.toLocaleString("id-ID"), ge = (i) => ({
+const k = (i) => i.toLocaleString("id-ID"), Ne = (i) => ({
   password: t("password"),
   code: t("emailed code"),
   google: t("Google"),
   registration: t("registration"),
   verification: t("email link")
 })[i ?? ""] ?? i ?? "";
-function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, orders: m, loyalty: s, saved: o, collapsed: W, can: g }) {
+function we({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, orders: s, loyalty: m, saved: o, collapsed: J, can: g }) {
   const {
     Button: _,
-    Input: A,
+    Input: P,
     Label: C,
-    Textarea: K,
-    Switch: J,
-    Checkbox: Q,
-    Table: X,
-    TableHeader: Y,
-    TableBody: ee,
-    TableRow: P,
+    Textarea: Q,
+    Switch: X,
+    Checkbox: Y,
+    Table: ee,
+    TableHeader: te,
+    TableBody: ae,
+    TableRow: $,
     TableHead: b,
     TableCell: v
-  } = Z, te = Z.useUnsavedChanges, { Link: w, router: $ } = O;
-  ce();
-  const B = i.name || i.email;
-  ne([{ label: t("Shop"), href: h("commerce") }, { label: t("Customers"), href: h("commerce/customers") }, { label: B }]);
-  const E = `commerce/customers/${i.id}`, n = O.useForm({ name: i.name ?? "", phone: i.phone ?? "", note: i.note ?? "", accepts_marketing: i.accepts_marketing, roles: c?.roles ?? [] }), S = le.useRef(!1), R = () => {
-    S.current || (S.current = !0, n.put(h(E), { preserveScroll: !0, onFinish: () => {
-      S.current = !1;
+  } = H, re = H.useUnsavedChanges, { Link: w, router: B } = G;
+  le();
+  const R = i.name || i.email;
+  se([{ label: t("Shop"), href: h("commerce") }, { label: t("Customers"), href: h("commerce/customers") }, { label: R }]);
+  const I = `commerce/customers/${i.id}`, z = { name: i.name ?? "", phone: i.phone ?? "", note: i.note ?? "", accepts_marketing: i.accepts_marketing, roles: c?.roles ?? [] }, n = G.useForm(z), D = me(n, z, i.version, (a) => a.customer?.version), T = de.useRef(!1), L = () => {
+    T.current || (T.current = !0, n.transform((a) => ({ ...a, version: D.version() })), n.put(h(I), { preserveScroll: !0, onSuccess: D.saved, onError: D.refused, onFinish: () => {
+      T.current = !1;
     } }));
   };
-  te(n.isDirty, R);
-  const [T, ae] = pe(), L = (a) => $.post(h(`${E}/${a}`), {}, { preserveScroll: !0 }), I = i.name ? `${i.name} (${i.email})` : i.email, z = async () => {
-    await T({ title: t("Are you sure?"), description: t("Email :customer a link to choose a new password?", { customer: I }), confirmLabel: t("Send the link") }) && L("password-reset");
-  }, V = async () => {
-    await T({ title: t("Are you sure?"), description: t("Mark the email of :customer as verified? Only do this when you know the address is theirs: the welcome email goes there, and past orders made with it join their account.", { customer: I }), confirmLabel: t("Mark email verified") }) && L("verify");
-  }, U = (a) => {
-    navigator.clipboard?.writeText(a).then(() => he.success(t("Copied")));
-  }, D = (a) => u?.[a] ?? a, q = (c?.roles ?? []).filter((a) => p.includes(a)), re = [
-    ...m && m.total > 0 ? [{ label: t("View all orders"), href: h(m.url) }] : [],
-    ...s ? [{ label: t("Adjust points"), href: h(s.url) }] : [],
-    ...c && g.edit ? [{ label: t("Send a password reset link"), onSelect: z }] : [],
-    ...c && g.edit && !c.email_verified ? [{ label: t("Mark email verified"), onSelect: V }] : [],
+  re(n.isDirty, L);
+  const [F, ie] = oe(), M = (a) => B.post(h(`${I}/${a}`), {}, { preserveScroll: !0 }), V = i.name ? `${i.name} (${i.email})` : i.email, U = async () => {
+    await F({ title: t("Are you sure?"), description: t("Email :customer a link to choose a new password?", { customer: V }), confirmLabel: t("Send the link") }) && M("password-reset");
+  }, q = async () => {
+    await F({ title: t("Are you sure?"), description: t("Mark the email of :customer as verified? Only do this when you know the address is theirs: the welcome email goes there, and past orders made with it join their account.", { customer: V }), confirmLabel: t("Mark email verified") }) && M("verify");
+  }, O = (a) => {
+    navigator.clipboard?.writeText(a).then(() => fe.success(t("Copied")));
+  }, j = (a) => u?.[a] ?? a, Z = (c?.roles ?? []).filter((a) => p.includes(a)), ce = [
+    ...s && s.total > 0 ? [{ label: t("View all orders"), href: h(s.url) }] : [],
+    ...m ? [{ label: t("Adjust points"), href: h(m.url) }] : [],
+    ...c && g.edit ? [{ label: t("Send a password reset link"), onSelect: U }] : [],
+    ...c && g.edit && !c.email_verified ? [{ label: t("Mark email verified"), onSelect: q }] : [],
     ...g.delete && !i.anonymized ? [{ label: t("Remove personal data…"), destructive: !0, group: t("Delete"), onSelect: async () => {
-      await T({ title: t("Remove this customer's personal data?"), description: t("Name, email, phone and addresses are deleted; orders keep their amounts. This can't be undone."), confirmLabel: t("Remove for good"), destructive: !0 }) && L("anonymize");
+      await F({ title: t("Remove this customer's personal data?"), description: t("Name, email, phone and addresses are deleted; orders keep their amounts. This can't be undone."), confirmLabel: t("Remove for good"), destructive: !0 }) && M("anonymize");
     } }] : []
   ];
   return /* @__PURE__ */ r("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(
-      me,
+      he,
       {
-        title: B,
+        title: R,
         back: { href: h("commerce/customers"), label: t("Back to customers") },
         description: /* @__PURE__ */ r("span", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-x-1.5 cm:gap-y-0.5", children: [
-          /* @__PURE__ */ e(H, { href: `mailto:${i.email}`, text: i.email, onCopy: U, copyLabel: t("Copy email") }),
-          i.phone && /* @__PURE__ */ r(F, { children: [
+          /* @__PURE__ */ e(K, { href: `mailto:${i.email}`, text: i.email, onCopy: O, copyLabel: t("Copy email") }),
+          i.phone && /* @__PURE__ */ r(A, { children: [
             /* @__PURE__ */ e("span", { "aria-hidden": "true", children: "·" }),
-            /* @__PURE__ */ e(H, { href: `https://wa.me/${i.phone.replace(/\D/g, "")}`, text: i.phone, external: !0, onCopy: U, copyLabel: t("Copy phone") })
+            /* @__PURE__ */ e(K, { href: `https://wa.me/${i.phone.replace(/\D/g, "")}`, text: i.phone, external: !0, onCopy: O, copyLabel: t("Copy phone") })
           ] })
         ] }),
-        menu: re,
+        menu: ce,
         children: /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:gap-1.5", children: [
           i.anonymized && /* @__PURE__ */ e(d, { tone: "neutral", children: t("Personal data removed") }),
           c ? /* @__PURE__ */ e(d, { tone: "ok", children: t("Registered") }) : /* @__PURE__ */ e(d, { children: t("No account yet") }),
           c && (c.email_verified ? /* @__PURE__ */ e(d, { tone: "info", children: t("Email verified") }) : /* @__PURE__ */ e(d, { tone: "warning", children: t("Email not verified") })),
-          q.map((a) => /* @__PURE__ */ e(d, { children: D(a) }, a)),
+          Z.map((a) => /* @__PURE__ */ e(d, { children: j(a) }, a)),
           i.accepts_marketing && /* @__PURE__ */ e(d, { children: t("Accepts marketing") }),
           i.deletion_requested_at && /* @__PURE__ */ e(d, { tone: "warning", children: t("Deletion requested :date", { date: x(i.deletion_requested_at) }) })
         ] })
       }
     ),
-    /* @__PURE__ */ r("div", { className: `cm:grid cm:grid-cols-2 cm:gap-4 cm:sm:grid-cols-3 ${s ? "cm:xl:grid-cols-5" : "cm:xl:grid-cols-4"}`, "data-customer-stats": !0, children: [
+    /* @__PURE__ */ r("div", { className: `cm:grid cm:grid-cols-2 cm:gap-4 cm:sm:grid-cols-3 ${m ? "cm:xl:grid-cols-5" : "cm:xl:grid-cols-4"}`, "data-customer-stats": !0, children: [
       /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "orders", label: t("Orders"), value: k(l.orders), hint: l.has_cancelled ? t("excl. cancelled") : void 0 } }),
       /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "spent", label: t("Total spent"), value: l.spent, hint: l.has_cancelled ? t("excl. cancelled") : void 0 } }),
       /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "average", label: t("Average order"), value: l.average ?? "—" } }),
-      /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "last", label: t("Last order"), value: l.last_order_at ? ue(l.last_order_at, { timeZone: de(), locale: se() }) : "—", hint: l.last_order_at ? x(l.last_order_at) : void 0 } }),
-      s && /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "points", label: t("Points"), value: k(s.balance), hint: s.value, href: s.url } })
+      /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "last", label: t("Last order"), value: l.last_order_at ? xe(l.last_order_at, { timeZone: ue(), locale: pe() }) : "—", hint: l.last_order_at ? x(l.last_order_at) : void 0 } }),
+      m && /* @__PURE__ */ e(y, { compact: !0, kpi: { key: "points", label: t("Points"), value: k(m.balance), hint: m.value, href: m.url } })
     ] }),
-    /* @__PURE__ */ e(oe, { page: "customers", initial: W, children: /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
+    /* @__PURE__ */ e(ge, { page: "customers", initial: J, children: /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]", children: [
       /* @__PURE__ */ r("div", { className: "cm:grid cm:min-w-0 cm:content-start cm:gap-6", children: [
-        m && /* @__PURE__ */ e(
+        s && /* @__PURE__ */ e(
           N,
           {
             id: "orders",
             collapsible: !0,
             title: t("Orders"),
-            summary: m.total > 0 ? t(":count orders", { count: m.total }) : t("None yet"),
+            summary: s.total > 0 ? t(":count orders", { count: s.total }) : t("None yet"),
             contentClassName: "cm:px-0 cm:pb-0",
-            actions: m.total > 0 ? /* @__PURE__ */ e(_, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(w, { href: h(m.url), children: t("View all") }) }) : void 0,
-            children: m.rows.length === 0 ? /* @__PURE__ */ e("p", { className: "cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground", children: t("No orders yet.") }) : /* @__PURE__ */ r(F, { children: [
-              /* @__PURE__ */ e("div", { className: "cm:overflow-x-auto cm:border-t", children: /* @__PURE__ */ r(X, { children: [
-                /* @__PURE__ */ e(Y, { className: "cm:bg-muted/60", children: /* @__PURE__ */ r(P, { className: "cm:hover:bg-transparent", children: [
+            actions: s.total > 0 ? /* @__PURE__ */ e(_, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(w, { href: h(s.url), children: t("View all") }) }) : void 0,
+            children: s.rows.length === 0 ? /* @__PURE__ */ e("p", { className: "cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground", children: t("No orders yet.") }) : /* @__PURE__ */ r(A, { children: [
+              /* @__PURE__ */ e("div", { className: "cm:overflow-x-auto cm:border-t", children: /* @__PURE__ */ r(ee, { children: [
+                /* @__PURE__ */ e(te, { className: "cm:bg-muted/60", children: /* @__PURE__ */ r($, { className: "cm:hover:bg-transparent", children: [
                   /* @__PURE__ */ e(b, { className: "cm:pl-6", children: t("Order") }),
                   /* @__PURE__ */ e(b, { className: "cm:hidden cm:sm:table-cell", children: t("Date") }),
                   /* @__PURE__ */ e(b, { children: t("Status") }),
@@ -121,8 +120,8 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
                   /* @__PURE__ */ e(b, { className: "cm:hidden cm:text-right cm:xl:table-cell", children: t("Items") }),
                   /* @__PURE__ */ e(b, { className: "cm:hidden cm:pr-6 cm:text-right cm:sm:table-cell", children: t("Total") })
                 ] }) }),
-                /* @__PURE__ */ e(ee, { children: m.rows.map((a) => /* @__PURE__ */ r(P, { className: "cm:cursor-pointer", onClick: (f) => {
-                  f.target.closest("a") || $.visit(h(a.href));
+                /* @__PURE__ */ e(ae, { children: s.rows.map((a) => /* @__PURE__ */ r($, { className: "cm:cursor-pointer", onClick: (f) => {
+                  f.target.closest("a") || B.visit(h(a.href));
                 }, children: [
                   /* @__PURE__ */ r(v, { className: "cm:pl-6 cm:whitespace-nowrap", children: [
                     /* @__PURE__ */ e(w, { href: h(a.href), className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: a.number }),
@@ -143,8 +142,8 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
                 ] }, a.id)) })
               ] }) }),
               /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-2 cm:border-t cm:px-6 cm:py-3 cm:text-sm cm:text-muted-foreground", children: [
-                /* @__PURE__ */ e("span", { children: t(":shown of :total", { shown: m.rows.length, total: m.total }) }),
-                /* @__PURE__ */ r(w, { href: h(m.url), className: "cm:font-medium cm:text-foreground cm:underline-offset-4 cm:hover:underline", children: [
+                /* @__PURE__ */ e("span", { children: t(":shown of :total", { shown: s.rows.length, total: s.total }) }),
+                /* @__PURE__ */ r(w, { href: h(s.url), className: "cm:font-medium cm:text-foreground cm:underline-offset-4 cm:hover:underline", children: [
                   t("View all orders"),
                   " →"
                 ] })
@@ -152,21 +151,21 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
             ] })
           }
         ),
-        s && /* @__PURE__ */ e(
+        m && /* @__PURE__ */ e(
           N,
           {
             id: "points",
             collapsible: !0,
             title: t("Loyalty points"),
-            summary: t(":points points", { points: k(s.balance) }),
-            actions: /* @__PURE__ */ e(_, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(w, { href: h(s.url), children: t("Adjust points") }) }),
+            summary: t(":points points", { points: k(m.balance) }),
+            actions: /* @__PURE__ */ e(_, { size: "sm", variant: "ghost", asChild: !0, children: /* @__PURE__ */ e(w, { href: h(m.url), children: t("Adjust points") }) }),
             children: /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-4 cm:text-sm", children: [
               /* @__PURE__ */ r("div", { className: "cm:flex cm:flex-wrap cm:items-baseline cm:gap-x-3 cm:gap-y-1", children: [
-                /* @__PURE__ */ e("span", { className: "cm:text-2xl cm:font-semibold cm:tabular-nums", children: k(s.balance) }),
-                /* @__PURE__ */ e("span", { className: "cm:text-muted-foreground", children: t("points · worth :amount", { amount: s.value }) }),
-                s.expiring && /* @__PURE__ */ e(d, { tone: "warning", children: t(":points expire :date", { points: k(s.expiring.points), date: x(s.expiring.date) }) })
+                /* @__PURE__ */ e("span", { className: "cm:text-2xl cm:font-semibold cm:tabular-nums", children: k(m.balance) }),
+                /* @__PURE__ */ e("span", { className: "cm:text-muted-foreground", children: t("points · worth :amount", { amount: m.value }) }),
+                m.expiring && /* @__PURE__ */ e(d, { tone: "warning", children: t(":points expire :date", { points: k(m.expiring.points), date: x(m.expiring.date) }) })
               ] }),
-              s.recent.length === 0 ? /* @__PURE__ */ e("p", { className: "cm:text-muted-foreground", children: t("No points activity yet.") }) : /* @__PURE__ */ e("ul", { className: "cm:divide-y cm:divide-border cm:border-t", children: s.recent.map((a) => /* @__PURE__ */ r("li", { className: "cm:flex cm:items-start cm:justify-between cm:gap-4 cm:py-2.5", children: [
+              m.recent.length === 0 ? /* @__PURE__ */ e("p", { className: "cm:text-muted-foreground", children: t("No points activity yet.") }) : /* @__PURE__ */ e("ul", { className: "cm:divide-y cm:divide-border cm:border-t", children: m.recent.map((a) => /* @__PURE__ */ r("li", { className: "cm:flex cm:items-start cm:justify-between cm:gap-4 cm:py-2.5", children: [
                 /* @__PURE__ */ r("span", { className: "cm:min-w-0", children: [
                   /* @__PURE__ */ r("span", { className: "cm:block", children: [
                     a.kind,
@@ -175,14 +174,14 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
                       a.note
                     ] }) : null
                   ] }),
-                  /* @__PURE__ */ e("span", { className: "cm:block cm:text-xs cm:text-muted-foreground", children: M(a.created_at) })
+                  /* @__PURE__ */ e("span", { className: "cm:block cm:text-xs cm:text-muted-foreground", children: E(a.created_at) })
                 ] }),
                 /* @__PURE__ */ r("span", { className: `cm:shrink-0 cm:font-medium cm:tabular-nums ${a.points > 0 ? "cm:text-emerald-700 cm:dark:text-emerald-400" : a.points < 0 ? "cm:text-red-700 cm:dark:text-red-400" : ""}`, children: [
                   a.points > 0 ? "+" : a.points < 0 ? "−" : "",
                   k(Math.abs(a.points))
                 ] })
               ] }, a.id)) }),
-              /* @__PURE__ */ r(w, { href: h(s.url), className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: [
+              /* @__PURE__ */ r(w, { href: h(m.url), className: "cm:font-medium cm:underline-offset-4 cm:hover:underline", children: [
                 t("All points activity"),
                 " →"
               ] })
@@ -197,7 +196,7 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
           ] }),
           /* @__PURE__ */ e("p", { className: "cm:whitespace-pre-line", children: a.text }),
           a.pin_url ? /* @__PURE__ */ r("a", { href: a.pin_url, target: "_blank", rel: "noopener noreferrer", className: "cm:inline-flex cm:w-fit cm:items-center cm:gap-1 cm:text-muted-foreground cm:underline-offset-4 cm:hover:text-foreground cm:hover:underline", children: [
-            /* @__PURE__ */ e(fe, {}),
+            /* @__PURE__ */ e(be, {}),
             " ",
             t("Map pin")
           ] }) : /* @__PURE__ */ e("span", { className: "cm:text-xs cm:text-muted-foreground", children: t("No map pin") })
@@ -212,13 +211,13 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
             children: /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-5 cm:text-sm cm:sm:grid-cols-2", children: [
               /* @__PURE__ */ r("div", { className: "cm:grid cm:content-start cm:gap-1.5", children: [
                 /* @__PURE__ */ e("p", { className: "cm:text-xs cm:font-medium cm:uppercase cm:text-muted-foreground", children: t("In the cart") }),
-                o.cart ? /* @__PURE__ */ r(F, { children: [
+                o.cart ? /* @__PURE__ */ r(A, { children: [
                   /* @__PURE__ */ e("ul", { className: "cm:grid cm:gap-1", children: o.cart.lines.map((a, f) => /* @__PURE__ */ r("li", { children: [
                     a.quantity,
                     " × ",
                     a.title
                   ] }, f)) }),
-                  o.cart.updated_at && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: t("Last changed :date", { date: M(o.cart.updated_at) }) })
+                  o.cart.updated_at && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: t("Last changed :date", { date: E(o.cart.updated_at) }) })
                 ] }) : /* @__PURE__ */ e("p", { className: "cm:text-muted-foreground", children: t("Empty") })
               ] }),
               /* @__PURE__ */ r("div", { className: "cm:grid cm:content-start cm:gap-1.5", children: [
@@ -234,17 +233,18 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
       ] }),
       /* @__PURE__ */ r("div", { className: "cm:grid cm:min-w-0 cm:content-start cm:gap-6", children: [
         /* @__PURE__ */ r("form", { className: "cm:grid cm:gap-6", onSubmit: (a) => {
-          a.preventDefault(), R();
+          a.preventDefault(), L();
         }, children: [
+          D.notice(L),
           /* @__PURE__ */ e(N, { id: "profile", collapsible: !0, title: t("Profile"), summary: [n.data.name, n.data.phone].filter(Boolean).join(" · "), children: /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-4", children: [
             /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-1.5", children: [
               /* @__PURE__ */ e(C, { htmlFor: "c-name", children: t("Name") }),
-              /* @__PURE__ */ e(A, { id: "c-name", disabled: !g.edit, value: n.data.name, onChange: (a) => n.setData("name", a.target.value) }),
+              /* @__PURE__ */ e(P, { id: "c-name", disabled: !g.edit, value: n.data.name, onChange: (a) => n.setData("name", a.target.value) }),
               n.errors.name && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: n.errors.name })
             ] }),
             /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-1.5", children: [
               /* @__PURE__ */ e(C, { htmlFor: "c-phone", children: t("Phone") }),
-              /* @__PURE__ */ e(A, { id: "c-phone", type: "tel", disabled: !g.edit, value: n.data.phone, onChange: (a) => n.setData("phone", a.target.value) }),
+              /* @__PURE__ */ e(P, { id: "c-phone", type: "tel", disabled: !g.edit, value: n.data.phone, onChange: (a) => n.setData("phone", a.target.value) }),
               n.errors.phone && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: n.errors.phone })
             ] }),
             /* @__PURE__ */ r("div", { className: "cm:flex cm:items-start cm:justify-between cm:gap-3", children: [
@@ -252,29 +252,29 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
                 /* @__PURE__ */ e(C, { htmlFor: "c-marketing", children: t("Accepts marketing") }),
                 i.accepts_marketing && i.marketing_consent_at && /* @__PURE__ */ e("span", { className: "cm:text-xs cm:text-muted-foreground", children: t("Since :date", { date: x(i.marketing_consent_at) }) })
               ] }),
-              /* @__PURE__ */ e(J, { id: "c-marketing", disabled: !g.edit, checked: n.data.accepts_marketing, onCheckedChange: (a) => n.setData("accepts_marketing", a) })
+              /* @__PURE__ */ e(X, { id: "c-marketing", disabled: !g.edit, checked: n.data.accepts_marketing, onCheckedChange: (a) => n.setData("accepts_marketing", a) })
             ] }),
             /* @__PURE__ */ r("div", { className: "cm:grid cm:gap-1.5", children: [
               /* @__PURE__ */ e(C, { htmlFor: "c-note", children: t("Note (staff only)") }),
-              /* @__PURE__ */ e(K, { id: "c-note", rows: 3, disabled: !g.edit, value: n.data.note, onChange: (a) => n.setData("note", a.target.value) }),
+              /* @__PURE__ */ e(Q, { id: "c-note", rows: 3, disabled: !g.edit, value: n.data.note, onChange: (a) => n.setData("note", a.target.value) }),
               n.errors.note && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: n.errors.note })
             ] })
           ] }) }),
-          c && /* @__PURE__ */ e(N, { id: "roles", collapsible: !0, title: t("Customer roles"), summary: q.map(D).join(", ") || t("None"), children: /* @__PURE__ */ r("fieldset", { className: "cm:grid cm:gap-2.5", children: [
+          c && /* @__PURE__ */ e(N, { id: "roles", collapsible: !0, title: t("Customer roles"), summary: Z.map(j).join(", ") || t("None"), children: /* @__PURE__ */ r("fieldset", { className: "cm:grid cm:gap-2.5", children: [
             /* @__PURE__ */ e("legend", { className: "cm:sr-only", children: t("Customer roles") }),
             p.length === 0 && /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-muted-foreground", children: t("No customer roles yet.") }),
             p.map((a) => /* @__PURE__ */ r("label", { className: "cm:flex cm:items-center cm:gap-2 cm:text-sm", children: [
               /* @__PURE__ */ e(
-                Q,
+                Y,
                 {
                   disabled: !g.edit,
                   checked: n.data.roles.includes(a),
-                  onCheckedChange: (f) => n.setData("roles", f ? [...n.data.roles, a] : n.data.roles.filter((ie) => ie !== a))
+                  onCheckedChange: (f) => n.setData("roles", f ? [...n.data.roles, a] : n.data.roles.filter((ne) => ne !== a))
                 }
               ),
-              D(a)
+              j(a)
             ] }, a)),
-            c.other_roles.length > 0 && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: t("Also has :roles, managed in Users.", { roles: c.other_roles.map(D).join(", ") }) }),
+            c.other_roles.length > 0 && /* @__PURE__ */ e("p", { className: "cm:text-xs cm:text-muted-foreground", children: t("Also has :roles, managed in Users.", { roles: c.other_roles.map(j).join(", ") }) }),
             Object.entries(n.errors).filter(([a]) => a.startsWith("roles")).map(([a, f]) => /* @__PURE__ */ e("p", { className: "cm:text-sm cm:text-destructive", children: String(f) }, a))
           ] }) }),
           g.edit && /* @__PURE__ */ r("div", { className: "cm:flex cm:items-center cm:gap-3", children: [
@@ -284,33 +284,33 @@ function be({ customer: i, stats: l, account: c, roleOptions: p, roleLabels: u, 
         ] }),
         c && /* @__PURE__ */ r(N, { id: "account", collapsible: !0, title: t("Account"), summary: c.email_verified ? t("Email verified") : t("Email not verified"), children: [
           /* @__PURE__ */ r("dl", { className: "cm:grid cm:gap-3 cm:text-sm", children: [
-            /* @__PURE__ */ e(j, { label: t("Email"), children: c.email_verified ? c.email_verified_at ? t("Verified :date", { date: x(c.email_verified_at) }) : t("Verified") : t("Not verified") }),
-            /* @__PURE__ */ e(j, { label: t("Created"), children: x(c.created_at ?? i.created_at) }),
-            /* @__PURE__ */ e(j, { label: t("Last sign-in"), children: c.last_sign_in ? `${M(c.last_sign_in.at)}${c.last_sign_in.method ? ` · ${ge(c.last_sign_in.method)}` : ""}` : /* @__PURE__ */ e("span", { className: "cm:text-muted-foreground", children: t("Not recorded yet") }) }),
-            /* @__PURE__ */ e(j, { label: t("Signs in with"), children: /* @__PURE__ */ r("span", { className: "cm:flex cm:flex-wrap cm:justify-end cm:gap-1", children: [
+            /* @__PURE__ */ e(S, { label: t("Email"), children: c.email_verified ? c.email_verified_at ? t("Verified :date", { date: x(c.email_verified_at) }) : t("Verified") : t("Not verified") }),
+            /* @__PURE__ */ e(S, { label: t("Created"), children: x(c.created_at ?? i.created_at) }),
+            /* @__PURE__ */ e(S, { label: t("Last sign-in"), children: c.last_sign_in ? `${E(c.last_sign_in.at)}${c.last_sign_in.method ? ` · ${Ne(c.last_sign_in.method)}` : ""}` : /* @__PURE__ */ e("span", { className: "cm:text-muted-foreground", children: t("Not recorded yet") }) }),
+            /* @__PURE__ */ e(S, { label: t("Signs in with"), children: /* @__PURE__ */ r("span", { className: "cm:flex cm:flex-wrap cm:justify-end cm:gap-1", children: [
               c.code && /* @__PURE__ */ e(d, { children: t("Emailed code") }),
               c.password && /* @__PURE__ */ e(d, { children: t("Password") }),
               c.google && /* @__PURE__ */ e("span", { title: c.google, children: /* @__PURE__ */ e(d, { children: t("Google") }) })
             ] }) })
           ] }),
           g.edit && /* @__PURE__ */ r("div", { className: "cm:mt-4 cm:flex cm:flex-wrap cm:gap-2", children: [
-            /* @__PURE__ */ e(_, { type: "button", variant: "outline", size: "sm", onClick: z, children: t("Send a password reset link") }),
-            !c.email_verified && /* @__PURE__ */ e(_, { type: "button", variant: "outline", size: "sm", onClick: V, children: t("Mark email verified") })
+            /* @__PURE__ */ e(_, { type: "button", variant: "outline", size: "sm", onClick: U, children: t("Send a password reset link") }),
+            !c.email_verified && /* @__PURE__ */ e(_, { type: "button", variant: "outline", size: "sm", onClick: q, children: t("Mark email verified") })
           ] })
         ] }),
         !c && /* @__PURE__ */ e("p", { className: "cm:px-1 cm:text-sm cm:text-muted-foreground", children: t("Customer since :date. No account yet: their orders join one when they sign up with this email.", { date: x(i.created_at) }) })
       ] })
     ] }) }),
-    ae
+    ie
   ] });
 }
-function j({ label: i, children: l }) {
+function S({ label: i, children: l }) {
   return /* @__PURE__ */ r("div", { className: "cm:flex cm:items-start cm:justify-between cm:gap-4", children: [
     /* @__PURE__ */ e("dt", { className: "cm:shrink-0 cm:text-muted-foreground", children: i }),
     /* @__PURE__ */ e("dd", { className: "cm:min-w-0 cm:text-right", children: l })
   ] });
 }
-function H({ href: i, text: l, external: c, onCopy: p, copyLabel: u }) {
+function K({ href: i, text: l, external: c, onCopy: p, copyLabel: u }) {
   return /* @__PURE__ */ r("span", { className: "cm:inline-flex cm:items-center cm:gap-0.5", children: [
     /* @__PURE__ */ e("a", { href: i, ...c ? { target: "_blank", rel: "noopener noreferrer" } : {}, className: "cm:underline-offset-4 cm:hover:text-foreground cm:hover:underline", children: l }),
     /* @__PURE__ */ e(
@@ -329,12 +329,12 @@ function H({ href: i, text: l, external: c, onCopy: p, copyLabel: u }) {
     )
   ] });
 }
-function fe() {
+function be() {
   return /* @__PURE__ */ r("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: "14", height: "14", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: [
     /* @__PURE__ */ e("path", { d: "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" }),
     /* @__PURE__ */ e("circle", { cx: "12", cy: "10", r: "3" })
   ] });
 }
 export {
-  be as default
+  we as default
 };

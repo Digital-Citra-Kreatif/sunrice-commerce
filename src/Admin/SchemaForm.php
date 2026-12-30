@@ -216,8 +216,14 @@ class SchemaForm implements JsonSerializable
         return ValidationException::withMessages($messages);
     }
 
+    /** What the page sends back with the save, so a stale one is refused (FormVersion); none for a new record. */
+    public function version(): ?string
+    {
+        return $this->method === 'post' ? null : FormVersion::of($this->values);
+    }
+
     /**
-     * @return array{fields: array<int, array<string, mixed>>, sections: list<array{title: string|null, description: string|null, fields: list<string>}>, values: array<string, mixed>, action: string, method: string, submitLabel: string}
+     * @return array{fields: array<int, array<string, mixed>>, sections: list<array{title: string|null, description: string|null, fields: list<string>}>, values: array<string, mixed>, action: string, method: string, submitLabel: string, version: string|null}
      */
     public function toArray(): array
     {
@@ -230,6 +236,7 @@ class SchemaForm implements JsonSerializable
             'action' => $this->action,
             'method' => $this->method,
             'submitLabel' => $this->submitLabel,
+            'version' => $this->version(),
         ];
     }
 

@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -127,7 +128,8 @@ class MarketingController extends Controller
     public function update(Request $request, Campaign $campaign, SaveCampaign $save): RedirectResponse
     {
         $this->guard();
-        $save->handle($campaign, $request->all());
+        FormVersion::guard($request, "campaign:{$campaign->id}", fn (): array => $this->values($campaign->fresh() ?? abort(404)),
+            fn (): Campaign => $save->handle($campaign, $request->all()));
 
         return back()->with('success', 'Saved.');
     }
@@ -272,24 +274,40 @@ class MarketingController extends Controller
         ]);
     }
 
-    protected function editor(Campaign $campaign): Response
+    /**
+     * What the editor changes, as stored now.
+     *
+     * @return array<string, mixed>
+     */
+    protected function values(Campaign $campaign): array
     {
-        $triggers = app(Triggers::class);
-        $automation = $campaign->isAutomation();
         $content = [];
         foreach (Locales::all() as $locale) {
             $content[$locale] = array_replace(['subject' => '', 'preheader' => '', 'body' => '', 'button_label' => '', 'button_url' => ''],
                 array_map(fn ($v) => (string) $v, (array) (($campaign->content ?? [])[$locale] ?? [])));
         }
 
+        return [
+            'name' => $campaign->name,
+            'trigger' => $campaign->trigger, 'delay' => ($campaign->trigger_config ?? [])['delay'] ?? null,
+            'voucher_code' => ($campaign->trigger_config ?? [])['voucher_code'] ?? '',
+            ...($campaign->isAutomation() ? SendingRules::settings($campaign) : []),
+            'audience' => Audience::clean($campaign->audience),
+            'content' => $content,
+        ];
+    }
+
+    protected function editor(Campaign $campaign): Response
+    {
+        $triggers = app(Triggers::class);
+        $automation = $campaign->isAutomation();
+        $values = $this->values($campaign);
+
         return $this->page('Commerce/Marketing/Editor', [
             'campaign' => [
-                'id' => $campaign->id, 'type' => $campaign->type, 'name' => $campaign->name, 'status' => $campaign->status,
-                'trigger' => $campaign->trigger, 'delay' => ($campaign->trigger_config ?? [])['delay'] ?? null,
-                'voucher_code' => ($campaign->trigger_config ?? [])['voucher_code'] ?? '',
-                ...($automation ? SendingRules::settings($campaign) : []),
-                'audience' => Audience::clean($campaign->audience),
-                'content' => $content,
+                'id' => $campaign->id, 'type' => $campaign->type, 'status' => $campaign->status,
+                ...$values,
+                'version' => $campaign->exists ? FormVersion::of($values) : null,
                 'scheduled_at' => $campaign->scheduled_at?->toIso8601String(),
                 'missed_at' => $campaign->missed_at?->toIso8601String(),
                 'grace_minutes' => LateSend::graceMinutes(),

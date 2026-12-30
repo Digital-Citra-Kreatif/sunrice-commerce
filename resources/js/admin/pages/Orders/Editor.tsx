@@ -1,14 +1,16 @@
 import { React, adminUrl, fetchJson, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { PageHeader } from '../../components/PageHeader';
 import { MoneyInput } from '../../components/MoneyInput';
+import { useVersion } from '../../components/VersionConflict';
 import { useCommerceShared } from '../../lib/store';
+import { useFollowing } from '../../lib/following';
 import RegionField from '../../fields/RegionField';
 
 /** `needs_price`: a product without a price the customer asked a quote for; it needs one before sending. */
 interface Line { item_id?: number | null; variant_id: number; label: string; sku: string | null; quantity: number; price: number; unit_price: number | null; needs_price?: boolean }
 interface Props {
     mode: 'create' | 'edit' | 'quote';
-    order: { id: number; number: string; customer: string; lines: Line[]; shipping: { label: string; cost: number } | null; discount: { label: string; amount: number } | null; needs_shipping: boolean; valid_until?: string } | null;
+    order: { id: number; number: string; customer: string; lines: Line[]; shipping: { label: string; cost: number } | null; discount: { label: string; amount: number } | null; needs_shipping: boolean; valid_until?: string; version: string } | null;
     paymentMethods: Array<{ value: string; label: string }>;
     canOverride: boolean;
     /** Creating an order as paid records a payment: commerce.payments.verify. */
@@ -26,7 +28,7 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Orders'), href: adminUrl('commerce/orders') },
         ...(order ? [{ label: order.number, href: adminUrl(`commerce/orders/${order.id}`) }] : []), { label: mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote') : t('Edit items') }]);
-    const form = inertia.useForm({
+    const values = {
         email: '', name: '', phone: '',
         lines: (order?.lines ?? []) as Line[],
         shipping: order?.shipping ?? { label: '', cost: 0 },
@@ -34,7 +36,9 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
         shipping_address: { name: '', phone: '', country: 'ID', province_code: null, city_code: null, district_code: null, village_code: null, line1: '', line2: '', postal_code: '' } as Record<string, unknown>,
         payment_status: 'unpaid', payment_method: paymentMethods[0]?.value ?? '', reference: '', note: '', send_link: false, notify: false,
         valid_until: order?.valid_until ?? '', send: true,
-    });
+    };
+    const form = inertia.useForm(values);
+    const edit = useVersion(form, values, order?.version, (props) => props.order?.version);
     const errors = form.errors as Record<string, string>;
     const [query, setQuery] = React.useState('');
     const [results, setResults] = React.useState<Array<{ id: number; label: string; sku: string | null; price: number }>>([]);
@@ -46,18 +50,15 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
         return () => clearTimeout(timer);
     }, [query]);
 
-    React.useEffect(() => {
+    const beforePreview = useFollowing(JSON.stringify([form.data.lines, form.data.shipping, form.data.discount, form.data.shipping_address]), form.processing, 300, async () => {
         if (form.data.lines.length === 0) { setPreview(null); return; }
-        const timer = setTimeout(() => {
-            fetchJson<Preview>(adminUrl(previewUrl), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-                lines: form.data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })),
-                shipping: form.data.shipping,
-                ...(canOverride ? { discount: form.data.discount } : {}),
-                shipping_address: mode === 'create' ? form.data.shipping_address : undefined,
-            }) }).then(setPreview).catch(() => setPreview(null));
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [JSON.stringify([form.data.lines, form.data.shipping, form.data.discount, form.data.shipping_address])]);
+        await fetchJson<Preview>(adminUrl(previewUrl), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+            lines: form.data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })),
+            shipping: form.data.shipping,
+            ...(canOverride ? { discount: form.data.discount } : {}),
+            shipping_address: mode === 'create' ? form.data.shipping_address : undefined,
+        }) }).then(setPreview).catch(() => setPreview(null));
+    });
 
     const add = (v: { id: number; label: string; sku: string | null; price: number }) => {
         const existing = form.data.lines.findIndex((l) => l.variant_id === v.id && !l.item_id);
@@ -77,10 +78,10 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
             const payload = { ...data, lines: data.lines.map(({ item_id, variant_id, quantity, unit_price }) => ({ item_id, variant_id, quantity, unit_price })) } as Record<string, unknown>;
             // A discount by hand needs the permission; shipping may be set by anyone, not below the store's cheapest rate.
             if (!canOverride) delete payload.discount;
-            return payload;
+            return { ...payload, version: edit.version() };
         });
-        const options = { onFinish: () => { sending.current = false; } };
-        mode === 'create' ? form.post(adminUrl(submitUrl), options) : form.put(adminUrl(submitUrl), options);
+        const options = { onSuccess: edit.saved, onError: edit.refused, onFinish: () => { sending.current = false; } };
+        beforePreview(() => mode === 'create' ? form.post(adminUrl(submitUrl), options) : form.put(adminUrl(submitUrl), options));
     };
     // Ctrl/Cmd+S only saves: placing an order, sending a quote and telling the customer take the button.
     const onlySaves = mode === 'quote' ? !form.data.send : mode === 'edit' && !form.data.notify;
@@ -92,6 +93,7 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
             <PageHeader title={mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote :number', { number: order?.number ?? '' }) : t('Edit :number', { number: order?.number ?? '' })}
                 description={mode === 'edit' ? t('Existing lines keep their price; new lines use today\'s price. The stock difference is reserved or given back.')
                     : mode === 'quote' ? t('For :customer. Set the prices, shipping and discount, then send it.', { customer: order?.customer ?? '' }) : t('An order for a customer, from a chat or a call.')} />
+            {edit.notice(save)}
             <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[2fr_1fr]">
                 <div className="cm:grid cm:content-start cm:gap-6">
                     <Card>

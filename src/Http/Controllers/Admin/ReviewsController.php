@@ -14,6 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -169,11 +170,17 @@ class ReviewsController extends Controller
             'form' => SchemaForm::make([
                 ...$this->contentFields(),
                 ['handle' => 'reply', 'type' => 'textarea', 'label' => 'Your reply', 'instructions' => 'Shown under the review, as from the store.', 'validation' => ['max:5000']],
-            ], [...$review->only(['title', 'body', 'status', 'reply']), 'rating' => (string) $review->rating])
+            ], $this->values($review))
                 ->action(route('sunrice.admin.commerce.reviews.update', $review, false), 'put'),
             'breadcrumbs' => $this->breadcrumbs(),
             'deleteUrl' => "commerce/reviews/{$review->id}",
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    protected function values(Review $review): array
+    {
+        return [...$review->only(['title', 'body', 'status', 'reply']), 'rating' => (string) $review->rating];
     }
 
     public function update(Request $request, Review $review, ReplyToReview $reply): RedirectResponse
@@ -183,7 +190,8 @@ class ReviewsController extends Controller
             ...$this->contentRules(partial: true),
             'values.reply' => ['nullable', 'string', 'max:5000'],
         ])['values'];
-        $reply->handle($review, $data['reply'] ?? null, $data['status'], array_intersect_key($data, array_flip(['rating', 'title', 'body'])));
+        FormVersion::guard($request, "review:{$review->id}", fn (): array => $this->values($review->fresh() ?? abort(404)),
+            fn () => $reply->handle($review, $data['reply'] ?? null, $data['status'], array_intersect_key($data, array_flip(['rating', 'title', 'body']))));
 
         return back()->with('success', 'Review saved.');
     }

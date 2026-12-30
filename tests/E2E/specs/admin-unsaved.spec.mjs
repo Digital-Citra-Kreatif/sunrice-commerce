@@ -73,6 +73,21 @@ test('an order, its note and its emails: nothing lost, nothing sent by accident'
     // Editing its products: Ctrl+S saves, once, and leaving afterwards doesn't ask.
     await page.goto(`${orderUrl}/edit`);
     const quantity = page.getByLabel('Quantity of ');
+    // Saved at once after typing, on a slow line: the refusal is shown (the totals' request used to swallow it).
+    let saving = false;
+    const beside = [];
+    page.on('request', (r) => { if (saving && /preview/.test(r.url())) beside.push(r.url()); });
+    await page.route('**/admin/commerce/orders/*', async (route) => {
+        if (route.request().method() !== 'PUT') return route.fallback();
+        saving = true;
+        await new Promise((done) => setTimeout(done, 600));
+        saving = false;
+        await route.continue();
+    });
+    await quantity.fill('999');
+    await quantity.press('Control+s');
+    await expect(page.getByText(/Not enough stock/).first()).toBeVisible();
+    expect(beside).toEqual([]);
     await quantity.fill('2');
     await quantity.press('Control+s');
     await expect(page).toHaveURL(orderUrl);

@@ -45,6 +45,7 @@ The workbench has three working references: `workbench/app/Commerce/FakeGateway.
 - [Scheduled work](#scheduled-work)
 - [MCP tools](#mcp-tools)
 - [Swappable services](#swappable-services)
+- [Two people saving](#two-people-saving)
 - [Admin JavaScript](#admin-javascript)
 - [Admin languages](#admin-languages): the Shop admin in Indonesian
 - [Events](#events)
@@ -550,6 +551,22 @@ Bind your own implementation in your provider's `register()`:
 | `Contracts\SaleLimits` | none | Per-customer purchase limits |
 | `Contracts\Tracking` | `Analytics\StatsTracking` | Sending storefront events elsewhere too |
 | `Documents\DocumentRenderer` | `Documents\DompdfRenderer` | Other PDF engines (`Documents\BatchRenderer` to render bulk documents in batches) |
+
+## Two people saving
+
+An edit page made from a `SchemaForm` with a `put` or `patch` action carries the version of the
+values it shows, and sends it back with the save. Wrap the save in `Admin\FormVersion::guard()` to
+refuse it when those values were changed in the meantime:
+
+```php
+FormVersion::guard($request, "thing:{$thing->id}",
+    fn () => $this->values($thing->fresh()),   // what the form shows, read again
+    fn () => $save->handle($thing, $input));
+```
+
+The page keeps what was typed and offers **Load theirs** and **Save mine anyway**; it must pass the
+form as its prop `form`. Only a change to the form's own values counts. A request without `version`
+is not checked, so the API, MCP tools and imports save as before.
 
 ## Admin JavaScript
 

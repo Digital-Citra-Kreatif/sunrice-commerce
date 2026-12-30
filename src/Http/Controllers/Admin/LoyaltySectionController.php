@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\AdminWords;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Catalog\Models\Variant;
@@ -129,11 +130,13 @@ class LoyaltySectionController extends Controller
         $this->authorizeFeature('loyalty');
         abort_unless(isset(self::SETTINGS[$tab]), 404);
         $this->authorize(self::settingsPermission());
-        try {
-            $save->handle('loyalty', (array) $request->input('values', []), array_keys(self::SETTINGS[$tab]));
-        } catch (ValidationException $e) {
-            throw SchemaForm::prefixed($e);
-        }
+        FormVersion::guard($request, 'settings', fn (): array => $this->values($tab, app(StoreSettings::class)), function () use ($save, $tab, $request): void {
+            try {
+                $save->handle('loyalty', (array) $request->input('values', []), array_keys(self::SETTINGS[$tab]));
+            } catch (ValidationException $e) {
+                throw SchemaForm::prefixed($e);
+            }
+        });
 
         return back()->with('success', 'Settings saved.');
     }
@@ -253,7 +256,19 @@ class LoyaltySectionController extends Controller
         }
         $ordered = array_values(array_filter(array_map(fn (string $h): ?array => $fields[$h] ?? null, array_keys($cards))));
 
-        return SchemaForm::make($ordered, $settings->section('loyalty'))
+        return SchemaForm::make($ordered, $this->values($tab, $settings))
             ->action(route('sunrice.admin.commerce.loyalty.settings', $tab, false), 'put');
+    }
+
+    /**
+     * The tab's own settings, as stored now: what another tab saves is none of its business.
+     *
+     * @return array<string, mixed>
+     */
+    protected function values(string $tab, StoreSettings $settings): array
+    {
+        $settings->flush();
+
+        return array_intersect_key($settings->section('loyalty'), self::SETTINGS[$tab]);
     }
 }

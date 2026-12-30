@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -88,7 +89,8 @@ class PricingRulesController extends Controller
     public function update(Request $request, PriceRule $rule): RedirectResponse
     {
         $this->guard();
-        $this->save($rule, $request);
+        FormVersion::guard($request, "pricing-rule:{$rule->id}", fn (): array => app(SavePricingRule::class)->values($rule->fresh() ?? abort(404)),
+            fn (): PriceRule => $this->save($rule, $request));
 
         return back()->with('success', 'Pricing rule saved.');
     }

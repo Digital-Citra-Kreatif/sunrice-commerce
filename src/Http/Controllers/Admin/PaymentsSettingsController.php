@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Response;
+use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Payments\Contracts\PaymentMethod;
 use Sunrice\Commerce\Payments\PaymentManager;
@@ -62,7 +63,8 @@ class PaymentsSettingsController extends Controller
         $this->guard();
         $instance = $this->method($payments, $method);
         $values = SchemaForm::make($this->fields($instance))->validate((array) $request->input('values', []), $instance->settingsRules());
-        $this->save($settings, fn (array $section) => [...$section, 'methods' => [...(array) ($section['methods'] ?? []), $method => $values]]);
+        FormVersion::guard($request, 'settings', fn (): array => $this->stored($method),
+            fn () => $this->save($settings, fn (array $section) => [...$section, 'methods' => [...(array) ($section['methods'] ?? []), $method => $values]]));
         app(ActivityRecorder::class)->record('updated', "Payment method: {$method}", [], 'store_setting');
 
         return redirect()->route('sunrice.admin.commerce.settings.payments')->with('success', 'Payment method saved.');
@@ -154,7 +156,9 @@ class PaymentsSettingsController extends Controller
     /** @return array<string, mixed> */
     protected function stored(string $key): array
     {
-        $values = (array) app(StoreSettings::class)->get("payments.methods.{$key}", []);
+        $settings = app(StoreSettings::class);
+        $settings->flush();
+        $values = (array) $settings->get("payments.methods.{$key}", []);
         foreach (['countries', 'provinces', 'shipping_methods', 'roles'] as $list) {
             // Saved before these were lists: "ID, SG".
             if (is_string($values[$list] ?? null)) {

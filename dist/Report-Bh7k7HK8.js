@@ -1,21 +1,20 @@
-import { i as B, d as D, u as E, a, t as r, R as H, j as i, b as e, P as M, F as b, S as k, c as R, K as o, e as F } from "./main-YsXNeseV.js";
-import { s as T, M as P, r as m } from "./MissedNotice-DmJlTAzb.js";
-import { u as U } from "./ConfirmDialog-BYV5NemD.js";
-const g = (n) => n === 1 ? r(":count person", { count: n.toLocaleString() }) : r(":count people", { count: n.toLocaleString() }), s = (n) => F(n), j = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info", missed: "warning" };
-function G({ campaign: n, stats: t, links: f, recipients: x }) {
-  const { Card: y, CardContent: w, CardHeader: v, CardTitle: N, CardDescription: S, Button: h, Table: C, TableBody: L, TableCell: l, TableHead: d, TableHeader: _, TableRow: u } = R, { router: p, Link: O } = B, q = n.type === "automation", [$, A] = U();
-  return D(), E([
+import { i as B, f as D, d as E, u as H, a, t as r, R as M, j as i, b as e, P as R, F as b, S as k, c as F, K as o, h as P } from "./main-L0lbGzb1.js";
+import { s as T, M as U, r as m } from "./MissedNotice-BlVUK3A5.js";
+const g = (n) => n === 1 ? r(":count person", { count: n.toLocaleString() }) : r(":count people", { count: n.toLocaleString() }), s = (n) => P(n), j = { sent: "ok", queued: "info", sending: "info", failed: "error", skipped: "neutral", active: "ok", paused: "warning", cancelled: "error", scheduled: "info", missed: "warning" };
+function z({ campaign: n, stats: t, links: f, recipients: x }) {
+  const { Card: y, CardContent: w, CardHeader: v, CardTitle: N, CardDescription: S, Button: h, Table: C, TableBody: L, TableCell: l, TableHead: d, TableHeader: _, TableRow: u } = F, { router: p, Link: O } = B, q = n.type === "automation", [$, A] = D();
+  return E(), H([
     { label: r("Shop"), href: a("commerce") },
     { label: r("Marketing"), href: a("commerce/marketing") },
     { label: q ? r("Automations") : r("Campaigns"), href: a(q ? "commerce/marketing/automations" : "commerce/marketing/campaigns") },
     { label: n.name }
-  ]), H.useEffect(() => {
+  ]), M.useEffect(() => {
     if (t.queued === 0 && n.status !== "sending") return;
     const c = setInterval(() => p.reload({ only: ["campaign", "stats", "links", "recipients"] }), 5e3);
     return () => clearInterval(c);
   }, [t.queued, n.status]), /* @__PURE__ */ i("div", { className: "cm:flex cm:min-w-0 cm:flex-col cm:gap-6", children: [
     /* @__PURE__ */ e(
-      M,
+      R,
       {
         title: n.name,
         description: /* @__PURE__ */ i(b, { children: [
@@ -34,7 +33,7 @@ function G({ campaign: n, stats: t, links: f, recipients: x }) {
         ] })
       }
     ),
-    n.status === "missed" && /* @__PURE__ */ e(P, { id: n.id, name: n.name, due: n.scheduled_at, graceMinutes: n.grace_minutes ?? null }),
+    n.status === "missed" && /* @__PURE__ */ e(U, { id: n.id, name: n.name, due: n.scheduled_at, graceMinutes: n.grace_minutes ?? null }),
     n.status === "sending" && t.recipients === 0 && /* @__PURE__ */ e("p", { role: "status", className: "cm:rounded-md cm:border cm:border-sky-500/30 cm:bg-sky-500/5 cm:px-4 cm:py-3 cm:text-sm", children: r("Finding the recipients. The queue worker does this in the background (php artisan queue:work).") }),
     t.queued > 0 && /* @__PURE__ */ e("p", { role: "status", className: "cm:rounded-md cm:border cm:border-sky-500/30 cm:bg-sky-500/5 cm:px-4 cm:py-3 cm:text-sm", children: t.queued === 1 ? r(":count email is waiting to be sent by the queue worker.", { count: t.queued.toLocaleString() }) : r(":count emails are waiting to be sent by the queue worker.", { count: t.queued.toLocaleString() }) }),
     /* @__PURE__ */ i("div", { className: "cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-3 cm:xl:grid-cols-6", children: [
@@ -106,5 +105,5 @@ function G({ campaign: n, stats: t, links: f, recipients: x }) {
   ] });
 }
 export {
-  G as default
+  z as default
 };

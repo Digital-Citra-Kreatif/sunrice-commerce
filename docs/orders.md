@@ -233,6 +233,10 @@ first, naming the customer. An unsent note, and unsaved changes in the order and
 asked about before leaving. Ctrl/Cmd+S adds an internal note and saves an edit; it never places an
 order, sends a quote or note, or tells the customer about a change.
 
+When two people edit the same order's items, quote or addresses, the later save is refused and
+nothing typed is lost: see [Two people saving](extending.md#two-people-saving). A change of status,
+a note or a payment in the meantime doesn't refuse it.
+
 ## Manual orders
 
 Staff create an order for a customer, for example from a chat (`commerce.orders.create`,
