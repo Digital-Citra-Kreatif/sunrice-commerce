@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.155 (2026-12-30)
 
 - Commerce now requires Account 0.3.16 or newer in 0.3 for the
   [email verification fix](https://github.com/Digital-Citra-Kreatif/sunrice-account/security/advisories/GHSA-m732-9qwm-8cq8).
@@ -25,6 +25,9 @@
   password reset, verified email) and taking a download away ask first, with the customer's name.
 - Editing an order or quote with items bought in a flash sale saves; the items keep their sale.
 - An order made by staff is saved without an error while a webhook listens to "Order placed".
+
+Update with `composer update "sunrice/*" -W`, then run `php artisan migrate --force` and
+`php artisan sunrice:assets`, and restart queue workers.
 
 ## 0.6.154 (2026-12-24)
 
