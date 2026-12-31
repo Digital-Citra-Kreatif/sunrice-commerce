@@ -41,3 +41,8 @@ export function PageHeader({ title, description, actions, primary, menu, back, c
         </>
     );
 }
+
+/** The runtime doesn't export a spinner. Keep the action's label while saving. */
+export function Saving() {
+    return <span aria-hidden className="cm:size-4 cm:animate-spin cm:rounded-full cm:border-2 cm:border-current cm:border-r-transparent" />;
+}

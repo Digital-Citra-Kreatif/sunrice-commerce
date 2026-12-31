@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shop editors keep Save in the header. Reports and Loyalty use panel tabs, and product imports show Apply only when rows change.
 - Shop forms now use panel selectors, checkboxes and calendars. Scheduled times still use the store clock.
 
 ## 0.6.157 (2026-12-31)

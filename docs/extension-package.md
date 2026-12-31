@@ -169,3 +169,5 @@ Commerce's own references do exactly this: `workbench/app/Commerce/FakeGateway.p
 ### Panel controls
 
 Use the panel DatePicker with `withTime` for store-local date and time strings. Keep private product uploads separate from the media library.
+
+Use PageHeader’s primary slot for the main action. Link a submit button to its form by ID when the form sits below the header.

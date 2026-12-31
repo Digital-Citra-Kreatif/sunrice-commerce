@@ -34,16 +34,6 @@
     container: commerce-dashboard / inline-size;
 }
 
-.commerce-dashboard-period {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: .25rem;
-    border: 1px solid var(--border);
-    border-radius: .65rem;
-    background: var(--card);
-    padding: .25rem;
-}
-
 .commerce-dashboard-kpis,
 .commerce-dashboard-grid {
     display: grid;

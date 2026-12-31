@@ -50,6 +50,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
+                back={{ href: adminUrl(automation ? 'commerce/marketing/automations' : 'commerce/marketing/campaigns'), label: t('Back') }}
                 title={campaign.name}
                 description={<>{t('Subject: :subject', { subject: campaign.subject })}{campaign.trigger ? ` · ${campaign.trigger}` : ''}{campaign.started_at ? ' · ' + t('started :date', { date: formatDateTime(campaign.started_at) }) : ''}{campaign.finished_at ? ', ' + t('finished :date', { date: formatDateTime(campaign.finished_at) }) : ''}</>}
                 actions={<>
