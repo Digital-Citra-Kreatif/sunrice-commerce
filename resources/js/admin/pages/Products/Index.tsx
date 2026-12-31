@@ -6,7 +6,7 @@ import { useCommerceShared } from '../../lib/store';
 
 interface Row { id: number; product_title: string; href: string; type: string; sku: string | null; min_price: string | null; stock: string | null; in_stock: boolean | null; featured: boolean; state: string; state_label: string; sync_failed: boolean; sync_error: string | null; categories: string }
 
-const stateTone: Record<string, string> = { published: 'ok', draft: 'neutral', scheduled: 'info', trashed: 'error' };
+const stateTone: Record<string, string> = { published: 'ok', trashed: 'error' };
 
 export default function ProductsIndex(props: DataTableProps & { create: Array<{ label: string; url: string }>; bulkUrl: string; canExport: boolean; canImport: boolean }) {
     const { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = ui;
@@ -33,15 +33,16 @@ export default function ProductsIndex(props: DataTableProps & { create: Array<{ 
                 ]} />
             <DataTable
                 {...props}
+                items={t('Products').toLowerCase()}
                 searchPlaceholder={t('Search titles or SKUs…')}
                 rowHref={(row: Row) => adminUrl(row.href)}
                 renderCell={(row: Row, column: { key: string }) => {
                     switch (column.key) {
                         case 'product_title':
                             return (
-                                <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
-                                    <span className="cm:font-medium">{row.product_title}</span>
-                                    {row.featured && <StatusBadge tone="info">{t('Featured')}</StatusBadge>}
+                                <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-x-2 cm:gap-y-1">
+                                    <span className="cm:min-w-0 cm:max-w-full cm:truncate cm:font-medium cm:max-lg:whitespace-normal">{row.product_title}</span>
+                                    {row.featured && <StatusBadge tone="outline">{t('Featured')}</StatusBadge>}
                                     {row.sync_failed && <span title={row.sync_error ?? ''}><StatusBadge tone="error">{t('Can\'t be bought')}</StatusBadge></span>}
                                 </span>
                             );
@@ -50,7 +51,7 @@ export default function ProductsIndex(props: DataTableProps & { create: Array<{ 
                         case 'stock':
                             return row.stock === null ? '—' : <span className={row.in_stock === false ? 'cm:text-destructive' : ''}>{row.stock}</span>;
                         case 'type':
-                            return <StatusBadge>{row.type}</StatusBadge>;
+                            return <StatusBadge tone="outline">{row.type}</StatusBadge>;
                         default:
                             return undefined;
                     }

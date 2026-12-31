@@ -156,10 +156,14 @@ Shop → Orders (`commerce.orders.view`) lists orders and quote requests.
 - **Search**: number, quote number, name, email, phone, or a line's SKU.
 - **Filters**: type, status, payment, shipping (fulfilment), payment method, shipping method type,
   date (today, last 7 or 30 days, this or last month), channel (`storefront`, `admin`,
-  `whatsapp`, `mcp`, `api`), voucher code, and the trash.
-- **Columns**: number, date, customer, status, payment, shipping and total by default; also items,
+  `whatsapp`, `mcp`, `api`) and voucher code.
+- **Columns**: number, date, customer, status, payment and total by default; also shipping, items,
   payment method, shipping method, city, channel, email and phone. Column choices are saved per
-  user.
+  user; the number always shows and opens the order.
+- **Colours**: green for good or done, amber while the store has something to do or waits for the
+  money, red for what failed, grey for the rest, such as Cancelled, Refunded and a sent quote
+  (`OrderStatus::TONES`).
+- **Trash**: the button beside Columns opens the [trash](#trash).
 - **Export** (`commerce.orders.export`): a CSV of the filtered list (`orders-{date}.csv`). Text that
   starts like a spreadsheet formula (`=`, `+`, `-`, `@`) gets a leading `'`, so what customers
   typed never runs in Excel or Sheets; the customers and report exports do the same.
@@ -420,9 +424,11 @@ See [documents.md](documents.md).
 
 ## Trash
 
-Trashing is a soft delete (`commerce.orders.delete`). The "Trash" filter shows trashed orders,
-which can be restored. Deleting for good removes the order and everything attached to it, and is
-refused for orders that received a payment, so the books stay complete.
+Trashing is a soft delete (`commerce.orders.delete`). The list's **Trash** button
+(`?filters[trashed]=only`) shows the trashed orders, with **Restore** and **Permanently delete** on
+each row and for the ticked ones. Permanently deleting removes the order and everything attached to
+it. Orders that received a payment, in money or points, can't be permanently deleted, so the books
+stay complete: their row says so, and a bulk delete skips and counts them.
 
 ## The customer's side
 

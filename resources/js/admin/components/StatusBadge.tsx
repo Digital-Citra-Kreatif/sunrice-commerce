@@ -1,20 +1,20 @@
-import { cn } from '../lib/cn';
+import * as Ui from '../shims/ui';
 
-const tones: Record<string, string> = {
-    ok: 'cm:bg-emerald-500/10 cm:text-emerald-700 cm:dark:text-emerald-400',
-    success: 'cm:bg-emerald-500/10 cm:text-emerald-700 cm:dark:text-emerald-400',
-    warning: 'cm:bg-amber-500/10 cm:text-amber-700 cm:dark:text-amber-400',
-    error: 'cm:bg-red-500/10 cm:text-red-700 cm:dark:text-red-400',
-    danger: 'cm:bg-red-500/10 cm:text-red-700 cm:dark:text-red-400',
-    info: 'cm:bg-sky-500/10 cm:text-sky-700 cm:dark:text-sky-400',
-    neutral: 'cm:bg-muted cm:text-muted-foreground',
+const variants: Record<string, string> = {
+    ok: 'success', success: 'success',
+    warning: 'warning',
+    error: 'destructive', danger: 'destructive',
+    outline: 'outline',
 };
 
-/** A small colored label: tone ok (success) | warning | error (danger) | info | neutral. */
+/**
+ * The panel's Badge by tone: ok (success) for good, live or done; warning for
+ * what staff should act on; error (danger) for what failed or is in the
+ * trash; outline for a label that isn't a status; anything else (neutral,
+ * info) for off, ended, or waiting for someone else.
+ */
 export function StatusBadge({ tone = 'neutral', children }: { tone?: string; children: React.ReactNode }) {
-    return (
-        <span className={cn('cm:inline-flex cm:items-center cm:rounded-full cm:px-2 cm:py-0.5 cm:text-xs cm:font-medium', tones[tone] ?? tones.neutral)}>
-            {children}
-        </span>
-    );
+    const { Badge } = Ui as unknown as Record<string, React.ComponentType<{ variant: string; children: React.ReactNode }>>;
+
+    return <Badge variant={variants[tone] ?? 'secondary'}>{children}</Badge>;
 }

@@ -1,5 +1,6 @@
 import { React, adminUrl, inertia, ui, t, toast } from '../lib/sunrice';
 import { tableQuery, type TableMeta } from '../lib/table';
+import { Cut } from './Cut';
 import { DataTable, type BulkAction, type Column, type Filter, type Paginator } from './DataTable';
 import { StatusBadge } from './StatusBadge';
 import { useConfirm } from './ConfirmDialog';
@@ -108,9 +109,9 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
         switch (column.key) {
             case 'code':
                 return (
-                    <span className="cm:inline-flex cm:items-center cm:gap-1">
-                        <code className="cm:font-mono cm:text-sm">{row.code}</code>
-                        <Button type="button" variant="ghost" size="icon" className="cm:size-7" aria-label={t('Copy :code', { code: row.code })} title={t('Copy')}
+                    <span className="cm:flex cm:items-center cm:gap-1">
+                        <code className="cm:min-w-0 cm:truncate cm:font-mono cm:text-sm cm:max-lg:whitespace-normal">{row.code}</code>
+                        <Button type="button" variant="ghost" size="icon" className="cm:size-7 cm:shrink-0" aria-label={t('Copy :code', { code: row.code })} title={t('Copy')}
                             onClick={() => void copy(row.code)}><CopyIcon className="cm:size-3.5" /></Button>
                     </span>
                 );
@@ -129,8 +130,8 @@ export function VoucherCodesPanel({ codes }: { codes: VoucherCodesProps }) {
             case 'customer':
                 if (!row.customer?.name) return '—';
                 return row.customer.href
-                    ? <Link href={adminUrl(row.customer.href)} className="cm:underline-offset-4 cm:hover:underline">{row.customer.name}</Link>
-                    : row.customer.name;
+                    ? <Link href={adminUrl(row.customer.href)} className="cm:underline-offset-4 cm:hover:underline"><Cut text={row.customer.name}>{row.customer.name}</Cut></Link>
+                    : <Cut text={row.customer.name}>{row.customer.name}</Cut>;
             case 'actions':
                 // One ⋮ menu keeps the row narrow (the order and customer columns need the room).
                 return (

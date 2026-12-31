@@ -74,7 +74,7 @@ class CustomersController extends Controller
                 new Column('email', 'Email', sortable: true),
                 new Column('phone', 'Phone'),
                 new Column('orders_count', 'Orders', sortable: true, type: 'number'),
-                new Column('total_spent', 'Spent', sortable: true),
+                new Column('total_spent', 'Spent', sortable: true, type: 'number'),
                 new Column('last_order_at', 'Last order', sortable: true),
                 new Column('account', 'Account', type: 'badge'),
             ], $rows->through(fn (Model $c) => $c instanceof Customer ? [

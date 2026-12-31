@@ -49,10 +49,8 @@ test('the Orders and Total spent figures say "excl. cancelled" only when the cus
     assert.equal((page.match(/hint: stats\.has_cancelled \? t\('excl\. cancelled'\) : undefined/g) ?? []).length, 2);
 });
 
-test('SchemaForm help is 13px, 1.4 line height, 4px under its input; the phone order list skips "Not required"', () => {
+test('SchemaForm help is 13px, 1.4 line height, 4px under its input', () => {
     const field = readFileSync(new URL('../../resources/js/admin/components/FieldRenderer.tsx', import.meta.url), 'utf8');
     assert.doesNotMatch(field, /id=\{help\} className="cm:text-sm/);
     assert.match(field, /cm:text-\[13px\] cm:leading-\[1\.4\] cm:text-muted-foreground cm:-mt-0\.5/);
-    const table = readFileSync(new URL('../../resources/js/admin/components/DataTable.tsx', import.meta.url), 'utf8');
-    assert.match(table, /mobileBadgeSkip\?\.\[badge\.key\]/);
 });

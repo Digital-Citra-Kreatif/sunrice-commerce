@@ -48,6 +48,7 @@ export default function LoyaltyShow({ title, description, balance, form, history
                 <h2 className="cm:text-lg cm:font-semibold" id="points-history-title">{t('Points history')}</h2>
                 <DataTable
                     {...history}
+                    items={t('Changes').toLowerCase()}
                     searchPlaceholder={t('Search reasons…')}
                     renderCell={(row: Row, column) => {
                         if (column.key === 'created_at') {
@@ -63,7 +64,7 @@ export default function LoyaltyShow({ title, description, balance, form, history
                             </div>
                         );
                         if (column.key === 'actor') return (
-                            <div className="cm:grid cm:min-w-44 cm:max-w-80 cm:gap-1 cm:wrap-anywhere cm:whitespace-normal">
+                            <div className="cm:grid cm:gap-1 cm:lg:min-w-44 cm:wrap-anywhere cm:whitespace-normal">
                                 <span>{row.actor}</span>
                                 {row.note && <span className="cm:text-muted-foreground">{row.note}</span>}
                                 {row.expires_at && <span className="cm:text-xs cm:text-muted-foreground">

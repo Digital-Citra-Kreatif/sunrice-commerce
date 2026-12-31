@@ -65,8 +65,8 @@ class MarketingController extends Controller
                 new Column('name', 'Name', sortable: true),
                 $automation ? new Column('trigger', 'When') : new Column('when', 'Date', type: 'datetime'),
                 new Column('sent_count', 'Sent', sortable: true, type: 'number'),
-                new Column('opened', 'Opened'),
-                new Column('clicked', 'Clicked'),
+                new Column('opened', 'Opened', type: 'number'),
+                new Column('clicked', 'Clicked', type: 'number'),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $c) => $c instanceof Campaign ? [
                 'id' => $c->id,
@@ -84,7 +84,7 @@ class MarketingController extends Controller
                 'opened' => $c->sent_count > 0 ? PanelNumber::format($c->openRate(), 1).'% ('.PanelNumber::format($c->opened_count).')' : '—',
                 'clicked' => $c->sent_count > 0 ? PanelNumber::format($c->clickRate(), 1).'% ('.PanelNumber::format($c->clicked_count).')' : '—',
                 'status' => __(ucfirst($c->status)),
-                'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'missed' => 'warning'][$c->status] ?? 'neutral',
+                'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'paused' => 'warning', 'missed' => 'warning'][$c->status] ?? 'neutral',
             ] : []), [[
                 'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => __(ucfirst($s))], $statuses),
             ]], []),

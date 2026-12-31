@@ -11,18 +11,21 @@ import { useCommerceShared } from '../../lib/store';
  * exportUrl adds an "Export CSV" button that carries the list's current filters and search.
  */
 export default function ResourceIndex(props: DataTableProps & { title: string; description?: string; createUrl?: string | null; createLabel?: string; bulkUrl?: string; exportUrl?: string | null }) {
-    const { Button } = ui;
-    const { Link } = inertia;
+    const { Button, TrashBanner } = ui;
+    const { Link, router } = inertia;
+    const trashed = props.trash?.on === true;
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: props.title }]);
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title={props.title} description={props.description}
-                primary={props.createUrl ? <Button asChild><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? t('New')}</Link></Button> : undefined}
-                menu={props.exportUrl ? [{ label: t('Export CSV'), href: props.exportUrl + window.location.search, download: true }] : undefined} />
+            <PageHeader title={props.title} trashed={trashed} description={trashed ? undefined : props.description}
+                primary={props.createUrl && !trashed ? <Button asChild><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? t('New')}</Link></Button> : undefined}
+                menu={props.exportUrl && !trashed ? [{ label: t('Export CSV'), href: props.exportUrl + window.location.search, download: true }] : undefined} />
+            {trashed && <TrashBanner items={props.title.toLowerCase()} onBack={() => router.get(window.location.pathname)} />}
             <DataTable
                 {...props}
+                items={props.title.toLowerCase()}
                 bulkUrl={props.bulkUrl ? adminUrl(props.bulkUrl) : undefined}
                 rowHref={(row: { href?: string }) => (row.href ? adminUrl(row.href) : null)}
                 emptyAction={props.createUrl ? <Button asChild variant="outline" size="sm"><Link href={adminUrl(props.createUrl)}>{props.createLabel ?? t('New')}</Link></Button> : undefined}

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Sunrice\Commerce\Commerce;
 use Sunrice\Commerce\Customers\Models\Customer;
+use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
 use Sunrice\Commerce\Orders\Actor;
 use Sunrice\Commerce\Orders\Events\OrderNoteAdded;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Orders\OrderStateMachine;
+use Sunrice\Commerce\Orders\OrderStatus;
 use Sunrice\Commerce\Payments\Models\Payment;
 
 function orderRows($test, string $query = ''): array
@@ -28,16 +31,17 @@ it('lists, searches and filters orders for staff who may view them', function ()
     $q = makeOrder(['type' => 'quote', 'number' => null, 'quote_number' => 'Q-1', 'status' => 'requested']);
     $b->items()->create(['name' => 'Mug', 'sku' => 'MUG-RED', 'quantity' => 1]);
 
-    expect(array_column(orderRows($this), 'number'))->toBe(['Q-1 (quote)', 'ORD-A', 'ORD-B'])
+    expect(array_column(orderRows($this), 'number'))->toBe(['Q-1', 'ORD-A', 'ORD-B'])
         ->and(array_column(orderRows($this, '?search=mug-red'), 'number'))->toBe(['ORD-B'])
         ->and(array_column(orderRows($this, '?search=ani@'), 'number'))->toBe(['ORD-A'])
         ->and(array_column(orderRows($this, '?filters[payment]=paid'), 'number'))->toBe(['ORD-A'])
-        ->and(array_column(orderRows($this, '?filters[type]=quote'), 'number'))->toBe(['Q-1 (quote)'])
+        ->and(array_column(orderRows($this, '?filters[type]=quote'), 'number'))->toBe(['Q-1'])
         ->and(array_column(orderRows($this, '?filters[shipping_method]=flat'), 'number'))->toBe(['ORD-A'])
-        ->and(array_column(orderRows($this, '?filters[date]=30d'), 'number'))->toBe(['Q-1 (quote)', 'ORD-A']);
+        ->and(array_column(orderRows($this, '?filters[date]=30d'), 'number'))->toBe(['Q-1', 'ORD-A']);
 
     $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn ($page) => $page
-        ->where('mobileBadgeColumns', ['status', 'payment', 'fulfillment']));
+        ->where('columns.6.key', 'total')->where('columns.6.type', 'number')
+        ->where('visibleColumns', ['number', 'date', 'customer', 'status', 'payment', 'total']));
 
     $this->get("/admin/commerce/orders/{$a->id}")->assertOk()->assertInertia(fn ($page) => $page->component('Commerce/Orders/Show')
         ->where('order.number', 'ORD-A')->where('can.edit', false)->where('can.cancel', false));
@@ -101,6 +105,74 @@ it('exports what customers typed as text, never as a spreadsheet formula', funct
     expect($orders[1][6])->toBe('\'=HYPERLINK("https://evil.example","Click")')
         ->and($orders[1][15])->toBe('1000')                 // numbers stay numbers
         ->and(collect($customers)->pluck(0)->contains('\'@SUM(1+1)'))->toBeTrue();
+});
+
+it('shows the trash as a list of its own, with restore and permanent delete in bulk', function () {
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.delete']);
+    $kept = makeOrder(['number' => 'ORD-LIVE']);
+    $unpaid = makeOrder(['number' => 'ORD-UNPAID']);
+    $paid = makeOrder(['number' => 'ORD-PAID', 'payment_status' => 'paid', 'paid_total' => 100000]);
+    $points = makeOrder(['number' => 'ORD-POINTS']);
+    LoyaltyTransaction::query()->create(['customer_id' => Customer::query()->create(['email' => 'poin@example.com'])->id, 'order_id' => $points->id, 'kind' => 'redeem', 'points' => -50, 'balance_after' => 0]);
+    collect([$unpaid, $paid, $points])->each->delete();
+
+    $this->get('/admin/commerce/orders')->assertInertia(fn ($page) => $page->where('trash', ['on' => false, 'count' => 0])
+        ->where('filters', fn ($filters) => ! collect($filters)->pluck('key')->contains('trashed'))
+        ->where('bulkActions', fn ($actions) => ! collect($actions)->pluck('key')->contains('restore')));
+    $rows = null;
+    $this->get('/admin/commerce/orders?filters[trashed]=only')->assertInertia(function ($page) use (&$rows) {
+        $rows = collect($page->toArray()['props']['rows']['data'])->keyBy('number');
+
+        return $page->where('trash.on', true)->where('bulkActions', fn ($actions) => collect($actions)->pluck('key')->all() === ['restore', 'force_delete']);
+    });
+    expect($rows->keys()->sort()->values()->all())->toBe(['ORD-PAID', 'ORD-POINTS', 'ORD-UNPAID'])
+        ->and($rows['ORD-UNPAID']['kept'])->toBeNull()->and($rows['ORD-UNPAID']['deleted_at'])->not->toBeNull()
+        ->and($rows['ORD-PAID']['kept'])->toBe('Has a payment, so it stays')->and($rows['ORD-POINTS']['kept'])->toBe('Has a payment, so it stays');
+
+    // An order that isn't in the trash is never touched, and paid ones stay.
+    $this->post('/admin/commerce/orders/bulk', ['action' => 'force_delete', 'ids' => [$kept->id, $unpaid->id, $paid->id, $points->id]])
+        ->assertSessionHas('success', '1 order permanently deleted. 2 have a payment and stay in the trash.');
+    expect(Order::withTrashed()->pluck('number')->sort()->values()->all())->toBe(['ORD-LIVE', 'ORD-PAID', 'ORD-POINTS']);
+    $this->post('/admin/commerce/orders/bulk', ['action' => 'force_delete', 'ids' => [$paid->id]])->assertSessionHas('error');
+    $this->post('/admin/commerce/orders/bulk', ['action' => 'restore', 'ids' => [$paid->id]])->assertSessionHas('success', '1 order restored.');
+    expect($paid->fresh()->trashed())->toBeFalse();
+});
+
+it('says how many orders are in the trash when the list is empty, and needs the delete permission to act there', function () {
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.edit']);
+    $order = makeOrder(['number' => 'ORD-GONE']);
+    $order->delete();
+    $this->get('/admin/commerce/orders')->assertInertia(fn ($page) => $page->where('trash', ['on' => false, 'count' => 1]));
+    $this->get('/admin/commerce/orders?filters[trashed]=only')->assertInertia(fn ($page) => $page->where('bulkActions', []));
+    foreach (['restore', 'force_delete'] as $action) {
+        $this->post('/admin/commerce/orders/bulk', ['action' => $action, 'ids' => [$order->id]])->assertForbidden();
+    }
+});
+
+it('keeps a trashed order out of reach of staff who may not see it', function () {
+    app(Commerce::class)->scopeAdminOrders(fn ($orders) => $orders->where('number', 'ORD-MINE'));
+    actingAsUserWith(['commerce.orders.view', 'commerce.orders.delete']);
+    $other = makeOrder(['number' => 'ORD-OTHER']);
+    $other->delete();
+    $this->post("/admin/commerce/orders/{$other->id}/restore")->assertNotFound();
+    $this->delete("/admin/commerce/orders/{$other->id}/force")->assertNotFound();
+    $this->post('/admin/commerce/orders/bulk', ['action' => 'force_delete', 'ids' => [$other->id]]);
+    expect(Order::onlyTrashed()->find($other->id))->not->toBeNull();
+});
+
+it('gives a status one tone everywhere: red only for what failed, amber for what waits for the store', function () {
+    actingAsUserWith(['commerce.orders.view']);
+    foreach (['cancelled' => 'neutral', 'refunded' => 'neutral', 'failed' => 'error', 'processing' => 'warning', 'completed' => 'ok'] as $status => $tone) {
+        $order = makeOrder(['number' => "ORD-{$status}", 'status' => $status]);
+        expect(collect(orderRows($this))->firstWhere('number', "ORD-{$status}")['status_tone'])->toBe($tone);
+        $this->get("/admin/commerce/orders/{$order->id}")->assertInertia(fn ($page) => $page->where('tones', fn ($tones) => (collect($tones)[$status] ?? 'neutral') === $tone));
+    }
+    // Nobody waits for the money of a cancelled order.
+    $cancelled = makeOrder(['number' => 'ORD-UNPAID-CANCELLED', 'status' => 'cancelled', 'payment_status' => 'unpaid']);
+    expect(OrderStatus::tonesOf($cancelled)['payment'])->toBe('neutral')->and(OrderStatus::tone('unpaid'))->toBe('warning');
+    foreach (['declined', 'expired', 'quoted', 'partially_refunded'] as $status) {
+        expect(OrderStatus::tone($status))->toBe('neutral');
+    }
 });
 
 it('trashes orders and refuses to delete paid ones for good', function () {

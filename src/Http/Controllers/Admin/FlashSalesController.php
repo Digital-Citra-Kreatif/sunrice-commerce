@@ -56,7 +56,7 @@ class FlashSalesController extends Controller
                 'status' => __($status = match (true) {
                     ! $sale->active => 'Off', $sale->starts_at->isFuture() => 'Scheduled', $sale->ends_at->isPast() => 'Ended', default => 'Running'
                 }),
-                'status_tone' => ['Running' => 'ok', 'Scheduled' => 'info'][$status] ?? 'neutral',
+                'status_tone' => $status === 'Running' ? 'ok' : 'neutral',
             ] : []), [], []),
         ]);
     }

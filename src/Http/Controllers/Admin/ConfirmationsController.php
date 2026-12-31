@@ -53,7 +53,7 @@ class ConfirmationsController extends Controller
             ...$this->tableProps('commerce-payment-confirmations', $table, [
                 new Column('order', 'Order'),
                 new Column('sender_name', 'Sender'),
-                new Column('amount', 'Amount sent', sortable: true),
+                new Column('amount', 'Amount sent', sortable: true, type: 'number'),
                 new Column('transferred_at', 'Transfer date', sortable: true),
                 new Column('status', 'Status', type: 'badge'),
                 new Column('actions', 'Actions'),

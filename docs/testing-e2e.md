@@ -96,8 +96,8 @@ the test. When a run fails, run the scenario alone (`-g`) a few times before bla
   rate limits use an array store (one IP runs every scenario); SQLite waits for locks and takes
   the write lock up front (`transaction_mode IMMEDIATE`: a deferred read-then-write transaction
   fails at once with "database is locked" when another worker writes). `/_e2e/variants/{sku}`
-  (read; POST `stock`/`price`), `/_e2e/points`, `/_e2e/orders?email=` and `/_e2e/mail?to=` let
-  tests set up and check the database without the admin.
+  (read; POST `stock`/`price`), `/_e2e/points`, `/_e2e/orders` (read by `email`; POST an order's columns), `/_e2e/staff` (POST `email`,
+  `locale`) and `/_e2e/mail?to=` let tests set up and check the database without the admin.
 - **Specs** (`tests/E2E/specs/*.spec.mjs`) share helpers in `tests/E2E/support/store.mjs`:
   `tap()` (touch on the phone, mouse on the desktop), `signIn()`, `addToBag()`, `choosePickup()`,
   `checkoutTotal()` (waits until no checkout update is in flight), `placeOrder()`, `money()`/`rupiah()`.

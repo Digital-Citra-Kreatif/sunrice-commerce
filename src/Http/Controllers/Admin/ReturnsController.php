@@ -59,7 +59,7 @@ class ReturnsController extends Controller
                 'reason' => __("commerce::account.returns.reasons.{$r->reason}", [], 'en'),
                 'status' => self::label($r->status),
                 'status_tone' => match ($r->status) {
-                    'requested' => 'warning', 'approved', 'received' => 'info', 'closed' => 'ok', default => 'neutral'
+                    'requested', 'received' => 'warning', 'closed' => 'ok', default => 'neutral'
                 },
                 'created_at' => StoreTime::panel($r->created_at, false) ?: null,
             ] : []), [

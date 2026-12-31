@@ -58,7 +58,7 @@ class PricingRulesController extends Controller
                 'dates' => trim(StoreTime::panel($rule->starts_at, false).' – '.StoreTime::panel($rule->ends_at, false), ' –') ?: __('Always'),
                 'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
-                    'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'
+                    'Active' => 'ok', default => 'neutral'
                 },
             ] : []), [], []),
         ]);

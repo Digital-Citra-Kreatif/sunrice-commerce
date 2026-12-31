@@ -52,7 +52,7 @@ class LoyaltyRulesController extends Controller
             ...$this->tableProps('commerce-loyalty-rules', $table, [
                 new Column('name', 'Name', sortable: true),
                 new Column('summary', 'Earns', type: 'datetime'),
-                new Column('priority', 'Priority', sortable: true),
+                new Column('priority', 'Priority', sortable: true, type: 'number'),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $rule) => $rule instanceof LoyaltyRule ? [
                 'id' => $rule->id,
@@ -63,7 +63,7 @@ class LoyaltyRulesController extends Controller
                 'priority' => $rule->priority,
                 'status' => __($this->status($rule)),
                 'status_tone' => match ($this->status($rule)) {
-                    'Active' => 'ok', 'Scheduled' => 'info', default => 'neutral'
+                    'Active' => 'ok', default => 'neutral'
                 },
             ] : []), [], []),
         ];

@@ -11,8 +11,8 @@ it('requires stable Sunrice releases from Packagist', function () {
     $composer = json_decode((string) file_get_contents(__DIR__.'/../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($composer)->not->toHaveKeys(['repositories', 'minimum-stability'])
-        ->and($composer['require']['sunrice/admin'])->toMatch('/^\^\d+\.\d+$/')
-        ->and($composer['require']['sunrice/cms'])->toBe($composer['require']['sunrice/admin']);
+        ->and($composer['require']['sunrice/admin'])->toMatch('/^\^\d+\.\d+(\.\d+)?$/')
+        ->and($composer['require']['sunrice/cms'])->toMatch('/^\^\d+\.\d+(\.\d+)?$/');
 });
 
 it('tags only versions the changelog describes', function () {

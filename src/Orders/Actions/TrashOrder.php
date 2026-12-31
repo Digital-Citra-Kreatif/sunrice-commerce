@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Sunrice\Commerce\Orders\Actions;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Sunrice\Commerce\Loyalty\Loyalty;
+use Sunrice\Commerce\Loyalty\Models\LoyaltyTransaction;
 use Sunrice\Commerce\Orders\Models\Order;
 use Sunrice\Commerce\Support\ActivityRecorder;
 use Sunrice\Commerce\Support\DomainException;
@@ -30,9 +31,23 @@ class TrashOrder
 
     public function canForceDelete(Order $order): bool
     {
-        // Points paid count as a payment: their ledger points at the order.
-        return $order->paid_total === 0 && $order->payments()->whereIn('status', ['paid', 'refunded', 'partially_refunded'])->doesntExist()
-            && app(Loyalty::class)->paid($order) === 0;
+        return $this->paidIds([$order->id]) === [];
+    }
+
+    /**
+     * Which of these orders received a payment, so they are never permanently deleted.
+     *
+     * @param  array<int, int|string>  $ids
+     * @return array<int, int>
+     */
+    public function paidIds(array $ids): array
+    {
+        return array_map(intval(...), Order::withTrashed()->whereIn('id', $ids)->where(fn (Builder $q) => $q
+            ->where('paid_total', '!=', 0)
+            ->orWhereHas('payments', fn (Builder $p) => $p->whereIn('status', ['paid', 'refunded', 'partially_refunded']))
+            // Points paid count as a payment: their ledger points at the order.
+            ->orWhereIn('id', LoyaltyTransaction::query()->where('kind', 'redeem')->whereIn('order_id', $ids)
+                ->groupBy('order_id')->havingRaw('sum(points) <> 0')->select('order_id')))->pluck('id')->all());
     }
 
     /** @throws DomainException */

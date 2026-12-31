@@ -9,6 +9,8 @@ import { formatDateTime } from '../../lib/dates';
 import { formatNumber } from '../../lib/numbers';
 import { MissedNotice } from '../../components/MissedNotice';
 import { useConfirm } from '../../components/ConfirmDialog';
+import { stack } from '../../lib/stack';
+import { Cut } from '../../components/Cut';
 
 interface Props {
     campaign: {
@@ -22,7 +24,7 @@ interface Props {
 }
 
 const people = (n: number) => (n === 1 ? t(':count person', { count: 1 }) : t(':count people', { count: formatNumber(n) }));
-const tones: Record<string, string> = { sent: 'ok', queued: 'info', sending: 'info', failed: 'error', skipped: 'neutral', active: 'ok', paused: 'warning', cancelled: 'error', scheduled: 'info', missed: 'warning' };
+const tones: Record<string, string> = { sent: 'ok', active: 'ok', failed: 'error', paused: 'warning', missed: 'warning' };
 
 /** Commerce/Marketing/Report: a campaign's or automation's results. Refreshes itself while emails are going out. */
 export default function Report({ campaign, stats, links, recipients }: Props) {
@@ -94,14 +96,14 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 <CardHeader><CardTitle>{t('Links')}</CardTitle><CardDescription>{t('Clicks on each link in the email.')}</CardDescription></CardHeader>
                 <CardContent className="cm:p-0">
                     {links.length === 0 ? <p className="cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground">{t('No clicks yet.')}</p> : (
-                        <Table>
-                            <TableHeader><TableRow><TableHead>{t('Link')}</TableHead><TableHead className="cm:text-right">{t('People')}</TableHead><TableHead className="cm:text-right">{t('Clicks')}</TableHead></TableRow></TableHeader>
-                            <TableBody>
+                        <Table {...stack.table}>
+                            <TableHeader {...stack.group}><TableRow {...stack.row}><TableHead {...stack.head()}>{t('Link')}</TableHead><TableHead className="cm:text-right" {...stack.head()}>{t('People')}</TableHead><TableHead className="cm:text-right" {...stack.head()}>{t('Clicks')}</TableHead></TableRow></TableHeader>
+                            <TableBody {...stack.group}>
                                 {links.map((l) => (
-                                    <TableRow key={l.url}>
-                                        <TableCell className="cm:max-w-md cm:truncate"><a href={l.url} target="_blank" rel="noreferrer" className="cm:hover:underline">{l.url}</a></TableCell>
-                                        <TableCell className="cm:text-right cm:tabular-nums">{formatNumber(l.unique_clicks)}</TableCell>
-                                        <TableCell className="cm:text-right cm:tabular-nums">{formatNumber(l.clicks)}</TableCell>
+                                    <TableRow key={l.url} {...stack.row}>
+                                        <TableCell {...stack.title}><Cut name text={l.url}><a href={l.url} target="_blank" rel="noreferrer" className="cm:hover:underline">{l.url}</a></Cut></TableCell>
+                                        <TableCell className="cm:text-right cm:tabular-nums" {...stack.field(t('People'))}>{formatNumber(l.unique_clicks)}</TableCell>
+                                        <TableCell className="cm:text-right cm:tabular-nums" {...stack.field(t('Clicks'))}>{formatNumber(l.clicks)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -114,17 +116,17 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                 <CardHeader><CardTitle>{t('Latest recipients')}</CardTitle><CardDescription>{t('The 50 most recent.')}</CardDescription></CardHeader>
                 <CardContent className="cm:p-0">
                     {recipients.length === 0 ? <p className="cm:px-6 cm:pb-6 cm:text-sm cm:text-muted-foreground">{t('Nobody yet.')}</p> : (
-                        <Table>
-                            <TableHeader><TableRow><TableHead>{t('Email')}</TableHead><TableHead>{t('Status')}</TableHead><TableHead>{t('Sent')}</TableHead><TableHead>{t('Opened')}</TableHead><TableHead>{t('Clicked')}</TableHead><TableHead>{t('Ordered')}</TableHead></TableRow></TableHeader>
-                            <TableBody>
+                        <Table {...stack.table}>
+                            <TableHeader {...stack.group}><TableRow {...stack.row}><TableHead {...stack.head()}>{t('Email')}</TableHead><TableHead {...stack.head()}>{t('Status')}</TableHead><TableHead {...stack.head()}>{t('Sent')}</TableHead><TableHead {...stack.head()}>{t('Opened')}</TableHead><TableHead {...stack.head()}>{t('Clicked')}</TableHead><TableHead {...stack.head()}>{t('Ordered')}</TableHead></TableRow></TableHeader>
+                            <TableBody {...stack.group}>
                                 {recipients.map((r) => (
-                                    <TableRow key={`${r.email}-${r.sent_at}`}>
-                                        <TableCell>{r.email}{r.unsubscribed && <> <StatusBadge tone="warning">{t('Unsubscribed')}</StatusBadge></>}</TableCell>
-                                        <TableCell><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{statusLabel(r.status)}</StatusBadge></span>{r.error && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{r.error}</span>}</TableCell>
-                                        <TableCell className="cm:whitespace-nowrap">{formatDateTime(r.sent_at)}</TableCell>
-                                        <TableCell className="cm:whitespace-nowrap">{formatDateTime(r.opened_at)}</TableCell>
-                                        <TableCell className="cm:whitespace-nowrap">{formatDateTime(r.clicked_at)}</TableCell>
-                                        <TableCell className="cm:whitespace-nowrap">{formatDateTime(r.converted_at)}</TableCell>
+                                    <TableRow key={`${r.email}-${r.sent_at}`} {...stack.row}>
+                                        <TableCell {...stack.title}><Cut name text={r.email}>{r.email}</Cut>{r.unsubscribed && <StatusBadge>{t('Unsubscribed')}</StatusBadge>}</TableCell>
+                                        <TableCell {...stack.field(t('Status'))}><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{statusLabel(r.status)}</StatusBadge></span>{r.error && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{r.error}</span>}</TableCell>
+                                        <TableCell {...stack.field(t('Sent'))}>{formatDateTime(r.sent_at)}</TableCell>
+                                        <TableCell {...stack.field(t('Opened'))}>{formatDateTime(r.opened_at)}</TableCell>
+                                        <TableCell {...stack.field(t('Clicked'))}>{formatDateTime(r.clicked_at)}</TableCell>
+                                        <TableCell {...stack.field(t('Ordered'))}>{formatDateTime(r.converted_at)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

@@ -13,7 +13,7 @@ import { stockStatusLabel } from '../../lib/stockStatus';
 interface Row { id: number; product_title: string; edit_url: string | null; sku: string | null; track_stock: boolean; stock_quantity: number | null; backorders: string; status: string; low: boolean }
 interface Movement { id: number; delta: number; quantity_after: number | null; reason: string; note: string | null; user: string | null; at: string; reference: { type: string; id: number } | null }
 
-const statusTone: Record<string, string> = { in_stock: 'ok', out_of_stock: 'error', backorder: 'warning' };
+const statusTone: Record<string, string> = { in_stock: 'ok', out_of_stock: 'warning' };
 
 function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: Array<{ value: string; label: string }>; origin: HTMLElement | null; onClose: () => void }) {
     const { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Button, Input, Label } = ui;
@@ -98,6 +98,7 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: Ar
 
 export default function InventoryIndex(props: DataTableProps & { can: { adjust: boolean }; reasons: Array<{ value: string; label: string }> }) {
     const { Link } = inertia;
+    const { Button } = ui;
     const [adjusting, setAdjusting] = React.useState<Row | null>(null);
     const origin = React.useRef<HTMLElement | null>(null);
     const adjust = (row: Row) => { origin.current = focusOrigin(); setAdjusting(row); };
@@ -110,7 +111,7 @@ export default function InventoryIndex(props: DataTableProps & { can: { adjust: 
             <DataTable
                 {...props}
                 searchPlaceholder={t('Search products or SKUs…')}
-                onRowClick={props.can.adjust ? adjust : undefined}
+                items={t('Products').toLowerCase()}
                 rowMenu={(row: Row) => [
                     ...(props.can.adjust ? [{ label: t('Adjust stock'), onSelect: () => adjust(row) }] : []),
                     ...(row.edit_url ? [{ label: t('Edit product'), href: row.edit_url }] : []),
@@ -120,7 +121,14 @@ export default function InventoryIndex(props: DataTableProps & { can: { adjust: 
                         <Link href={row.edit_url} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{row.product_title}</Link>
                     );
                     if (column.key === 'status') return <StatusBadge tone={row.low ? 'warning' : statusTone[row.status]}>{row.low ? t('Low') : stockStatusLabel(row.status)}</StatusBadge>;
-                    if (column.key === 'stock_quantity') return row.track_stock && row.stock_quantity !== null ? formatNumber(row.stock_quantity) : <span className="cm:text-muted-foreground">—</span>;
+                    if (column.key === 'stock_quantity') {
+                        if (!row.track_stock || row.stock_quantity === null) return <span className="cm:text-muted-foreground">—</span>;
+                        // Counting stock is daily work: the number itself opens the dialog, without the row's menu.
+                        return props.can.adjust ? (
+                            <Button type="button" variant="outline" size="sm" aria-label={t('Adjust stock of :name: :count', { name: row.product_title, count: formatNumber(row.stock_quantity) })} title={t('Adjust stock')}
+                                onClick={() => adjust(row)}>{formatNumber(row.stock_quantity)}</Button>
+                        ) : formatNumber(row.stock_quantity);
+                    }
                     return undefined;
                 }}
             />

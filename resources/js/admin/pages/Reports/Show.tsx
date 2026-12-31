@@ -9,6 +9,8 @@ import { formatCompactMoney, formatMoney } from '../../lib/money';
 import { formatDate, formatDateTime } from '../../lib/dates';
 import { formatNumber } from '../../lib/numbers';
 import { useCommerceShared } from '../../lib/store';
+import { stack } from '../../lib/stack';
+import { Cut } from '../../components/Cut';
 
 type Kind = 'text' | 'money' | 'count' | 'percent' | 'date' | 'datetime';
 type Row = Record<string, unknown> & { href?: string | null; url?: string | null };
@@ -170,42 +172,42 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                     {result.rows.length === 0 ? (
                         <EmptyState title={t('Nothing to show')} description={report.usesDates ? t('There is no data for this period.') : t('Nothing needs attention.')} />
                     ) : (
-                        <div className="cm:overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        {result.columns.map((c) => <TableHead key={c.key} className={numeric(c.kind) ? 'cm:text-right' : undefined}>{c.label}</TableHead>)}
-                                        {action && <TableHead><span className="cm:sr-only">{action}</span></TableHead>}
+                        <Table {...stack.table} className={`${stack.table.className} cm:lg:max-2xl:[&_:is(th,td)]:px-1.5 cm:lg:[&_th]:whitespace-normal`}>
+                            <TableHeader {...stack.group}>
+                                <TableRow {...stack.row}>
+                                    {result.columns.map((c) => <TableHead key={c.key} className={numeric(c.kind) ? 'cm:text-right' : undefined} {...stack.head()}>{c.label}</TableHead>)}
+                                    {action && <TableHead {...stack.head('actions')}><span className="cm:sr-only">{action}</span></TableHead>}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody {...stack.group}>
+                                {result.rows.map((row, i) => (
+                                    <TableRow key={i} {...stack.row}>
+                                        {result.columns.map((c, j) => (
+                                            <TableCell key={c.key} className={cn(numeric(c.kind) && 'cm:text-right cm:tabular-nums')} {...(j === 0 ? stack.title : stack.field(c.label))}>
+                                                <Cut name={j === 0} text={numeric(c.kind) ? undefined : format(row[c.key], c.kind)}>
+                                                    {j === 0 && row.href ? <Link href={adminUrl(row.href)} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{format(row[c.key], c.kind)}</Link> : format(row[c.key], c.kind)}
+                                                </Cut>
+                                            </TableCell>
+                                        ))}
+                                        {action && (
+                                            <TableCell className="cm:text-right cm:whitespace-nowrap" {...stack.cell('trash-actions')}>
+                                                {row.url ? (
+                                                    <a href={row.url} target="_blank" rel="noopener noreferrer" className="cm:text-sm cm:underline-offset-2 cm:hover:underline">
+                                                        {action} <span aria-hidden="true">↗</span>
+                                                    </a>
+                                                ) : null}
+                                            </TableCell>
+                                        )}
                                     </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {result.rows.map((row, i) => (
-                                        <TableRow key={i}>
-                                            {result.columns.map((c, j) => (
-                                                <TableCell key={c.key} className={cn(numeric(c.kind) && 'cm:text-right cm:tabular-nums')}>
-                                                    {j === 0 && row.href ? <Link href={adminUrl(row.href)} className="cm:underline-offset-2 cm:hover:underline">{format(row[c.key], c.kind)}</Link> : format(row[c.key], c.kind)}
-                                                </TableCell>
-                                            ))}
-                                            {action && (
-                                                <TableCell className="cm:text-right cm:whitespace-nowrap">
-                                                    {row.url ? (
-                                                        <a href={row.url} target="_blank" rel="noopener noreferrer" className="cm:text-sm cm:underline-offset-2 cm:hover:underline">
-                                                            {action} <span aria-hidden="true">↗</span>
-                                                        </a>
-                                                    ) : null}
-                                                </TableCell>
-                                            )}
-                                        </TableRow>
-                                    ))}
-                                    {result.totals && (
-                                        <TableRow className="cm:font-semibold">
-                                            {result.columns.map((c) => <TableCell key={c.key} className={cn(numeric(c.kind) && 'cm:text-right cm:tabular-nums')}>{format(result.totals?.[c.key], c.kind)}</TableCell>)}
-                                            {action && <TableCell />}
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
+                                ))}
+                                {result.totals && (
+                                    <TableRow className="cm:font-semibold" {...stack.row}>
+                                        {result.columns.map((c, j) => <TableCell key={c.key} className={cn(numeric(c.kind) && 'cm:text-right cm:tabular-nums')} {...(j === 0 ? stack.title : stack.field(c.label))}>{format(result.totals?.[c.key], c.kind)}</TableCell>)}
+                                        {action && <TableCell {...stack.cell('trash-actions')} />}
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
                     )}
                 </CardContent>
             </Card>

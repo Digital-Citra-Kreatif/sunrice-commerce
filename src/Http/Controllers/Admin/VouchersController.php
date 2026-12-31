@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\FormVersion;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -31,7 +32,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class VouchersController extends Controller
 {
     /** A status's badge tone (others neutral). */
-    private const TONES = ['Active' => 'ok', 'Scheduled' => 'info', 'Used up' => 'warning'];
+    private const TONES = ['Active' => 'ok'];
 
     /** Off, Scheduled, Expired, Used up or Active (the list's Status column and the editor's header). */
     private function status(Voucher $v): string
@@ -63,8 +64,8 @@ class VouchersController extends Controller
                 new Column('code', 'Code', sortable: true),
                 new Column('name', 'Name', sortable: true, wrap: true),
                 new Column('discount', 'Discount', wrap: true),
-                new Column('times_used', 'Used', sortable: true),
-                new Column('discount_given', 'Discount given'),
+                new Column('times_used', 'Used', sortable: true, type: 'number'),
+                new Column('discount_given', 'Discount given', type: 'number'),
                 new Column('ends_at', 'Ends', sortable: true),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $v) => $v instanceof Voucher ? [
@@ -79,7 +80,7 @@ class VouchersController extends Controller
                         'free_shipping' => __('Free shipping').($v->value > 0 ? ' '.__('(max :amount)', ['amount' => $money->format($v->value)]) : ''),
                         default => __('Buy :buy get :get', ['buy' => $v->bxgy['buy_qty'] ?? 1, 'get' => $v->bxgy['get_qty'] ?? 1]),
                     },
-                'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
+                'times_used' => PanelNumber::format($v->times_used).($v->usage_limit ? ' / '.PanelNumber::format($v->usage_limit) : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
                 'ends_at' => StoreTime::panel($v->ends_at, false) ?: null,
                 'status' => __($status = $this->status($v)),
@@ -247,7 +248,7 @@ class VouchersController extends Controller
         return $this->page('Commerce/Shared/SchemaForm', [
             // The voucher's name, its code as a badge to copy, then "Active · Used 3 times" (0.6.119).
             'title' => $voucher->exists ? ($voucher->name ?: $voucher->label()) : __('New voucher'),
-            'description' => $voucher->exists ? __('Used :count times.', ['count' => $voucher->times_used]) : null,
+            'description' => $voucher->exists ? __('Used :count times.', ['count' => PanelNumber::format($voucher->times_used)]) : null,
             'copy' => $voucher->exists && filled($voucher->code) ? ['text' => $voucher->code, 'label' => 'Copy code'] : null,
             'status' => $status === null ? null : ['label' => $status, 'tone' => self::TONES[$status] ?? 'neutral'],
             'form' => SchemaForm::make($this->fields(), $values)->descriptions([
@@ -289,7 +290,7 @@ class VouchersController extends Controller
         $seeCustomers = $user !== null && $user->can('commerce.customers.view');
         $new = session('commerce.voucher_codes.new');
         $labels = ['available' => 'Available', 'reserved' => 'Reserved', 'used' => 'Used', 'disabled' => 'Switched off'];
-        $tones = ['available' => 'ok', 'reserved' => 'warning', 'used' => 'info', 'disabled' => 'neutral'];
+        $tones = ['available' => 'ok', 'reserved' => 'neutral', 'used' => 'neutral', 'disabled' => 'neutral'];
         $base = route('sunrice.admin.commerce.vouchers.codes.generate', $voucher, false);
 
         return AdminWords::props([

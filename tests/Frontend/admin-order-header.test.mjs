@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild';
 
 const source = (path) => readFileSync(new URL(`../../resources/js/admin/${path}`, import.meta.url), 'utf8');
 const load = async (path) => import(`data:text/javascript,${encodeURIComponent(transformSync(source(path), { loader: 'ts', format: 'esm' }).code)}`);
-const { orderBadges, distinctBadges } = await load('lib/orderBadges.ts');
+const { orderBadges } = await load('lib/orderBadges.ts');
 const { formatMoney } = await load('lib/money.ts');
 
 const order = (status, payment, fulfillment, type = 'order') => {
@@ -27,8 +27,6 @@ test('different states keep a badge each, in order, with their kind', () => {
     assert.deepEqual(shown(order('processing', 'partially_refunded', 'shipped')), ['status:Processing', 'payment:Partially refunded', 'fulfillment:Shipped']);
     assert.deepEqual(shown(order('cancelled', 'unpaid', 'unfulfilled')), ['status:Cancelled', 'payment:Unpaid', 'fulfillment:Unfulfilled']);
     assert.deepEqual(shown(order('completed', 'paid', 'delivered')), ['status:Completed', 'payment:Paid', 'fulfillment:Delivered']);
-    // The tone follows the raw state.
-    assert.deepEqual(orderBadges(order('processing', 'paid', 'unfulfilled')).map((b) => b.status), ['processing', 'paid', 'unfulfilled']);
 });
 
 test('labels compare as words, in any language (translated labels)', () => {
@@ -38,14 +36,6 @@ test('labels compare as words, in any language (translated labels)', () => {
 
 test('a quote shows its status only', () => {
     assert.deepEqual(shown(order('quoted', 'unpaid', 'unfulfilled', 'quote')), ['status:Quoted']);
-});
-
-test('the order list\'s phone badges drop repeats and empty values', () => {
-    const row = { status: 'Refunded', payment: 'Refunded', fulfillment: 'Shipped' };
-    assert.deepEqual(distinctBadges(['status', 'payment', 'fulfillment'], (k) => row[k]), ['status', 'fulfillment']);
-    assert.deepEqual(distinctBadges(['status', 'payment', 'fulfillment'], (k) => ({ status: 'Processing', payment: 'Paid', fulfillment: null })[k]), ['status', 'payment']);
-    const table = source('components/DataTable.tsx');
-    assert.match(table, /distinctBadges\(mobileBadges\.filter/);
 });
 
 test('the order header uses the badge list, with each kind said to screen readers', () => {

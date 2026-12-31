@@ -8,6 +8,7 @@ use Sunrice\Commerce\Admin\StatusWords;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
 use Sunrice\Commerce\Loyalty\Models\LoyaltyRule;
 use Sunrice\Commerce\Orders\Models\Order;
+use Sunrice\Commerce\Promotions\Vouchers\Voucher;
 use Sunrice\Commerce\Settings\StoreSettings;
 use Sunrice\Commerce\Support\MoneyFormatter;
 use Sunrice\Commerce\Support\StoreTime;
@@ -99,7 +100,8 @@ it('lists orders with the date and time alone, in a column that lets the page na
 
     $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn ($page) => $page
         ->where('rows.data.0.date', '19 Oct 2026, 14:30')
-        ->where('rows.data.1.number', Order::query()->where('type', 'quote')->sole()->displayNumber().' (quote)')
+        ->where('rows.data.1.number', Order::query()->where('type', 'quote')->sole()->displayNumber())
+        ->where('rows.data.1.number_note', 'Quote')
         ->where('columns', fn ($columns) => collect($columns)->firstWhere('key', 'date')['type'] === 'datetime'));
 });
 
@@ -109,4 +111,11 @@ it('confirms what staff did in the panel\'s language', function () {
 
     $this->post("/admin/commerce/orders/{$order->id}/notes", ['message' => 'Halo', 'customer' => false])
         ->assertSessionHas('success', 'Catatan ditambahkan.');
+});
+
+it('groups how often a voucher was used', function () {
+    actingAsSuperAdmin();
+    Voucher::query()->forceCreate(['code' => 'HEMAT', 'name' => 'Hemat', 'type' => 'percent', 'value' => 1000, 'active' => true, 'times_used' => 12345, 'usage_limit' => 20000]);
+
+    $this->get('/admin/commerce/vouchers')->assertOk()->assertInertia(fn ($page) => $page->where('rows.data.0.times_used', '12,345 / 20,000'));
 });

@@ -191,9 +191,9 @@ export async function placeOrder(page) {
     await expect(page).toHaveURL(/\/order\/[^/]+$/, { timeout: 15_000 });
 }
 
-/** Signs in to the admin as a member of staff who may do everything. */
-export async function signInStaff(page, testInfo, name) {
-    const response = await page.request.post('/_e2e/staff', { form: { email: shopper(testInfo, name) } });
+/** Signs in to the admin as a member of staff who may do everything, in the panel language `locale` names. */
+export async function signInStaff(page, testInfo, name, locale = 'en') {
+    const response = await page.request.post('/_e2e/staff', { form: { email: shopper(testInfo, name), locale } });
     expect(response.ok(), await response.text()).toBeTruthy();
     const { email, password } = await response.json();
     await page.goto('/admin/login');

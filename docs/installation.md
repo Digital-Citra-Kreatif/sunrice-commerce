@@ -1,7 +1,7 @@
 # Installation
 
 Sunrice Commerce turns a Sunrice CMS site into a store. It needs PHP 8.4+, Laravel 13 and
-SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin and CMS 0.8.1+ and
+SQLite, MySQL or PostgreSQL. Composer installs Sunrice Admin 0.8.31+, CMS 0.8.8+ and
 `sunrice/account` (0.3.16 or newer in 0.3) with Commerce. The admin bundle is prebuilt.
 
 ## Contents
