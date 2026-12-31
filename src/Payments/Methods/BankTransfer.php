@@ -35,14 +35,16 @@ class BankTransfer extends ManualMethod implements AddsUniqueCode
         $banks[] = ['value' => 'other', 'label' => 'Other'];
 
         return [
-            ['handle' => 'accounts', 'type' => 'repeater', 'label' => 'Bank accounts', 'required' => true, 'config' => ['min' => 1, 'max' => 20, 'item_label' => 'bank account', 'fields' => [
-                ['handle' => 'bank', 'type' => 'select', 'label' => 'Bank', 'required' => true, 'config' => ['options' => $banks]],
-                ['handle' => 'bank_name', 'type' => 'text', 'label' => 'Bank name (for Other)', 'translatable' => false, 'config' => ['max' => 80]],
-                ['handle' => 'number', 'type' => 'text', 'label' => 'Account number', 'required' => true, 'translatable' => false, 'config' => ['max' => 40]],
-                ['handle' => 'holder', 'type' => 'text', 'label' => 'Account holder', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],
-                ['handle' => 'branch', 'type' => 'text', 'label' => 'Branch', 'translatable' => false, 'config' => ['max' => 120]],
-                ['handle' => 'logo', 'type' => 'asset', 'label' => 'Logo', 'config' => ['image_only' => true]],
-            ]]],
+            ['handle' => 'accounts', 'type' => 'repeater', 'label' => 'Bank accounts', 'required' => true, 'config' => ['min' => 1, 'max' => 20, 'item_label' => 'bank account',
+                'developer_help' => ['instructions' => 'To change the list of banks, edit this configuration key.', 'code' => 'commerce.payments.banks'],
+                'fields' => [
+                    ['handle' => 'bank', 'type' => 'select', 'label' => 'Bank', 'required' => true, 'config' => ['options' => $banks]],
+                    ['handle' => 'bank_name', 'type' => 'text', 'label' => 'Bank name (for Other)', 'translatable' => false, 'config' => ['max' => 80]],
+                    ['handle' => 'number', 'type' => 'text', 'label' => 'Account number', 'required' => true, 'translatable' => false, 'config' => ['max' => 40]],
+                    ['handle' => 'holder', 'type' => 'text', 'label' => 'Account holder', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],
+                    ['handle' => 'branch', 'type' => 'text', 'label' => 'Branch', 'translatable' => false, 'config' => ['max' => 120]],
+                    ['handle' => 'logo', 'type' => 'asset', 'label' => 'Logo', 'config' => ['image_only' => true]],
+                ]]],
             ['handle' => 'unique_code', 'type' => 'select', 'label' => 'Unique code', 'instructions' => 'Makes each open order\'s amount different so you can tell transfers apart.', 'config' => ['options' => [
                 ['value' => 'off', 'label' => 'Off'], ['value' => 'add', 'label' => 'Add to the total'], ['value' => 'subtract', 'label' => 'Subtract from the total'],
             ]]],

@@ -302,10 +302,11 @@ class ShippingController extends Controller
             : route('sunrice.admin.commerce.settings.shipping.zones.update', $zone, false), $zone === null ? 'post' : 'put');
 
         return $this->page('Commerce/Shared/SchemaForm', [
+            'settingsNavigation' => ['sections' => SettingsController::menu(request()->user()), 'current' => 'shipping'],
             'title' => $zone === null ? __('New shipping zone') : $zone->name,
             'description' => 'Zones are checked in order; the first that matches the address gives its methods.',
             'form' => $form,
-            'breadcrumbs' => [['label' => 'Settings', 'href' => 'settings'], ['label' => 'Store', 'href' => 'commerce/settings'], ['label' => 'Shipping', 'href' => 'commerce/settings/shipping']],
+            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Store settings', 'href' => 'commerce/settings'], ['label' => 'Shipping', 'href' => 'commerce/settings/shipping']],
             'deleteUrl' => $zone === null ? null : "commerce/settings/shipping/zones/{$zone->id}",
             'deleteConfirm' => 'Delete this zone and its methods?',
         ]);
@@ -367,10 +368,11 @@ class ShippingController extends Controller
             : route('sunrice.admin.commerce.settings.shipping.methods.update', $method, false), $method === null ? 'post' : 'put');
 
         return $this->page('Commerce/Shared/SchemaForm', [
+            'settingsNavigation' => ['sections' => SettingsController::menu(request()->user()), 'current' => 'shipping'],
             'title' => $method === null ? __('New :type method', ['type' => __($type->label())]) : $method->titleFor(),
             'description' => __($type->label())." · {$zone->name}",
             'form' => $form,
-            'breadcrumbs' => [['label' => 'Settings', 'href' => 'settings'], ['label' => 'Store', 'href' => 'commerce/settings'], ['label' => 'Shipping', 'href' => 'commerce/settings/shipping']],
+            'breadcrumbs' => [['label' => 'Shop', 'href' => 'commerce'], ['label' => 'Store settings', 'href' => 'commerce/settings'], ['label' => 'Shipping', 'href' => 'commerce/settings/shipping']],
             'deleteUrl' => $method === null ? null : "commerce/settings/shipping/methods/{$method->id}",
             'deleteConfirm' => 'Delete this shipping method?',
         ]);

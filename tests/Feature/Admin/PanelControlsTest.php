@@ -27,3 +27,9 @@ it('keeps primary actions and back links in page headers', function () {
         ->and(file_get_contents($admin.'pages/Products/Import.tsx'))->toContain('changing.length > 0 &&', '<Card>', 'back={{')
         ->and(file_get_contents($admin.'pages/Reports/Show.tsx'))->toContain('cm:grid-cols-2');
 });
+
+it('uses the panel disclosure for technical notes and folds the settings menu on phones', function () {
+    $components = __DIR__.'/../../../resources/js/admin/components/';
+    expect(file_get_contents($components.'FieldRenderer.tsx'))->toContain('<ui.DeveloperHelp', 'developer_help')
+        ->and(file_get_contents($components.'SettingsLayout.tsx'))->toContain('<ui.SettingsNav', '<details', 'cm:lg:hidden');
+});

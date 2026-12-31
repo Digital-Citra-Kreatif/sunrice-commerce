@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { adminUrl, useBreadcrumbs, t } from '../lib/sunrice';
+import { adminUrl, ui, useBreadcrumbs, t } from '../lib/sunrice';
 import { useCommerceShared, type MenuItem } from '../lib/store';
 import { PageHeader } from './PageHeader';
 import { SectionNav } from './SectionNav';
@@ -20,15 +20,37 @@ export function SettingsLayout({ sections, current, title, description, primary,
 }) {
     useCommerceShared();
     const back = parent ? { label: parent.label, href: adminUrl(parent.href) } : undefined;
-    useBreadcrumbs([{ label: t('Shop') }, { label: t('Store settings'), href: adminUrl('commerce/settings') }, ...(back ? [back] : []), { label: title }]);
+    useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Store settings'), href: adminUrl('commerce/settings') }, ...(back ? [back] : []), { label: title }]);
 
     return (
-        <div className="cm:grid cm:gap-6 cm:lg:grid-cols-[12rem_minmax(0,1fr)] cm:lg:items-start">
-            <SectionNav items={sections} current={current} label={t('Store settings')} />
-            <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-                <PageHeader title={title} description={description} primary={primary} back={back} />
-                {children}
+        <SettingsFrame settingsNavigation={{ sections, current }}>
+            <PageHeader title={title} description={description} primary={primary} back={back} />
+            {children}
+        </SettingsFrame>
+    );
+}
+
+export interface SettingsNavigation {
+    sections: MenuItem[];
+    current: string;
+}
+
+/** Shared lists and editors keep their own headers. The panel's narrow menu scrolls,
+ * so use a disclosure on phones to keep the full list of store sections reachable. */
+export function SettingsFrame({ settingsNavigation, children }: { settingsNavigation?: SettingsNavigation; children: ReactNode }) {
+    if (!settingsNavigation) return <>{children}</>;
+    const { sections, current } = settingsNavigation;
+
+    return (
+        <div className="cm:grid cm:min-w-0 cm:gap-6 cm:lg:grid-cols-[12rem_minmax(0,1fr)] cm:lg:items-start">
+            <div className="cm:hidden cm:lg:block">
+                <ui.SettingsNav items={sections.map(({ key, label, href }) => ({ key, label, url: href }))} current={current} />
             </div>
+            <details key={current} className="cm:lg:hidden">
+                <summary className="cm:cursor-pointer cm:py-2.5 cm:text-sm cm:font-medium">{t('Store settings')}</summary>
+                <SectionNav items={sections} current={current} label={t('Store settings')} />
+            </details>
+            <div className="cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6">{children}</div>
         </div>
     );
 }
