@@ -24,10 +24,8 @@ export default function Shipping({ sections, zones, types, couriers, couriersUrl
 
     return (
         <SettingsLayout sections={sections} current="shipping" title={t('Shipping')}
-            description={t('Zones are checked in order and the first one matching the address gives its methods. Pickup methods are offered everywhere.')}>
-            <div className="cm:flex cm:justify-end">
-                <Button asChild><Link href={adminUrl('commerce/settings/shipping/zones/create')}>{t('Add zone')}</Link></Button>
-            </div>
+            description={t('Zones are checked in order and the first one matching the address gives its methods. Pickup methods are offered everywhere.')}
+            primary={<Button asChild><Link href={adminUrl('commerce/settings/shipping/zones/create')}>{t('Add zone')}</Link></Button>}>
             {zones.length === 0 && (
                 <EmptyState title={t('No shipping zones yet')} description={t('Without a zone, checkout offers no shipping. Add one for your country or provinces.')} />
             )}

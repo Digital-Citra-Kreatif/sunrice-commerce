@@ -73,7 +73,7 @@ export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: P
 
     return (
         <Dialog open={open} onOpenChange={toggle}>
-            <DialogTrigger asChild><Button type="button" size="sm" variant={pending ? 'default' : 'outline'}>{pending ? t('Check payment') : t('View')}</Button></DialogTrigger>
+            <DialogTrigger asChild><Button type="button" size="sm" variant="outline">{pending ? t('Check payment') : t('View')}</Button></DialogTrigger>
             <DialogContent className="cm:max-h-[90dvh] cm:overflow-y-auto cm:sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>{rejecting ? t('Reject payment confirmation') : t('Payment confirmation')}</DialogTitle>

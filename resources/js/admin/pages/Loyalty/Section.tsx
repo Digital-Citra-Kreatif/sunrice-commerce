@@ -2,8 +2,7 @@ import { Choice } from '../../components/Choice';
 import type { ReactNode } from 'react';
 import { adminUrl, fetchJson, inertia, React, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
-import { cn } from '../../lib/cn';
-import { PageHeader } from '../../components/PageHeader';
+import { PageHeader, Saving } from '../../components/PageHeader';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -48,7 +47,7 @@ export default function Section({ tab, tabs, form, defaultRate, rules, check, em
     return (
         <div className="cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6">
             <PageHeader title={t('Loyalty')} description={t(DESCRIPTIONS[tab] ?? '')}
-                primary={form ? <Button type="submit" form={FORM_ID} disabled={saving}>{t('Save')}</Button> : undefined} />
+                primary={form ? <Button type="submit" form={FORM_ID} disabled={saving}>{saving && <Saving />}{t('Save')}</Button> : undefined} />
             <LoyaltyTabs tabs={tabs} current={tab} />
             {tab === 'gift-cards' && giftCards && <ListCard title={t('Codes')} table={giftCards} prop="giftCards" />}
             {form && <SchemaFormView key={tab} form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:loyalty:${tab}`} />}
@@ -63,25 +62,19 @@ export default function Section({ tab, tabs, form, defaultRate, rules, check, em
     );
 }
 
-/** The tabs: links styled as the panel's tab list, scrolling sideways on phones. */
 function LoyaltyTabs({ tabs, current }: { tabs: Tab[]; current: string }) {
     const { Link } = inertia;
 
     return (
-        <nav aria-label={t('Loyalty')} className="cm:-mt-2 cm:overflow-x-auto">
-            <div className="cm:inline-flex cm:min-w-max cm:items-center cm:gap-1 cm:rounded-xl cm:bg-muted cm:p-1 cm:text-muted-foreground">
+        <ui.Tabs value={current} activationMode="manual">
+            <ui.TabsList aria-label={t('Loyalty')}>
                 {tabs.map((tab) => (
-                    <Link key={tab.key} href={adminUrl(tab.href)} preserveScroll={false}
-                        aria-current={tab.key === current ? 'page' : undefined}
-                        className={cn(
-                            'cm:inline-flex cm:h-8 cm:items-center cm:rounded-md cm:border cm:border-transparent cm:px-3 cm:text-sm cm:font-medium cm:whitespace-nowrap cm:text-foreground/60 cm:transition-colors cm:hover:text-foreground cm:focus-visible:ring-[3px] cm:focus-visible:ring-ring/50 cm:focus-visible:outline-none',
-                            tab.key === current && 'cm:bg-background cm:text-foreground cm:shadow-sm cm:dark:border-input cm:dark:bg-input/30',
-                        )}>
-                        {tab.label}
-                    </Link>
+                    <ui.TabsTrigger key={tab.key} value={tab.key} asChild>
+                        <Link href={adminUrl(tab.href)} aria-current={tab.key === current ? 'page' : undefined}>{tab.label}</Link>
+                    </ui.TabsTrigger>
                 ))}
-            </div>
-        </nav>
+            </ui.TabsList>
+        </ui.Tabs>
     );
 }
 
@@ -111,7 +104,7 @@ function ListCard({ title, description, table, prop }: { title: string; descript
                     <h2 className="cm:text-base cm:font-semibold">{title}</h2>
                     {description && <p className="cm:text-sm cm:text-muted-foreground">{description}</p>}
                 </div>
-                {table.createUrl && <Button asChild size="sm"><Link href={adminUrl(table.createUrl)}>{table.createLabel ?? t('New')}</Link></Button>}
+                {table.createUrl && <Button asChild variant="outline" size="sm"><Link href={adminUrl(table.createUrl)}>{table.createLabel ?? t('New')}</Link></Button>}
             </div>
             <ListTable table={table} prop={prop} items={title} />
         </section>

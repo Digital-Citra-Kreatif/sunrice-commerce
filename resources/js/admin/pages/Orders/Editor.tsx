@@ -1,6 +1,6 @@
 import { Choice } from '../../components/Choice';
 import { React, adminUrl, fetchJson, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
-import { PageHeader } from '../../components/PageHeader';
+import { PageHeader, Saving } from '../../components/PageHeader';
 import { MoneyInput } from '../../components/MoneyInput';
 import { useVersion } from '../../components/VersionConflict';
 import { useCommerceShared } from '../../lib/store';
@@ -91,7 +91,10 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
 
     return (
         <form onSubmit={(e: React.FormEvent) => { e.preventDefault(); save(); }} className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl">
-            <PageHeader title={mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote :number', { number: order?.number ?? '' }) : t('Edit :number', { number: order?.number ?? '' })}
+            <PageHeader
+                primary={<Button type="submit" disabled={form.processing || form.data.lines.length === 0}>{form.processing && <Saving />}{mode === 'create' ? t('Create order') : mode === 'quote' ? (form.data.send ? t('Send quote') : t('Save quote')) : t('Save changes')}</Button>}
+                back={{ href: adminUrl('commerce/orders'), label: t('Back to orders') }}
+                title={mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote :number', { number: order?.number ?? '' }) : t('Edit :number', { number: order?.number ?? '' })}
                 description={mode === 'edit' ? t('Existing lines keep their price; new lines use today\'s price. The stock difference is reserved or given back.')
                     : mode === 'quote' ? t('For :customer. Set the prices, shipping and discount, then send it.', { customer: order?.customer ?? '' }) : t('An order for a customer, from a chat or a call.')} />
             {edit.notice(save)}
@@ -137,7 +140,7 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
                         <Card>
                             <CardHeader><CardTitle>{t('Customer')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-3 cm:sm:grid-cols-3">
-                                <div className="cm:grid cm:gap-1"><Label htmlFor="m-email">{t('Email')} *</Label><Input id="m-email" type="email" value={form.data.email} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('email', e.target.value)} />{errors.email && <p className="cm:text-sm cm:text-destructive">{errors.email}</p>}</div>
+                                <div className="cm:grid cm:gap-1"><Label htmlFor="m-email">{t('Email')} <span aria-hidden className="cm:text-destructive">*</span></Label><Input id="m-email" aria-required type="email" value={form.data.email} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('email', e.target.value)} />{errors.email && <p className="cm:text-sm cm:text-destructive">{errors.email}</p>}</div>
                                 <div className="cm:grid cm:gap-1"><Label htmlFor="m-name">{t('Name')}</Label><Input id="m-name" value={form.data.name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('name', e.target.value)} /></div>
                                 <div className="cm:grid cm:gap-1"><Label htmlFor="m-phone">{t('Phone')}</Label><Input id="m-phone" value={form.data.phone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('phone', e.target.value)} /></div>
                             </CardContent>
@@ -226,7 +229,6 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
                     {mode === 'edit' && (
                         <label className="cm:flex cm:items-center cm:gap-2 cm:text-sm"><Checkbox checked={form.data.notify} onCheckedChange={(v: boolean) => form.setData('notify', v === true)} /> {t('Tell the customer about the change')}</label>
                     )}
-                    <Button type="submit" disabled={form.processing || form.data.lines.length === 0}>{mode === 'create' ? t('Create order') : mode === 'quote' ? (form.data.send ? t('Send quote') : t('Save quote')) : t('Save changes')}</Button>
                 </div>
             </div>
         </form>

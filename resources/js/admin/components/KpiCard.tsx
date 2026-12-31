@@ -17,13 +17,13 @@ const figureSize = (value: string): string => `min(var(--figure), ${Math.floor(1
 
 /** A KpiCard's place while its figure loads: the same card, so nothing moves when it arrives. */
 export function KpiCardSkeleton({ className }: { className?: string }) {
-    const { Card, CardContent } = ui;
+    const { Card, CardContent, Skeleton } = ui;
 
     return (
         <Card aria-hidden="true" className={className}>
-            <CardContent className="cm:grid cm:gap-1 cm:pt-6">
-                <span className="cm:my-0.5 cm:h-4 cm:w-24 cm:animate-pulse cm:rounded cm:bg-muted" />
-                <span className="cm:my-1 cm:h-6 cm:w-20 cm:animate-pulse cm:rounded cm:bg-muted" />
+            <CardContent className="cm:grid cm:gap-1">
+                <Skeleton className="cm:my-0.5 cm:h-4 cm:w-24" />
+                <Skeleton className="cm:my-1 cm:h-6 cm:w-20" />
                 <span className="cm:h-4" />
             </CardContent>
         </Card>
@@ -36,7 +36,7 @@ export function KpiCard({ kpi, className, compact = false }: { kpi: Kpi; classNa
     const { Link } = inertia;
     const change = kpi.change ?? null;
     const body = (
-        <CardContent className={cn('cm:grid cm:gap-1', compact ? 'cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5' : 'cm:pt-6')}>
+        <CardContent className={cn('cm:grid cm:gap-1', compact ? 'cm:px-4 cm:pt-4 cm:sm:px-6 cm:sm:pt-5' : undefined)}>
             <span className="cm:text-sm cm:text-muted-foreground">{kpi.label}</span>
             <span className="cm:@container cm:min-w-0">
                 <span className={cn('cm:block cm:font-semibold cm:tabular-nums cm:break-words', compact ? 'cm:[--figure:1.125rem] cm:sm:[--figure:1.5rem]' : 'cm:[--figure:1.5rem]')} style={{ fontSize: figureSize(kpi.value) }}>{kpi.value}</span>

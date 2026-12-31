@@ -2,7 +2,7 @@ import { React, adminUrl, fetchJson, inertia, toast, ui, useBreadcrumbs, t } fro
 import { InputError } from '../../components/InputError';
 import { FieldRenderer } from '../../components/FieldRenderer';
 import { StoreTimeNote } from '../../components/StoreTimeNote';
-import { PageHeader } from '../../components/PageHeader';
+import { PageHeader, Saving } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { useFollowing } from '../../lib/following';
@@ -199,6 +199,14 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6 cm:max-w-5xl">
             <PageHeader
+                primary={<Button onClick={save} disabled={processing}>{processing && <Saving />}{t('Save')}</Button>}
+                back={{ href: adminUrl(listPath), label: t('Back') }}
+                menu={campaign.id ? [
+                    ...(!isDirty ? [{ label: t('Duplicate'), onSelect: () => router.post(adminUrl(`commerce/marketing/${campaign.id}/duplicate`)) }] : []),
+                    { label: t('Delete'), destructive: true, onSelect: async () => {
+                        if (await confirm({ title: t('Delete ":name"?', { name: campaign.name }), description: t('Its results go too. This can\'t be undone.'), confirmLabel: t('Delete'), destructive: true })) router.delete(adminUrl(`commerce/marketing/${campaign.id}`));
+                    } },
+                ] : undefined}
                 title={campaign.id ? campaign.name : automation ? t('New automation') : t('New campaign')}
                 description={automation
                     ? t('Sent by itself to each customer the trigger finds, while it is on.')
@@ -214,9 +222,8 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     )}
                     {campaign.id && campaign.sent_count > 0 && <Button variant="outline" asChild><inertia.Link href={adminUrl(`commerce/marketing/${campaign.id}`)}>{t('Results')}</inertia.Link></Button>}
                     <Button variant="outline" onClick={sendTest}>{t('Send me a test')}</Button>
-                    <Button onClick={save} disabled={processing}>{processing ? t('Saving…') : t('Save')}</Button>
                     {!automation && (
-                        <Button variant="default" disabled={!canSend} title={canSend ? undefined : t('Save first')} onClick={() => setSendOpen(true)}>{t('Send…')}</Button>
+                        <Button variant="outline" disabled={!canSend} title={canSend ? undefined : t('Save first')} onClick={() => setSendOpen(true)}>{t('Send…')}</Button>
                     )}
                 </>}
             >
@@ -463,15 +470,6 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                         </CardContent>
                     </Card>
 
-                    {campaign.id && (
-                        <div className="cm:flex cm:flex-wrap cm:gap-2">
-                            <Button type="button" variant="ghost" size="sm" disabled={isDirty} title={isDirty ? t('Save first') : undefined} onClick={() => router.post(adminUrl(`commerce/marketing/${campaign.id}/duplicate`))}>{t('Duplicate')}</Button>
-                            <Button type="button" variant="ghost" size="sm" className="cm:text-destructive"
-                                onClick={async () => {
-                                    if (await confirm({ title: t('Delete ":name"?', { name: campaign.name }), description: t('Its results go too. This can\'t be undone.'), confirmLabel: t('Delete'), destructive: true })) router.delete(adminUrl(`commerce/marketing/${campaign.id}`));
-                                }}>{t('Delete')}</Button>
-                        </div>
-                    )}
                 </div>
             </div>
 

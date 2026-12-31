@@ -100,15 +100,11 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                         </div>
                         {analytics && (
                             <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-3">
-                                <div role="group" aria-label={t('Reporting period')} className="commerce-dashboard-period">
-                                    {period.options.map((option) => (
-                                        <Button type="button" key={option.value} size="sm" variant={option.value === period.key ? 'default' : 'ghost'}
-                                            aria-pressed={option.value === period.key}
-                                            onClick={() => inertia.router.get(adminUrl('commerce'), { period: option.value }, { preserveScroll: true, preserveState: true })}>
-                                            {option.label}
-                                        </Button>
-                                    ))}
-                                </div>
+                                <ui.Tabs value={period.key} onValueChange={(period: string) => inertia.router.get(adminUrl('commerce'), { period }, { preserveScroll: true, preserveState: true })}>
+                                    <ui.TabsList aria-label={t('Reporting period')}>
+                                        {period.options.map((option) => <ui.TabsTrigger key={option.value} value={option.value}>{option.label}</ui.TabsTrigger>)}
+                                    </ui.TabsList>
+                                </ui.Tabs>
                                 {canReports && <Button asChild variant="outline" size="sm">
                                     <Link href={adminUrl(`commerce/reports/sales?period=${period.key}`)}>{t('View reports')}</Link>
                                 </Button>}

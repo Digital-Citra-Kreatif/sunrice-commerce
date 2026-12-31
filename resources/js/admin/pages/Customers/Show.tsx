@@ -3,7 +3,7 @@ import { AdminCard, CardFolds } from '../../components/Card';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useVersion } from '../../components/VersionConflict';
 import { KpiCard } from '../../components/KpiCard';
-import { PageHeader, type HeaderMenuItem } from '../../components/PageHeader';
+import { PageHeader, Saving, type HeaderMenuItem } from '../../components/PageHeader';
 import { StoreTimeNote } from '../../components/StoreTimeNote';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
@@ -99,6 +99,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader
+                primary={can.edit && <Button type="submit" form="customer-profile" disabled={form.processing || !form.isDirty}>{form.processing && <Saving />}{t('Save')}</Button>}
                 title={title}
                 back={{ href: adminUrl('commerce/customers'), label: t('Back to customers') }}
                 description={(
@@ -252,7 +253,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                     </div>
 
                     <div className="cm:grid cm:min-w-0 cm:content-start cm:gap-6">
-                        <form className="cm:grid cm:gap-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
+                        <form id="customer-profile" className="cm:grid cm:gap-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
                             {edit.notice(save)}
                             <AdminCard id="profile" collapsible title={t('Profile')} summary={[form.data.name, form.data.phone].filter(Boolean).join(' · ')}>
                                 <div className="cm:grid cm:gap-4">
@@ -291,7 +292,6 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
 
                             {can.edit && (
                                 <div className="cm:flex cm:items-center cm:gap-3">
-                                    <Button type="submit" disabled={form.processing || !form.isDirty}>{t('Save')}</Button>
                                     {form.isDirty && <span className="cm:text-sm cm:text-muted-foreground">{t('Unsaved changes')}</span>}
                                 </div>
                             )}

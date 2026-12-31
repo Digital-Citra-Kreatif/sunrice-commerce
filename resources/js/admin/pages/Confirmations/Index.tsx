@@ -10,7 +10,6 @@ import { StatusBadge } from '../../components/StatusBadge';
 const statusLabels = () => ({ submitted: t('Waiting'), approved: t('Approved'), rejected: t('Rejected') });
 
 export default function ConfirmationsIndex({ status, ...table }: Omit<DataTableProps, 'rows'> & { status: string; rows: Paginator<PaymentConfirmation> }) {
-    const { Button } = ui;
     const { Link } = inertia;
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Payments to verify') }]);
@@ -18,13 +17,11 @@ export default function ConfirmationsIndex({ status, ...table }: Omit<DataTableP
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader title={t('Payments to verify')} description={t('Customers’ transfer confirmations. Review the proof and the amount expected.')} />
-            <nav className="cm:flex cm:flex-wrap cm:gap-2" aria-label={t('Confirmation status')}>
-                {Object.entries(statusLabels()).map(([value, label]) => (
-                    <Button key={value} size="sm" variant={value === status ? 'default' : 'outline'} asChild>
-                        <Link href={adminUrl(`commerce/confirmations?status=${value}`)} aria-current={value === status ? 'page' : undefined}>{label}</Link>
-                    </Button>
-                ))}
-            </nav>
+            <ui.Tabs value={status} onValueChange={(status: string) => inertia.router.get(adminUrl('commerce/confirmations'), { status })}>
+                <ui.TabsList aria-label={t('Confirmation status')}>
+                    {Object.entries(statusLabels()).map(([value, label]) => <ui.TabsTrigger key={value} value={value}>{label}</ui.TabsTrigger>)}
+                </ui.TabsList>
+            </ui.Tabs>
             <DataTable {...table} items={t('Payments to verify').toLowerCase()} searchPlaceholder={t('Search order number or sender…')}
                 renderCell={(row: PaymentConfirmation, column) => {
                     if (column.key === 'order') return <>

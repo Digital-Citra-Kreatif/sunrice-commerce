@@ -7,11 +7,11 @@ import MoneyField from './MoneyField';
 import MapPointField from './MapPointField';
 import RegionField from './RegionField';
 import TargetsField from './TargetsField';
-import { React } from '../lib/sunrice';
+import { React, ui } from '../lib/sunrice';
 
 // The product editor is large: its own chunk, loaded when an editor first shows it.
 const LazyProductEditor = React.lazy(() => import('./product/ProductEditor'));
-const ProductEditor = (props: FieldProps<any>) => React.createElement(React.Suspense, { fallback: null }, React.createElement(LazyProductEditor, props)); // eslint-disable-line @typescript-eslint/no-explicit-any
+const ProductEditor = (props: FieldProps<any>) => React.createElement(React.Suspense, { fallback: React.createElement(ui.Skeleton, { className: 'cm:h-64 cm:w-full', 'aria-busy': true }) }, React.createElement(LazyProductEditor, props)); // eslint-disable-line @typescript-eslint/no-explicit-any
 
 type Field = ReactTypes.ComponentType<FieldProps<any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
 

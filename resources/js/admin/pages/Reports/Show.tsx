@@ -76,18 +76,19 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                 </p>
             )}
 
-            <nav aria-label={t('Reports')} className="cm:flex cm:flex-wrap cm:gap-1">
-                {reports.map((r) => (
-                    <Link key={r.key} href={adminUrl(`commerce/reports/${r.key}`)} aria-current={r.key === report.key ? 'page' : undefined}
-                        className={cn('cm:rounded-md cm:px-3 cm:py-1.5 cm:text-sm', r.key === report.key ? 'cm:bg-primary cm:text-primary-foreground' : 'cm:hover:bg-muted')}>
-                        {r.label}
-                    </Link>
-                ))}
-            </nav>
+            <ui.Tabs value={report.key} activationMode="manual">
+                <ui.TabsList aria-label={t('Reports')}>
+                    {reports.map((r) => (
+                        <ui.TabsTrigger key={r.key} value={r.key} asChild>
+                            <Link href={adminUrl(`commerce/reports/${r.key}`)} aria-current={r.key === report.key ? 'page' : undefined}>{r.label}</Link>
+                        </ui.TabsTrigger>
+                    ))}
+                </ui.TabsList>
+            </ui.Tabs>
 
             {report.usesDates && (
                 <Card>
-                    <CardContent className="cm:flex cm:flex-wrap cm:items-end cm:gap-3 cm:pt-6">
+                    <CardContent className="cm:flex cm:flex-wrap cm:items-end cm:gap-3">
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="report-preset">{t('Period')}</Label>
                             <Select value={period.preset ?? 'custom'} onValueChange={(value: string) => value !== 'custom' && router.get(adminUrl(`commerce/reports/${report.key}`), { period: value, compare: period.compare, ...(report.view ? { view: report.view } : {}) }, { preserveScroll: true })}>
@@ -138,18 +139,15 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
             )}
 
             {views.length > 1 && (
-                <nav aria-label={report.label} className="cm:inline-flex cm:w-fit cm:flex-wrap cm:gap-1 cm:rounded-lg cm:bg-muted cm:p-1">
-                    {views.map((v) => (
-                        <Button key={v.key} type="button" size="sm" variant={v.key === report.view ? 'default' : 'ghost'} aria-current={v.key === report.view ? 'page' : undefined}
-                            onClick={() => v.key !== report.view && visit({ view: v.key })}>
-                            {v.label}
-                        </Button>
-                    ))}
-                </nav>
+                <ui.Tabs value={report.view} onValueChange={(view: string) => visit({ view })}>
+                    <ui.TabsList aria-label={report.label}>
+                        {views.map((v) => <ui.TabsTrigger key={v.key} value={v.key}>{v.label}</ui.TabsTrigger>)}
+                    </ui.TabsList>
+                </ui.Tabs>
             )}
 
             {result.summary.length > 0 && (
-                <div className="cm:grid cm:gap-4 cm:sm:grid-cols-2 cm:lg:grid-cols-5">
+                <div className="cm:grid cm:gap-4 cm:grid-cols-2 cm:lg:grid-cols-5">
                     {result.summary.map((s) => <KpiCard key={s.key} kpi={{ key: s.key, label: s.label, value: format(s.value, s.kind), change: s.change }} />)}
                 </div>
             )}

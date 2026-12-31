@@ -1,5 +1,5 @@
 import { DataTable, type DataTableProps } from '../../components/DataTable';
-import { PageHeader } from '../../components/PageHeader';
+import { PageHeader, Saving } from '../../components/PageHeader';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
 import { adminUrl, inertia, React, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
@@ -36,11 +36,12 @@ export default function LoyaltyShow({ title, description, balance, form, history
 
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
-            <PageHeader title={title} description={description} back={{ href: back, label: t('Back to customers\' points') }} />
+            <PageHeader
+                primary={<Button type="submit" form={FORM_ID} disabled={saving}>{saving && <Saving />}{t('Save adjustment')}</Button>}
+                title={title} description={description} back={{ href: back, label: t('Back to customers\' points') }} />
             <section className="cm:grid cm:gap-3" aria-labelledby="adjust-points-title">
                 <div className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-3">
                     <h2 className="cm:text-lg cm:font-semibold" id="adjust-points-title">{t('Adjust points')}</h2>
-                    <Button type="submit" form={FORM_ID} disabled={saving}>{t('Save adjustment')}</Button>
                 </div>
                 <SchemaFormView key={balance} form={form} id={FORM_ID} onProcessing={setSaving} />
             </section>
