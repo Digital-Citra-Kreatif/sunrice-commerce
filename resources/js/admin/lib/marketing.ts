@@ -109,8 +109,8 @@ export function unknownTags(text: string, known: string[]): string[] {
 }
 
 /** "42%" of a total, or "—" when nothing was sent. */
-export function rate(part: number, total: number): string {
-    return total > 0 ? `${Math.round((part / total) * 1000) / 10}%` : '—';
+export function rate(part: number, total: number, format: (value: number) => string = String): string {
+    return total > 0 ? `${format(Math.round((part / total) * 1000) / 10)}%` : '—';
 }
 
 

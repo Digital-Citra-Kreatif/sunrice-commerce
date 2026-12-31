@@ -65,7 +65,7 @@ export interface LiveProduct {
     sync_status: 'ok' | 'failed';
     sync_error: string | null;
     synced_at: string | null;
-    stock_adjustment: { reasons: string[] } | null;
+    stock_adjustment: { reasons: Array<{ value: string; label: string }> } | null;
     variants: Record<string, { id: number; stock_quantity: number | null; stock_status: string; track_stock: boolean }>;
 }
 

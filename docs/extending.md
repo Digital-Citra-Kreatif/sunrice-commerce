@@ -110,7 +110,7 @@ Repeater fields in these forms (and in Commerce's own promotion forms) also read
   tier", a filled row without a summary "Tier 2". Without it, the field's label is used.
 - `config.default` on a row's field: the value a new row starts with (`'percent_off'`).
 - `config.summary_prefix` / `config.summary_suffix` on a row's field: words around its value in the
-  folded row ("From 10 units", "5%"). `commerce_money` values fold as money ("Rp5.000.000").
+  folded row ("From 10 units", "5%"). `commerce_money` values fold as money ("Rp 5.000.000").
 - A row field's `condition` on a handle the row doesn't have reads the form around it, so a row can
   follow the form (a voucher's spend tiers show "Percent off" or "Amount off" by its discount).
 
@@ -362,6 +362,14 @@ Commerce::orderNumberUsing(fn (?Order $order) => 'TK-'.now()->format('ymd').'-'.
 // A panel on the admin order page: data here, component in the admin bundle.
 Commerce::registerOrderPanel('loyalty', 'Points', fn (Order $order) => ['earned' => …], 'commerce.orders.view');
 ```
+
+Return `null` for an order the panel has nothing for, and the page leaves the panel out:
+
+```php
+Commerce::registerOrderPanel('gift', 'Gift wrap', fn (Order $order) => GiftWrap::for($order)?->toPanel());
+```
+
+An array, also an empty one, always shows the panel, and so does a panel without a closure.
 
 Limit which orders a staff member sees in the admin (a branch's staff, their branch's orders):
 

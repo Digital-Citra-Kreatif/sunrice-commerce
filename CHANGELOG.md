@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- The admin writes dates one way, "19 Oct 2026, 14:30" ("19 Okt 2026, 14.30" in Indonesian), in lists,
+  pages and dialogs. The store's time zone is no longer repeated after every time: a page says
+  "Times are in Jakarta time (WIB)." once, and only on a device whose clock reads another zone.
+  The shop, emails and documents keep theirs.
+- Counts, points and percentages are grouped in the panel's language everywhere: 12,500 in
+  English, 12.500 in Indonesian.
+- A new store writes money as "Rp 150.000", with a space that never breaks the line. A store that
+  has saved its General settings keeps its format; switch the space on there. Amounts themselves,
+  CSV files, feeds, webhooks and the integers of the API don't change.
+- Payment, confirmation, download, product and stock change states, webhook events and who made a
+  timeline entry read as words in the panel's language, and messages after an action that were
+  only in English have their Indonesian line.
+- One set of words for one action: **Mark as paid**, **Permanently delete**, "tempat sampah". Tax
+  rates, regions and couriers are added with "Add a rate", "Add a region" and "Add a courier".
+- Remove and Move up in repeated rows are icons, named after their row for screen readers, and long
+  rows fit a phone. An email's description in Store settings has its own full line on a phone.
+- Charts use the panel's accent and greys, so they follow its branding and dark mode.
+- An order panel of an extension is left out when its data closure returns `null` for that order
+  ([Orders](docs/extending.md#orders)). Panels that return an array, or have no closure, show as before.
+- The stock reasons of the admin's product endpoint are `{value, label}` pairs instead of words.
+
 ## 0.6.156 (2026-12-30)
 
 - Inventory: each row has a "…" menu with **Adjust stock** and **Edit product**, so stock can be

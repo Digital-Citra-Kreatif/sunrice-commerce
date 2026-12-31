@@ -12,6 +12,8 @@ import RegionField from '../fields/RegionField';
 import TargetsField from '../fields/TargetsField';
 import { TokenText, type Token } from '../fields/TokenText';
 import { formatMoney } from '../lib/money';
+import { ArrowUpIcon } from './Icons';
+import { RemoveButton } from './RemoveButton';
 
 type AnyComponent = React.ComponentType<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const ui = Ui as unknown as Record<string, AnyComponent>;
@@ -89,7 +91,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
     if (field.type === 'group' || field.type === 'commerce_region') {
         // A group inside a card (or a region, several selects with labels of their own): a small heading and a rule, no box of its own (the card is the frame).
         return (
-            <div role="group" aria-labelledby={hideLabel ? undefined : `${id}-label`} aria-label={hideLabel ? label : undefined} className="cm:grid cm:gap-4" data-field={field.handle}>
+            <div role="group" aria-labelledby={hideLabel ? undefined : `${id}-label`} aria-label={hideLabel ? label : undefined} className="cm:grid cm:grid-cols-1 cm:gap-4" data-field={field.handle}>
                 {!hideLabel && (
                     <div className="cm:grid cm:gap-1">
                         <div className="cm:flex cm:items-center cm:gap-3">
@@ -123,7 +125,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
     const radios = field.type === 'select' && field.config?.display === 'radio';
 
     return (
-        <div className="cm:grid cm:gap-1.5" data-field={field.handle}>
+        <div className="cm:grid cm:grid-cols-1 cm:gap-1.5" data-field={field.handle}>
             {/* A label the card's title or a language tab already says is kept for screen readers only. */}
             {!inline && (
                 <Label htmlFor={field.type === 'repeater' || radios ? undefined : id} id={`${id}-label`} className={hideLabel ? 'cm:sr-only' : undefined}>
@@ -263,7 +265,7 @@ function Repeater({ field, value, onChange, path, errors, label, scope = {} }: {
     const swap = <T,>(list: T[], i: number): T[] => list.map((item, j) => (j === i - 1 ? list[i] : j === i ? list[i - 1] : item));
 
     return (
-        <div className="cm:grid cm:gap-2">
+        <div className="cm:grid cm:grid-cols-1 cm:gap-2">
             {rows.map((row, i) => {
                 const key = keys.current[i];
                 const rowPath = `${path}.${i}`;
@@ -274,6 +276,9 @@ function Repeater({ field, value, onChange, path, errors, label, scope = {} }: {
                 const targetSummary = names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0];
                 const summary = targetSummary ?? (ui.cardSummary as unknown as (values: unknown[]) => string)(summaryValues(field.fields ?? [], row, scope, formatMoney));
                 const shown = failing || open.has(key) || summary === '';
+                const title = summary || (filledRow(row) && item ? `${item.charAt(0).toUpperCase()}${item.slice(1)} ${i + 1}` : t('New :item', { item: item ?? label.toLowerCase() }));
+                // What its buttons are named after, the first part of a long summary: "1. PPN".
+                const name = `${i + 1}. ${title.split(' · ')[0]}`;
                 const toggle = () => setOpen((current) => {
                     const copy = new Set(current);
                     if (shown) copy.delete(key); else copy.add(key);
@@ -288,12 +293,11 @@ function Repeater({ field, value, onChange, path, errors, label, scope = {} }: {
                                 className="cm:flex cm:min-w-0 cm:flex-1 cm:items-center cm:gap-2 cm:rounded-lg cm:px-3 cm:py-2.5 cm:text-left cm:text-sm cm:disabled:cursor-default cm:focus-visible:ring-2 cm:focus-visible:ring-ring cm:focus-visible:outline-none">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('cm:size-4 cm:shrink-0 cm:text-muted-foreground cm:transition-transform', !shown && 'cm:-rotate-90')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                                 <span className="cm:shrink-0 cm:tabular-nums cm:text-muted-foreground">{i + 1}.</span>
-                                <span className="cm:truncate cm:font-medium">{summary || (filledRow(row) && item ? `${item.charAt(0).toUpperCase()}${item.slice(1)} ${i + 1}` : t('New :item', { item: item ?? label.toLowerCase() }))}</span>
+                                <span className="cm:truncate cm:font-medium">{title}</span>
                             </button>
-                            <Button type="button" size="sm" variant="ghost" disabled={i === 0} aria-label={t('Move :number up', { number: i + 1 })}
-                                onClick={() => set(swap(rows, i), swap(keys.current, i))}>{t('Move up')}</Button>
-                            <Button type="button" size="sm" variant="ghost" aria-label={t('Remove :number', { number: i + 1 })}
-                                onClick={() => set(rows.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))}>{t('Remove')}</Button>
+                            <Button type="button" size="icon" variant="ghost" className="cm:size-8 cm:shrink-0" disabled={i === 0} title={t('Move up')} aria-label={t('Move :name up', { name })}
+                                onClick={() => set(swap(rows, i), swap(keys.current, i))}><ArrowUpIcon /></Button>
+                            <RemoveButton name={name} onClick={() => set(rows.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))} />
                         </div>
                         <div id={bodyId} hidden={!shown} className="cm:border-t cm:p-4">
                             <FieldRenderer fields={field.fields ?? []} values={row} errors={errors} pathPrefix={rowPath} scope={scope}

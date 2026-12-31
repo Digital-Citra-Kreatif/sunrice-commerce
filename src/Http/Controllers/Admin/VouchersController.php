@@ -81,7 +81,7 @@ class VouchersController extends Controller
                     },
                 'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
-                'ends_at' => StoreTime::date($v->ends_at, 'j M Y') ?: null,
+                'ends_at' => StoreTime::panel($v->ends_at, false) ?: null,
                 'status' => __($status = $this->status($v)),
                 'status_tone' => self::TONES[$status] ?? 'neutral',
             ] : []), [[
@@ -309,7 +309,7 @@ class VouchersController extends Controller
                 new Column('status', 'Status', type: 'badge'),
                 new Column('order', 'Used on'),
                 new Column('customer', 'Used by'),
-                new Column('used_at', 'Used at', sortable: true),
+                new Column('used_at', 'Used at', sortable: true, type: 'datetime'),
                 new Column('created_at', 'Created', sortable: true),
                 new Column('actions', ''),
             ],
@@ -344,9 +344,9 @@ class VouchersController extends Controller
                         'name' => $order->customer_name ?: $order->email,
                         'href' => $order->customer_id !== null && $seeCustomers ? "commerce/customers/{$order->customer_id}" : null,
                     ],
-                    'used_at' => StoreTime::date($code->used_at, 'j M Y H:i') ?: null,
+                    'used_at' => StoreTime::panel($code->used_at) ?: null,
                     // The batch's day; the time is in the CSV and the sort (the column must stay narrow).
-                    'created_at' => StoreTime::date($code->created_at, 'j M Y') ?: null,
+                    'created_at' => StoreTime::panel($code->created_at, false) ?: null,
                     'deletable' => $code->order_id === null,
                 ];
             }),

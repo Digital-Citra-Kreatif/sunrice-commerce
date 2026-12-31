@@ -9,11 +9,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
 use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Support\Access;
 use Sunrice\Cms\Support\Locales;
+use Sunrice\Commerce\Admin\StatusWords;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Catalog\Models\StockMovement;
@@ -92,7 +94,7 @@ class InventoryController extends Controller
                 ],
             ], ...($alerts ? [['key' => 'waiting', 'label' => 'Alerts', 'type' => 'select', 'options' => [['value' => 'yes', 'label' => 'Customers waiting']]]] : [])]),
             'can' => ['adjust' => $request->user()->can('commerce.inventory.adjust')],
-            'reasons' => AdjustStock::REASONS,
+            'reasons' => StatusWords::stockReasons(),
         ]);
     }
 
@@ -127,9 +129,9 @@ class InventoryController extends Controller
         $names = $movements->pluck('user_id')->filter()->unique()->isEmpty() ? collect() : $users::query()->whereIn('id', $movements->pluck('user_id')->filter())->pluck('name', 'id');
 
         return response()->json(['data' => $movements->map(fn (StockMovement $m) => [
-            'id' => $m->id, 'delta' => $m->delta, 'quantity_after' => $m->quantity_after, 'reason' => $m->reason,
+            'id' => $m->id, 'delta' => $m->delta, 'quantity_after' => $m->quantity_after, 'reason' => StatusWords::stockReason((string) $m->reason),
             'note' => $m->note, 'user' => $names[$m->user_id] ?? null, 'at' => $m->created_at?->toIso8601String(),
-            'reference' => $m->reference_type ? ['type' => class_basename($m->reference_type), 'id' => $m->reference_id] : null,
+            'reference' => $m->reference_type ? ['type' => __(Str::headline(class_basename($m->reference_type))), 'id' => $m->reference_id] : null,
         ])]);
     }
 }

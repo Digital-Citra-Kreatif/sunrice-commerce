@@ -1,10 +1,13 @@
-import { React, adminUrl, inertia, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
+import { React, adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { Chart } from '../../components/Chart';
 import { EmptyState } from '../../components/EmptyState';
 import { KpiCard } from '../../components/KpiCard';
+import { StoreTimeNote } from '../../components/StoreTimeNote';
 import { PageHeader } from '../../components/PageHeader';
 import { cn } from '../../lib/cn';
 import { formatCompactMoney, formatMoney } from '../../lib/money';
+import { formatDate, formatDateTime } from '../../lib/dates';
+import { formatNumber } from '../../lib/numbers';
 import { useCommerceShared } from '../../lib/store';
 
 type Kind = 'text' | 'money' | 'count' | 'percent' | 'date' | 'datetime';
@@ -27,17 +30,17 @@ interface Props {
     dataMayBeDelayed: boolean;
 }
 
-const count = (v: number) => v.toLocaleString(panelLocale(), { maximumFractionDigits: 0 });
+const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 });
 
 function format(value: unknown, kind: Kind): string {
     if (value === null || value === undefined || value === '') return '—';
     if (kind === 'datetime' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(value)) {
         // Already the store's local time (StoreTime::local()): read as-is, not in the browser's zone.
-        return new Date(`${value.replace(' ', 'T').slice(0, 16)}:00Z`).toLocaleString(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+        return formatDateTime(`${value.replace(' ', 'T').slice(0, 16)}:00Z`, 'UTC');
     }
-    if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : String(value);
+    if (typeof value !== 'number') return kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? formatDate(String(value)) : String(value);
     if (kind === 'money') return formatMoney(value);
-    if (kind === 'percent') return `${value.toLocaleString(panelLocale(), { maximumFractionDigits: 1 })}%`;
+    if (kind === 'percent') return `${formatNumber(value, { maximumFractionDigits: 1 })}%`;
     return count(value);
 }
 
@@ -61,7 +64,9 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
     return (
         <div className="cm:flex cm:min-w-0 cm:flex-col cm:gap-6">
             <PageHeader title={t('Reports')} description={report.description || undefined}
-                menu={exportUrl ? [{ label: t('Export CSV'), href: exportUrl, download: true }] : undefined} />
+                menu={exportUrl ? [{ label: t('Export CSV'), href: exportUrl, download: true }] : undefined}>
+                {result.columns.some((c) => c.kind === 'datetime') && <StoreTimeNote className="cm:mt-1.5" />}
+            </PageHeader>
 
             {dataMayBeDelayed && (
                 <p role="status" className="cm:rounded-md cm:border cm:bg-muted cm:px-4 cm:py-3 cm:text-sm">

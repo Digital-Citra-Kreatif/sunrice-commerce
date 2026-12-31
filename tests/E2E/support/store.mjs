@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 // Helpers shared by the specs: the store's test hooks (tests/E2E/support/E2eServiceProvider.php),
 // money, sign-in by code and the steps every money flow repeats.
 
-/** "Rp7.410.000" → 7410000 (Indonesian thousands dots). */
+/** "Rp 7.410.000" → 7410000 (Indonesian thousands dots). */
 export function money(text) {
     const digits = String(text).replace(/[^\d-]/g, '');
     if (digits === '') {
@@ -12,9 +12,9 @@ export function money(text) {
     return Number(digits);
 }
 
-/** 7410000 → "Rp7.410.000", as the store prints it. */
+/** 7410000 → "Rp 7.410.000", as the store prints it (the space never breaks). */
 export function rupiah(amount) {
-    return `Rp${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+    return `Rp\u00a0${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
 export function isPhone(testInfo) {

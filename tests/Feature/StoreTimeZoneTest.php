@@ -155,7 +155,7 @@ it('saves times typed in WIB as their instant in UTC storage', function () {
     $this->get("/admin/commerce/flash-sales/{$sale->id}/edit")->assertInertia(fn ($page) => $page
         ->where('commerce.timezone', 'Asia/Jakarta')->where('commerce.timezone_label', 'WIB'));
     $this->get('/admin/commerce/flash-sales')->assertInertia(fn ($page) => $page
-        ->where('rows.data.0.starts_at', '12 Dec 2026, 00:00 WIB')->where('rows.data.0.ends_at', '13 Dec 2026, 22:00 WIB'));
+        ->where('rows.data.0.starts_at', '12 Dec 2026, 00:00')->where('rows.data.0.ends_at', '13 Dec 2026, 22:00'));
 });
 
 it('shows the order date in WIB on the invoice', function () {

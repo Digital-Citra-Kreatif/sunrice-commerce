@@ -32,13 +32,6 @@
 
 .commerce-dashboard {
     container: commerce-dashboard / inline-size;
-    --commerce-dashboard-current: #0f766e;
-    --commerce-dashboard-previous: #64748b;
-}
-
-.dark .commerce-dashboard {
-    --commerce-dashboard-current: #5eead4;
-    --commerce-dashboard-previous: #94a3b8;
 }
 
 .commerce-dashboard-period {
@@ -86,8 +79,8 @@
 }
 
 .commerce-dashboard-kpis .commerce-dashboard-sales-kpi {
-    background: color-mix(in srgb, var(--commerce-dashboard-current) 7%, var(--card));
-    border-color: color-mix(in srgb, var(--commerce-dashboard-current) 33%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 33%, var(--border));
 }
 
 .commerce-dashboard-table {
@@ -126,7 +119,7 @@
 }
 
 .commerce-dashboard-table a { color: inherit; text-underline-offset: .2em; }
-.commerce-dashboard-table a:hover { color: var(--commerce-dashboard-current); text-decoration: underline; }
+.commerce-dashboard-table a:hover { color: var(--primary); text-decoration: underline; }
 
 .commerce-dashboard-orders .commerce-dashboard-order-customer,
 .commerce-dashboard-orders .commerce-dashboard-order-date { display: none; }
@@ -155,7 +148,7 @@
     border-radius: .375rem;
     padding: .2rem .45rem;
     background: var(--card);
-    color: var(--commerce-dashboard-current);
+    color: var(--primary);
     text-align: center;
     font-variant-numeric: tabular-nums;
 }

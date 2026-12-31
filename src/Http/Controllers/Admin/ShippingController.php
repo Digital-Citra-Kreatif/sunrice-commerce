@@ -115,7 +115,7 @@ class ShippingController extends Controller
     protected function courierFields(): array
     {
         return [
-            ['handle' => 'couriers', 'type' => 'repeater', 'label' => 'Couriers', 'config' => ['max' => 100, 'fields' => [
+            ['handle' => 'couriers', 'type' => 'repeater', 'label' => 'Couriers', 'config' => ['max' => 100, 'item_label' => 'courier', 'fields' => [
                 ['handle' => 'name', 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'width' => 33, 'config' => ['max' => 80]],
                 ['handle' => 'tracking_url', 'type' => 'text', 'label' => 'Tracking link', 'translatable' => false, 'width' => 66,
                     'config' => ['max' => 500, 'placeholder' => 'https://example.com/track?awb={tracking}'],
@@ -317,7 +317,7 @@ class ShippingController extends Controller
         return [
             ['handle' => 'name', 'type' => 'text', 'label' => 'Zone name', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],
             ['handle' => 'everywhere_else', 'type' => 'toggle', 'label' => 'Everywhere else', 'instructions' => 'Catches addresses no other zone matches; its regions are ignored.'],
-            ['handle' => 'regions', 'type' => 'repeater', 'label' => 'Regions', 'instructions' => 'A country, or in Indonesia a province, city or district (and everything in it).', 'config' => ['max' => 500, 'fields' => [
+            ['handle' => 'regions', 'type' => 'repeater', 'label' => 'Regions', 'instructions' => 'A country, or in Indonesia a province, city or district (and everything in it).', 'config' => ['max' => 500, 'item_label' => 'region', 'fields' => [
                 ['handle' => 'region', 'type' => 'commerce_region', 'label' => 'Region', 'config' => ['depth' => 'district']],
             ]]],
         ];

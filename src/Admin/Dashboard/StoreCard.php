@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Sunrice\Admin\Dashboard\Widget;
 use Sunrice\Commerce\Admin\AdminWords;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Analytics\Day;
 use Sunrice\Commerce\Features\Features;
 use Sunrice\Commerce\Support\MoneyFormatter;
@@ -122,7 +123,6 @@ final class StoreCard
     public static function todoData(Authorizable $user): array
     {
         $todos = app(DashboardCards::class)->todo($user);
-        $thousands = app(MoneyFormatter::class)->settings()['thousands'];
         $total = 0;
         $rows = [];
 
@@ -144,7 +144,7 @@ final class StoreCard
                 'title' => $label,
                 'meta' => $detail,
                 'url' => isset($task['href']) && is_string($task['href']) ? $task['href'] : null,
-                'badge' => number_format($count, 0, '', $thousands),
+                'badge' => PanelNumber::format($count),
                 'tone' => $tone,
             ];
         }
@@ -207,7 +207,7 @@ final class StoreCard
                 $abs = ($today - $yesterday) / $yesterday * 100;
                 $pct = $abs < 1
                     ? '<1'
-                    : ($abs < 10 ? rtrim(rtrim(number_format($abs, 1, '.', ''), '0'), '.') : (string) (int) round($abs));
+                    : ($abs < 10 ? PanelNumber::format($abs, 1) : PanelNumber::format(round($abs)));
 
                 return [__('+:pct% vs yesterday', ['pct' => $pct]), 'up'];
             }

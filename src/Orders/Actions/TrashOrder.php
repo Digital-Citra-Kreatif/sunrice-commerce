@@ -39,7 +39,7 @@ class TrashOrder
     public function forceDelete(Order $order): void
     {
         if (! $this->canForceDelete($order)) {
-            throw new DomainException('Orders that received a payment can\'t be deleted for good.');
+            throw new DomainException('Orders that received a payment can\'t be permanently deleted.');
         }
         DB::transaction(function () use ($order): void {
             foreach (['commerce_order_adjustments', 'commerce_order_events', 'commerce_payment_confirmations', 'commerce_payments', 'commerce_refunds', 'commerce_shipments', 'commerce_documents'] as $table) {
@@ -49,6 +49,6 @@ class TrashOrder
             DB::table('commerce_order_items')->where('order_id', $order->id)->delete();
             $order->forceDelete();
         });
-        app(ActivityRecorder::class)->record('deleted', $order->displayNumber(), ['note' => 'Deleted for good'], 'order');
+        app(ActivityRecorder::class)->record('deleted', $order->displayNumber(), ['note' => 'Permanently deleted'], 'order');
     }
 }

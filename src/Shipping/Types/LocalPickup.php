@@ -29,7 +29,7 @@ class LocalPickup implements ShippingMethodType
     {
         return [
             ['handle' => 'cost', 'type' => 'commerce_money', 'label' => 'Cost', 'instructions' => 'Usually free.'],
-            ['handle' => 'locations', 'type' => 'repeater', 'label' => 'Pickup locations', 'required' => true, 'config' => ['min' => 1, 'max' => 30, 'fields' => [
+            ['handle' => 'locations', 'type' => 'repeater', 'label' => 'Pickup locations', 'required' => true, 'config' => ['min' => 1, 'max' => 30, 'item_label' => 'pickup location', 'fields' => [
                 ['handle' => 'name', 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'config' => ['max' => 120]],
                 ['handle' => 'address', 'type' => 'textarea', 'label' => 'Address', 'required' => true, 'translatable' => false, 'config' => ['max' => 500]],
                 ['handle' => 'instructions', 'type' => 'textarea', 'label' => 'Instructions', 'translatable' => false, 'config' => ['max' => 1000], 'instructions' => 'Opening hours, what to bring.'],

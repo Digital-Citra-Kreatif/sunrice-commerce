@@ -39,7 +39,7 @@ export default function Features({ sections, mode, groups, updateUrl }: Props) {
             sections={sections}
             current="features"
             title={t('Features')}
-            description={<>{t('Switch store modules on or off. Selling mode:')} <strong>{mode.label}</strong>. {t('Switching off never deletes data.')}</>}
+            description={t('Switch store modules on or off. Switching off never deletes data. This store\'s selling mode is :mode.', { mode: mode.label })}
         >
             {errors.feature && (
                 <div role="alert" className="cm:rounded-md cm:border cm:border-destructive/40 cm:bg-destructive/5 cm:px-3 cm:py-2 cm:text-sm cm:text-destructive">

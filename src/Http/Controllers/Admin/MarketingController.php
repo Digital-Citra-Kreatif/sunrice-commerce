@@ -14,6 +14,7 @@ use Inertia\Response;
 use Sunrice\Cms\Support\HtmlSanitizer;
 use Sunrice\Cms\Support\Locales;
 use Sunrice\Commerce\Admin\FormVersion;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -57,12 +58,12 @@ class MarketingController extends Controller
             'title' => $automation ? 'Automations' : 'Campaigns',
             'description' => $automation
                 ? 'Emails sent by themselves when something happens: a cart left behind, a customer who hasn\'t ordered for a while…'
-                : __('Emails to customers who accept marketing (:count now).', ['count' => number_format(Audience::reachable()->count())]),
+                : __('Emails to customers who accept marketing (:count now).', ['count' => PanelNumber::format(Audience::reachable()->count())]),
             'createUrl' => $automation ? 'commerce/marketing/automations/create' : 'commerce/marketing/campaigns/create',
             'createLabel' => $automation ? 'New automation' : 'New campaign',
             ...$this->tableProps('commerce-marketing-'.$type, $table, [
                 new Column('name', 'Name', sortable: true),
-                $automation ? new Column('trigger', 'When') : new Column('when', 'Date'),
+                $automation ? new Column('trigger', 'When') : new Column('when', 'Date', type: 'datetime'),
                 new Column('sent_count', 'Sent', sortable: true, type: 'number'),
                 new Column('opened', 'Opened'),
                 new Column('clicked', 'Clicked'),
@@ -73,19 +74,19 @@ class MarketingController extends Controller
                 'name' => $c->name,
                 'trigger' => $this->triggerSummary($c, $triggers->get($c->trigger)),
                 'when' => match ($c->status) {
-                    'scheduled' => __('Scheduled :date', ['date' => StoreTime::format($c->scheduled_at, 'j M Y, H:i')]),
-                    'sent', 'sending', 'cancelled' => StoreTime::format($c->started_at, 'j M Y, H:i'),
+                    'scheduled' => __('Scheduled :date', ['date' => StoreTime::panel($c->scheduled_at)]),
+                    'sent', 'sending', 'cancelled' => StoreTime::panel($c->started_at),
                     // Reached too late (an outage): when it was due, and that it didn't go out.
-                    'missed' => __('Due :date · not sent', ['date' => StoreTime::format($c->scheduled_at, 'j M Y, H:i')]),
+                    'missed' => __('Due :date · not sent', ['date' => StoreTime::panel($c->scheduled_at)]),
                     default => null,
                 },
                 'sent_count' => $c->sent_count,
-                'opened' => $c->sent_count > 0 ? $c->openRate().'% ('.$c->opened_count.')' : '—',
-                'clicked' => $c->sent_count > 0 ? $c->clickRate().'% ('.$c->clicked_count.')' : '—',
+                'opened' => $c->sent_count > 0 ? PanelNumber::format($c->openRate(), 1).'% ('.PanelNumber::format($c->opened_count).')' : '—',
+                'clicked' => $c->sent_count > 0 ? PanelNumber::format($c->clickRate(), 1).'% ('.PanelNumber::format($c->clicked_count).')' : '—',
                 'status' => __(ucfirst($c->status)),
                 'status_tone' => ['active' => 'ok', 'sent' => 'ok', 'sending' => 'info', 'scheduled' => 'info', 'paused' => 'warning', 'missed' => 'warning'][$c->status] ?? 'neutral',
             ] : []), [[
-                'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => ucfirst($s)], $statuses),
+                'key' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => array_map(fn (string $s) => ['value' => $s, 'label' => __(ucfirst($s))], $statuses),
             ]], []),
         ]);
     }
@@ -157,7 +158,7 @@ class MarketingController extends Controller
         app(ActivityRecorder::class)->record($at ? 'scheduled' : 'sent', 'Campaign: '.$campaign->name, [], 'marketing');
 
         return $at !== null
-            ? back()->with('success', __('Scheduled for :date.', ['date' => StoreTime::format($at, 'j M Y, H:i')]))
+            ? back()->with('success', __('Scheduled for :date.', ['date' => StoreTime::panel($at)]))
             : redirect()->route('sunrice.admin.commerce.marketing.show', $campaign)->with('success', 'Sending. The emails go out in the background.');
     }
 
@@ -190,7 +191,7 @@ class MarketingController extends Controller
         }
         app(ActivityRecorder::class)->record($active ? 'activated' : 'paused', 'Automation: '.$campaign->name, [], 'marketing');
 
-        return back()->with('success', $active ? 'Automation on.' : 'Automation paused.');
+        return back()->with('success', __($active ? 'Automation on.' : 'Automation paused.'));
     }
 
     public function duplicate(Campaign $campaign): RedirectResponse

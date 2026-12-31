@@ -19,6 +19,7 @@ use Sunrice\Commerce\Admin\FormVersion;
 use Sunrice\Commerce\Admin\PaymentConfirmationDetails;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
+use Sunrice\Commerce\Admin\StatusWords;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
 use Sunrice\Commerce\Analytics\Day;
@@ -330,7 +331,7 @@ class OrdersController extends Controller
             isset($data['valid_until']) ? StoreTime::endOfDay((string) $data['valid_until']) : null,
             Actor::admin($request->user()), $request->user(), (bool) ($data['send'] ?? true)));
 
-        return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', ($data['send'] ?? true) ? 'Quote sent to the customer.' : 'Quote saved.');
+        return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', ($data['send'] ?? true) ? __('Quote sent to the customer.') : __('Quote saved.'));
     }
 
     /** JSON: the totals the editor's lines would give. */
@@ -479,10 +480,10 @@ class OrdersController extends Controller
                 'adjustments' => $order->adjustments->map(fn ($a) => ['kind' => $a->kind, 'label' => $a->label, 'code' => $a->code, 'source' => $a->source_type,
                     'amount' => ($a->amount < 0 ? '-' : '').$f(abs($a->amount)), 'included' => (bool) ($a->meta['included'] ?? false)])->values()->all(),
                 'payments' => $order->payments->map(fn (Payment $p) => ['id' => $p->id, 'method' => $p->method_title ?? $p->method, 'amount' => $f($p->amount),
-                    'status' => $p->status, 'reference' => $p->reference, 'paid_at' => $p->paid_at?->toIso8601String(), 'expires_at' => $p->expires_at?->toIso8601String(),
+                    'status' => $p->status, 'status_label' => StatusWords::payment($p->status), 'reference' => $p->reference, 'paid_at' => $p->paid_at?->toIso8601String(), 'expires_at' => $p->expires_at?->toIso8601String(),
                     'refunded' => $p->refunded_amount > 0 ? $f($p->refunded_amount) : null])->values()->all(),
                 'confirmations' => $order->confirmations->map(fn ($c) => ['id' => $c->id, 'sender_name' => $c->sender_name, 'sender_bank' => $c->sender_bank,
-                    'amount' => $f($c->amount), 'status' => $c->status, 'created_at' => $c->created_at?->toIso8601String(),
+                    'amount' => $f($c->amount), 'status' => $c->status, 'status_label' => StatusWords::confirmation($c->status), 'created_at' => $c->created_at?->toIso8601String(),
                     'proof_url' => $c->proof_path !== null && $canVerify ? route('sunrice.admin.commerce.confirmations.proof', $c, false) : null,
                     'proof_is_pdf' => str_ends_with(strtolower((string) $c->proof_path), '.pdf'),
                     'can_review' => $c->status === 'submitted' && $canVerify,
@@ -504,7 +505,7 @@ class OrdersController extends Controller
                     'created_at' => $r->created_at?->toIso8601String()])->values()->all(),
                 'downloads' => DownloadGrant::query()->with('file')->where('order_id', $order->id)->get()->map(fn ($g) => [
                     'id' => $g->id, 'name' => $g->file->name, 'count' => $g->download_count, 'remaining' => $g->downloads_remaining,
-                    'expires_at' => $g->expires_at?->toIso8601String(), 'revoked' => $g->revoked_at !== null, 'state' => $g->refusal() ?? 'active',
+                    'expires_at' => $g->expires_at?->toIso8601String(), 'revoked' => $g->revoked_at !== null, 'state' => $g->refusal() ?? 'active', 'state_label' => StatusWords::download($g->refusal()),
                 ])->all(),
                 'documents' => commerce_feature('documents') && $user->can('commerce.documents.view') ? array_values(array_filter([
                     $order->isQuote() ? null : ['type' => 'invoice', 'label' => 'Invoice', 'number' => $order->documents->firstWhere('type', 'invoice')?->number, 'url' => route('sunrice.admin.commerce.orders.document', [$order, 'invoice'], false)],
@@ -512,7 +513,7 @@ class OrdersController extends Controller
                     $order->isQuote() ? ['type' => 'quotation', 'label' => 'Quotation', 'number' => $order->quote_number, 'url' => route('sunrice.admin.commerce.orders.document', [$order, 'quotation'], false)] : null,
                 ])) : [],
                 'timeline' => $order->events->sortByDesc('id')->values()->map(fn (OrderEvent $e) => ['id' => $e->id, 'type' => $e->type, 'visibility' => $e->visibility,
-                    'message' => $e->text(), 'source' => $e->source, 'actor' => $e->data['actor'] ?? null, 'created_at' => $e->created_at?->toIso8601String()])->all(),
+                    'message' => $e->text(), 'source' => $e->source, 'source_label' => StatusWords::source((string) $e->source), 'actor' => $e->data['actor'] ?? null, 'created_at' => $e->created_at?->toIso8601String()])->all(),
                 'storefront_url' => $order->url(),
             ],
             'transitions' => collect(OrderStateMachine::TRANSITIONS[$order->type][$order->status] ?? [])
@@ -571,7 +572,7 @@ class OrdersController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'max:5000'], 'customer' => ['boolean']]);
         $notes->handle($order, $data['message'], (bool) ($data['customer'] ?? false), Actor::admin($request->user()));
 
-        return back()->with('success', ($data['customer'] ?? false) ? 'Note sent to the customer.' : 'Note added.');
+        return back()->with('success', ($data['customer'] ?? false) ? __('Note sent to the customer.') : __('Note added.'));
     }
 
     public function editAddresses(Order $order): Response
@@ -728,7 +729,7 @@ class OrdersController extends Controller
         abort_unless($shipment->order_id === $order->id, 404);
         $update->delivered($shipment, Actor::admin($request->user()));
 
-        return back()->with('success', 'Marked delivered.');
+        return back()->with('success', 'Marked as delivered.');
     }
 
     public function storeRefund(Request $request, Order $order, RecordRefund $refunds): RedirectResponse
@@ -753,7 +754,7 @@ class OrdersController extends Controller
         $data = $request->validate(['refunded' => ['required', 'boolean']]);
         $refunds->settle($refund, (bool) $data['refunded'], Actor::admin($request->user()));
 
-        return back()->with('success', $data['refunded'] ? 'Refund recorded.' : 'Refund marked as not made.');
+        return back()->with('success', __($data['refunded'] ? 'Refund recorded.' : 'Refund marked as not made.'));
     }
 
     /** A document of the order, shown in the browser. */
@@ -813,7 +814,7 @@ class OrdersController extends Controller
             throw ValidationException::withMessages(['order' => $e->getMessage()]);
         }
 
-        return redirect()->route('sunrice.admin.commerce.orders')->with('success', 'Order deleted for good.');
+        return redirect()->route('sunrice.admin.commerce.orders')->with('success', 'Order permanently deleted.');
     }
 
     protected function guard(): void
@@ -878,7 +879,7 @@ class OrdersController extends Controller
     {
         return [
             new Column('number', 'Number', sortable: true),
-            new Column('date', 'Date'),
+            new Column('date', 'Date', type: 'datetime'),
             new Column('customer', 'Customer'),
             new Column('status', 'Status', type: 'badge'),
             new Column('payment', 'Payment', type: 'badge'),
@@ -912,8 +913,8 @@ class OrdersController extends Controller
         return [
             'id' => $order->id,
             'href' => "commerce/orders/{$order->id}",
-            'number' => $order->displayNumber().($order->isQuote() ? ' (quote)' : ''),
-            'date' => StoreTime::format($order->placed_at, 'j M Y, H:i'),
+            'number' => $order->isQuote() ? __(':number (quote)', ['number' => $order->displayNumber()]) : $order->displayNumber(),
+            'date' => StoreTime::panel($order->placed_at) ?: null,
             'customer' => $order->customer_name ?? $order->email,
             'status' => OrderStatus::label($order->status), 'status_tone' => $order->trashed() ? 'neutral' : $tone($order->status),
             'payment' => $order->isQuote() ? null : ($order->payment_method === 'whatsapp' && $order->isUnpaid() ? $order->payment_method_title : OrderStatus::label($order->payment_status, 'payment')),
@@ -962,8 +963,8 @@ class OrdersController extends Controller
     {
         $actions = [];
         if ($request->user()->can('commerce.orders.edit')) {
-            $actions[] = ['key' => 'processing', 'label' => 'Mark processing'];
-            $actions[] = ['key' => 'completed', 'label' => 'Mark completed', 'confirm' => ['title' => 'Mark the selected orders as completed?', 'description' => 'Each customer gets an email about it, unless that email is switched off.']];
+            $actions[] = ['key' => 'processing', 'label' => 'Mark as processing'];
+            $actions[] = ['key' => 'completed', 'label' => 'Mark as completed', 'confirm' => ['title' => 'Mark the selected orders as completed?', 'description' => 'Each customer gets an email about it, unless that email is switched off.']];
         }
         if (commerce_feature('documents') && $request->user()->can('commerce.documents.view')) {
             $actions[] = ['key' => 'packing_slips', 'label' => 'Print packing slips'];

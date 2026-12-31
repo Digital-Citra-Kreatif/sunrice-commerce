@@ -39,8 +39,8 @@ class FlashSalesController extends Controller
             'createLabel' => 'New flash sale',
             ...$this->tableProps('commerce-flash-sales', $table, [
                 new Column('name', 'Name', sortable: true),
-                new Column('starts_at', 'Starts', sortable: true),
-                new Column('ends_at', 'Ends', sortable: true),
+                new Column('starts_at', 'Starts', sortable: true, type: 'datetime'),
+                new Column('ends_at', 'Ends', sortable: true, type: 'datetime'),
                 new Column('items_count', 'Products', type: 'number'),
                 new Column('sold', 'Sold', type: 'number'),
                 new Column('status', 'Status', type: 'badge'),
@@ -49,8 +49,8 @@ class FlashSalesController extends Controller
                 'href' => "commerce/flash-sales/{$sale->id}/edit",
                 'name' => $sale->name,
                 // 0.6.43: with the store's timezone ("12 Dec 2026 00:00 WIB"): the form shows the browser's.
-                'starts_at' => StoreTime::format($sale->starts_at, 'j M Y, H:i'),
-                'ends_at' => StoreTime::format($sale->ends_at, 'j M Y, H:i'),
+                'starts_at' => StoreTime::panel($sale->starts_at),
+                'ends_at' => StoreTime::panel($sale->ends_at),
                 'items_count' => $sale->getAttribute('items_count'),
                 'sold' => (int) $sale->getAttribute('items_sum_sold_quantity'),
                 'status' => __($status = match (true) {

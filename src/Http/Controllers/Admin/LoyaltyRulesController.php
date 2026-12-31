@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\FormVersion;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Admin\PickerOptions;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
@@ -50,14 +51,14 @@ class LoyaltyRulesController extends Controller
             'createLabel' => 'New rule',
             ...$this->tableProps('commerce-loyalty-rules', $table, [
                 new Column('name', 'Name', sortable: true),
-                new Column('summary', 'Earns'),
+                new Column('summary', 'Earns', type: 'datetime'),
                 new Column('priority', 'Priority', sortable: true),
                 new Column('status', 'Status', type: 'badge'),
             ], $rows->through(fn (Model $rule) => $rule instanceof LoyaltyRule ? [
                 'id' => $rule->id,
                 'href' => "commerce/loyalty/rules/{$rule->id}/edit",
                 'name' => $rule->name,
-                'earns' => $rule->describe(),
+                'earns' => $rule->describe(PanelNumber::decimal()),
                 'summary' => $this->summary($rule),
                 'priority' => $rule->priority,
                 'status' => __($this->status($rule)),
@@ -83,7 +84,7 @@ class LoyaltyRulesController extends Controller
                 : implode(', ', $labels);
         };
         $on = (array) $rule->targets === [] ? __('everything') : $names($rule->targets);
-        $line = __(':rate on :what', ['rate' => $rule->describe(), 'what' => $on]);
+        $line = __(':rate on :what', ['rate' => $rule->describe(PanelNumber::decimal()), 'what' => $on]);
         if ((array) $rule->exclude !== []) {
             $line .= ' '.__('except :what', ['what' => $names($rule->exclude)]);
         }
@@ -91,7 +92,7 @@ class LoyaltyRulesController extends Controller
             $roles = array_map(fn (mixed $role): string => PickerOptions::roleName((string) $role), (array) $rule->roles);
             $line .= ', '.__('for :roles', ['roles' => implode(', ', $roles)]);
         }
-        $when = trim(StoreTime::format($rule->starts_at, 'j M Y, H:i').' – '.StoreTime::format($rule->ends_at, 'j M Y, H:i'), ' –');
+        $when = trim(StoreTime::panel($rule->starts_at).' – '.StoreTime::panel($rule->ends_at), ' –');
 
         return $line.', '.($when !== '' ? $when : __('always'));
     }

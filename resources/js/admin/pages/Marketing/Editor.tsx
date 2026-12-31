@@ -1,6 +1,7 @@
-import { React, adminUrl, fetchJson, inertia, toast, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
+import { React, adminUrl, fetchJson, inertia, toast, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { InputError } from '../../components/InputError';
 import { FieldRenderer } from '../../components/FieldRenderer';
+import { StoreTimeNote } from '../../components/StoreTimeNote';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
@@ -8,10 +9,12 @@ import { useFollowing } from '../../lib/following';
 import { audienceComplete, defaultValue, groupRules, insertTag, statusLabel, unknownTags, type AudienceValue, type RuleDef } from '../../lib/marketing';
 import TargetsField from '../../fields/TargetsField';
 import { formatDateTime, fromLocal } from '../../lib/dates';
+import { formatNumber } from '../../lib/numbers';
 import { MissedNotice } from '../../components/MissedNotice';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useVersion } from '../../components/VersionConflict';
 import { SmartTagsPanel, useFitsViewport, type SmartTagResult } from '../../components/SmartTagsPanel';
+import { RemoveButton } from '../../components/RemoveButton';
 
 type Content = Record<string, { subject: string; preheader: string; body: string; button_label: string; button_url: string }>;
 type QuietHours = { enabled: boolean; start: string; end: string; timezone: string };
@@ -216,7 +219,9 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                         <Button variant="default" disabled={!canSend} title={canSend ? undefined : t('Save first')} onClick={() => setSendOpen(true)}>{t('Send…')}</Button>
                     )}
                 </>}
-            />
+            >
+                {['scheduled', 'missed'].includes(campaign.status) && <StoreTimeNote className="cm:mt-1.5" />}
+            </PageHeader>
 
             {edit.notice(save)}
             {campaign.status === 'scheduled' && campaign.scheduled_at && (
@@ -343,7 +348,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                             <CardDescription>
                                 {automation
                                     ? t('Optional: only customers who also match these rules get it.')
-                                    : t('Customers who accept marketing (:count), narrowed by these rules.', { count: reachable.toLocaleString() })}
+                                    : t('Customers who accept marketing (:count), narrowed by these rules.', { count: formatNumber(reachable) })}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="cm:grid cm:gap-3">
@@ -379,8 +384,8 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                                             <RuleValue def={def} value={r.value} currency={currency} path={`audience.rules.${i}.value`} onChange={(value) => setRule(i, { value })} />
                                             <InputError message={err(`audience.rules.${i}.value`) ?? err(`audience.rules.${i}.rule`)} />
                                         </div>
-                                        <Button type="button" variant="ghost" size="sm" aria-label={t('Remove rule')}
-                                            onClick={() => setAudience({ ...data.audience, rules: data.audience.rules.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
+                                        <RemoveButton name={def?.label ?? r.rule}
+                                            onClick={() => setAudience({ ...data.audience, rules: data.audience.rules.filter((_, j) => j !== i) })} />
                                     </div>
                                 );
                             })}
@@ -394,7 +399,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                                         ? <span className="cm:text-muted-foreground">{t('Fill in the rules to see who matches.')}</span>
                                         : counting || count === null
                                             ? <span className="cm:text-muted-foreground">{t('Counting…')}</span>
-                                            : <><strong>{count.count.toLocaleString()}</strong> {automation ? (count.count === 1 ? t('customer matches these rules now') : t('customers match these rules now')) : (count.count === 1 ? t('customer matches') : t('customers match'))}</>}
+                                            : count.count === 1 ? t('1 customer matches these rules now.') : t(':count customers match these rules now.', { count: formatNumber(count.count) })}
                                 </p>
                             </div>
                             {count && count.sample.length > 0 && audienceComplete(data.audience, rules) && !(automation && data.audience.rules.length === 0) && (
@@ -475,7 +480,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     <DialogHeader>
                         <DialogTitle>{t('Send ":name"', { name: campaign.name })}</DialogTitle>
                         <DialogDescription>
-                            {count ? (count.count === 1 ? t(':count customer matches now.', { count: count.count.toLocaleString() }) : t(':count customers match now.', { count: count.count.toLocaleString() })) + ' ' : ''}{t('The audience is counted again when sending starts; each customer gets it once.')}
+                            {count ? (count.count === 1 ? t('1 customer matches now.') : t(':count customers match now.', { count: formatNumber(count.count) })) + ' ' : ''}{t('The audience is counted again when sending starts; each customer gets it once.')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="cm:grid cm:gap-1.5">

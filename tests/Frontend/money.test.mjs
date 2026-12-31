@@ -10,11 +10,14 @@ const source = readFileSync(new URL('../../resources/js/admin/lib/money.ts', imp
 const { formatMoney, parseMoney } = new Function(`${source}; return { formatMoney, parseMoney };`)();
 
 const idr = { symbol: 'Rp', position: 'left', space: false, thousands: '.', decimal: ',', decimals: 0 };
+const spaced = { ...idr, space: true };
 const usd = { symbol: '$', position: 'left', space: false, thousands: ',', decimal: '.', decimals: 2 };
 
 test('formats rupiah and two-decimal currencies', () => {
     assert.equal(formatMoney(150000, idr), 'Rp150.000');
     assert.equal(formatMoney(-2500, idr), '-Rp2.500');
+    // The gap never breaks, so an amount stays on one line.
+    assert.equal(formatMoney(150000, spaced), 'Rp\u00a0150.000');
     assert.equal(formatMoney(123456, usd), '$1,234.56');
     assert.equal(formatMoney(5, usd), '$0.05');
 });
@@ -22,6 +25,8 @@ test('formats rupiah and two-decimal currencies', () => {
 test('parses what it formats', () => {
     assert.equal(parseMoney('Rp150.000', idr), 150000);
     assert.equal(parseMoney('150000', idr), 150000);
+    assert.equal(parseMoney(formatMoney(150000, spaced), spaced), 150000);
+    assert.equal(parseMoney('Rp 150.000', spaced), 150000);
     assert.equal(parseMoney('$1,234.56', usd), 123456);
     assert.equal(parseMoney('abc', idr), null);
 });

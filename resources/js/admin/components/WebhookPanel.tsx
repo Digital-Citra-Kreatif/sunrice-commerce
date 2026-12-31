@@ -1,4 +1,5 @@
 import { adminUrl, fetchJson, inertia, React, t, toast, ui } from '../lib/sunrice';
+import { StoreTimeNote } from './StoreTimeNote';
 import { formatDateTime } from '../lib/dates';
 import { useConfirm } from './ConfirmDialog';
 import { StatusBadge } from './StatusBadge';
@@ -86,7 +87,10 @@ export function WebhookPanel({ webhook }: { webhook: WebhookDetails }) {
 
     return (
         <Card>
-            <CardHeader><CardTitle>{t('Recent deliveries')}</CardTitle></CardHeader>
+            <CardHeader>
+                <CardTitle>{t('Recent deliveries')}</CardTitle>
+                {webhook.deliveries.length > 0 && <StoreTimeNote />}
+            </CardHeader>
             <CardContent>
                 {webhook.deliveries.length === 0 ? <p className="cm:text-sm cm:text-muted-foreground">{t('No deliveries yet.')}</p> : (
                     <Table>

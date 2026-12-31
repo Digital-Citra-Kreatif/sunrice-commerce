@@ -1,4 +1,5 @@
 import { React, adminUrl, fetchJson, ui, t } from '../../lib/sunrice';
+import { formatNumber } from '../../lib/numbers';
 import { NativeSelect, Row } from './controls';
 import type { TabProps } from './types';
 
@@ -12,7 +13,7 @@ export function LiveStock({ variantKey, tab, sku }: { variantKey: string; tab: T
     return (
         <Row label={t('In stock')}>
             <div className="cm:flex cm:min-h-10 cm:flex-wrap cm:items-center cm:gap-x-3 cm:gap-y-1">
-                <strong className="cm:text-lg cm:tabular-nums" aria-live="polite">{saved.stock_quantity}</strong>
+                <strong className="cm:text-lg cm:tabular-nums" aria-live="polite">{formatNumber(saved.stock_quantity)}</strong>
                 {reasons && <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>{t('Adjust stock')}</Button>}
             </div>
             {open && reasons && <StockDialog key={saved.id} id={saved.id} stock={saved.stock_quantity} sku={sku}
@@ -22,12 +23,12 @@ export function LiveStock({ variantKey, tab, sku }: { variantKey: string; tab: T
 }
 
 function StockDialog({ id, stock, sku, reasons, onClose, onAdjusted }: {
-    id: number; stock: number; sku: string | null; reasons: string[]; onClose: () => void; onAdjusted: (quantity: number) => void;
+    id: number; stock: number; sku: string | null; reasons: Array<{ value: string; label: string }>; onClose: () => void; onAdjusted: (quantity: number) => void;
 }) {
     const { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } = ui;
     const [mode, setMode] = React.useState<'add' | 'set'>('add');
     const [quantity, setQuantity] = React.useState('');
-    const [reason, setReason] = React.useState(reasons[0]);
+    const [reason, setReason] = React.useState(reasons[0].value);
     const [note, setNote] = React.useState<string | null>(null);
     const [error, setError] = React.useState('');
     const [saving, setSaving] = React.useState(false);
@@ -74,7 +75,7 @@ function StockDialog({ id, stock, sku, reasons, onClose, onAdjusted }: {
                         </Row>
                         <Row label={t('Reason')} htmlFor={`${formId}-reason`}>
                             <NativeSelect id={`${formId}-reason`} value={reason} onChange={setReason}
-                                options={reasons.map((value) => [value, value[0].toUpperCase() + value.slice(1)])} />
+                                options={reasons.map((r) => [r.value, r.label])} />
                         </Row>
                         <Row label={t('Note (optional)')} htmlFor={`${formId}-note`}>
                             <Input id={`${formId}-note`} value={note ?? ''} maxLength={255} onChange={(event: React.ChangeEvent<HTMLInputElement>) => setNote(event.target.value || null)} />

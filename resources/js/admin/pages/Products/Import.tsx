@@ -1,5 +1,8 @@
 import { adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { PageHeader } from '../../components/PageHeader';
+import { formatMoney } from '../../lib/money';
+import { formatNumber } from '../../lib/numbers';
+import { useCommerceShared } from '../../lib/store';
 import { InputError } from '../../components/InputError';
 
 interface Change { from: string | number | boolean | null; to: string | number | boolean | null }
@@ -8,12 +11,21 @@ interface ColumnNote { columns: string; note: string }
 interface ImportResult { summary: string; skipped: { line: number; sku: string; reason: string }[] }
 interface PreviewRow { line: number; sku: string; product: string; changes: Record<string, Change>; create?: NewProduct | null; error: string | null }
 
-const show = (value: Change['from']) => (value === null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value));
+const MONEY = ['price', 'compare_at_price', 'cost'];
+/** The columns an import can change, as the product page names them. */
+const fieldLabel = (field: string): string => ({ price: t('Price'), compare_at_price: t('Compare-at price'), cost: t('Cost'), stock: t('Stock'), weight: t('Weight (g)'), active: t('Active') } as Record<string, string>)[field] ?? field;
+const show = (field: string, value: Change['from']): string => {
+    if (value === null || value === '') return '—';
+    if (typeof value === 'boolean') return value ? t('Yes') : t('No');
+    if (typeof value === 'number') return MONEY.includes(field) ? formatMoney(value) : formatNumber(value);
+    return value;
+};
 
 /** Shop → Products → Import: upload a CSV, see what it changes, apply. */
 export default function ProductsImport(props: { columns: ColumnNote[]; changeable: string[]; maxRows: number; canAdjustStock: boolean; canExport: boolean; canCreate?: boolean; preview: PreviewRow[] | null; token: string | null; result?: ImportResult | null }) {
     const { Button, Input, Label } = ui;
     const { useForm, router, Link } = inertia;
+    useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Products'), href: adminUrl('commerce/products') }, { label: t('Import') }]);
     const upload = useForm({ file: null as File | null, create: false, publish: false });
     const rows = props.preview ?? [];
@@ -41,9 +53,11 @@ export default function ProductsImport(props: { columns: ColumnNote[]; changeabl
                 <Input id="import-file" type="file" accept=".csv,text/csv" aria-describedby="import-help"
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => upload.setData('file', e.target.files?.[0] ?? null)} />
                 <p id="import-help" className="cm:text-sm cm:text-muted-foreground">
-                    <a className="cm:underline" href={adminUrl('commerce/products/import/template')}>{t('Download the template')}</a>
-                    {props.canExport ? <> {t('or start from')} <a className="cm:underline" href={adminUrl('commerce/products/export')}>{t('the export')}</a>. </> : '. '}
-                    {t('Rows are matched by SKU; blank cells keep the value. Up to :max rows.', { max: props.maxRows.toLocaleString() })}
+                    {t('Start from one of these files:')}{' '}
+                    <a className="cm:underline" href={adminUrl('commerce/products/import/template')}>{t('Empty template')}</a>
+                    {props.canExport && <> · <a className="cm:underline" href={adminUrl('commerce/products/export')}>{t('Your products (CSV)')}</a></>}
+                    <br />
+                    {t('Rows are matched by SKU; blank cells keep the value. Up to :max rows.', { max: formatNumber(props.maxRows) })}
                 </p>
                 <details className="cm:text-sm">
                     <summary className="cm:cursor-pointer cm:font-medium">{t('Columns')}</summary>
@@ -74,9 +88,11 @@ export default function ProductsImport(props: { columns: ColumnNote[]; changeabl
             {props.preview !== null && (
                 <section className="cm:grid cm:gap-3" aria-labelledby="preview-title">
                     <h2 id="preview-title" className="cm:text-lg cm:font-semibold">
-                        {(changing.length - creating.length === 1 ? t(':count variant changes', { count: changing.length - creating.length }) : t(':count variants change', { count: changing.length - creating.length }))}
-                        {products > 0 ? ', ' + t(':products new products (:variants variants)', { products, variants: creating.length }) : ''}
-                        {failing.length > 0 ? ', ' + (failing.length === 1 ? t('1 row can\'t be used') : t(':count rows can\'t be used', { count: failing.length })) : ''}
+                        {[
+                            changing.length - creating.length === 1 ? t('1 variant changes') : t(':count variants change', { count: formatNumber(changing.length - creating.length) }),
+                            products > 0 && t(':products new products (:variants variants)', { products: formatNumber(products), variants: formatNumber(creating.length) }),
+                            failing.length > 0 && (failing.length === 1 ? t('1 row can\'t be used') : t(':count rows can\'t be used', { count: formatNumber(failing.length) })),
+                        ].filter(Boolean).join(' · ')}
                     </h2>
                     <div className="cm:overflow-x-auto cm:rounded-lg cm:border">
                         <table className="cm:w-full cm:text-sm">
@@ -89,9 +105,9 @@ export default function ProductsImport(props: { columns: ColumnNote[]; changeabl
                                         <td className="cm:p-2">{r.product || '—'}</td>
                                         <td className="cm:p-2">
                                             {r.error !== null ? <span className="cm:text-destructive">{r.error}</span> : r.create ? (
-                                                <span><strong>{t('New')}</strong> · {t('price :amount', { amount: show(r.create.price) })}{r.create.stock !== null ? ' · ' + t('stock :count', { count: r.create.stock }) : ''}{r.create.images?.length ? ' · ' + (r.create.images.length === 1 ? t('1 photo') : t(':count photos', { count: r.create.images.length })) : ''}{r.create.description ? ' · ' + t('description') : ''}</span>
+                                                <span><strong>{t('New')}</strong> · {t('price :amount', { amount: formatMoney(r.create.price) })}{r.create.stock !== null ? ' · ' + t('stock :count', { count: formatNumber(r.create.stock) }) : ''}{r.create.images?.length ? ' · ' + (r.create.images.length === 1 ? t('1 photo') : t(':count photos', { count: r.create.images.length })) : ''}{r.create.description ? ' · ' + t('description') : ''}</span>
                                             ) : (
-                                                <ul>{Object.entries(r.changes).map(([field, c]) => <li key={field}>{field}: {show(c.from)} → <strong>{show(c.to)}</strong></li>)}</ul>
+                                                <ul>{Object.entries(r.changes).map(([field, c]) => <li key={field}>{fieldLabel(field)}: {show(field, c.from)} → <strong>{show(field, c.to)}</strong></li>)}</ul>
                                             )}
                                         </td>
                                     </tr>
@@ -101,7 +117,7 @@ export default function ProductsImport(props: { columns: ColumnNote[]; changeabl
                     </div>
                     <div className="cm:flex cm:gap-2">
                         <Button type="button" disabled={changing.length === 0} onClick={() => router.post(adminUrl('commerce/products/import/apply'), { token: props.token })}>
-                            {changing.length === 1 ? t('Apply 1 change') : t('Apply :count changes', { count: changing.length })}
+                            {changing.length === 1 ? t('Apply 1 change') : t('Apply :count changes', { count: formatNumber(changing.length) })}
                         </Button>
                         <Button asChild variant="outline"><Link href={adminUrl('commerce/products')}>{t('Cancel')}</Link></Button>
                     </div>

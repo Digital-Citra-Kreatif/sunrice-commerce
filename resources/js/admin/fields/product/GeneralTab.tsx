@@ -3,6 +3,7 @@ import { words } from '../../lib/fields';
 import { Grid, Money, NativeSelect, Row, Section, TextInput, Toggle } from './controls';
 import { SkuInput } from './SkuInput';
 import type { ProductValue, TabProps } from './types';
+import { RemoveButton } from '../../components/RemoveButton';
 
 const PURCHASE_MODES: Array<[string, string]> = [
     ['cart', t('Add to cart')],
@@ -74,7 +75,7 @@ export function GeneralTab({ value, update, updateVariant, config, purchaseDefau
                                 <Row label={t('Link')} htmlFor={`${path}-link-${i}-url`}>
                                     <TextInput id={`${path}-link-${i}-url`} value={link.url} placeholder="https://" onChange={(url) => set({ url })} />
                                 </Row>
-                                <Button type="button" variant="ghost" size="sm" onClick={() => update({ external_links: value.external_links.filter((_, j) => j !== i) })}>{t('Remove')}</Button>
+                                <RemoveButton name={link.label || link.url || t('Link')} onClick={() => update({ external_links: value.external_links.filter((_, j) => j !== i) })} />
                             </div>
                         );
                     })}

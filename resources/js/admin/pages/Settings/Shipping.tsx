@@ -52,7 +52,7 @@ export default function Shipping({ sections, zones, types, couriers, couriersUrl
                     <CardContent className="cm:grid cm:gap-3">
                         {zone.overlap && (
                             <p className="cm:rounded-md cm:bg-muted cm:px-3 cm:py-2 cm:text-sm">
-                                <strong>{zone.overlap.all ? t('All addresses') : t('Some addresses')}</strong> {t('in this zone match :zones first.', { zones: zone.overlap.zones.join(', ') })}
+                                {zone.overlap.all ? t('All addresses in this zone match :zones first.', { zones: zone.overlap.zones.join(', ') }) : t('Some addresses in this zone match :zones first.', { zones: zone.overlap.zones.join(', ') })}{' '}
                                 {zone.overlap.zones.length === 1 ? t('Move this zone above that zone if its delivery methods should take priority.') : t('Move this zone above those zones if its delivery methods should take priority.')}
                             </p>
                         )}

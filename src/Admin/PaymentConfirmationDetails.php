@@ -33,7 +33,7 @@ final class PaymentConfirmationDetails
             'note' => $confirmation->note,
             'proof_url' => $confirmation->proof_path !== null ? route('sunrice.admin.commerce.confirmations.proof', $confirmation, false) : null,
             'proof_is_pdf' => str_ends_with((string) $confirmation->proof_path, '.pdf'),
-            'status' => $confirmation->status,
+            'status' => $confirmation->status, 'status_label' => StatusWords::confirmation($confirmation->status),
             'review_note' => $confirmation->review_note,
         ];
     }

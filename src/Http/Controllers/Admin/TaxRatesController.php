@@ -136,7 +136,7 @@ class TaxRatesController extends Controller
         $classes = array_map(fn (string $c) => ['value' => $c, 'label' => PickerOptions::words($c)], array_values(array_unique(['standard', ...(array) app(StoreSettings::class)->get('taxes.classes', [])])));
 
         return [
-            ['handle' => 'rates', 'type' => 'repeater', 'label' => 'Rates', 'instructions' => 'Leave the countries empty for everywhere. A rate for a province or city replaces the same-named general rate there.', 'config' => ['max' => 200, 'fields' => [
+            ['handle' => 'rates', 'type' => 'repeater', 'label' => 'Rates', 'instructions' => 'Leave the countries empty for everywhere. A rate for a province or city replaces the same-named general rate there.', 'config' => ['max' => 200, 'item_label' => 'rate', 'fields' => [
                 ['handle' => 'name', 'type' => 'text', 'label' => 'Name (e.g. PPN)', 'required' => true, 'translatable' => false, 'config' => ['max' => 80]],
                 ['handle' => 'tax_class', 'type' => 'select', 'label' => 'Tax class', 'config' => ['options' => $classes]],
                 ['handle' => 'percent', 'type' => 'number', 'label' => 'Rate (%)', 'required' => true, 'config' => ['min' => 0, 'max' => 100]],

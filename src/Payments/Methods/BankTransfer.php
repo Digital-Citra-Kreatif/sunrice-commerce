@@ -35,7 +35,7 @@ class BankTransfer extends ManualMethod implements AddsUniqueCode
         $banks[] = ['value' => 'other', 'label' => 'Other'];
 
         return [
-            ['handle' => 'accounts', 'type' => 'repeater', 'label' => 'Bank accounts', 'required' => true, 'config' => ['min' => 1, 'max' => 20, 'fields' => [
+            ['handle' => 'accounts', 'type' => 'repeater', 'label' => 'Bank accounts', 'required' => true, 'config' => ['min' => 1, 'max' => 20, 'item_label' => 'bank account', 'fields' => [
                 ['handle' => 'bank', 'type' => 'select', 'label' => 'Bank', 'required' => true, 'config' => ['options' => $banks]],
                 ['handle' => 'bank_name', 'type' => 'text', 'label' => 'Bank name (for Other)', 'translatable' => false, 'config' => ['max' => 80]],
                 ['handle' => 'number', 'type' => 'text', 'label' => 'Account number', 'required' => true, 'translatable' => false, 'config' => ['max' => 40]],

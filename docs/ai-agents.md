@@ -132,7 +132,7 @@ Every amount an agent reads is an object with the integer in the currency's smal
 formatted text:
 
 ```json
-{ "total": { "amount": 150000, "formatted": "Rp150.000" } }
+{ "total": { "amount": 150000, "formatted": "Rp 150.000" } }
 ```
 
 Amounts an agent sends (`commerce_refund_order`'s `amount`, `commerce_create_order`'s `unit_price`, shipping cost,

@@ -4,8 +4,10 @@ import { useConfirm } from '../../components/ConfirmDialog';
 import { useVersion } from '../../components/VersionConflict';
 import { KpiCard } from '../../components/KpiCard';
 import { PageHeader, type HeaderMenuItem } from '../../components/PageHeader';
+import { StoreTimeNote } from '../../components/StoreTimeNote';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
+import { formatNumber } from '../../lib/numbers';
 import { formatDate, formatDateTime, storeTimeZone } from '../../lib/dates';
 import { relativeDays } from '../../lib/relative';
 
@@ -46,7 +48,6 @@ interface Props {
 }
 
 // Grouped as the Loyalty points pages write them (10.000).
-const points = (n: number) => n.toLocaleString('id-ID');
 const signInMethod = (method: string | null) => ({
     password: t('password'), code: t('emailed code'), google: t('Google'), registration: t('registration'), verification: t('email link'),
 }[method ?? ''] ?? method ?? '');
@@ -90,7 +91,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
         ...(account && can.edit ? [{ label: t('Send a password reset link'), onSelect: sendPasswordReset }] : []),
         ...(account && can.edit && !account.email_verified ? [{ label: t('Mark email verified'), onSelect: markVerified }] : []),
         ...(can.delete && !customer.anonymized ? [{ label: t('Remove personal data…'), destructive: true, group: t('Delete'), onSelect: async () => {
-            if (await confirm({ title: t('Remove this customer\'s personal data?'), description: t('Name, email, phone and addresses are deleted; orders keep their amounts. This can\'t be undone.'), confirmLabel: t('Remove for good'), destructive: true })) post('anonymize');
+            if (await confirm({ title: t('Remove this customer\'s personal data?'), description: t('Name, email, phone and addresses are deleted; orders keep their amounts. This can\'t be undone.'), confirmLabel: t('Permanently remove'), destructive: true })) post('anonymize');
         } }] : []),
     ];
 
@@ -114,14 +115,15 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                     {customer.accepts_marketing && <StatusBadge>{t('Accepts marketing')}</StatusBadge>}
                     {customer.deletion_requested_at && <StatusBadge tone="warning">{t('Deletion requested :date', { date: formatDate(customer.deletion_requested_at) })}</StatusBadge>}
                 </div>
+                <StoreTimeNote className="cm:mt-1.5" />
             </PageHeader>
 
             <div className={`cm:grid cm:grid-cols-2 cm:gap-4 cm:sm:grid-cols-3 ${loyalty ? 'cm:xl:grid-cols-5' : 'cm:xl:grid-cols-4'}`} data-customer-stats>
-                <KpiCard compact kpi={{ key: 'orders', label: t('Orders'), value: points(stats.orders), hint: stats.has_cancelled ? t('excl. cancelled') : undefined }} />
+                <KpiCard compact kpi={{ key: 'orders', label: t('Orders'), value: formatNumber(stats.orders), hint: stats.has_cancelled ? t('excl. cancelled') : undefined }} />
                 <KpiCard compact kpi={{ key: 'spent', label: t('Total spent'), value: stats.spent, hint: stats.has_cancelled ? t('excl. cancelled') : undefined }} />
                 <KpiCard compact kpi={{ key: 'average', label: t('Average order'), value: stats.average ?? '—' }} />
                 <KpiCard compact kpi={{ key: 'last', label: t('Last order'), value: stats.last_order_at ? relativeDays(stats.last_order_at, { timeZone: storeTimeZone(), locale: panelLocale() }) : '—', hint: stats.last_order_at ? formatDate(stats.last_order_at) : undefined }} />
-                {loyalty && <KpiCard compact kpi={{ key: 'points', label: t('Points'), value: points(loyalty.balance), hint: loyalty.value, href: loyalty.url }} />}
+                {loyalty && <KpiCard compact kpi={{ key: 'points', label: t('Points'), value: formatNumber(loyalty.balance), hint: loyalty.value, href: loyalty.url }} />}
             </div>
 
             <CardFolds page="customers" initial={collapsed}>
@@ -173,13 +175,13 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                         )}
 
                         {loyalty && (
-                            <AdminCard id="points" collapsible title={t('Loyalty points')} summary={t(':points points', { points: points(loyalty.balance) })}
+                            <AdminCard id="points" collapsible title={t('Loyalty points')} summary={t(':points points', { points: formatNumber(loyalty.balance) })}
                                 actions={<Button size="sm" variant="ghost" asChild><Link href={adminUrl(loyalty.url)}>{t('Adjust points')}</Link></Button>}>
                                 <div className="cm:grid cm:gap-4 cm:text-sm">
                                     <div className="cm:flex cm:flex-wrap cm:items-baseline cm:gap-x-3 cm:gap-y-1">
-                                        <span className="cm:text-2xl cm:font-semibold cm:tabular-nums">{points(loyalty.balance)}</span>
+                                        <span className="cm:text-2xl cm:font-semibold cm:tabular-nums">{formatNumber(loyalty.balance)}</span>
                                         <span className="cm:text-muted-foreground">{t('points · worth :amount', { amount: loyalty.value })}</span>
-                                        {loyalty.expiring && <StatusBadge tone="warning">{t(':points expire :date', { points: points(loyalty.expiring.points), date: formatDate(loyalty.expiring.date) })}</StatusBadge>}
+                                        {loyalty.expiring && <StatusBadge tone="warning">{t(':points expire :date', { points: formatNumber(loyalty.expiring.points), date: formatDate(loyalty.expiring.date) })}</StatusBadge>}
                                     </div>
                                     {loyalty.recent.length === 0 ? <p className="cm:text-muted-foreground">{t('No points activity yet.')}</p> : (
                                         <ul className="cm:divide-y cm:divide-border cm:border-t">
@@ -190,7 +192,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                                                         <span className="cm:block cm:text-xs cm:text-muted-foreground">{formatDateTime(line.created_at)}</span>
                                                     </span>
                                                     <span className={`cm:shrink-0 cm:font-medium cm:tabular-nums ${line.points > 0 ? 'cm:text-emerald-700 cm:dark:text-emerald-400' : line.points < 0 ? 'cm:text-red-700 cm:dark:text-red-400' : ''}`}>
-                                                        {line.points > 0 ? '+' : line.points < 0 ? '−' : ''}{points(Math.abs(line.points))}
+                                                        {line.points > 0 ? '+' : line.points < 0 ? '−' : ''}{formatNumber(Math.abs(line.points))}
                                                     </span>
                                                 </li>
                                             ))}

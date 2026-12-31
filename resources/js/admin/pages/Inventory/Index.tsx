@@ -2,18 +2,20 @@ import { React, adminUrl, fetchJson, inertia, ui, useBreadcrumbs, t, panelLocale
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { focusOrigin } from '../../components/ConfirmDialog';
 import { PageHeader } from '../../components/PageHeader';
+import { StoreTimeNote } from '../../components/StoreTimeNote';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCommerceShared } from '../../lib/store';
 import { formatDateTime } from '../../lib/dates';
+import { formatNumber } from '../../lib/numbers';
 import { stockAfter, wholeNumber } from '../../lib/stock';
+import { stockStatusLabel } from '../../lib/stockStatus';
 
 interface Row { id: number; product_title: string; edit_url: string | null; sku: string | null; track_stock: boolean; stock_quantity: number | null; backorders: string; status: string; low: boolean }
 interface Movement { id: number; delta: number; quantity_after: number | null; reason: string; note: string | null; user: string | null; at: string; reference: { type: string; id: number } | null }
 
 const statusTone: Record<string, string> = { in_stock: 'ok', out_of_stock: 'error', backorder: 'warning' };
-const stockStatus = (status: string): string => ({ in_stock: t('In stock'), out_of_stock: t('Out of stock'), backorder: t('On backorder') } as Record<string, string>)[status] ?? status.replace(/_/g, ' ');
 
-function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: string[]; origin: HTMLElement | null; onClose: () => void }) {
+function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: Array<{ value: string; label: string }>; origin: HTMLElement | null; onClose: () => void }) {
     const { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Button, Input, Label } = ui;
     const form = inertia.useForm({ mode: 'add', quantity: '', reason: 'manual', note: '' });
     const [history, setHistory] = React.useState<Movement[] | 'failed' | null>(null);
@@ -38,7 +40,7 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: st
             }}>
                 <DialogHeader>
                     <DialogTitle>{t('Adjust stock')}</DialogTitle>
-                    <DialogDescription>{row.product_title}{row.sku ? ` · ${row.sku}` : ''}. {t('Now: :stock.', { stock: row.track_stock ? row.stock_quantity ?? 0 : t('not tracked') })}</DialogDescription>
+                    <DialogDescription>{row.product_title}{row.sku ? ` · ${row.sku}` : ''}. {t('Now: :stock.', { stock: row.track_stock ? formatNumber(row.stock_quantity ?? 0) : t('not tracked') })}</DialogDescription>
                 </DialogHeader>
                 <form id="adjust-stock" className="cm:grid cm:gap-3" noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
                     <div className="cm:grid cm:grid-cols-2 cm:gap-3">
@@ -60,7 +62,7 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: st
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="adjust-reason">{t('Reason')}</Label>
                             <select id="adjust-reason" className="cm:h-9 cm:rounded-md cm:border cm:bg-background cm:px-3 cm:text-sm" value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)}>
-                                {reasons.map((r) => <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>)}
+                                {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                             </select>
                         </div>
                         <div className="cm:grid cm:gap-1">
@@ -68,10 +70,11 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: st
                             <Input id="adjust-note" value={form.data.note} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('note', e.target.value)} />
                         </div>
                     </div>
-                    <p className="cm:text-sm">{t('Stock after:')} <strong>{after ?? '—'}</strong></p>
+                    <p className="cm:text-sm">{t('Stock after:')} <strong>{after === null ? '—' : formatNumber(after)}</strong></p>
                 </form>
                 <div className="cm:grid cm:max-h-56 cm:gap-1 cm:overflow-auto cm:border-t cm:pt-3 cm:text-sm">
                     <p className="cm:font-medium">{t('History')}</p>
+                    <StoreTimeNote />
                     {history === null ? <p className="cm:text-muted-foreground">{t('Loading…')}</p> : history === 'failed' ? (
                         <div className="cm:flex cm:flex-wrap cm:items-center cm:gap-2" role="alert">
                             <span>{t('The history couldn\'t be loaded.')}</span>
@@ -79,7 +82,7 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: st
                         </div>
                     ) : history.length === 0 ? <p className="cm:text-muted-foreground">{t('No changes yet.')}</p> : history.map((m) => (
                         <div key={m.id} className="cm:flex cm:justify-between cm:gap-3">
-                            <span>{m.delta > 0 ? `+${m.delta}` : m.delta} → {m.quantity_after} · {m.reason}{m.reference ? ` (${m.reference.type} #${m.reference.id})` : ''}{m.note ? ` · ${m.note}` : ''}</span>
+                            <span>{m.delta > 0 ? '+' : ''}{formatNumber(m.delta)} → {m.quantity_after === null ? '—' : formatNumber(m.quantity_after)} · {m.reason}{m.reference ? ` (${m.reference.type} #${m.reference.id})` : ''}{m.note ? ` · ${m.note}` : ''}</span>
                             <span className="cm:whitespace-nowrap cm:text-muted-foreground">{m.user ? `${m.user}, ` : ''}{formatDateTime(m.at)}</span>
                         </div>
                     ))}
@@ -93,7 +96,7 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: st
     );
 }
 
-export default function InventoryIndex(props: DataTableProps & { can: { adjust: boolean }; reasons: string[] }) {
+export default function InventoryIndex(props: DataTableProps & { can: { adjust: boolean }; reasons: Array<{ value: string; label: string }> }) {
     const { Link } = inertia;
     const [adjusting, setAdjusting] = React.useState<Row | null>(null);
     const origin = React.useRef<HTMLElement | null>(null);
@@ -116,8 +119,8 @@ export default function InventoryIndex(props: DataTableProps & { can: { adjust: 
                     if (column.key === 'product_title' && row.edit_url) return (
                         <Link href={row.edit_url} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{row.product_title}</Link>
                     );
-                    if (column.key === 'status') return <StatusBadge tone={row.low ? 'warning' : statusTone[row.status]}>{row.low ? t('Low') : stockStatus(row.status)}</StatusBadge>;
-                    if (column.key === 'stock_quantity') return row.track_stock ? row.stock_quantity : <span className="cm:text-muted-foreground">—</span>;
+                    if (column.key === 'status') return <StatusBadge tone={row.low ? 'warning' : statusTone[row.status]}>{row.low ? t('Low') : stockStatusLabel(row.status)}</StatusBadge>;
+                    if (column.key === 'stock_quantity') return row.track_stock && row.stock_quantity !== null ? formatNumber(row.stock_quantity) : <span className="cm:text-muted-foreground">—</span>;
                     return undefined;
                 }}
             />

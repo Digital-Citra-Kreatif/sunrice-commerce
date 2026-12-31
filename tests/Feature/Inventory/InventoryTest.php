@@ -87,7 +87,7 @@ it('adjusts stock from the inventory page with permissions and history', functio
 
     expect($variant->fresh()->stock_quantity)->toBe(2);
     $this->getJson("/admin/commerce/inventory/{$variant->id}/history")
-        ->assertJsonPath('data.0.delta', -6)->assertJsonPath('data.0.reason', 'correction')
+        ->assertJsonPath('data.0.delta', -6)->assertJsonPath('data.0.reason', 'Correction')
         ->assertJsonPath('data.1.note', 'Restock')->assertJsonPath('data.1.user', 'Staff');
 });
 

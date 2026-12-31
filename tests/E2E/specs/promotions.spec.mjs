@@ -120,7 +120,7 @@ test('a set with chosen finishes is priced and bagged with those pieces', async 
 
     // A sold-out combination is marked; choose the 200 cm smoked table (+Rp1.500.000).
     await expect(table.locator('option', { hasText: 'Smoked Teak / 240 cm' })).toContainText('sold out');
-    await table.selectOption({ label: 'Smoked Teak / 200 cm (+Rp1.500.000)' });
+    await table.selectOption({ label: `Smoked Teak / 200 cm (+${rupiah(1500000)})` });
     await chairs.selectOption({ label: 'Natural Teak' });
     await expect(subtotal).not.toHaveText(pdpBefore);
     const setPrice = await subtotal.innerText();
@@ -174,7 +174,7 @@ test('product-page vouchers are tickets, and a listed code applies by itself on 
     await page.goto('/products/senja-sofa');
     await tap(page, page.locator('[data-commerce-voucher-open]', { hasText: 'Free shipping' }).first());
     const ongkir = page.locator('dialog[open] .commerce-voucher', { hasText: 'Free shipping' });
-    await expect(ongkir.locator('.commerce-voucher__summary')).toHaveText('Min. spend Rp5.000.000');
+    await expect(ongkir.locator('.commerce-voucher__summary')).toHaveText(`Min. spend ${rupiah(5000000)}`);
     await expect(page.locator('dialog[open]')).not.toContainText('ONGKIR');
     await expect(page.locator('dialog[open] button[type=submit]')).toHaveCount(0);
 
@@ -193,7 +193,7 @@ test('product-page vouchers are tickets, and a listed code applies by itself on 
     const applied = sheet.locator('.commerce-voucher--applied', { hasText: 'Free shipping' });
     await expect(applied.locator('.commerce-voucher__note')).toHaveText('Applied');
     await expect(applied.getByRole('button', { name: 'Remove voucher: Free shipping' })).toBeVisible();
-    await expect(applied.locator('.commerce-voucher__summary')).toHaveText('Min. spend Rp5.000.000');
+    await expect(applied.locator('.commerce-voucher__summary')).toHaveText(`Min. spend ${rupiah(5000000)}`);
     await expect(sheet.locator('.commerce-voucher').first()).toBeVisible();
     await expect(sheet.locator('.commerce-dialog__body')).not.toContainText('ONGKIR');
     // Removed from the ticket, it offers Use; Use applies it again.

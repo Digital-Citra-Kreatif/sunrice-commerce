@@ -8,7 +8,7 @@ export interface MoneyFormat {
     decimals: number;
 }
 
-export const defaultFormat: MoneyFormat = { symbol: 'Rp', position: 'left', space: false, thousands: '.', decimal: ',', decimals: 0 };
+export const defaultFormat: MoneyFormat = { symbol: 'Rp', position: 'left', space: true, thousands: '.', decimal: ',', decimals: 0 };
 
 let current: MoneyFormat = defaultFormat;
 
@@ -22,7 +22,10 @@ export function moneyFormat(): MoneyFormat {
     return current;
 }
 
-/** 150000 (minor units) → "Rp150.000". */
+/** Between the symbol and the number: never a line break. */
+const GAP = '\u00a0';
+
+/** 150000 (minor units) → "Rp 150.000". */
 export function formatMoney(amount: number, format: MoneyFormat = current): string {
     const negative = amount < 0;
     const minor = Math.abs(Math.round(amount));
@@ -30,7 +33,7 @@ export function formatMoney(amount: number, format: MoneyFormat = current): stri
     const whole = Math.floor(minor / factor).toString().replace(/\B(?=(\d{3})+(?!\d))/g, format.thousands);
     const fraction = format.decimals > 0 ? format.decimal + String(minor % factor).padStart(format.decimals, '0') : '';
     const number = whole + fraction;
-    const gap = format.space ? ' ' : '';
+    const gap = format.space ? GAP : '';
     const text = format.position === 'left' ? `${format.symbol}${gap}${number}` : `${number}${gap}${format.symbol}`;
 
     return negative ? `-${text}` : text;
@@ -44,11 +47,11 @@ export function formatCompactMoney(amount: number, format: MoneyFormat = current
         return formatMoney(amount, format);
     }
     const number = compactNumber.format(whole);
-    const gap = format.space ? ' ' : '';
+    const gap = format.space ? GAP : '';
     return (amount < 0 ? '-' : '') + (format.position === 'left' ? `${format.symbol}${gap}${number}` : `${number}${gap}${format.symbol}`);
 }
 
-/** "Rp150.000" / "150.000" / "150000" → 150000 (minor units); null when it isn't a number. */
+/** "Rp 150.000" / "150.000" / "150000" → 150000 (minor units); null when it isn't a number. */
 export function parseMoney(text: string, format: MoneyFormat = current): number | null {
     let clean = text.replace(format.symbol, '').replace(/\s/g, '');
     const negative = clean.startsWith('-');

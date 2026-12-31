@@ -16,15 +16,15 @@ export default function Emails({ sections, emails }: { sections: MenuItem[]; ema
             {groups.map(([title, rows]) => rows.length > 0 && (
                 // Folds away, remembered per browser; folded, it says how many are sent.
                 <CollapsibleCard key={title} title={title} storageKey={`commerce:settings:emails:${title}`} contentClassName="cm:p-0"
-                    summary={`${rows.filter((e) => e.locked || e.enabled).length} of ${rows.length} sent`}>
+                    summary={t(':count of :total sent', { count: rows.filter((e) => e.locked || e.enabled).length, total: rows.length })}>
                         <ul className="cm:divide-y cm:divide-border">
                             {rows.map((e) => (
-                                <li key={e.key} className="cm:flex cm:items-center cm:justify-between cm:gap-3 cm:px-6 cm:py-3">
-                                    <div className="cm:min-w-0">
+                                <li key={e.key} className="cm:flex cm:flex-wrap cm:items-center cm:justify-between cm:gap-x-3 cm:gap-y-2 cm:px-6 cm:py-3 cm:sm:flex-nowrap">
+                                    <div className="cm:w-full cm:min-w-0 cm:sm:w-auto">
                                         <Link href={adminUrl(e.edit_url)} className="cm:font-medium cm:hover:underline">{e.label}</Link>
                                         {e.description && <p className="cm:text-xs cm:text-muted-foreground">{e.description}</p>}
                                     </div>
-                                    <div className="cm:flex cm:items-center cm:gap-2">
+                                    <div className="cm:flex cm:w-full cm:shrink-0 cm:items-center cm:gap-2 cm:max-sm:-ml-3 cm:sm:w-auto">
                                         {e.preview_url && (
                                             <>
                                                 <Button size="sm" variant="ghost" asChild><a href={e.preview_url} target="_blank" rel="noreferrer">{t('Preview')}</a></Button>

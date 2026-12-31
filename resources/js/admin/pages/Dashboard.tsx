@@ -7,7 +7,8 @@ import { PageHeader } from '../components/PageHeader';
 import { StatusBadge } from '../components/StatusBadge';
 import { api } from '../lib/api';
 import { useCommerceShared } from '../lib/store';
-import { formatDate } from '../lib/dates';
+import { dateLocale, formatDate } from '../lib/dates';
+import { formatNumber } from '../lib/numbers';
 
 interface Props {
     mode: { key: string; label: string };
@@ -32,8 +33,8 @@ interface Props {
 const statusTone: Record<string, string> = { pending: 'warning', on_hold: 'warning', processing: 'info', completed: 'ok', cancelled: 'error', refunded: 'neutral', failed: 'error' };
 
 const dateOnly = (value: string) => new Date(`${value}T00:00:00`);
-const shortDate = (value: string) => dateOnly(value).toLocaleDateString(panelLocale(), { day: 'numeric', month: 'short' });
-const dates = new Intl.DateTimeFormat(panelLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const shortDate = (value: string) => dateOnly(value).toLocaleDateString(dateLocale(panelLocale()), { day: 'numeric', month: 'short' });
+const dates = new Intl.DateTimeFormat(dateLocale(panelLocale()), { day: 'numeric', month: 'short', year: 'numeric' });
 const dateRange = (from: string, to: string) => dates.formatRange(dateOnly(from), dateOnly(to));
 
 export default function Dashboard({ mode, setup, health, period, analytics, canReports, kpis, sales, topProducts, noResultSearches, todo, widgets: widgetProps, recentOrders }: Props) {
@@ -138,8 +139,8 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                         <Chart label={today ? t('Sales today and yesterday') : t('Daily sales this period and the previous period')} kind={today ? 'bar' : 'line'}
                                             data={sales} xKey="date" height={280} interpolation="linear" formatX={shortDate} format={formatMoney} formatAxis={(value) => formatCompactMoney(value)}
                                             series={[
-                                                { key: 'total', label: today ? t('Today') : t('Current period'), color: 'var(--commerce-dashboard-current)' },
-                                                { key: 'previous', label: today ? t('Yesterday') : t('Previous period'), color: 'var(--commerce-dashboard-previous)', dashed: true },
+                                                { key: 'total', label: today ? t('Today') : t('Current period'), color: 'var(--primary)' },
+                                                { key: 'previous', label: today ? t('Yesterday') : t('Previous period'), color: 'var(--muted-foreground)', dashed: true },
                                             ]} />
                                     )}
                                 </CardContent>
@@ -155,7 +156,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                             <tbody>{topProducts.map((product) => (
                                                 <tr key={product.product_id}>
                                                     <th scope="row">{product.href ? <Link href={adminUrl(product.href)}>{product.title}</Link> : product.title}</th>
-                                                    <td className="commerce-dashboard-number">{product.units.toLocaleString()}</td>
+                                                    <td className="commerce-dashboard-number">{formatNumber(product.units)}</td>
                                                     <td className="commerce-dashboard-number cm:font-medium">{product.revenue}</td>
                                                 </tr>
                                             ))}</tbody>
@@ -186,7 +187,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                         <tbody>{noResultSearches.map((search) => (
                                             <tr key={`${search.language}:${search.term}`}>
                                                 <th scope="row">{search.term}</th>
-                                                <td className="commerce-dashboard-number">{search.searches.toLocaleString(panelLocale())}</td>
+                                                <td className="commerce-dashboard-number">{formatNumber(search.searches)}</td>
                                                 <td className="commerce-dashboard-number">
                                                     <a href={search.url} target="_blank" rel="noopener noreferrer" aria-label={`${t('Open search')}: ${search.term}`}>{t('Open search')} <span aria-hidden="true">↗</span></a>
                                                 </td>
@@ -225,7 +226,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                             </th>
                                             <td className="commerce-dashboard-order-customer cm:text-muted-foreground">{order.customer ?? '—'}</td>
                                             <td className="commerce-dashboard-order-date cm:whitespace-nowrap cm:text-muted-foreground">
-                                                {formatDate(order.placed_at, undefined, { day: 'numeric', month: 'short' })}
+                                                {formatDate(order.placed_at)}
                                             </td>
                                             <td><StatusBadge tone={statusTone[order.status_key]}>{order.status}</StatusBadge></td>
                                             <td className="commerce-dashboard-number cm:font-medium">{order.total}</td>
@@ -248,7 +249,7 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                                     <li key={task.key}>
                                         <Link href={adminUrl(task.href)}>
                                             <span>{task.label}</span>
-                                            <strong>{task.count.toLocaleString()}</strong>
+                                            <strong>{formatNumber(task.count)}</strong>
                                         </Link>
                                     </li>
                                 ))}

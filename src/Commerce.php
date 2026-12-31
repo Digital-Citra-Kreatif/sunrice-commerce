@@ -229,8 +229,9 @@ class Commerce
     /**
      * A panel on the admin order page; its bundle renders it with
      * SunriceCommerce.registerOrderPanel(key, Component), receiving `data`.
+     * Return null for an order the panel has nothing for: the page leaves it out.
      *
-     * @param  (Closure(Orders\Models\Order): array<string, mixed>)|null  $data
+     * @param  (Closure(Orders\Models\Order): (array<string, mixed>|null))|null  $data
      */
     public function registerOrderPanel(string $key, string $label, ?Closure $data = null, ?string $permission = null, int $position = 100): void
     {
