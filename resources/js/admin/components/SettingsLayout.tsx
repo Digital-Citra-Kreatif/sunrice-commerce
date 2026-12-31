@@ -40,15 +40,17 @@ export interface SettingsNavigation {
 export function SettingsFrame({ settingsNavigation, children }: { settingsNavigation?: SettingsNavigation; children: ReactNode }) {
     if (!settingsNavigation) return <>{children}</>;
     const { sections, current } = settingsNavigation;
+    const menu = <SectionNav items={sections} current={current} label={t('Store settings')} />;
 
     return (
         <div className="cm:grid cm:min-w-0 cm:gap-6 cm:lg:grid-cols-[12rem_minmax(0,1fr)] cm:lg:items-start">
             <div className="cm:hidden cm:lg:block">
-                <ui.SettingsNav items={sections.map(({ key, label, href }) => ({ key, label, url: href }))} current={current} />
+                {/* SettingsNav hides a single section, even on a page nested under it. */}
+                {sections.length === 1 ? menu : <ui.SettingsNav items={sections.map(({ key, label, href }) => ({ key, label, url: href }))} current={current} />}
             </div>
             <details key={current} className="cm:lg:hidden">
                 <summary className="cm:cursor-pointer cm:py-2.5 cm:text-sm cm:font-medium">{t('Store settings')}</summary>
-                <SectionNav items={sections} current={current} label={t('Store settings')} />
+                {menu}
             </details>
             <div className="cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6">{children}</div>
         </div>

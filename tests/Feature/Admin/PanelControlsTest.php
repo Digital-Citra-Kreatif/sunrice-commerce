@@ -31,5 +31,5 @@ it('keeps primary actions and back links in page headers', function () {
 it('uses the panel disclosure for technical notes and folds the settings menu on phones', function () {
     $components = __DIR__.'/../../../resources/js/admin/components/';
     expect(file_get_contents($components.'FieldRenderer.tsx'))->toContain('<ui.DeveloperHelp', 'developer_help')
-        ->and(file_get_contents($components.'SettingsLayout.tsx'))->toContain('<ui.SettingsNav', '<details', 'cm:lg:hidden');
+        ->and(file_get_contents($components.'SettingsLayout.tsx'))->toContain('<ui.SettingsNav', 'sections.length === 1', '<details', 'cm:lg:hidden');
 });
