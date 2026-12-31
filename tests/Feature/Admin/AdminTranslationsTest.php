@@ -79,7 +79,7 @@ function adminCodeWords(): array
         "/NavigationItem::make\\([^)]*\\)->label\\(\\s*{$q}/",
         "/self::item\\(\\s*'[^']*',\\s*{$q}/",
         "/->submitLabel\\(\\s*{$q}/",
-        // Report columns and summary figures: self::column('views', 'Views', 'count'), 'views' => ['Views', 'count'].
+        // Report columns and summary figures: self::column('units', 'Units sold', 'count'), 'units' => ['Units sold', 'count'].
         "/self::column\\(\\s*'[^']*',\\s*{$q}/",
         "/=>\\s*\\[\\s*{$q},\\s*'(?:money|count|percent|number)'\\s*\\]/",
         '/public (?:static )?function (?:label|description|title|group)\\(\\): \\??string\\s*\\{\\s*return '.$q.';/',
@@ -269,18 +269,21 @@ it('shows the Shop admin in Indonesian to a user whose panel language is Indones
         ->where('createLabel', 'Voucher baru')
         ->where('columns.0.label', 'Kode'));
     $this->get('/admin/commerce/vouchers/create')->assertOk()->assertInertia(fn ($page) => $page
-        ->where('form.fields.0.label', 'Nama'));
+        ->where('form.fields.0.label', 'Nama')
+        ->where('form.fields', fn ($fields) => $fields->firstWhere('handle', 'description')['label'] === 'Syarat dan ketentuan voucher')
+        ->where('form.sections', fn ($sections) => $sections->firstWhere('title', 'Tampilan voucher')['fields'] === ['active', 'show_on_storefront']));
     // The reports' own labels come from the same lines.
-    foreach (['stock' => 'Terjual, 30 hari', 'promotions' => null, 'customers' => null] as $report => $label) {
+    foreach (['products' => 'Jumlah tayangan', 'categories' => 'Jumlah tayangan', 'ctas' => 'Jumlah tayangan', 'stock' => 'Terjual, 30 hari', 'promotions' => null, 'customers' => null] as $report => $label) {
         $response = $this->get("/admin/commerce/reports/{$report}")->assertOk();
         $columns = collect($response->viewData('page')['props'])->dot();
         if ($label !== null) {
             expect($columns->contains($label))->toBeTrue();
         }
-        expect($response->viewData('page')['props']['report']['label'])->not->toBe(['stock' => 'Stock', 'promotions' => 'Promotions', 'customers' => 'Customers'][$report]);
+        expect($response->viewData('page')['props']['report']['label'])->not->toBe(['products' => 'Products', 'categories' => 'Categories', 'ctas' => 'Calls to action', 'stock' => 'Stock', 'promotions' => 'Promotions', 'customers' => 'Customers'][$report]);
     }
     // A bulk action's confirm dialog words (title + description) are said too.
     $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('columns', fn ($columns) => $columns->firstWhere('key', 'number')['label'] === 'Nomor pesanan')
         ->where('bulkActions', fn ($actions) => collect($actions)->firstWhere('key', 'trash')['confirm'] === ['title' => 'Pindahkan pesanan terpilih ke tempat sampah?', 'description' => 'Anda bisa memulihkannya dari tempat sampah.']));
     // The admin bundle reads the same lines (window.sunriceTranslations).
     expect(PanelLocale::dictionary('id'))->toHaveKey('Flash sales', 'Flash sale');
@@ -289,4 +292,20 @@ it('shows the Shop admin in Indonesian to a user whose panel language is Indones
     app(SetPanelLanguage::class)->handle($user, 'en');
     session()->flush();
     $this->get('/admin/commerce/vouchers')->assertInertia(fn ($page) => $page->where('title', 'Vouchers')->where('createLabel', 'New voucher'));
+});
+
+it('keeps shop-specific meanings out of the shared panel keys', function () {
+    expect(array_intersect_key(indonesianAdminLines(), array_flip([
+        'Order', 'Order saved.', 'Quote', 'Number', 'Terms', 'Visibility', 'Views', 'Audience', 'View orders',
+    ])))->toBe([]);
+
+    expect(PanelLocale::dictionary('id'))->toMatchArray([
+        'Order updated.' => 'Pesanan diperbarui.',
+        'Price quote' => 'Penawaran harga',
+        'Email recipients' => 'Penerima email',
+        'View all orders' => 'Lihat semua pesanan',
+        'WhatsApp number' => 'Nomor WhatsApp',
+        'Marketing emails' => 'Email promosi',
+        'View customers' => 'Melihat pelanggan',
+    ]);
 });

@@ -104,7 +104,7 @@ final class BuiltinSections
             ['handle' => 'pause_message', 'section' => 'Selling', 'condition' => ['field' => 'pause_orders', 'operator' => 'equals', 'value' => true], 'type' => 'textarea', 'label' => 'Message while paused', 'config' => ['max' => 500]],
             ['handle' => 'whatsapp', 'section' => 'WhatsApp', 'type' => 'group', 'label' => 'WhatsApp', 'config' => ['fields' => [
                 ['handle' => 'numbers', 'type' => 'repeater', 'label' => 'Numbers', 'config' => ['max' => 10, 'item_label' => 'WhatsApp number', 'fields' => [
-                    ['handle' => 'number', 'type' => 'text', 'label' => 'Number', 'required' => true, 'translatable' => false, 'validation' => ['regex:/^\+?[0-9 ()-]{8,20}$/']],
+                    ['handle' => 'number', 'type' => 'text', 'label' => 'WhatsApp number', 'required' => true, 'translatable' => false, 'validation' => ['regex:/^\+?[0-9 ()-]{8,20}$/']],
                     ['handle' => 'name', 'type' => 'text', 'label' => 'Name (e.g. Sales Jakarta)', 'translatable' => false, 'config' => ['max' => 60]],
                 ]]],
                 ['handle' => 'rotation', 'type' => 'select', 'label' => 'With several numbers', 'config' => ['options' => self::options([

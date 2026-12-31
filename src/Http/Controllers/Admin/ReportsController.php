@@ -36,13 +36,23 @@ class ReportsController extends Controller
         $definition = ($reports->find($report) ?? abort(404))->withView($this->view($request));
         $period = Period::fromRequest($request);
 
+        // Only the panel shares a dictionary with the CMS's list of Blade views.
+        $result = $definition->run($period)->toArray();
+        foreach (['columns', 'summary'] as $group) {
+            foreach ($result[$group] as $index => $metric) {
+                if ($metric['key'] === 'views' && $metric['label'] === 'Views') {
+                    $result[$group][$index]['label'] = 'View count';
+                }
+            }
+        }
+
         return $this->page('Commerce/Reports/Show', [
             'report' => ['key' => $definition->key(), 'label' => $definition->label(), 'description' => $definition->description(), 'usesDates' => $definition->usesDates(),
                 'views' => array_map(fn (string $key, string $label) => ['key' => $key, 'label' => $label], array_keys($definition->views()), $definition->views()),
                 'view' => $definition->view() ?: null],
             'reports' => array_values(array_map(fn (Report $r) => ['key' => $r->key(), 'label' => $r->label()], $reports->available())),
             'period' => [...$period->toArray(), 'compare' => (string) $request->query('compare', 'previous')],
-            'result' => $definition->run($period)->toArray(),
+            'result' => $result,
             'dataMayBeDelayed' => $definition->usesDates() && app(QueueCheck::class)->run()->status === HealthResult::ERROR,
             'exportUrl' => $request->user()->can('commerce.reports.export')
                 ? route('sunrice.admin.commerce.reports.export', ['report' => $definition->key(), ...$request->query()], false) : null,

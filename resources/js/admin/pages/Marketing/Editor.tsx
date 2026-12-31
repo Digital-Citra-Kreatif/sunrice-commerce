@@ -351,7 +351,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>{t('Audience')}</CardTitle>
+                            <CardTitle>{t('Email recipients')}</CardTitle>
                             <CardDescription>
                                 {automation
                                     ? t('Optional: only customers who also match these rules get it.')

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Shop labels distinguish order numbers, WhatsApp numbers, price quotes, voucher terms, email recipients and view counts in the shared Indonesian panel. CSV headers and MCP report labels stay the same.
+
 ## 0.6.158 (2026-12-31)
 
 - Store settings keep their section menu on detail pages and fold it on phones. Payment fields can put technical notes under **For developers**.

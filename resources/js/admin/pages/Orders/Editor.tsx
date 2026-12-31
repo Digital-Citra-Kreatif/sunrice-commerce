@@ -28,7 +28,7 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
     const useUnsavedChanges = (ui as unknown as { useUnsavedChanges: (dirty: boolean, save?: () => void) => void }).useUnsavedChanges;
     useCommerceShared();
     useBreadcrumbs([{ label: t('Shop'), href: adminUrl('commerce') }, { label: t('Orders'), href: adminUrl('commerce/orders') },
-        ...(order ? [{ label: order.number, href: adminUrl(`commerce/orders/${order.id}`) }] : []), { label: mode === 'create' ? t('New order') : mode === 'quote' ? t('Quote') : t('Edit items') }]);
+        ...(order ? [{ label: order.number, href: adminUrl(`commerce/orders/${order.id}`) }] : []), { label: mode === 'create' ? t('New order') : mode === 'quote' ? t('Price quote') : t('Edit items') }]);
     const values = {
         email: '', name: '', phone: '',
         lines: (order?.lines ?? []) as Line[],

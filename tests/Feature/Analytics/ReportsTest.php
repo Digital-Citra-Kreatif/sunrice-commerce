@@ -121,3 +121,16 @@ it('warns report readers when the worker heartbeat is missing', function () {
     $this->get('/admin/commerce/reports/sales')->assertOk()
         ->assertInertia(fn ($page) => $page->where('dataMayBeDelayed', false));
 });
+
+it('labels view counts in the panel while keeping CSV and MCP report labels stable', function () {
+    actingAsUserWith(['commerce.reports.view', 'commerce.reports.export']);
+    $url = '/admin/commerce/reports/products';
+    $period = '?from=2026-03-01&to=2026-03-10';
+    $this->get($url.$period)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('result.columns', fn ($columns) => $columns->firstWhere('key', 'views')['label'] === 'View count')
+        ->where('result.summary', fn ($summary) => $summary->firstWhere('key', 'views')['label'] === 'View count'));
+
+    $csv = $this->get($url.'/export'.$period)->assertOk()->streamedContent();
+    expect(explode("\n", $csv)[0])->toContain(',Views,')
+        ->and(collect(run('products')['summary'])->firstWhere('key', 'views'))->toMatchArray(['label' => 'Views', 'value' => 40]);
+});
