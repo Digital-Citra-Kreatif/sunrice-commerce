@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.159 (2026-12-31)
 
 - Shop labels distinguish order numbers, WhatsApp numbers, price quotes, voucher terms, email recipients and view counts in the shared Indonesian panel. CSV headers and MCP report labels stay the same.
 
