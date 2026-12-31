@@ -45,7 +45,7 @@ class ReturnsController extends Controller
             'createUrl' => null,
             ...$this->tableProps('commerce-returns', $table, [
                 new Column('number', 'Return'),
-                new Column('order', 'Order'),
+                new Column('order', 'Order number'),
                 new Column('customer', 'Customer'),
                 new Column('reason', 'Reason'),
                 new Column('status', 'Status', type: 'badge'),

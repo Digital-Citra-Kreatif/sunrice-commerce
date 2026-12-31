@@ -51,7 +51,7 @@ class ConfirmationsController extends Controller
         return $this->page('Commerce/Confirmations/Index', [
             'status' => $status,
             ...$this->tableProps('commerce-payment-confirmations', $table, [
-                new Column('order', 'Order'),
+                new Column('order', 'Order number'),
                 new Column('sender_name', 'Sender'),
                 new Column('amount', 'Amount sent', sortable: true, type: 'number'),
                 new Column('transferred_at', 'Transfer date', sortable: true),

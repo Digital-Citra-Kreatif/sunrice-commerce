@@ -55,7 +55,7 @@ class SaveVoucher
             // Basics; then how shoppers get it (one choice: a code, automatic or a batch of single-use codes),
             // whether it runs and is listed; then what it gives and when it applies (0.6.119 layout).
             ['handle' => 'name', 'section' => 'Basics', 'width' => 66, 'type' => 'text', 'label' => 'Name', 'required' => true, 'translatable' => false, 'instructions' => 'Shown to shoppers in the cart.', 'config' => ['max' => 120]],
-            ['handle' => 'description', 'section' => 'Basics', 'width' => 66, 'type' => 'textarea', 'label' => 'Terms', 'translatable' => false,
+            ['handle' => 'description', 'section' => 'Basics', 'width' => 66, 'type' => 'textarea', 'label' => 'Voucher terms', 'translatable' => false,
                 'instructions' => 'Shown in the voucher details.', 'config' => ['max' => 500]],
             ['handle' => 'mode', 'section' => 'How shoppers get it', 'type' => 'select', 'label' => 'How shoppers get it', 'required' => true, 'config' => ['display' => 'radio', 'options' => [
                 ['value' => self::MODE_CODE, 'label' => 'Shoppers enter a code', 'hint' => 'One code for everyone you share it with.'],
@@ -64,8 +64,8 @@ class SaveVoucher
             ]]],
             ['handle' => 'code', 'section' => 'How shoppers get it', 'width' => 50, 'condition' => ['field' => 'mode', 'operator' => 'not_equals', 'value' => self::MODE_AUTOMATIC], 'type' => 'text', 'label' => 'Code', 'translatable' => false,
                 'instructions' => 'Letters, numbers, - and _ only. For single-use codes: the batch\'s prefix.', 'validation' => ['max:64']],
-            ['handle' => 'active', 'section' => 'Visibility', 'type' => 'toggle', 'label' => 'Active', 'instructions' => 'Off: nobody can use it until you switch it on again.'],
-            ['handle' => 'show_on_storefront', 'section' => 'Visibility', 'type' => 'toggle', 'label' => 'Show on product pages',
+            ['handle' => 'active', 'section' => 'Voucher visibility', 'type' => 'toggle', 'label' => 'Active', 'instructions' => 'Off: nobody can use it until you switch it on again.'],
+            ['handle' => 'show_on_storefront', 'section' => 'Voucher visibility', 'type' => 'toggle', 'label' => 'Show on product pages',
                 'instructions' => 'Listed vouchers apply automatically in the cart when the order qualifies.'],
             ['handle' => 'type', 'section' => 'Discount', 'width' => 33, 'type' => 'select', 'label' => 'Discount type', 'required' => true, 'config' => ['options' => $options([
                 'percent' => 'Percent off', 'fixed_cart' => 'Amount off the order', 'fixed_item' => 'Amount off each item', 'free_shipping' => 'Free shipping', 'buy_x_get_y' => 'Buy X get Y',

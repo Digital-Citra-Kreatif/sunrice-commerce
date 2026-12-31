@@ -254,7 +254,7 @@ class VouchersController extends Controller
             'form' => SchemaForm::make($this->fields(), $values)->descriptions([
                 'Basics' => '',
                 'How shoppers get it' => '',
-                'Visibility' => '',
+                'Voucher visibility' => '',
                 'Discount' => 'What the customer gets.',
                 'Products' => 'Which products it applies to. Empty: all of them.',
                 'Requirements' => 'What the cart must have for the voucher to apply.',

@@ -34,7 +34,7 @@ abstract class TermsReport extends Report
         return new ReportResult(
             columns: [
                 self::column('term', $this->termLabel()), self::column('products', 'Products', 'count'), self::column('units', 'Units sold', 'count'),
-                self::column('revenue', 'Revenue', 'money'), self::column('views', 'Views', 'count'), self::column('conversion', 'Conversion', 'percent'),
+                self::column('revenue', 'Revenue', 'money'), self::column('views', self::VIEWS_LABEL, 'count'), self::column('conversion', 'Conversion', 'percent'),
             ],
             rows: $rows->map(fn (object $r) => [
                 'term' => (string) ($r->name ?? "#{$r->id}"), 'products' => (int) $r->products, 'units' => (int) $r->units, 'revenue' => (int) $r->revenue,

@@ -41,7 +41,7 @@ class CtasReport extends Report
         ]);
 
         return new ReportResult(
-            columns: [self::column('product', 'Product'), self::column('views', 'Views', 'count'), self::column('whatsapp', 'WhatsApp', 'count'),
+            columns: [self::column('product', 'Product'), self::column('views', self::VIEWS_LABEL, 'count'), self::column('whatsapp', 'WhatsApp', 'count'),
                 self::column('external', 'Shop links', 'count'), self::column('inquiry', 'Inquiries', 'count'), self::column('total', 'Total clicks', 'count'),
                 self::column('rate', 'Click rate', 'percent')],
             rows: $mapped->all(),

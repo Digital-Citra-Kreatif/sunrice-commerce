@@ -273,7 +273,7 @@ export function DataTable(props: DataTableProps) {
                                         const value = row[column.key];
                                         const content = drawn === undefined ? (column.type === 'number' && typeof value === 'number' ? formatNumber(value) : cellText(value)) : drawn;
                                         const shown = href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content;
-                                        // A word under the value: what kind of row it is ("Quote").
+                                        // A word under the value: what kind of row it is ("Price quote").
                                         const note = row[`${column.key}_note`];
                                         return (
                                             <TableCell key={column.key} className={right(column)} {...place(column, i)}>

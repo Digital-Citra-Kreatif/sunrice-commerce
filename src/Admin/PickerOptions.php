@@ -143,7 +143,7 @@ class PickerOptions
             null, '' => '',
             'storefront' => __('Online store'),
             'admin' => __('Staff'),
-            'quote' => __('Quote'),
+            'quote' => __('Price quote'),
             'whatsapp' => 'WhatsApp',
             'mcp' => __('AI assistant'),
             'api' => 'API',

@@ -42,7 +42,7 @@ class ProductsReport extends Report
                 self::column('product', 'Product'), self::column('units', 'Units sold', 'count'),
                 // Only for stores that sold bundles in the period.
                 ...($now['bundle_units'] > 0 ? [self::column('bundle_units', 'In bundles', 'count')] : []), self::column('revenue', 'Revenue', 'money'),
-                self::column('views', 'Views', 'count'), self::column('add_to_carts', 'Add to carts', 'count'), self::column('conversion', 'Conversion', 'percent'),
+                self::column('views', self::VIEWS_LABEL, 'count'), self::column('add_to_carts', 'Add to carts', 'count'), self::column('conversion', 'Conversion', 'percent'),
             ],
             rows: $rows->map(fn (object $r) => [
                 'product' => $titles[(int) $r->product_id]['title'] ?? "Product #{$r->product_id}", 'href' => $titles[(int) $r->product_id]['href'] ?? null,
@@ -50,7 +50,7 @@ class ProductsReport extends Report
                 'conversion' => self::rate((int) $r->units, (int) $r->views),
             ])->all(),
             totals: ['product' => 'Total', ...$now, 'conversion' => self::rate($now['units'], $now['views'])],
-            summary: self::summary($now, $before, ['units' => ['Units sold', 'count'], ...($now['bundle_units'] > 0 || ($before['bundle_units'] ?? 0) > 0 ? ['bundle_units' => ['In bundles', 'count']] : []), 'revenue' => ['Revenue', 'money'], 'views' => ['Views', 'count'], 'add_to_carts' => ['Add to carts', 'count']]),
+            summary: self::summary($now, $before, ['units' => ['Units sold', 'count'], ...($now['bundle_units'] > 0 || ($before['bundle_units'] ?? 0) > 0 ? ['bundle_units' => ['In bundles', 'count']] : []), 'revenue' => ['Revenue', 'money'], 'views' => [self::VIEWS_LABEL, 'count'], 'add_to_carts' => ['Add to carts', 'count']]),
         );
     }
 }

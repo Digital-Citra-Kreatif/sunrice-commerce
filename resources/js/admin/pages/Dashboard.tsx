@@ -201,14 +201,14 @@ export default function Dashboard({ mode, setup, health, period, analytics, canR
                     <Card className="cm:min-w-0">
                         <CardHeader className="cm:flex cm:flex-row cm:flex-wrap cm:items-center cm:justify-between cm:gap-2">
                             <CardTitle>{t('Recent orders')}</CardTitle>
-                            {recentOrders && <Button asChild size="sm" variant="outline"><Link href={adminUrl('commerce/orders')}>{t('View orders')}</Link></Button>}
+                            {recentOrders && <Button asChild size="sm" variant="outline"><Link href={adminUrl('commerce/orders')}>{t('View all orders')}</Link></Button>}
                         </CardHeader>
                         <CardContent>
                             {recentOrders === undefined ? <RowsSkeleton rows={5} /> : (
                                 <table className="commerce-dashboard-table commerce-dashboard-orders">
                                     <thead>
                                         <tr>
-                                            <th scope="col">{t('Order')}</th><th scope="col" className="commerce-dashboard-order-customer">{t('Customer')}</th>
+                                            <th scope="col">{t('Order number')}</th><th scope="col" className="commerce-dashboard-order-customer">{t('Customer')}</th>
                                             <th scope="col" className="commerce-dashboard-order-date">{t('Placed')}</th>
                                             <th scope="col">{t('Status')}</th><th scope="col" className="commerce-dashboard-number">{t('Total')}</th>
                                         </tr>

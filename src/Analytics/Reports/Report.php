@@ -12,6 +12,9 @@ use Sunrice\Commerce\Analytics\Period;
  */
 abstract class Report
 {
+    // The CSV header and MCP summary keep their original English label.
+    protected const VIEWS_LABEL = 'Views';
+
     abstract public function key(): string;
 
     abstract public function label(): string;

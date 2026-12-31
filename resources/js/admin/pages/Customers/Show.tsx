@@ -141,7 +141,7 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                                             <Table {...stack.table} className={`${stack.table.className} cm:lg:max-2xl:[&_:is(th,td)]:not-first:not-last:px-2.5`}>
                                                 <TableHeader className="cm:bg-muted/60" {...stack.group}>
                                                     <TableRow className="cm:hover:bg-transparent" {...stack.row}>
-                                                        <TableHead className="cm:pl-6" {...stack.head()}>{t('Order')}</TableHead>
+                                                        <TableHead className="cm:pl-6" {...stack.head()}>{t('Order number')}</TableHead>
                                                         <TableHead {...stack.head()}>{t('Date')}</TableHead>
                                                         <TableHead {...stack.head()}>{t('Status')}</TableHead>
                                                         <TableHead className="cm:lg:max-2xl:hidden" {...stack.head()}>{t('Payment')}</TableHead>

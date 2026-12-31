@@ -312,7 +312,8 @@ stock row to Inventory.
 A report with views (Searches) shows them as tabs and keeps the view in the address (`view=not_found`).
 
 **CSV export** (with `commerce.reports.export`): the rows and the totals row, with column labels as
-headers. Money is in currency units, not the smallest unit: 150000 stays `150000` in rupiah, and
+headers. The **View count** column (**Jumlah tayangan** in Indonesian) keeps the CSV header `Views`.
+Money is in currency units, not the smallest unit: 150000 stays `150000` in rupiah, and
 becomes `1500` in a currency with two decimals. The file is named after the report and range, for example
 `sales-2026-10-01-2026-10-31.csv`; a view other than the first adds its name
 (`searches-not-found-2026-10-01-2026-10-31.csv`).

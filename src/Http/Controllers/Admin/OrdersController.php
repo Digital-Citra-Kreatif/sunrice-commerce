@@ -300,7 +300,7 @@ class OrdersController extends Controller
             isset($data['discount']) ? ['label' => (string) ($data['discount']['label'] ?? ''), 'amount' => (int) ($data['discount']['amount'] ?? 0)] : null,
             Actor::admin($request->user()), $request->user(), (bool) ($data['notify'] ?? false)));
 
-        return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', 'Order saved.');
+        return redirect()->route('sunrice.admin.commerce.orders.show', $order)->with('success', 'Order updated.');
     }
 
     public function editQuote(Request $request, Order $order): Response|RedirectResponse
@@ -930,7 +930,7 @@ class OrdersController extends Controller
     protected function columns(): array
     {
         return [
-            new Column('number', 'Number', sortable: true),
+            new Column('number', 'Order number', sortable: true),
             new Column('date', 'Date', type: 'datetime'),
             new Column('customer', 'Customer'),
             new Column('status', 'Status', type: 'badge'),
@@ -959,7 +959,7 @@ class OrdersController extends Controller
         return [
             'id' => $order->id,
             'href' => "commerce/orders/{$order->id}",
-            'number' => $order->displayNumber(), 'number_note' => $order->isQuote() ? __('Quote') : null,
+            'number' => $order->displayNumber(), 'number_note' => $order->isQuote() ? __('Price quote') : null,
             'date' => StoreTime::panel($order->placed_at) ?: null,
             'customer' => $order->customer_name ?? $order->email,
             'status' => OrderStatus::label($order->status), 'status_tone' => $tones['status'],

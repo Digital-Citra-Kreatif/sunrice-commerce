@@ -101,7 +101,7 @@ it('lists orders with the date and time alone, in a column that lets the page na
     $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn ($page) => $page
         ->where('rows.data.0.date', '19 Oct 2026, 14:30')
         ->where('rows.data.1.number', Order::query()->where('type', 'quote')->sole()->displayNumber())
-        ->where('rows.data.1.number_note', 'Quote')
+        ->where('rows.data.1.number_note', 'Price quote')
         ->where('columns', fn ($columns) => collect($columns)->firstWhere('key', 'date')['type'] === 'datetime'));
 });
 
