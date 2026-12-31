@@ -100,7 +100,7 @@ export function PaymentConfirmationDialog({ confirmation: c }: { confirmation: P
                 )}
                 {pending && !rejecting && c.short && (
                     <Label className="cm:items-start">
-                        <input type="checkbox" checked={form.data.anyway} onChange={(event) => form.setData('anyway', event.currentTarget.checked)} />
+                        <ui.Checkbox checked={form.data.anyway} onCheckedChange={(checked: boolean) => form.setData('anyway', checked === true)} />
                         <span>{t('I confirm approval even though the transfer is below the expected amount.')}</span>
                     </Label>
                 )}

@@ -1,5 +1,5 @@
 import { t } from '../../lib/sunrice';
-import { Grid, NativeSelect, NumberInput, Row, Section, Toggle } from './controls';
+import { Grid, Choice, NumberInput, Row, Section, Toggle } from './controls';
 import { LiveStock } from './LiveStock';
 import type { TabProps } from './types';
 
@@ -24,7 +24,7 @@ export function InventoryTab(tab: TabProps) {
                         </Row>
                     )}
                     <Row label={t('When sold out')} htmlFor={`${path}-backorders`}>
-                        <NativeSelect id={`${path}-backorders`} value={variant.backorders} onChange={(backorders) => updateVariant(0, { backorders })}
+                        <Choice id={`${path}-backorders`} value={variant.backorders} onChange={(backorders) => updateVariant(0, { backorders })}
                             options={[['no', t('Stop selling')], ['allow', t('Keep selling (backorder)')], ['notify', t('Keep selling, tell customers')]]} />
                     </Row>
                     <Row label={t('Low stock at')} htmlFor={`${path}-low`} hint={t('Empty: the store\'s setting.')}>
@@ -33,7 +33,7 @@ export function InventoryTab(tab: TabProps) {
                 </Grid>
             ) : (
                 <Row label={t('Stock status')} htmlFor={`${path}-status`}>
-                    <NativeSelect id={`${path}-status`} value={variant.stock_status} onChange={(stock_status) => updateVariant(0, { stock_status })}
+                    <Choice id={`${path}-status`} value={variant.stock_status} onChange={(stock_status) => updateVariant(0, { stock_status })}
                         options={[['in_stock', t('In stock')], ['out_of_stock', t('Out of stock')], ['backorder', t('On backorder')]]} />
                 </Row>
             )}

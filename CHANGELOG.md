@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Shop forms now use panel selectors, checkboxes and calendars. Scheduled times still use the store clock.
+
 ## 0.6.157 (2026-12-31)
 
 - The admin writes dates one way, "19 Oct 2026, 14:30" ("19 Okt 2026, 14.30" in Indonesian), in lists,

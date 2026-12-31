@@ -1,3 +1,4 @@
+import { Choice } from '../../components/Choice';
 import type { ReactNode } from 'react';
 import { adminUrl, fetchJson, inertia, React, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
@@ -166,11 +167,8 @@ function ProductCheck({ url, roles }: { url: string; roles: Array<{ value: strin
                     </div>
                     <div className="cm:grid cm:gap-1.5">
                         <Label htmlFor="loyalty-check-role">{t('Customer role')}</Label>
-                        <select id="loyalty-check-role" value={role} onChange={(e) => setRole(e.target.value)}
-                            className="cm:h-9 cm:w-full cm:rounded-md cm:border cm:border-input cm:bg-transparent cm:px-3 cm:text-sm cm:shadow-xs cm:focus-visible:ring-[3px] cm:focus-visible:ring-ring/50 cm:focus-visible:outline-none cm:dark:bg-input/30">
-                            <option value="">{t('Any customer')}</option>
-                            {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                        </select>
+                        <Choice id="loyalty-check-role" value={role} onChange={(next: string) => setRole(next)}
+                            options={[['', t('Any customer')], ...roles.map((r): [string, string] => [r.value, r.label])]} />
                     </div>
                 </div>
                 <div aria-live="polite" aria-busy={busy}>

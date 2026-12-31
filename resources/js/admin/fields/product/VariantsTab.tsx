@@ -6,7 +6,7 @@ import { generateVariants, newId, variantTitle, type ProductOption } from '../..
 import { StatusBadge } from '../../components/StatusBadge';
 import { formatNumber } from '../../lib/numbers';
 import { stockStatusLabel } from '../../lib/stockStatus';
-import { Grid, Money, NativeSelect, NumberInput, Row, Section, TextInput, Toggle, UnitInput } from './controls';
+import { Grid, Money, Choice, NumberInput, Row, Section, TextInput, Toggle, UnitInput } from './controls';
 import { weightUnit } from '../../lib/units';
 import { SkuInput } from './SkuInput';
 import { emptyVariant, type TabProps, type Variant } from './types';
@@ -36,7 +36,7 @@ function OptionEditor({ option, onChange, onRemove, config, path }: { option: Pr
             <div className="cm:grid cm:items-end cm:gap-3 cm:sm:grid-cols-[1fr_1fr_auto]">
                 {config.attribute_taxonomies.length > 0 && (
                     <Row label={t('Values from')} htmlFor={`${path}-source`}>
-                        <NativeSelect id={`${path}-source`} value={option.taxonomy ?? ''} onChange={chooseSource}
+                        <Choice id={`${path}-source`} value={option.taxonomy ?? ''} onChange={chooseSource}
                             options={[[ '', t('Custom values') ], ...config.attribute_taxonomies.map((t) => [t.handle, t.title] as [string, string])]} />
                     </Row>
                 )}
@@ -110,12 +110,12 @@ function VariantDetails({ variant, index, updateVariant, tab }: { variant: Varia
                     ))}
                     {variant.track_stock ? (
                         <Row label={t('When sold out')} htmlFor={`${p}-backorders`}>
-                            <NativeSelect id={`${p}-backorders`} value={variant.backorders} onChange={(backorders) => updateVariant(index, { backorders })}
+                            <Choice id={`${p}-backorders`} value={variant.backorders} onChange={(backorders) => updateVariant(index, { backorders })}
                                 options={[['no', t('Stop selling')], ['allow', t('Keep selling (backorder)')], ['notify', t('Keep selling, tell customers')]]} />
                         </Row>
                     ) : (
                         <Row label={t('Stock status')} htmlFor={`${p}-status`}>
-                            <NativeSelect id={`${p}-status`} value={variant.stock_status} onChange={(stock_status) => updateVariant(index, { stock_status })}
+                            <Choice id={`${p}-status`} value={variant.stock_status} onChange={(stock_status) => updateVariant(index, { stock_status })}
                                 options={[['in_stock', t('In stock')], ['out_of_stock', t('Out of stock')], ['backorder', t('On backorder')]]} />
                         </Row>
                     )}

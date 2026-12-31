@@ -485,7 +485,7 @@ export default function Editor({ campaign, locales, mainLocale, rules, tags, tri
                     </DialogHeader>
                     <div className="cm:grid cm:gap-1.5">
                         <Label htmlFor="send_at">{t('Send at (optional)')}{storeZone ? ` · ${storeZone}` : ''}</Label>
-                        <Input id="send_at" type="datetime-local" value={sendAt} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSendAt(e.target.value)} />
+                        <ui.DatePicker id="send_at" withTime value={sendAt} onChange={(next: string | null) => setSendAt(next ?? '')} />
                         <p className="cm:text-xs cm:text-muted-foreground">{t('Empty: now. Emails go out in the background, in batches.')}</p>
                         <InputError message={err('at')} />
                     </div>

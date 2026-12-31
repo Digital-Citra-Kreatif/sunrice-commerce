@@ -164,8 +164,7 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label, s
                 min={config.min as number | undefined} max={config.max as number | undefined} step={(config.step as number | undefined) ?? 'any'}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(numberValue(e.target.value))} />;
         case 'date':
-            return <TextInput id={id} type="date" value={typeof value === 'string' ? value : ''} aria-invalid={invalid} aria-describedby={describedBy}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value || null)} />;
+            return <ui.DatePicker id={id} value={typeof value === 'string' ? value : null} invalid={invalid} aria-describedby={describedBy} onChange={onChange} />;
         case 'toggle':
             // FieldRow draws a toggle's row (switch, label, help); this is the bare switch.
             return <Switch id={id} checked={value === true} aria-describedby={describedBy} onCheckedChange={(on: boolean) => onChange(on)} />;
@@ -195,7 +194,7 @@ function Input({ field, value, onChange, id, path, errors, describedBy, label, s
             const current = Array.isArray(value) ? value[0] : value;
             if (config.display === 'radio') {
                 // A few choices that change the form (`config.display: 'radio'`): cards side by side, each its label and a
-                // muted line (the option's hint), one chosen. Native radios: arrow keys move between them.
+                // muted line (the option's hint), one chosen. The SDK has no RadioGroup. Keep hints visible and arrow-key navigation native.
                 return (
                     <div role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={describedBy} aria-invalid={invalid} className="cm:grid cm:gap-2 cm:sm:grid-cols-3">
                         {options.map((o) => (

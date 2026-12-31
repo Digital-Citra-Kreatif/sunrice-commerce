@@ -70,12 +70,12 @@ export default function ProductsImport(props: { columns: ColumnNote[]; changeabl
                 {props.canCreate && (
                     <div className="cm:grid cm:gap-2 cm:text-sm">
                         <label className="cm:flex cm:items-start cm:gap-2">
-                            <input type="checkbox" className="cm:mt-1" checked={upload.data.create} onChange={(e) => upload.setData('create', e.target.checked)} />
+                            <ui.Checkbox className="cm:mt-1" checked={upload.data.create} onCheckedChange={(checked: boolean) => upload.setData('create', checked === true)} />
                             <span>{t('Create products for new SKUs (upload their photos to Media first)')}</span>
                         </label>
                         {upload.data.create && (
                             <label className="cm:flex cm:items-center cm:gap-2 cm:pl-6">
-                                <input type="checkbox" checked={upload.data.publish} onChange={(e) => upload.setData('publish', e.target.checked)} />
+                                <ui.Checkbox checked={upload.data.publish} onCheckedChange={(checked: boolean) => upload.setData('publish', checked === true)} />
                                 <span>{t('Publish new products (otherwise they\'re drafts)')}</span>
                             </label>
                         )}

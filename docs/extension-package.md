@@ -165,3 +165,7 @@ Commerce's own references do exactly this: `workbench/app/Commerce/FakeGateway.p
 - Document the `.env` keys and the feature's name in your README.
 - Add your package's migrations with `$this->loadMigrationsFrom()` (or a publish tag) and key your
   tables by `customer_id` / `order_id`, never by email.
+
+### Panel controls
+
+Use the panel DatePicker with `withTime` for store-local date and time strings. Keep private product uploads separate from the media library.

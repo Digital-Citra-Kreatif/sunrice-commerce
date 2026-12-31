@@ -45,7 +45,8 @@ export function DigitalTab({ value, update, path }: TabProps) {
                 actions={<div className="cm:flex cm:gap-2">
                     <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>{uploading ? t('Uploading…') : t('Upload file')}</Button>
                     <Button type="button" variant="outline" size="sm" onClick={() => update({ downloads: [...value.downloads, { id: newId(), type: 'url', file_id: null, url: null, name: '' }] })}>{t('Add link')}</Button>
-                    <input ref={input} type="file" multiple hidden onChange={(e) => upload(e.target.files)} />
+                    {/* Private downloads need the FileList, not an asset from the public media library. */}
+                    <ui.Input ref={input} type="file" multiple hidden onChange={(e: React.ChangeEvent<HTMLInputElement>) => upload(e.target.files)} />
                 </div>}>
                 {value.downloads.length === 0 && <p className="cm:text-sm cm:text-muted-foreground">{t('No files yet.')}</p>}
                 {value.downloads.map((d, i) => (
