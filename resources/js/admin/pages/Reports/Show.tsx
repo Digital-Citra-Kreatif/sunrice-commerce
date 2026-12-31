@@ -49,7 +49,7 @@ function format(value: unknown, kind: Kind): string {
 const numeric = (kind: Kind) => kind === 'money' || kind === 'count' || kind === 'percent';
 
 export default function ReportShow({ report, reports, period, result, exportUrl, dataMayBeDelayed }: Props) {
-    const { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    const { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
         Table, TableBody, TableCell, TableHead, TableHeader, TableRow } = ui;
     const { Link, router } = inertia;
     useCommerceShared();
@@ -101,13 +101,13 @@ export default function ReportShow({ report, reports, period, result, exportUrl,
                         <form className="cm:flex cm:flex-wrap cm:items-end cm:gap-3" onSubmit={(e: React.FormEvent) => { e.preventDefault(); visit({ from, to }); }}>
                             <div className="cm:grid cm:gap-1">
                                 <Label htmlFor="report-from">{t('From')}</Label>
-                                <Input id="report-from" type="date" value={from} max={to} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFrom(e.target.value)} />
+                                <ui.DatePicker id="report-from" required value={from} onChange={(next: string | null) => setFrom(next ?? '')} />
                             </div>
                             <div className="cm:grid cm:gap-1">
                                 <Label htmlFor="report-to">{t('To')}</Label>
-                                <Input id="report-to" type="date" value={to} min={from} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTo(e.target.value)} />
+                                <ui.DatePicker id="report-to" required value={to} onChange={(next: string | null) => setTo(next ?? '')} />
                             </div>
-                            <Button type="submit" variant="outline">{t('Apply')}</Button>
+                            <Button type="submit" variant="outline" disabled={!from || !to || from > to}>{t('Apply')}</Button>
                         </form>
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="report-compare">{t('Compare with')}</Label>

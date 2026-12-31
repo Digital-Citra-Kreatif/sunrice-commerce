@@ -1,3 +1,4 @@
+import { Choice } from '../../components/Choice';
 import { React, adminUrl, fetchJson, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { PageHeader } from '../../components/PageHeader';
 import { MoneyInput } from '../../components/MoneyInput';
@@ -194,16 +195,16 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
                         <Card>
                             <CardHeader><CardTitle>{t('Payment')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-3 cm:text-sm">
-                                {(['unpaid', 'paid'] as const).filter((status) => status === 'unpaid' || canMarkPaid).map((status) => (
-                                    <label key={status} className="cm:flex cm:items-center cm:gap-2"><input type="radio" name="payment_status" checked={form.data.payment_status === status} onChange={() => form.setData('payment_status', status)} />
-                                        {status === 'unpaid' ? t('Unpaid: the customer pays later') : t('Paid already')}</label>
-                                ))}
+                                <div className="cm:grid cm:gap-1">
+                                    <Label htmlFor="payment-status">{t('Payment status')}</Label>
+                                    <Choice id="payment-status" value={form.data.payment_status} onChange={(next: string) => form.setData('payment_status', next)}
+                                        options={canMarkPaid ? [['unpaid', t('Unpaid: the customer pays later')], ['paid', t('Paid already')]] : [['unpaid', t('Unpaid: the customer pays later')]]} />
+                                </div>
                                 {errors.payment_status && <p className="cm:text-sm cm:text-destructive">{errors.payment_status}</p>}
                                 {paymentMethods.length > 0 && (
                                     <div className="cm:grid cm:gap-1"><Label htmlFor="p-method">{t('Method')}</Label>
-                                        <select id="p-method" className="cm:h-9 cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3" value={form.data.payment_method} onChange={(e) => form.setData('payment_method', e.target.value)}>
-                                            <option value="">—</option>{paymentMethods.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                                        </select></div>
+                                        <Choice id="p-method" value={form.data.payment_method} onChange={(next: string) => form.setData('payment_method', next)}
+                                            options={[['', '—'], ...paymentMethods.map((m): [string, string] => [m.value, m.label])]} /></div>
                                 )}
                                 {form.data.payment_status === 'paid'
                                     ? <div className="cm:grid cm:gap-1"><Label htmlFor="p-ref">{t('Reference')}</Label><Input id="p-ref" value={form.data.reference} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('reference', e.target.value)} /></div>
@@ -216,7 +217,7 @@ export default function OrderEditor({ mode, order, paymentMethods, canOverride, 
                         <Card>
                             <CardHeader><CardTitle>{t('Validity')}</CardTitle></CardHeader>
                             <CardContent className="cm:grid cm:gap-3 cm:text-sm">
-                                <div className="cm:grid cm:gap-1"><Label htmlFor="q-valid">{t('Valid until')}</Label><Input id="q-valid" type="date" value={form.data.valid_until} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('valid_until', e.target.value)} />
+                                <div className="cm:grid cm:gap-1"><Label htmlFor="q-valid">{t('Valid until')}</Label><ui.DatePicker id="q-valid" value={form.data.valid_until} onChange={(next: string | null) => form.setData('valid_until', next ?? '')} />
                                     {errors.valid_until && <p className="cm:text-sm cm:text-destructive">{errors.valid_until}</p>}</div>
                                 <label className="cm:flex cm:items-center cm:gap-2"><Checkbox checked={form.data.send} onCheckedChange={(v: boolean) => form.setData('send', v === true)} /> {t('Send it to the customer now')}</label>
                             </CardContent>

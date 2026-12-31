@@ -1,6 +1,6 @@
 import { ui, t } from '../../lib/sunrice';
 import { words } from '../../lib/fields';
-import { Grid, Money, NativeSelect, Row, Section, TextInput, Toggle } from './controls';
+import { Grid, Money, Choice, Row, Section, TextInput, Toggle } from './controls';
 import { SkuInput } from './SkuInput';
 import type { ProductValue, TabProps } from './types';
 import { RemoveButton } from '../../components/RemoveButton';
@@ -37,10 +37,10 @@ export function GeneralTab({ value, update, updateVariant, config, purchaseDefau
         <div className="cm:grid cm:gap-6">
             <Grid cols={2}>
                 <Row label={t('Product type')} htmlFor={`${path}-type`}>
-                    <NativeSelect id={`${path}-type`} value={value.type} options={types} onChange={(type) => update({ type })} />
+                    <Choice id={`${path}-type`} value={value.type} options={types} onChange={(type) => update({ type })} />
                 </Row>
                 <Row label={t('Storefront button')} htmlFor={`${path}-mode`} hint={hint}>
-                    <NativeSelect id={`${path}-mode`} value={value.purchase_mode} options={[[ 'default', inheritedOption ], ...PURCHASE_MODES]} onChange={(purchase_mode) => update({ purchase_mode })} />
+                    <Choice id={`${path}-mode`} value={value.purchase_mode} options={[[ 'default', inheritedOption ], ...PURCHASE_MODES]} onChange={(purchase_mode) => update({ purchase_mode })} />
                 </Row>
             </Grid>
 
@@ -66,7 +66,7 @@ export function GeneralTab({ value, update, updateVariant, config, purchaseDefau
                         return (
                             <div key={i} className="cm:grid cm:items-end cm:gap-3 cm:sm:grid-cols-[10rem_1fr_2fr_auto]">
                                 <Row label={t('Shop')} htmlFor={`${path}-link-${i}-preset`}>
-                                    <NativeSelect id={`${path}-link-${i}-preset`} value={link.preset ?? ''} onChange={(preset) => set({ preset: preset || null })}
+                                    <Choice id={`${path}-link-${i}-preset`} value={link.preset ?? ''} onChange={(preset) => set({ preset: preset || null })}
                                         options={[...Object.entries(config.link_presets), ['', t('Other…')]] as Array<[string, string]>} />
                                 </Row>
                                 <Row label={t('Button label')} htmlFor={`${path}-link-${i}-label`}>
@@ -100,7 +100,7 @@ export function GeneralTab({ value, update, updateVariant, config, purchaseDefau
                 <Grid cols={2}>
                     {config.features.taxes && (
                         <Row label={t('Tax class')} htmlFor={`${path}-tax`}>
-                            <NativeSelect id={`${path}-tax`} value={value.tax_class ?? ''} onChange={(tax_class) => update({ tax_class: tax_class || null })}
+                            <Choice id={`${path}-tax`} value={value.tax_class ?? ''} onChange={(tax_class) => update({ tax_class: tax_class || null })}
                                 options={[['', t('Standard')], ...config.tax_classes.filter((c) => c !== 'standard').map((c) => [c, words(c)] as [string, string])]} />
                         </Row>
                     )}

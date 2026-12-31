@@ -55,6 +55,7 @@ export interface AdminCardProps {
 }
 
 /**
+ * SDK CollapsibleCard cannot use the server-backed CardFolds preferences.
  * An admin card (the panel's Card) with a header that can fold it: the title
  * is a button with aria-expanded/aria-controls, the chevron turns, the body
  * eases shut (none with reduced motion) and stays mounted but inert.

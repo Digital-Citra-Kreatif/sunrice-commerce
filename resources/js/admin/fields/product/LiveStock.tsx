@@ -1,6 +1,6 @@
 import { React, adminUrl, fetchJson, ui, t } from '../../lib/sunrice';
 import { formatNumber } from '../../lib/numbers';
-import { NativeSelect, Row } from './controls';
+import { Choice, Row } from './controls';
 import type { TabProps } from './types';
 
 export function LiveStock({ variantKey, tab, sku }: { variantKey: string; tab: TabProps; sku: string | null }) {
@@ -66,7 +66,7 @@ function StockDialog({ id, stock, sku, reasons, onClose, onAdjusted }: {
                 <form id={formId} className="cm:grid cm:gap-4" onSubmit={submit}>
                     <div className="cm:grid cm:items-start cm:gap-3 cm:sm:grid-cols-2">
                         <Row label={t('Adjustment')} htmlFor={`${formId}-mode`}>
-                            <NativeSelect id={`${formId}-mode`} value={mode} onChange={(value) => { setMode(value); setQuantity(''); }}
+                            <Choice id={`${formId}-mode`} value={mode} onChange={(value) => { setMode(value); setQuantity(''); }}
                                 options={[[ 'add', t('Add or remove units') ], [ 'set', t('Set total stock') ]]} />
                         </Row>
                         <Row label={mode === 'set' ? t('New stock total') : t('Units (+/−)')} htmlFor={`${formId}-quantity`}>
@@ -74,7 +74,7 @@ function StockDialog({ id, stock, sku, reasons, onClose, onAdjusted }: {
                                 max={1000000} step={1} value={quantity} onChange={(event: React.ChangeEvent<HTMLInputElement>) => setQuantity(event.target.value)} />
                         </Row>
                         <Row label={t('Reason')} htmlFor={`${formId}-reason`}>
-                            <NativeSelect id={`${formId}-reason`} value={reason} onChange={setReason}
+                            <Choice id={`${formId}-reason`} value={reason} onChange={setReason}
                                 options={reasons.map((r) => [r.value, r.label])} />
                         </Row>
                         <Row label={t('Note (optional)')} htmlFor={`${formId}-note`}>

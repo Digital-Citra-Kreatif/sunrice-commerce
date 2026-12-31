@@ -1,3 +1,4 @@
+import { Choice } from '../../components/Choice';
 import { React, adminUrl, fetchJson, inertia, ui, useBreadcrumbs, t, panelLocale } from '../../lib/sunrice';
 import { DataTable, type DataTableProps } from '../../components/DataTable';
 import { focusOrigin } from '../../components/ConfirmDialog';
@@ -46,9 +47,8 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: Ar
                     <div className="cm:grid cm:grid-cols-2 cm:gap-3">
                         <div className="cm:grid cm:content-start cm:gap-1">
                             <Label htmlFor="adjust-mode">{t('Change')}</Label>
-                            <select id="adjust-mode" className="cm:h-9 cm:rounded-md cm:border cm:bg-background cm:px-3 cm:text-sm" value={form.data.mode} onChange={(e) => form.setData('mode', e.target.value)}>
-                                <option value="add">{t('Add or remove')}</option><option value="set">{t('Set to')}</option>
-                            </select>
+                            <Choice id="adjust-mode" value={form.data.mode} onChange={(next: string) => form.setData('mode', next)}
+                                options={[['add', t('Add or remove')], ['set', t('Set to')]]} />
                         </div>
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="adjust-quantity">{form.data.mode === 'set' ? t('New stock') : t('Units (+/−)')}</Label>
@@ -61,9 +61,8 @@ function AdjustDialog({ row, reasons, origin, onClose }: { row: Row; reasons: Ar
                     <div className="cm:grid cm:grid-cols-2 cm:gap-3">
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="adjust-reason">{t('Reason')}</Label>
-                            <select id="adjust-reason" className="cm:h-9 cm:rounded-md cm:border cm:bg-background cm:px-3 cm:text-sm" value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)}>
-                                {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                            </select>
+                            <Choice id="adjust-reason" value={form.data.reason} onChange={(next: string) => form.setData('reason', next)}
+                                options={reasons.map((r) => [r.value, r.label])} />
                         </div>
                         <div className="cm:grid cm:gap-1">
                             <Label htmlFor="adjust-note">{t('Note')}</Label>

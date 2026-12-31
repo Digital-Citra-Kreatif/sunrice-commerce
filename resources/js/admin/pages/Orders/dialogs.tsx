@@ -1,3 +1,4 @@
+import { Choice } from '../../components/Choice';
 import { React, adminUrl, inertia, ui, t } from '../../lib/sunrice';
 import { MoneyInput } from '../../components/MoneyInput';
 import type { OrderData, OrderItemRow } from './types';
@@ -28,7 +29,6 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
     });
     const [checked, setChecked] = React.useState(false);
     const errors = form.errors as Record<string, string>;
-    const selectClass = 'cm:h-9 cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm';
     const problems = form.data.rows.map((row, index) => quantityProblem(row.quantity, items[index]?.unfulfilled ?? 0));
     const nothing = !form.data.all && form.data.rows.every((row) => (quantityValue(row.quantity) ?? 0) === 0);
     const rowError = (index: number): string | null => {
@@ -71,10 +71,8 @@ export function ShipmentDialog({ order, couriers, onClose }: { order: OrderData;
                 <DialogHeader><DialogTitle>{t('Add a shipment')}</DialogTitle></DialogHeader>
                 <form className="cm:grid cm:gap-3" onSubmit={submit} noValidate>
                     <div className="cm:grid cm:gap-1"><Label htmlFor="s-courier">{t('Courier')}</Label>
-                        <select id="s-courier" className={selectClass} value={form.data.courier} onChange={(e) => form.setData('courier', e.target.value)}>
-                            {couriers.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
-                            <option value="">{t('Other…')}</option>
-                        </select>
+                        <Choice id="s-courier" value={form.data.courier} onChange={(next: string) => form.setData('courier', next)}
+                            options={[...couriers.map((c): [string, string] => [c.key, c.name]), ['', t('Other…')]]} />
                     </div>
                     {form.data.courier === '' && <div className="cm:grid cm:gap-1"><Label htmlFor="s-name">{t('Courier name')}</Label><Input id="s-name" value={form.data.courier_name} onChange={(e: React.ChangeEvent<HTMLInputElement>) => form.setData('courier_name', e.target.value)} />
                         {errors.courier_name && <p className="cm:text-sm cm:text-destructive">{errors.courier_name}</p>}</div>}

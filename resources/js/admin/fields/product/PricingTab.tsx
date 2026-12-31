@@ -1,6 +1,6 @@
 import { ui, t } from '../../lib/sunrice';
 import { variantTitle } from '../../lib/variants';
-import { Money, NativeSelect, NumberInput, Row, Section } from './controls';
+import { Money, Choice, NumberInput, Row, Section } from './controls';
 import type { TabProps, Tier } from './types';
 import { RemoveButton } from '../../components/RemoveButton';
 
@@ -20,7 +20,7 @@ export function PricingTab({ value, update, path, config }: TabProps) {
                 <div key={i} className="cm:grid cm:items-end cm:gap-3 cm:sm:grid-cols-[8rem_12rem_1fr_1fr_auto]">
                     <Row label={t('From (units)')} htmlFor={`${path}-tier-${i}-min`}><NumberInput id={`${path}-tier-${i}-min`} min={2} value={tier.min_qty} onChange={(v) => set(i, { min_qty: v ?? 2 })} /></Row>
                     <Row label={t('Price')} htmlFor={`${path}-tier-${i}-type`}>
-                        <NativeSelect id={`${path}-tier-${i}-type`} value={tier.type} onChange={(type) => set(i, { type, value: 0 })}
+                        <Choice id={`${path}-tier-${i}-type`} value={tier.type} onChange={(type) => set(i, { type, value: 0 })}
                             options={[['percent_off', t('Percent off')], ['amount_off', t('Amount off per unit')], ['fixed_price', t('Fixed unit price')]]} />
                     </Row>
                     <Row label={tier.type === 'percent_off' ? t('Percent') : t('Amount')} htmlFor={`${path}-tier-${i}-value`}>
@@ -29,7 +29,7 @@ export function PricingTab({ value, update, path, config }: TabProps) {
                             : <Money id={`${path}-tier-${i}-value`} value={tier.value} nullable={false} onChange={(v) => set(i, { value: v ?? 0 })} />}
                     </Row>
                     <Row label={t('For')} htmlFor={`${path}-tier-${i}-variant`}>
-                        <NativeSelect id={`${path}-tier-${i}-variant`} value={tier.variant ?? ''} onChange={(variant) => set(i, { variant: variant || null })}
+                        <Choice id={`${path}-tier-${i}-variant`} value={tier.variant ?? ''} onChange={(variant) => set(i, { variant: variant || null })}
                             options={[['', t('All variants')], ...(value.type === 'variable' ? value.variants.map((v) => [v.id, variantTitle(value.options, v, termTitles)] as [string, string]) : [])]} />
                     </Row>
                     <RemoveButton name={t('Price :number', { number: i + 1 })} onClick={() => update({ tiers: value.tiers.filter((_, j) => j !== i) })} />

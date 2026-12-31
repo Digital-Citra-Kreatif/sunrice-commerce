@@ -74,15 +74,7 @@ export function Toggle({ id, label, checked, onChange, hint, disabled = false }:
     );
 }
 
-export const selectClass = 'cm:h-10 cm:w-full cm:rounded-md cm:border cm:border-border cm:bg-background cm:px-3 cm:text-sm';
-
-export function NativeSelect<T extends string>({ id, value, onChange, options }: { id?: string; value: T; onChange: (v: T) => void; options: Array<[T, string]> }) {
-    return (
-        <select id={id} className={selectClass} value={value} onChange={(e) => onChange(e.target.value as T)}>
-            {options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-        </select>
-    );
-}
+export { Choice } from '../../components/Choice';
 
 export function Section({ title, description, children, actions }: { title: string; description?: string; children: React.ReactNode; actions?: React.ReactNode }) {
     return (

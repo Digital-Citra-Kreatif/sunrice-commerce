@@ -17,8 +17,8 @@ export function focusOrigin(): HTMLElement | null {
 }
 
 /**
- * A confirm() that looks like the panel's own (its useConfirm, which it
- * doesn't share with plugins): `const [confirm, confirmDialog] = useConfirm()`,
+ * The SDK runs a callback only on acceptance. Extensions await a boolean
+ * even on dismissal, so keep the promise adapter and panel Dialog: `const [confirm, confirmDialog] = useConfirm()`,
  * render `{confirmDialog}`, then `if (await confirm({ title, description,
  * confirmLabel, destructive })) …`. Also takes one string (see confirmOptions).
  * Cancel, Esc and asking again resolve false; a click outside does nothing.

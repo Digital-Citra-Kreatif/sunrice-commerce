@@ -1,6 +1,6 @@
 import { React, adminUrl, fetchJson, ui, t } from '../../lib/sunrice';
 import { formatMoney } from '../../lib/money';
-import { Money, NativeSelect, NumberInput, Row, Section, Toggle } from './controls';
+import { Money, Choice, NumberInput, Row, Section, Toggle } from './controls';
 import type { TabProps } from './types';
 import { RemoveButton } from '../../components/RemoveButton';
 
@@ -80,7 +80,7 @@ export function BundleTab({ value, update, path }: TabProps) {
             <Section title={t('Bundle price')} description={complete ? t('The products cost :amount together.', { amount: formatMoney(sum) }) : t('Add available products to see the combined price.')}>
                 <div className="cm:grid cm:gap-3 cm:sm:grid-cols-2">
                     <Row label={t('Price')} htmlFor={`${path}-bundle-pricing`}>
-                        <NativeSelect id={`${path}-bundle-pricing`} value={bundle.pricing} onChange={(pricing) => setBundle({ pricing, value: 0 })}
+                        <Choice id={`${path}-bundle-pricing`} value={bundle.pricing} onChange={(pricing) => setBundle({ pricing, value: 0 })}
                             options={[['fixed', t('Its own price (General tab)')], ['percent_off', t('Total minus a percentage')], ['amount_off', t('Total minus an amount')]]} />
                     </Row>
                     {bundle.pricing === 'percent_off' && <Row label={t('Percent off')} htmlFor={`${path}-bundle-value`}><NumberInput id={`${path}-bundle-value`} value={bundle.value / 100} onChange={(v) => setBundle({ value: Math.round((v ?? 0) * 100) })} /></Row>}

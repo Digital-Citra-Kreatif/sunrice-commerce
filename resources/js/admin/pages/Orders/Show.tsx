@@ -312,7 +312,7 @@ export default function OrderShow(props: OrderPageProps) {
                     <DialogHeader><DialogTitle>{t('Mark as paid')}</DialogTitle><DialogDescription>{t('Record a payment you received outside the store (:amount).', { amount: order.totals.total })}</DialogDescription></DialogHeader>
                     <form className="cm:grid cm:gap-3" onSubmit={(e) => { e.preventDefault(); paid.post(adminUrl(`${base}/mark-paid`), { preserveScroll: true, onSuccess: () => setPaying(false) }); }}>
                         <div className="cm:grid cm:gap-1"><Label htmlFor="p-ref">{t('Reference')}</Label><Input id="p-ref" value={paid.data.reference} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('reference', e.target.value)} /></div>
-                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-date">{t('Paid on')}</Label><Input id="p-date" type="datetime-local" value={paid.data.paid_at} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('paid_at', e.target.value)} /></div>
+                        <div className="cm:grid cm:gap-1"><Label htmlFor="p-date">{t('Paid on')}</Label><ui.DatePicker id="p-date" withTime value={paid.data.paid_at} onChange={(next: string | null) => paid.setData('paid_at', next ?? '')} /></div>
                         <div className="cm:grid cm:gap-1"><Label htmlFor="p-acc">{t('Into account')}</Label><Input id="p-acc" value={paid.data.account} onChange={(e: React.ChangeEvent<HTMLInputElement>) => paid.setData('account', e.target.value)} /></div>
                         <DialogFooter><Button type="submit" disabled={paid.processing}>{t('Record payment')}</Button></DialogFooter>
                     </form>
