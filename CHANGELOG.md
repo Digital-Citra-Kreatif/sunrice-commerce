@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.158 (2026-12-31)
 
 - Store settings keep their section menu on detail pages and fold it on phones. Payment fields can put technical notes under **For developers**.
 - Shop editors keep Save in the header. Reports and Loyalty use panel tabs, and product imports show Apply only when rows change.
