@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.157 (2026-12-31)
 
 - The admin writes dates one way, "19 Oct 2026, 14:30" ("19 Okt 2026, 14.30" in Indonesian), in lists,
   pages and dialogs. The store's time zone is no longer repeated after every time: a page says
