@@ -31,13 +31,13 @@ it('lists, searches and filters orders for staff who may view them', function ()
     $q = makeOrder(['type' => 'quote', 'number' => null, 'quote_number' => 'Q-1', 'status' => 'requested']);
     $b->items()->create(['name' => 'Mug', 'sku' => 'MUG-RED', 'quantity' => 1]);
 
-    expect(array_column(orderRows($this), 'number'))->toBe(['Q-1 (quote)', 'ORD-A', 'ORD-B'])
+    expect(array_column(orderRows($this), 'number'))->toBe(['Q-1', 'ORD-A', 'ORD-B'])
         ->and(array_column(orderRows($this, '?search=mug-red'), 'number'))->toBe(['ORD-B'])
         ->and(array_column(orderRows($this, '?search=ani@'), 'number'))->toBe(['ORD-A'])
         ->and(array_column(orderRows($this, '?filters[payment]=paid'), 'number'))->toBe(['ORD-A'])
-        ->and(array_column(orderRows($this, '?filters[type]=quote'), 'number'))->toBe(['Q-1 (quote)'])
+        ->and(array_column(orderRows($this, '?filters[type]=quote'), 'number'))->toBe(['Q-1'])
         ->and(array_column(orderRows($this, '?filters[shipping_method]=flat'), 'number'))->toBe(['ORD-A'])
-        ->and(array_column(orderRows($this, '?filters[date]=30d'), 'number'))->toBe(['Q-1 (quote)', 'ORD-A']);
+        ->and(array_column(orderRows($this, '?filters[date]=30d'), 'number'))->toBe(['Q-1', 'ORD-A']);
 
     $this->get('/admin/commerce/orders')->assertOk()->assertInertia(fn ($page) => $page
         ->where('columns.6.key', 'total')->where('columns.6.type', 'number')

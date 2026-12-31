@@ -13,7 +13,7 @@ import { relativeDays } from '../../lib/relative';
 import { stack } from '../../lib/stack';
 
 interface OrderRow {
-    id: number; href: string; number: string; date: string; total: string; items: string;
+    id: number; href: string; number: string; number_note: string | null; date: string; total: string; items: string;
     status: string; status_tone: string; payment: string | null; payment_tone: string;
 }
 
@@ -143,19 +143,19 @@ export default function CustomerShow({ customer, stats, account, roleOptions, ro
                                                         <TableHead className="cm:pl-6" {...stack.head()}>{t('Order')}</TableHead>
                                                         <TableHead {...stack.head()}>{t('Date')}</TableHead>
                                                         <TableHead {...stack.head()}>{t('Status')}</TableHead>
-                                                        <TableHead className="cm:lg:max-xl:hidden" {...stack.head()}>{t('Payment')}</TableHead>
-                                                        <TableHead className="cm:text-right cm:lg:max-xl:hidden" {...stack.head()}>{t('Items')}</TableHead>
+                                                        <TableHead className="cm:lg:max-2xl:hidden" {...stack.head()}>{t('Payment')}</TableHead>
+                                                        <TableHead className="cm:text-right cm:lg:max-2xl:hidden" {...stack.head()}>{t('Items')}</TableHead>
                                                         <TableHead className="cm:pr-6 cm:text-right" {...stack.head()}>{t('Total')}</TableHead>
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody {...stack.group}>
                                                     {orders.rows.map((o) => (
                                                         <TableRow key={o.id} {...stack.row}>
-                                                            <TableCell className="cm:pl-6" {...stack.title}><Link href={adminUrl(o.href)} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{o.number}</Link></TableCell>
+                                                            <TableCell className="cm:pl-6" {...stack.title}><Link href={adminUrl(o.href)} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{o.number}</Link>{o.number_note && <div className="cm:text-xs cm:text-muted-foreground">{o.number_note}</div>}</TableCell>
                                                             <TableCell className="cm:text-muted-foreground" {...stack.field(t('Date'))}>{o.date}</TableCell>
-                                                            <TableCell {...stack.field(t('Status'))}><div className="cm:flex cm:flex-wrap cm:gap-1"><StatusBadge tone={o.status_tone}>{o.status}</StatusBadge>{o.payment && <span className="cm:hidden cm:lg:max-xl:inline"><StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge></span>}</div></TableCell>
-                                                            <TableCell className="cm:lg:max-xl:hidden" {...stack.field(t('Payment'))}>{o.payment ? <StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge> : '—'}</TableCell>
-                                                            <TableCell className="cm:text-right cm:tabular-nums cm:lg:max-xl:hidden" {...stack.field(t('Items'))}>{o.items}</TableCell>
+                                                            <TableCell {...stack.field(t('Status'))}><div className="cm:flex cm:flex-wrap cm:gap-1"><StatusBadge tone={o.status_tone}>{o.status}</StatusBadge>{o.payment && <span className="cm:hidden cm:lg:max-2xl:inline"><StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge></span>}</div></TableCell>
+                                                            <TableCell className="cm:lg:max-2xl:hidden" {...stack.field(t('Payment'))}>{o.payment ? <StatusBadge tone={o.payment_tone}>{o.payment}</StatusBadge> : '—'}</TableCell>
+                                                            <TableCell className="cm:text-right cm:tabular-nums cm:lg:max-2xl:hidden" {...stack.field(t('Items'))}>{o.items}</TableCell>
                                                             <TableCell className="cm:pr-6 cm:text-right cm:tabular-nums" {...stack.field(t('Total'))}>{o.total}</TableCell>
                                                         </TableRow>
                                                     ))}

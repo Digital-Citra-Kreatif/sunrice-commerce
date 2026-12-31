@@ -9,13 +9,10 @@ const lib = async (path) => import(`data:text/javascript,${encodeURIComponent(ts
 const table = source('components/DataTable.tsx');
 
 test('the parts of a stacked table say their role and their place', async () => {
-    const { stack, CELL } = await lib('lib/stack.ts');
+    const { stack } = await lib('lib/stack.ts');
     assert.deepEqual(stack.table, { className: 'sunrice-resource-table', role: 'table' });
     assert.deepEqual(stack.field('Total'), { role: 'cell', 'data-col': 'field', 'data-label': 'Total' });
     assert.deepEqual(stack.head('sort'), { role: 'columnheader', 'data-col': 'sort' });
-    // Long text is cut in a table and shown whole in a stacked row.
-    assert.match(CELL, /cm:truncate/);
-    assert.match(CELL, /cm:max-lg:whitespace-normal/);
 });
 
 test('every list and report table stacks on a phone instead of scrolling sideways', () => {
@@ -58,4 +55,12 @@ test('a list shows the columns a person chose, and the trash all of its own', as
     // The trash offers no choice, whatever was hidden in the list before it.
     assert.deepEqual(keys(undefined, ['number']), ['number', 'customer', 'total']);
     assert.match(table, /shownColumns\(props\.columns, choosable \? props\.visibleColumns : undefined, chosen\)/);
+});
+
+test('long text gives way before amounts, statuses and buttons do', () => {
+    const cut = source('components/Cut.tsx');
+    assert.match(cut, /minmax\(0,max-content\)/);
+    // In a stacked row all of it shows.
+    assert.match(cut, /cm:max-lg:whitespace-normal/);
+    assert.match(table, /column\.type !== 'badge' && column\.type !== 'number'/);
 });

@@ -40,8 +40,8 @@ export default function ProductsIndex(props: DataTableProps & { create: Array<{ 
                     switch (column.key) {
                         case 'product_title':
                             return (
-                                <span className="cm:flex cm:items-center cm:gap-2 cm:max-lg:flex-wrap">
-                                    <span className="cm:min-w-0 cm:truncate cm:font-medium cm:max-lg:whitespace-normal">{row.product_title}</span>
+                                <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-x-2 cm:gap-y-1">
+                                    <span className="cm:min-w-0 cm:max-w-full cm:truncate cm:font-medium cm:max-lg:whitespace-normal">{row.product_title}</span>
                                     {row.featured && <StatusBadge tone="outline">{t('Featured')}</StatusBadge>}
                                     {row.sync_failed && <span title={row.sync_error ?? ''}><StatusBadge tone="error">{t('Can\'t be bought')}</StatusBadge></span>}
                                 </span>

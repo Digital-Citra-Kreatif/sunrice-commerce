@@ -23,8 +23,9 @@
   ([Orders](docs/extending.md#orders)). Panels that return an array, or have no closure, show as before.
 - The stock reasons of the admin's product endpoint are `{value, label}` pairs instead of words.
 - Lists and report tables stack on a phone and a small tablet: every row shows each value beside its
-  heading, with nothing to scroll sideways. On a wider screen a long name is cut, with the whole of
-  it in a tooltip, so amounts and statuses stay in view. Amounts and quantities are at the right.
+  heading, with nothing to scroll sideways. On a wider screen long text gives up its room first, with
+  the whole of it in a tooltip, so amounts, statuses and buttons stay in view in Indonesian too, from
+  1280px. Amounts and quantities are at the right, and "Quote" is under a quote's number.
 - The orders trash is a list of its own, opened with **Trash** beside Columns: a red mark in the
   title, a note with the way back, and **Restore** and **Permanently delete** on each row and for the
   ticked orders. Orders that received a payment stay, and say so. An order in the trash has a red

@@ -4,7 +4,8 @@ import { cellText, PER_PAGE, shownColumns, tableQuery, type TableMeta } from '..
 import { formatNumber } from '../lib/numbers';
 import { formatDateTime, storeTimeZone } from '../lib/dates';
 import { relativeDays } from '../lib/relative';
-import { CELL, NAME, stack } from '../lib/stack';
+import { stack } from '../lib/stack';
+import { Cut } from './Cut';
 import { useListLoading } from '../lib/useListLoading';
 import { StoreTimeNote } from './StoreTimeNote';
 import { useConfirm, type ConfirmRequest } from './ConfirmDialog';
@@ -138,6 +139,8 @@ export function DataTable(props: DataTableProps) {
     const trashActions = trashed && (canDo('restore') || canDo('force_delete'));
     const span = columns.length + (bulk ? 1 : 0) + (trashed ? 1 : 0) + (hasMenus || trashActions ? 1 : 0);
     const right = (column: Column) => (column.type === 'number' ? 'cm:text-right cm:tabular-nums' : undefined);
+    // Text may be cut; badges, amounts and buttons never.
+    const cutText = (column: Column, value: unknown) => (typeof value === 'string' && column.type !== 'badge' && column.type !== 'number' ? value : undefined);
     const place = (column: Column, index: number) => (index === 0 ? stack.title : column.key === 'actions' ? stack.cell('actions') : stack.field(column.label));
 
     return (
@@ -269,12 +272,13 @@ export function DataTable(props: DataTableProps) {
                                         const drawn = props.renderCell?.(row, column);
                                         const value = row[column.key];
                                         const content = drawn === undefined ? (column.type === 'number' && typeof value === 'number' ? formatNumber(value) : cellText(value)) : drawn;
+                                        const shown = href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content;
+                                        // A word under the value: what kind of row it is ("Quote").
+                                        const note = row[`${column.key}_note`];
                                         return (
                                             <TableCell key={column.key} className={right(column)} {...place(column, i)}>
-                                                {/* What doesn't fit is cut in a table; the whole text is its tooltip. */}
-                                                <div className={column.wrap ? 'cm:lg:min-w-44 cm:lg:max-w-72 cm:lg:whitespace-normal' : i === 0 ? NAME : CELL} title={typeof value === 'string' && column.type !== 'badge' ? value : undefined}>
-                                                    {href && i === 0 ? <Link href={href} className="cm:font-medium cm:underline-offset-4 cm:hover:underline">{content}</Link> : content}
-                                                </div>
+                                                {column.wrap ? <div className="cm:lg:min-w-36 cm:lg:max-w-72 cm:lg:whitespace-normal">{shown}</div> : <Cut name={i === 0} text={cutText(column, value)}>{shown}</Cut>}
+                                                {typeof note === 'string' && <div className="cm:text-xs cm:text-muted-foreground">{note}</div>}
                                             </TableCell>
                                         );
                                     })}

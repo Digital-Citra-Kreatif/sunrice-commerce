@@ -2,6 +2,7 @@ import { adminUrl, inertia, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { DataTable, type DataTableProps, type Paginator } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { PaymentConfirmationDialog, type PaymentConfirmation } from '../../components/PaymentConfirmationDialog';
+import { Cut } from '../../components/Cut';
 import { formatDate } from '../../lib/dates';
 import { useCommerceShared } from '../../lib/store';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -26,10 +27,10 @@ export default function ConfirmationsIndex({ status, ...table }: Omit<DataTableP
             </nav>
             <DataTable {...table} items={t('Payments to verify').toLowerCase()} searchPlaceholder={t('Search order number or sender…')}
                 renderCell={(row: PaymentConfirmation, column) => {
-                    if (column.key === 'order') return <div>
+                    if (column.key === 'order') return <>
                         <Link href={adminUrl(row.order.href)} className="cm:font-medium cm:hover:underline">{row.order.number}</Link>
-                        <p className="cm:truncate cm:text-xs cm:text-muted-foreground">{row.order.customer}</p>
-                    </div>;
+                        <div className="cm:text-xs cm:text-muted-foreground"><Cut name text={row.order.customer}>{row.order.customer}</Cut></div>
+                    </>;
                     if (column.key === 'status') return <StatusBadge tone={row.status === 'approved' ? 'ok' : row.status === 'rejected' ? 'neutral' : 'warning'}>
                         {row.status_label}
                     </StatusBadge>;

@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
+use Sunrice\Admin\Actions\Preferences\SetPanelLanguage;
 use Sunrice\Commerce\Catalog\Models\Variant;
 use Sunrice\Commerce\Customers\Models\Customer;
 use Sunrice\Commerce\Inventory\Actions\AdjustStock;
@@ -101,14 +103,23 @@ final class E2eServiceProvider extends ServiceProvider
                 return response()->json(['points' => (int) $customer->fresh()?->loyalty_points]);
             });
 
-            // A member of staff who may do everything, to sign in to the admin with.
+            // A member of staff who may do everything, to sign in to the admin with, in the panel language `locale` names.
             Route::post('staff', function (Request $request): JsonResponse {
                 $model = Staff::userModel();
                 $user = $model::query()->firstOrCreate(['email' => (string) $request->input('email')], ['name' => 'QA staff', 'password' => 'QA-staff-password-1']);
                 $user->assignRole(Role::findOrCreate((string) config('sunrice-admin.super_admin_role', 'super-admin'), 'web'));
+                if ($request->filled('locale')) {
+                    app(SetPanelLanguage::class)->handle($user, $request->input('locale'));
+                }
 
                 return response()->json(['email' => $user->email, 'password' => 'QA-staff-password-1']);
             });
+
+            // An order as given, for the admin's lists: it has no lines.
+            Route::post('orders', fn (Request $request): JsonResponse => response()->json(['id' => Order::query()->create([
+                'type' => 'order', 'order_key' => Str::random(40), 'status' => 'pending', 'payment_status' => 'unpaid', 'fulfillment_status' => 'unfulfilled',
+                'currency' => 'IDR', 'placed_at' => now(), 'subtotal' => (int) $request->input('total'), ...$request->all(),
+            ])->id]));
 
             Route::get('orders', fn (Request $request): JsonResponse => response()->json(
                 Order::query()->where('email', (string) $request->query('email'))->where('type', 'order')->orderBy('id')->with('items')->get()

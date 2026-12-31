@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Inertia\Response;
 use Sunrice\Commerce\Admin\AdminWords;
 use Sunrice\Commerce\Admin\FormVersion;
+use Sunrice\Commerce\Admin\PanelNumber;
 use Sunrice\Commerce\Admin\SchemaForm;
 use Sunrice\Commerce\Admin\Tables\Column;
 use Sunrice\Commerce\Admin\Tables\TableQuery;
@@ -79,7 +80,7 @@ class VouchersController extends Controller
                         'free_shipping' => __('Free shipping').($v->value > 0 ? ' '.__('(max :amount)', ['amount' => $money->format($v->value)]) : ''),
                         default => __('Buy :buy get :get', ['buy' => $v->bxgy['buy_qty'] ?? 1, 'get' => $v->bxgy['get_qty'] ?? 1]),
                     },
-                'times_used' => $v->times_used.($v->usage_limit ? " / {$v->usage_limit}" : ''),
+                'times_used' => PanelNumber::format($v->times_used).($v->usage_limit ? ' / '.PanelNumber::format($v->usage_limit) : ''),
                 'discount_given' => $money->format((int) $v->getAttribute('discount_given')),
                 'ends_at' => StoreTime::panel($v->ends_at, false) ?: null,
                 'status' => __($status = $this->status($v)),
@@ -247,7 +248,7 @@ class VouchersController extends Controller
         return $this->page('Commerce/Shared/SchemaForm', [
             // The voucher's name, its code as a badge to copy, then "Active · Used 3 times" (0.6.119).
             'title' => $voucher->exists ? ($voucher->name ?: $voucher->label()) : __('New voucher'),
-            'description' => $voucher->exists ? __('Used :count times.', ['count' => $voucher->times_used]) : null,
+            'description' => $voucher->exists ? __('Used :count times.', ['count' => PanelNumber::format($voucher->times_used)]) : null,
             'copy' => $voucher->exists && filled($voucher->code) ? ['text' => $voucher->code, 'label' => 'Copy code'] : null,
             'status' => $status === null ? null : ['label' => $status, 'tone' => self::TONES[$status] ?? 'neutral'],
             'form' => SchemaForm::make($this->fields(), $values)->descriptions([

@@ -9,7 +9,8 @@ import { formatDateTime } from '../../lib/dates';
 import { formatNumber } from '../../lib/numbers';
 import { MissedNotice } from '../../components/MissedNotice';
 import { useConfirm } from '../../components/ConfirmDialog';
-import { NAME, stack } from '../../lib/stack';
+import { stack } from '../../lib/stack';
+import { Cut } from '../../components/Cut';
 
 interface Props {
     campaign: {
@@ -100,7 +101,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                             <TableBody {...stack.group}>
                                 {links.map((l) => (
                                     <TableRow key={l.url} {...stack.row}>
-                                        <TableCell {...stack.title}><div className={NAME} title={l.url}><a href={l.url} target="_blank" rel="noreferrer" className="cm:hover:underline">{l.url}</a></div></TableCell>
+                                        <TableCell {...stack.title}><Cut name text={l.url}><a href={l.url} target="_blank" rel="noreferrer" className="cm:hover:underline">{l.url}</a></Cut></TableCell>
                                         <TableCell className="cm:text-right cm:tabular-nums" {...stack.field(t('People'))}>{formatNumber(l.unique_clicks)}</TableCell>
                                         <TableCell className="cm:text-right cm:tabular-nums" {...stack.field(t('Clicks'))}>{formatNumber(l.clicks)}</TableCell>
                                     </TableRow>
@@ -120,7 +121,7 @@ export default function Report({ campaign, stats, links, recipients }: Props) {
                             <TableBody {...stack.group}>
                                 {recipients.map((r) => (
                                     <TableRow key={`${r.email}-${r.sent_at}`} {...stack.row}>
-                                        <TableCell {...stack.title}>{r.email}{r.unsubscribed && <> <StatusBadge>{t('Unsubscribed')}</StatusBadge></>}</TableCell>
+                                        <TableCell {...stack.title}><Cut name text={r.email}>{r.email}</Cut>{r.unsubscribed && <StatusBadge>{t('Unsubscribed')}</StatusBadge>}</TableCell>
                                         <TableCell {...stack.field(t('Status'))}><span title={r.error ?? undefined}><StatusBadge tone={tones[r.status] ?? 'neutral'}>{statusLabel(r.status)}</StatusBadge></span>{r.error && <span className="cm:ml-2 cm:text-xs cm:text-muted-foreground">{r.error}</span>}</TableCell>
                                         <TableCell {...stack.field(t('Sent'))}>{formatDateTime(r.sent_at)}</TableCell>
                                         <TableCell {...stack.field(t('Opened'))}>{formatDateTime(r.opened_at)}</TableCell>

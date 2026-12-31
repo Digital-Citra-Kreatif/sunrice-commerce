@@ -959,7 +959,7 @@ class OrdersController extends Controller
         return [
             'id' => $order->id,
             'href' => "commerce/orders/{$order->id}",
-            'number' => $order->isQuote() ? __(':number (quote)', ['number' => $order->displayNumber()]) : $order->displayNumber(),
+            'number' => $order->displayNumber(), 'number_note' => $order->isQuote() ? __('Quote') : null,
             'date' => StoreTime::panel($order->placed_at) ?: null,
             'customer' => $order->customer_name ?? $order->email,
             'status' => OrderStatus::label($order->status), 'status_tone' => $tones['status'],
