@@ -35,6 +35,7 @@ class WebhooksController extends Controller
         $rows = $table->defaultPerPage(25)->paginate($request);
 
         return $this->page('Commerce/Shared/ResourceIndex', [
+            'settingsNavigation' => ['sections' => SettingsController::menu(request()->user()), 'current' => 'webhooks'],
             'title' => 'Webhooks',
             'description' => 'Send orders, shipments and stock changes to other systems as they happen. See the developer docs for the format and signature.',
             'createUrl' => 'commerce/settings/webhooks/create',
@@ -125,6 +126,7 @@ class WebhooksController extends Controller
         );
 
         return $this->page('Commerce/Shared/SchemaForm', [
+            'settingsNavigation' => ['sections' => SettingsController::menu(request()->user()), 'current' => 'webhooks'],
             'title' => $webhook->exists ? $webhook->name : __('New webhook'),
             'description' => $webhook->exists ? __('Each delivery is a signed JSON POST.')
                 : __('Each delivery is a signed JSON POST. The signing secret is shown once, after saving.'),

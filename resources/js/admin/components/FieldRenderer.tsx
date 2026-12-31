@@ -86,6 +86,8 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
     const help = field.instructions ? `${id}-help` : undefined;
     const describedBy = [help, error ? `${id}-error` : undefined].filter(Boolean).join(' ') || undefined;
     const label = field.label ?? field.handle;
+    const developer = field.config?.developer_help as { instructions?: string; code?: string } | undefined;
+    const developerHelp = developer && <ui.DeveloperHelp text={developer.instructions} code={developer.code} />;
     const inline = field.type === 'toggle';
 
     if (field.type === 'group' || field.type === 'commerce_region') {
@@ -103,6 +105,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
                 )}
                 <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} scope={scope} />
                 {hideLabel && help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground">{field.instructions}</p>}
+                {developerHelp}
                 {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
             </div>
         );
@@ -117,6 +120,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
                 <div className="cm:grid cm:min-w-0 cm:gap-1">
                     <Label htmlFor={id} id={`${id}-label`} className="cm:leading-5">{label}</Label>
                     {help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground">{field.instructions}</p>}
+                    {developerHelp}
                     {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
                 </div>
             </div>
@@ -134,6 +138,7 @@ function FieldRow({ field, value, onChange, path, errors, hideLabel = false, sco
             )}
             <Input field={field} value={value} onChange={onChange} id={id} path={path} errors={errors} describedBy={describedBy} label={label} scope={scope} />
             {help && <p id={help} className="cm:text-[13px] cm:leading-[1.4] cm:text-muted-foreground cm:-mt-0.5">{field.instructions}</p>}
+            {developerHelp}
             {error && <p id={`${id}-error`} className="cm:text-sm cm:text-destructive">{error}</p>}
         </div>
     );

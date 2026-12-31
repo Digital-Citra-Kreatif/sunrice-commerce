@@ -171,3 +171,22 @@ Commerce's own references do exactly this: `workbench/app/Commerce/FakeGateway.p
 Use the panel DatePicker with `withTime` for store-local date and time strings. Keep private product uploads separate from the media library.
 
 Use PageHeader’s primary slot for the main action. Link a submit button to its form by ID when the form sits below the header.
+
+### Payment method help
+
+Keep everyday instructions visible. Put technical details under **For developers** by adding
+`developer_help` to a field’s `config` in `settingsSchema()`. The panel translates
+`instructions` using the package’s JSON dictionary and displays `code` verbatim with Copy.
+Both are optional. Never put a credential in either value.
+
+```php
+'config' => [
+    'developer_help' => [
+        'instructions' => 'To change the list of banks, edit this configuration key.',
+        'code' => 'commerce.payments.banks',
+    ],
+],
+```
+
+Store settings stay under Shop at their existing addresses. The section menu folds on phones
+and lists only sections the current staff member may open.

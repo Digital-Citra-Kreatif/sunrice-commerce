@@ -1,5 +1,6 @@
+import { SettingsFrame, type SettingsNavigation } from '../../components/SettingsLayout';
 import { SchemaFormView, type SchemaFormProps } from '../../components/SchemaFormView';
-import { PageHeader } from '../../components/PageHeader';
+import { PageHeader, Saving } from '../../components/PageHeader';
 import { adminUrl, inertia, React, toast, ui, useBreadcrumbs, t } from '../../lib/sunrice';
 import { useCommerceShared } from '../../lib/store';
 import { VoucherCodesPanel, type VoucherCodesProps } from '../../components/VoucherCodesPanel';
@@ -10,7 +11,8 @@ import { StatusBadge } from '../../components/StatusBadge';
 const FORM_ID = 'commerce-schema-form';
 
 /** A page that is only a schema form (Inertia::render('Commerce/Shared/SchemaForm', [...])): Save and Delete in its header. */
-export default function SchemaForm({ title, description, copy, status, form, breadcrumbs = [], deleteUrl, deleteConfirm, codes, webhook, actions = [] }: {
+export default function SchemaForm({ settingsNavigation, title, description, copy, status, form, breadcrumbs = [], deleteUrl, deleteConfirm, codes, webhook, actions = [] }: {
+    settingsNavigation?: SettingsNavigation;
     title: string;
     description?: string;
     /** A code shown under the title as a badge that copies it (a voucher's code). */
@@ -36,40 +38,42 @@ export default function SchemaForm({ title, description, copy, status, form, bre
     const back = [...breadcrumbs].reverse().find((b) => b.href && b.href !== 'commerce');
 
     return (
-        <div className="cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6">
-            <PageHeader title={title} description={copy || status ? (
-                <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
-                    {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
-                    {copy && <CopyBadge text={copy.text} label={copy.label} />}
-                    {description && <span>{description}</span>}
-                </span>
-            ) : description}
-                back={back?.href ? { href: adminUrl(back.href), label: t('Back to :page', { page: back.label.toLowerCase() }) } : undefined}
-                actions={deleteUrl || actions.length > 0 ? (
-                    <>
-                        {actions.map((action) => (
-                            <Button key={action.url} type="button" variant="outline"
-                                onClick={async () => {
-                                    if (action.confirm && !await confirm(action.confirm, { confirmLabel: action.label })) return;
-                                    inertia.router.visit(adminUrl(action.url), { method: action.method ?? 'post', preserveScroll: true });
-                                }}>{action.label}</Button>
-                        ))}
-                        {deleteUrl && (
-                            // As the CMS's entry editor: an outline trash icon before Save, with the styled confirm.
-                            <Button type="button" variant="outline" size="icon" className="cm:text-destructive" aria-label={t('Delete')} title={t('Delete')}
-                                onClick={async () => {
-                                    if (await confirm(deleteConfirm || t('Delete this?'), { confirmLabel: t('Delete'), destructive: true })) inertia.router.delete(adminUrl(deleteUrl));
-                                }}><TrashIcon /></Button>
-                        )}
-                    </>
-                ) : undefined}
-                primary={<Button type="submit" form={FORM_ID} disabled={saving}>{form.submitLabel}</Button>} />
-            {webhook ? <WebhookSecret key={webhook.secret.url} webhook={webhook} /> : null}
-            <SchemaFormView key={`${form.method}:${form.action}`} form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:form:${form.action.replace(/\/\d+/g, "")}`} />
-            {codes ? <VoucherCodesPanel codes={codes} /> : null}
-            {webhook ? <WebhookPanel webhook={webhook} /> : null}
-            {confirmDialog}
-        </div>
+        <SettingsFrame settingsNavigation={settingsNavigation}>
+            <div className="cm:flex cm:min-w-0 cm:max-w-5xl cm:flex-col cm:gap-6">
+                <PageHeader title={title} description={copy || status ? (
+                    <span className="cm:flex cm:flex-wrap cm:items-center cm:gap-2">
+                        {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
+                        {copy && <CopyBadge text={copy.text} label={copy.label} />}
+                        {description && <span>{description}</span>}
+                    </span>
+                ) : description}
+                    back={back?.href ? { href: adminUrl(back.href), label: t('Back to :page', { page: back.label.toLowerCase() }) } : undefined}
+                    actions={deleteUrl || actions.length > 0 ? (
+                        <>
+                            {actions.map((action) => (
+                                <Button key={action.url} type="button" variant="outline"
+                                    onClick={async () => {
+                                        if (action.confirm && !await confirm(action.confirm, { confirmLabel: action.label })) return;
+                                        inertia.router.visit(adminUrl(action.url), { method: action.method ?? 'post', preserveScroll: true });
+                                    }}>{action.label}</Button>
+                            ))}
+                            {deleteUrl && (
+                                // As the CMS's entry editor: an outline trash icon before Save, with the styled confirm.
+                                <Button type="button" variant="outline" size="icon" className="cm:text-destructive" aria-label={t('Delete')} title={t('Delete')}
+                                    onClick={async () => {
+                                        if (await confirm(deleteConfirm || t('Delete this?'), { confirmLabel: t('Delete'), destructive: true })) inertia.router.delete(adminUrl(deleteUrl));
+                                    }}><TrashIcon /></Button>
+                            )}
+                        </>
+                    ) : undefined}
+                    primary={<Button type="submit" form={FORM_ID} disabled={saving}>{saving && <Saving />}{form.submitLabel}</Button>} />
+                {webhook ? <WebhookSecret key={webhook.secret.url} webhook={webhook} /> : null}
+                <SchemaFormView key={`${form.method}:${form.action}`} form={form} id={FORM_ID} onProcessing={setSaving} storageKey={`commerce:form:${form.action.replace(/\/\d+/g, "")}`} />
+                {codes ? <VoucherCodesPanel codes={codes} /> : null}
+                {webhook ? <WebhookPanel webhook={webhook} /> : null}
+                {confirmDialog}
+            </div>
+        </SettingsFrame>
     );
 }
 

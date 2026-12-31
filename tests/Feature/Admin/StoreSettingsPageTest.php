@@ -111,3 +111,25 @@ it('puts the default storefront button first in Catalog, as Add to cart until ch
         ->where('form.sections.0.title', null)
         ->where('form.sections.0.fields', fn ($fields) => collect($fields)->first() === 'default_purchase_mode'));
 });
+
+it('keeps only permitted sections on shipping and webhook pages', function (string $path, string $section) {
+    app(ToggleFeature::class)->handle('webhooks', true);
+    actingAsUserWith(["commerce.settings.{$section}"]);
+
+    $this->get("/admin/commerce/settings/{$path}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('settingsNavigation.current', $section)
+        ->has('settingsNavigation.sections', 1)
+        ->where('settingsNavigation.sections.0.href', "commerce/settings/{$section}"));
+})->with([
+    ['shipping/zones/create', 'shipping'],
+    ['webhooks', 'webhooks'],
+    ['webhooks/create', 'webhooks'],
+]);
+
+it('keeps payment developer instructions separate from editable values', function () {
+    actingAsUserWith(['commerce.settings.payments']);
+
+    $this->get('/admin/commerce/settings/payments/bank_transfer')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('form.fields', fn ($fields) => collect($fields)->firstWhere('handle', 'accounts')['config']['developer_help']['code'] === 'commerce.payments.banks')
+        ->missing('form.values.developer_help'));
+});
